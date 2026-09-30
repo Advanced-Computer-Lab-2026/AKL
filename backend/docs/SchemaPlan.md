@@ -1,0 +1,530 @@
+# Draft Pseudo Schema: GUC Advising & Scheduling System (Sprint 1)
+
+Stack: MongoDB Atlas + Mongoose. Scope: Functional Requirements, excel rows 2–47 (Sprint 1 only, 46 requirements).
+Status: **DRAFT v2, awaiting review** (Job 1 of N). Changes from v1 are per the reviewer's inline notes and replies — see Section 6.
+
+---
+
+## 0. Legend
+
+```
+COLLECTION name (Model)     a top-level MongoDB collection
+TYPE Name                   an embedded sub-document type (no own collection, _id: false unless stated)
+ENUM Name = A | B | C       a fixed set of string values
+
+field  Type  [modifiers]    // comment
+
+Types      String, Number, Boolean, Date, Decimal128, Mixed, ObjectId
+ref        ObjectId -> collectionName        (a reference; the arrow is the relationship)
+Type?      optional / nullable
+[Type]     array of Type
+= x        default value
+```
+
+Global conventions:
+
+- Every COLLECTION has `_id: ObjectId` and Mongoose `timestamps` (`createdAt`, `updatedAt`) unless marked _immutable_.
+- `createdBy` / `updatedBy` are `ObjectId -> users` audit fields.
+- Derived values (remaining capacity, total credit hours, remaining courses, ...) are computed at read time, not stored, unless stated.
+- "Student" in references always means a `users` document with `role = STUDENT`. To avoid confusion with the academic ID (`64-12345`), references are named `student`, and the academic ID is `studentProfile.studentId`.
+
+---
+
+## 1. Enums
+
+```
+ENUM Role                  = STUDENT | ADVISOR | COORDINATOR | ADMINISTRATOR
+ENUM StudentType           = NORMAL | ADVISING
+ENUM Faculty               = MET
+ENUM Major                 = CS | DMET
+ENUM AcademicStanding      = PROBATION | GOOD_ACADEMIC_STANDING
+ENUM AdvisingStatus        = ACTIVE | REMOVED                       // advisor membership in the advising system
+ENUM Season                = WINTER | SPRING | SUMMER
+ENUM CourseType            = CORE | ELECTIVE | HUMA
+ENUM PublicationStatus     = PUBLISHED | UNPUBLISHED                // unpublished = draft / withdrawn
+ENUM SlotType              = LECTURE | TUTORIAL | LAB
+ENUM Day                   = SATURDAY | SUNDAY | MONDAY | TUESDAY | WEDNESDAY | THURSDAY
+ENUM ScheduleType          = STANDARD | ADVISING
+ENUM NormalWorkflowStatus  = SCHEDULE_ASSIGNED | SWAP_REQUEST_OPEN | SWAP_COMPLETED | SWAP_WITHDRAWN | SWAP_EXPIRED
+ENUM AdvisingWorkflowStatus= NOT_STARTED | DRAFT | READY_FOR_STUDENT_REVIEW | CHANGE_REQUEST_PENDING
+                           | PENDING_APPROVAL | AWAITING_PAYMENT_CHOICE | DEFERRED_TO_NEXT_INSTALLMENT
+                           | READY_TO_PROCESS | PROCESSED | REOPENED
+ENUM EnrollmentStatus      = IN_PROGRESS | PASSED | FAILED | UNATTENDED
+ENUM ExamSitting           = REGULAR | FIRST_MAKEUP | SECOND_MAKEUP        // no MIDTERM/FINAL split or IMPROVEMENT value yet — see Q20
+ENUM Grade                 = Ap | A | Am | Bp | B | Bm | Cp | C | Cm | Dp | D | Dm | F
+                                 // Ap="A+", A="A", Am="A-", Bp="B+", B="B", Bm="B-", Cp="C+", C="C", Cm="C-",
+                                 // Dp="D+", D="D", Dm="D-", F="F"  (GUC-style scale; exact cutoffs TBD)
+ENUM PreferenceKind        = PREFERRED_DAY | AVOIDED_DAY | PREFERRED_TIME_RANGE | AVOIDED_TIME_RANGE
+                           | PREFERRED_GROUP | DESIRED_DAY_OFF
+ENUM WalletTxType          = REFUND_CREDIT | PAYMENT_DEBIT
+ENUM RelatedModel          = REQUEST | PAYMENT                      // both collections arrive in later sprints
+```
+
+---
+
+## 2. Embedded types
+
+```
+TYPE StudentProfile                                   // embedded in users.studentProfile (role = STUDENT only)
+  studentId              String  required unique(sparse)   // format XX-XXXX, regex ^\d{2}-\d{4,5}$  (see Q3)
+  studentType            StudentType required
+  faculty                Faculty = MET
+  major                  Major required
+  currentSemester        Number  required min 1 max 10
+  academicStanding       AcademicStanding required
+  gpa                    Number  min 0.7 max 5.0    // inverted scale: 0.7 = best, 5.0 = worst; GPA-to-grade mapping TBD, see Q21
+  completedCreditHours   Number  = 0 min 0
+  advisingReason         String?                    // ADVISING students only (values TBD, see Q7)
+  advisorHistory         [AdvisorAssignment]        // ADVISING students only
+
+TYPE AdvisorAssignment                                // _id: false
+  advisor                ObjectId -> users required
+  assignedAt             Date    required
+  assignedBy             ObjectId -> users required
+  endedAt                Date?                      // null = current advisor
+  endedBy                ObjectId -> users ?
+
+TYPE AdvisorProfile                                   // embedded in users.advisorProfile (role = ADVISOR only)
+  advisingStatus         AdvisingStatus required = ACTIVE
+  addedAt                Date    required
+  addedBy                ObjectId -> users required
+  removedAt              Date?
+  removedBy              ObjectId -> users ?
+
+TYPE EligibleGroup                                    // embedded in courseOfferings.eligibleGroups
+  major                  Major   required
+  semester               Number  required min 1 max 10
+
+TYPE ScheduleEntry                                    // embedded in scheduleTemplates.entries and schedules.entries
+  offering               ObjectId -> courseOfferings required
+  course                 ObjectId -> courses required      // denormalised to make course-code-set matching cheap
+  lectureSlot            ObjectId -> slotGroups ?          // null when the course has no lecture
+  tutorialSlot           ObjectId -> slotGroups ?
+  labSlot                ObjectId -> slotGroups ?
+
+TYPE PreferenceItem                                   // embedded in schedulingPreferences.items
+  kind                   PreferenceKind required
+  priority               Number  required min 1     // 1 = highest, unique within the document
+  day                    Day?                       // PREFERRED_DAY / AVOIDED_DAY / DESIRED_DAY_OFF / *_TIME_RANGE
+  startTime              String? "HH:mm"            // *_TIME_RANGE
+  endTime                String? "HH:mm"            // *_TIME_RANGE
+  course                 ObjectId -> courses ?      // PREFERRED_GROUP
+  slotType               SlotType?                  // PREFERRED_GROUP
+  groupNumber            Number?                    // PREFERRED_GROUP
+
+TYPE ExamResult                                       // embedded in courseEnrollments.results
+  sitting                ExamSitting required
+  grade                  Grade   required           // fixed enum, see ENUM Grade in section 1
+  gradePoints            Number  required
+  passed                 Boolean required
+  recordedAt             Date    required
+
+TYPE ActorSnapshot                                    // embedded in activityLogs.actorSnapshot
+  fullName               String  required
+  email                  String  required
+  role                   Role    required
+
+TYPE RelatedEntity                                    // polymorphic pointer used by notifications & walletTransactions
+  model                  RelatedModel required
+  id                     ObjectId required
+```
+
+---
+
+## 3. Collections
+
+### 3.1 Identity & access
+
+```
+COLLECTION users (User)                               // Req 1, 4, 10, 11, 12, 14, 15, 50-54, 89
+  email                  String  required unique lowercase
+                                 // STUDENT -> *@student.guc.edu.eg ; ADVISOR/COORDINATOR/ADMINISTRATOR -> *@guc.edu.eg
+  passwordHash           String  required select:false      // bcrypt; no sign-up, accounts are pre-seeded
+  fullName               String  required
+  role                   Role    required
+  isActive               Boolean = true                      // only active accounts can log in
+  studentProfile         StudentProfile?                     // present iff role = STUDENT
+  advisorProfile         AdvisorProfile?                     // present iff role = ADVISOR
+  INDEXES
+    unique  { email }
+    unique  { studentProfile.studentId } (sparse)
+    text    { fullName, email, studentProfile.studentId }    // search by ID / name / email
+    { role, isActive }
+    { studentProfile.studentType, studentProfile.major, studentProfile.currentSemester }
+    { studentProfile.academicStanding }
+    { studentProfile.assignedAdvisor } // Change this to a function that returns the last entry in the advisorHistory
+    { advisorProfile.advisingStatus }
+
+COLLECTION passwordResetOtps (PasswordResetOtp)       // Req 2 (the OTP email itself is also logged in emailLogs, see Q2)
+  user                   ObjectId -> users required
+  otpHash                String  required                    // never store the raw OTP
+  expiresAt              Date    required
+  attempts               Number  = 0
+  usedAt                 Date?
+  INDEXES
+    TTL     { expiresAt } expireAfterSeconds: 0
+    { user, createdAt: -1 }
+
+COLLECTION notifications (Notification)               // Req 5
+  recipient              ObjectId -> users required
+  type                   String  required                    // e.g. ADVISOR_ASSIGNED, SCHEDULE_READY (list grows per sprint)
+  title                  String  required
+  message                String  required
+  related                RelatedEntity?
+  isRead                 Boolean = false
+  INDEXES
+    { recipient, isRead, createdAt: -1 }
+
+COLLECTION mailingLists (MailingList)                 // added per Q2 — not tied to one numbered requirement
+  name                   String  required
+  description            String?
+  owner                  ObjectId -> users required          // the Advisor / Coordinator who created it
+  members                [ObjectId -> users] required        // saved recipients, reused across multiple sends
+  INDEXES
+    { owner }
+
+COLLECTION emailLogs (EmailLog)                       // Req 2, 13 + general capability added per Q2; append-only, immutable
+  recipients             [ObjectId -> users] required        // resolved recipient users at send time
+  toSnapshot             [String] required                   // resolved addresses at send time (survives a later email change)
+  mailingList            ObjectId -> mailingLists ?          // set when sent via a saved mailing list
+  subject                String  required
+  template               String  required                    // e.g. PASSWORD_RESET_OTP, ADVISOR_ADDED, ADVISOR_REMOVED, CUSTOM
+  relatedEntityType      String?                              // e.g. "passwordResetOtps", "users"
+  relatedEntityId        ObjectId?
+  sentBy                 ObjectId -> users ?                  // null for system-triggered emails (e.g. the OTP email)
+  sentAt                 Date    required
+  status                 String  required                    // SENT | FAILED
+  INDEXES
+    { sentBy, sentAt: -1 }
+    { recipients, sentAt: -1 }
+    { mailingList }
+
+COLLECTION activityLogs (ActivityLog)                 // Req 10, 12, 14, 30 (append-only, immutable, never deleted)
+  actor                  ObjectId -> users ?
+  actorSnapshot          ActorSnapshot required              // survives advisor removal / account changes
+  action                 String  required                    // e.g. ADVISOR_ADDED, ADVISOR_REMOVED, ADVISOR_ASSIGNED,
+                                                             // ACCOUNT_DEACTIVATED, TEMPLATE_ASSIGNED, WORKFLOW_STATUS_CHANGED
+  entityType             String  required                    // collection name the action touched
+  entityId               ObjectId?
+  student                ObjectId -> users ?                 // the student concerned, if any
+  term                   ObjectId -> academicTerms ?
+  details                Mixed?                              // before / after values
+  INDEXES
+    { student, term, createdAt: -1 }
+    { entityType, entityId }
+    { actor, createdAt: -1 }
+```
+
+### 3.2 Academic catalogue & terms
+
+```
+COLLECTION academicTerms (AcademicTerm)               // Req 16, 17
+  academicYear           String  required                    // "2026/2027"
+  season                 Season  required
+  termStart              Date    required
+  termEnd                Date    required
+  teachingStart          Date    required
+  teachingEnd            Date    required
+  advisingDeadline       Date    required                    // blocks advising-season actions after it
+  swapDeadline           Date    required                    // normal-student whole-schedule-swap deadline
+  createdBy              ObjectId -> users required
+  updatedBy              ObjectId -> users ?
+  INDEXES
+    unique  { academicYear, season }
+    { termStart }
+
+COLLECTION courses (Course)                           // Req 18-21, 128 (also read by 54, 61)
+  code                   String  required uppercase          // "CSEN 102", "CHEMP 102" — NOT globally unique: the same
+                                                             // code can repeat across different majors / recommended
+                                                             // semesters (Note 1)
+  name                   String  required
+  creditHours            Number  required min 0
+  courseType             CourseType required
+  faculty                Faculty = MET
+  majors                 [Major] required                    // [CS], [DMET] or [CS, DMET] for shared courses/electives
+  recommendedSemester    Number  required min 1 max 10
+  offeringSeasons        [Season] required                   // seasons normally offered — array vs a single Season: see Q18
+  prerequisites          [ObjectId -> courses]               // 0..n
+  isAvailable            Boolean = true                       // soft "delete": history must keep resolving the course
+  createdBy              ObjectId -> users required
+  updatedBy              ObjectId -> users ?
+  INDEXES
+    { code }                                                  // non-unique lookup (Note 1)
+    unique  { code, majors, recommendedSemester }              // real dedup key — CSV import (Req 128) should match on this, see Q19
+    { courseType, majors, recommendedSemester }
+    { isAvailable }
+
+COLLECTION instructors (Instructor)                   // Req 22 ("assigned instructor(s)")
+  fullName               String  required
+  email                  String?
+  isActive               Boolean = true
+  INDEXES
+    { fullName }
+```
+
+### 3.3 Offerings & slots
+
+```
+COLLECTION courseOfferings (CourseOffering)           // Req 22, 27 (23, 25, 26 operate on it)
+  course                 ObjectId -> courses required
+  term                   ObjectId -> academicTerms required
+  instructors            [ObjectId -> instructors]
+  eligibleGroups         [EligibleGroup]                     // eligible major / semester groups
+  publicationStatus      PublicationStatus = UNPUBLISHED     // who/when published isn't required by the system; use activityLogs if needed later
+  createdBy              ObjectId -> users required
+  updatedBy              ObjectId -> users ?
+  INDEXES
+    unique  { course, term }
+    { term, publicationStatus }
+
+COLLECTION slotGroups (SlotGroup)                     // Req 22, 25, 26 (lecture / tutorial / lab groups)
+  offering               ObjectId -> courseOfferings required
+  term                   ObjectId -> academicTerms required  // denormalised: room / time clash checks are per term
+  type                   SlotType required
+  groupNumber            Number  required
+  day                    Day     required
+  startTime              String  required "HH:mm"
+  endTime                String  required "HH:mm"            // > startTime
+  room                   String  required
+  maxCapacity            Number  required min 1
+  assignedCount          Number  = 0 min 0                   // atomic $inc when a schedule takes / releases the slot
+  VIRTUAL remainingCapacity = maxCapacity - assignedCount    // system-calculated, not stored
+  RULES  maxCapacity >= assignedCount ; no delete while assignedCount > 0
+  INDEXES
+    unique  { offering, type, groupNumber }
+    { term, room, day, startTime }
+    { offering }
+```
+
+### 3.4 Schedules
+
+```
+COLLECTION scheduleTemplates (ScheduleTemplate)       // Req 28, 29 (standard schedule per major / semester / study group)
+  term                   ObjectId -> academicTerms required
+  major                  Major   required
+  semester               Number  required min 1 max 10
+  groupNumber            Number  required                    // the "study group" / group number students swap between
+  entries                [ScheduleEntry] required
+  publicationStatus      PublicationStatus = UNPUBLISHED     // only PUBLISHED templates create processed schedules
+  createdBy              ObjectId -> users required
+  updatedBy              ObjectId -> users ?
+  INDEXES
+    unique  { term, major, semester, groupNumber }
+    { term, publicationStatus }
+    { "entries.course" }                                     // course-set matching for swap eligibility (Req 34)
+
+COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 4, 32, 33, 34, 49, 52, 53)
+  student                ObjectId -> users required
+  term                   ObjectId -> academicTerms required
+  scheduleType           ScheduleType required               // STANDARD (normal students) | ADVISING
+  template               ObjectId -> scheduleTemplates ?     // STANDARD only: the assigned group's template
+  groupNumber            Number?                             // STANDARD only: denormalised current group number
+  entries                [ScheduleEntry]                     // copied (snapshot) from the template / built as the draft
+  workflowStatus         String  required                    // NormalWorkflowStatus if STANDARD, AdvisingWorkflowStatus if ADVISING
+  blockingStep           String?                             // what the workflow is waiting for (values TBD, see Q7)
+  statusUpdatedAt        Date    required                    // "last update time" in the student lists
+  readyForReviewAt       Date?
+  readyForReviewBy       ObjectId -> users ?
+  processedAt            Date?
+  processedBy            ObjectId -> users ?
+  createdBy              ObjectId -> users ?
+  updatedBy              ObjectId -> users ?
+  RULES  status is system-calculated from completed workflow actions, never manually overwritten
+         ADVISING draft is hidden from the student until workflowStatus >= READY_FOR_STUDENT_REVIEW
+  INDEXES
+    unique  { student, term }
+    { term, scheduleType, workflowStatus }
+    { term, blockingStep }
+    { term, template }
+    { "entries.course" }
+
+COLLECTION schedulingPreferences (SchedulingPreference)   // Req 57, 58
+  student                ObjectId -> users required          // ADVISING students only
+  term                   ObjectId -> academicTerms required
+  items                  [PreferenceItem]                    // ranked by PreferenceItem.priority
+  note                   String?
+  submittedAt            Date    required                    // first submission; updatedAt = latest update
+  INDEXES
+    unique  { student, term }
+```
+
+### 3.5 Academic history
+
+```
+COLLECTION courseEnrollments (CourseEnrollment)       // Req 54, 55 (read by 56, 61)
+  student                ObjectId -> users required
+  course                 ObjectId -> courses required
+  term                   ObjectId -> academicTerms required  // gives academic year + season for the transcript
+  status                 EnrollmentStatus required
+  creditHours            Number  required                    // snapshot of course credit hours at the time
+  results                [ExamResult]                        // regular + first / second makeup outcomes
+  RULES  remaining courses = curriculum courses - (PASSED + IN_PROGRESS); failed + unattended = mandatory candidates
+  INDEXES
+    unique  { student, course, term }
+    { student, status }
+    { student, term }
+```
+
+### 3.6 Wallet
+
+```
+COLLECTION wallets (Wallet)                           // Req 89
+  student                ObjectId -> users required unique   // ADVISING students only, one wallet each
+  balance                Decimal128 required = 0
+  currency               String  = "EGP"
+  INDEXES
+    unique  { student }
+
+COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, createdAt only)
+  wallet                 ObjectId -> wallets required
+  student                ObjectId -> users required          // denormalised for history queries
+  type                   WalletTxType required
+  amount                 Decimal128 required                 // > 0; the sign comes from `type`
+  balanceAfter           Decimal128 required                 // "resulting balance"
+  related                RelatedEntity?                      // related request or payment (later sprints)
+  INDEXES
+    { student, createdAt: -1 }
+    { wallet, createdAt: -1 }
+```
+
+---
+
+## 4. Relationship summary (input for the draw.io job)
+
+| From                  | Field                                | To                                     | Cardinality   | Kind             |
+| --------------------- | ------------------------------------ | -------------------------------------- | ------------- | ---------------- |
+| users                 | studentProfile                       | StudentProfile                         | 1 : 0..1      | embedded         |
+| users                 | advisorProfile                       | AdvisorProfile                         | 1 : 0..1      | embedded         |
+| StudentProfile        | advisorHistory                       | AdvisorAssignment                      | 1 : 0..n      | embedded         |
+| AdvisorAssignment     | advisor / assignedBy                 | users                                  | n : 1         | ref              |
+| AdvisorAssignment     | endedBy                              | users                                  | n : 0..1      | ref              |
+| AdvisorProfile        | addedBy                              | users                                  | n : 1         | ref              |
+| AdvisorProfile        | removedBy                            | users                                  | n : 0..1      | ref              |
+| passwordResetOtps     | user                                 | users                                  | n : 1         | ref              |
+| notifications         | recipient                            | users                                  | n : 1         | ref              |
+| notifications         | related                              | (polymorphic REQUEST / PAYMENT, later) | n : 0..1      | embedded pointer |
+| activityLogs          | actor / student                      | users                                  | n : 0..1      | ref              |
+| activityLogs          | term                                 | academicTerms                          | n : 0..1      | ref              |
+| activityLogs          | actorSnapshot                        | ActorSnapshot                          | 1 : 1         | embedded         |
+| mailingLists          | owner                                | users                                  | n : 1         | ref              |
+| mailingLists          | members                              | users                                  | n : m         | ref array        |
+| emailLogs             | recipients                           | users                                  | n : m         | ref array        |
+| emailLogs             | mailingList                          | mailingLists                           | n : 0..1      | ref              |
+| emailLogs             | sentBy                               | users                                  | n : 0..1      | ref              |
+| academicTerms         | createdBy / updatedBy                | users                                  | n : 1         | ref              |
+| courses               | prerequisites                        | courses                                | n : m (self)  | ref array        |
+| courseOfferings       | course                               | courses                                | n : 1         | ref              |
+| courseOfferings       | term                                 | academicTerms                          | n : 1         | ref              |
+| courseOfferings       | instructors                          | instructors                            | n : m         | ref array        |
+| courseOfferings       | eligibleGroups                       | EligibleGroup                          | 1 : 0..n      | embedded         |
+| slotGroups            | offering                             | courseOfferings                        | n : 1         | ref              |
+| slotGroups            | term                                 | academicTerms                          | n : 1         | ref              |
+| scheduleTemplates     | term                                 | academicTerms                          | n : 1         | ref              |
+| scheduleTemplates     | entries                              | ScheduleEntry                          | 1 : 1..n      | embedded         |
+| schedules             | student                              | users                                  | n : 1         | ref              |
+| schedules             | term                                 | academicTerms                          | n : 1         | ref              |
+| schedules             | template                             | scheduleTemplates                      | n : 0..1      | ref              |
+| schedules             | entries                              | ScheduleEntry                          | 1 : 0..n      | embedded         |
+| ScheduleEntry         | offering                             | courseOfferings                        | n : 1         | ref              |
+| ScheduleEntry         | course                               | courses                                | n : 1         | ref              |
+| ScheduleEntry         | lectureSlot / tutorialSlot / labSlot | slotGroups                             | n : 0..1 each | ref              |
+| schedulingPreferences | student                              | users                                  | n : 1         | ref              |
+| schedulingPreferences | term                                 | academicTerms                          | n : 1         | ref              |
+| schedulingPreferences | items                                | PreferenceItem                         | 1 : 0..n      | embedded         |
+| PreferenceItem        | course                               | courses                                | n : 0..1      | ref              |
+| courseEnrollments     | student                              | users                                  | n : 1         | ref              |
+| courseEnrollments     | course                               | courses                                | n : 1         | ref              |
+| courseEnrollments     | term                                 | academicTerms                          | n : 1         | ref              |
+| courseEnrollments     | results                              | ExamResult                             | 1 : 0..n      | embedded         |
+| wallets               | student                              | users                                  | 1 : 1         | ref              |
+| walletTransactions    | wallet                               | wallets                                | n : 1         | ref              |
+| walletTransactions    | student                              | users                                  | n : 1         | ref              |
+| walletTransactions    | related                              | (polymorphic REQUEST / PAYMENT, later) | n : 0..1      | embedded pointer |
+
+---
+
+## 5. Requirement decision log (every Sprint 1 requirement, in sheet order)
+
+"YES" = new data must be stored and retrieved later, so the schema was created or updated. "NO" = nothing new to store (skipped); the reason and where the data already lives is given.
+
+| Row | Needs data? | Decision / where it lives                                                                                                                                                                                                                                                                      |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2   | YES         | `users`: email, fullName, passwordHash, role, isActive. Domain-by-role rule and active check are validations.                                                                                                                                                                                  |
+| 3   | YES         | `passwordResetOtps` (hashed OTP, TTL expiry, attempts, usedAt) + an `emailLogs` entry for the OTP email (see Q2).                                                                                                                                                                              |
+| 4   | NO          | Stateless JWT logout, nothing to store (see Q1).                                                                                                                                                                                                                                               |
+| 5   | YES         | `users` + `studentProfile` (studentId, type, major, semester, standing). Schedule status is read from `schedules`.                                                                                                                                                                             |
+| 6   | YES         | `notifications` (recipient, isRead).                                                                                                                                                                                                                                                           |
+| 7   | YES         | `schedules.workflowStatus` `schedules.blockingStep` `schedules.statusUpdatedAt`. List = students LEFT JOIN schedules for the term. Indexes added.                                                                                                                                              |
+| 8   | NO          | Search only. Covered by the text index and studentId / email indexes on `users`.                                                                                                                                                                                                               |
+| 9   | NO          | Filter only. All filter fields already exist (`studentProfile.*`, `schedules.*`, `users.isActive`); indexes added.                                                                                                                                                                             |
+| 10  | NO          | Selection / navigation only.                                                                                                                                                                                                                                                                   |
+| 11  | YES         | `users.isActive` (no deletion of history). Change recorded in `activityLogs` (whether this is actually needed is open — see Q16).                                                                                                                                                              |
+| 12  | YES         | `users.advisorProfile` (advisingStatus ACTIVE, addedAt, addedBy). Whether the notification email should name the actor is open — see Q17.                                                                                                                                                      |
+| 13  | YES         | `advisorProfile.advisingStatus = REMOVED`, removedAt/By. Past actions stay in `activityLogs` through `actorSnapshot`.                                                                                                                                                                          |
+| 14  | YES         | An `emailLogs` entry is created for the notification email (template `ADVISOR_ADDED`/`ADVISOR_REMOVED`), alongside the `activityLogs` entry from Req 11/12 (see Q2). Note: the "Depends on" cell for this row was auto-converted to a date (12 Nov 2026) by Excel and probably means "11, 12". |
+| 15  | YES         | `studentProfile.advisorHistory`; event in `activityLogs`.                                                                                                                                                                                                                                      |
+| 16  | NO          | Read only (get the last element in AdvisorHistory).                                                                                                                                                                                                                                            |
+| 17  | YES         | `academicTerms` with all dates and deadlines.                                                                                                                                                                                                                                                  |
+| 18  | YES         | Same collection (update); `updatedBy`.                                                                                                                                                                                                                                                         |
+| 19  | YES         | `courses` (code, name, creditHours, type, faculty/majors, recommendedSemester, offeringSeasons, prerequisites). `contactHours` removed per Note 4. Whether `offeringSeasons` should be a single `Season` instead of an array is open — see Q18.                                                |
+| 20  | NO          | Read only.                                                                                                                                                                                                                                                                                     |
+| 21  | NO          | Update of `courses` from line 19, no new fields.                                                                                                                                                                                                                                               |
+| 22  | YES         | Added `courses.isAvailable` (soft "delete") so enrollments, offerings and prerequisites keep resolving.                                                                                                                                                                                        |
+| 23  | YES         | `courseOfferings`, `slotGroups`, `instructors`.                                                                                                                                                                                                                                                |
+| 24  | NO          | Read only.                                                                                                                                                                                                                                                                                     |
+| 25  | NO          | Update of `courseOfferings` / `slotGroups`; rules (no clash, capacity >= assignedCount) are validations.                                                                                                                                                                                       |
+| 26  | NO          | Delete guarded by `slotGroups.assignedCount` / schedule references.                                                                                                                                                                                                                            |
+| 27  | YES         | `courseOfferings.publicationStatus`. `publishedAt`/`publishedBy` dropped — not required by the system.                                                                                                                                                                                         |
+| 28  | YES         | `scheduleTemplates` (term, major, semester, groupNumber, entries, publicationStatus).                                                                                                                                                                                                          |
+| 29  | NO          | Update of `scheduleTemplates`.                                                                                                                                                                                                                                                                 |
+| 30  | YES         | `schedules` (template, groupNumber, entries copied from the published template, status SCHEDULE_ASSIGNED); event in `activityLogs`.                                                                                                                                                            |
+| 31  | YES         | `schedules.entries` + `workflowStatus` (drives the draft visibility rules) + `readyForReviewAt/By`, `processedAt/By`. Times and rooms come from `slotGroups`.                                                                                                                                  |
+| 32  | NO          | Derived from `schedules.entries` -> `courses.creditHours`. Total credit hours computed.                                                                                                                                                                                                        |
+| 33  | NO          | Derived from `schedules.entries` -> `slotGroups`.                                                                                                                                                                                                                                              |
+| 34  | NO          | Derived: templates of the same term whose `entries.course` set equals the student's. Multikey index added.                                                                                                                                                                                     |
+| 35  | NO          | Download / print only.                                                                                                                                                                                                                                                                         |
+| 36  | NO          | List of advising students; already covered by `users` + `schedules`.                                                                                                                                                                                                                           |
+| 37  | NO          | Search only; text index.                                                                                                                                                                                                                                                                       |
+| 38  | YES         | Added `studentProfile.advisingReason`. Pending-request-type filter depends on the requests collection of a later sprint (see Q7).                                                                                                                                                              |
+| 39  | NO          | Selection / navigation only.                                                                                                                                                                                                                                                                   |
+| 40  | YES         | `courseEnrollments` (+ `studentProfile.gpa`, `completedCreditHours`). Remaining courses are derived.                                                                                                                                                                                           |
+| 41  | NO          | `courseEnrollments.results` grouped by `term.academicYear` and sitting.                                                                                                                                                                                                                        |
+| 42  | NO          | PDF generated on the fly from the transcript data.                                                                                                                                                                                                                                             |
+| 43  | YES         | `schedulingPreferences` with ranked `items`. _(noted: yes, this structure is intentionally flexible/complex — it's what the preference combinations in Req 57 need.)_                                                                                                                          |
+| 44  | NO          | Read only (`items`, `priority`, `updatedAt`).                                                                                                                                                                                                                                                  |
+| 45  | NO          | Derived: `courseEnrollments.status IN (FAILED, UNATTENDED)`.                                                                                                                                                                                                                                   |
+| 46  | YES         | `wallets` + `walletTransactions`.                                                                                                                                                                                                                                                              |
+| 47  | NO          | Bulk upsert into `courses`; matching key is no longer `code` alone now that it isn't unique (Note 1) — see Q19. Validation errors are shown at import time and not persisted (see Q10).                                                                                                        |
+
+_Additional capability, not tied to one numbered requirement (added per Q2 reply): `mailingLists` and `emailLogs` let an Advisor/Coordinator send an email to many recipients at once without retyping addresses each time, and keep a record of every email the system sends._
+
+---
+
+## 6. Assumptions & open questions (please confirm)
+
+"Resolved" = confirmed or already acted on below; nothing more needed unless you disagree. "Open" = still needs your answer before it can be locked in.
+
+| #   | Status   | Topic                                        | Details                                                                                                                                                                                                                                                                                                             |
+| --- | -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Resolved | Logout (Req 3)                               | Stateless JWT: the client discards the token, nothing stored. Alternative: a `refreshTokens` / token-denylist collection if the server must invalidate sessions.                                                                                                                                                    |
+| Q2  | Resolved | Emails (Req 2, 13)                           | Added `emailLogs` (every system email: OTP resets, advisor add/remove notices, ad-hoc advisor messages) and `mailingLists` (named, reusable recipient groups owned by an Advisor/Coordinator) so an Advisor can message many students at once without retyping addresses. See Section 3.1.                          |
+| Q3  | Resolved | Student ID format                            | The sheet says `XX-XXXX` but the example `64-12345` has 5 digits, so I used `^\d{2}-\d{4,5}$`.                                                                                                                                                                                                                      |
+| Q4  | Resolved | Credit hours                                 | `contactHours` and the `ContactHours` type are removed from the whole schema; `courses.creditHours` is now the only "hours" figure, used everywhere contact hours were used before.                                                                                                                                 |
+| Q5  | Resolved | Advisor add / remove (Req 11, 12)            | An advisor's `users` account already exists (`@guc.edu.eg`, `role = ADVISOR`); "adding" activates `advisorProfile`, "removing" sets it to REMOVED. A removed advisor stays referenced on their old students until reassigned.                                                                                       |
+| Q6  | Resolved | Instructors                                  | The sheet gives no instructor data, so `instructors` is a minimal collection (name, optional email) managed together with offerings.                                                                                                                                                                                |
+| Q7  | Resolved | Unknown value lists                          | `advisingReason` and `blockingStep` have no defined values in the sheet, so they are free strings for now. The "pending-request type" filter needs the requests collection from a later sprint.                                                                                                                     |
+| Q8  | **Open** | Normal students with no group                | No `schedules` document exists until a group is assigned; the UI shows "no schedule". Advising students get a `NOT_STARTED` document per term. Please confirm or correct this.                                                                                                                                      |
+| Q9  | Resolved | Grades                                       | `grade` is now the fixed `Grade` enum (`Ap`, `A`, `Am`, ... `F`) instead of a free string, per your instruction. `gradePoints` stays a plain number; the points-per-letter mapping isn't defined yet. Still assuming `IN_PROGRESS` enrollments are created when a schedule is processed or imported with seed data. |
+| Q10 | Resolved | CSV import                                   | Only the resulting course rows are stored, no import-batch history. Approach confirmed — but see Q19: the matching key changes now that `code` alone isn't unique.                                                                                                                                                  |
+| Q11 | **Open** | Evaluation DB wording                        | "Study group (1st, 2nd... semester)" is mapped to `currentSemester`, and "enrollment status (active/inactive)" to `users.isActive`. Please confirm or correct this.                                                                                                                                                 |
+| Q12 | Resolved | Electives                                    | The curriculum has placeholder "Elective I / II" rows; each real elective is a normal `courses` document. The rule "how many electives remain" is not modelled yet.                                                                                                                                                 |
+| Q13 | Resolved | Days / times                                 | Week is Saturday to Thursday; times stored as zero-padded `"HH:mm"` strings; `groupNumber` is numeric.                                                                                                                                                                                                              |
+| Q14 | Resolved | Slots as a separate collection               | `slotGroups` is its own collection (not embedded in offerings) because capacity counters are updated atomically, schedules reference individual slots, and room clashes are checked across offerings.                                                                                                               |
+| Q15 | Resolved | Profiles inside `users`                      | Student / advisor data is embedded in `users` (Mongoose discriminators or optional subdocuments) so search, filter and profile view are single-collection reads.                                                                                                                                                    |
+| Q16 | **Open** | Logging simple activation (Req 10)           | Does flipping `users.isActive` really need an `activityLogs` entry, or is the field plus its own `updatedAt` enough? Raised against Req 11's decision-log row.                                                                                                                                                      |
+| Q17 | **Open** | Naming the actor in emails (Req 12)          | Should the advisor-added/removed notification email (Req 13, now logged in `emailLogs`) say _who_ performed the action, using `advisorProfile.addedBy`/`removedBy`? Raised against Req 12's decision-log row.                                                                                                       |
+| Q18 | **Open** | `offeringSeasons`: array or single?          | The requirement text says singular "offering season", but a real course could plausibly run in more than one season (e.g. Winter and Summer), so `courses.offeringSeasons` is currently `[Season]`. Should it be a single `Season` instead?                                                                         |
+| Q19 | **Open** | CSV import matching key (Req 128)            | Now that `code` alone isn't unique (Note 1), what should "existing course code is updated, no duplicates created" match on — `{code, majors, recommendedSemester}` (the new unique index), an explicit ID column in the CSV, or something else?                                                                     |
+| Q20 | **Open** | `ExamSitting` enum                           | Currently `REGULAR \| FIRST_MAKEUP \| SECOND_MAKEUP` — no separate MIDTERM/FINAL split, and no IMPROVEMENT sitting. Please clarify what sittings the transcript (Req 55) actually needs to record.                                                                                                                  |
+| Q21 | **Open** | GPA-to-grade mapping                         | Deferred by you on purpose ("will be discussed later") — no schema impact yet beyond the 0.7–5.0 inverted range now on `studentProfile.gpa`. Listed here only so it isn't lost.                                                                                                                                     |
+| Q22 | **Open** | Stray `TODO TOCHANGE TOALTER WARNING` marker | The previous file had this line sitting directly above `activityLogs`, outside the documented green/red annotation scheme, with no further detail. I left `activityLogs` unchanged — what specifically needs to change there?                                                                                       |
