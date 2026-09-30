@@ -1,7 +1,7 @@
 # Draft Pseudo Schema: GUC Advising & Scheduling System (Sprint 1)
 
 Stack: MongoDB Atlas + Mongoose. Scope: Functional Requirements, excel rows 2–47 (Sprint 1 only, 46 requirements).
-Status: **DRAFT v2, awaiting review** (Job 1 of N). Changes from v1 are per the reviewer's inline notes and replies — see Section 6.
+Status: **DRAFT v3, awaiting review** (Job 1 of N). v3 fixes a dangling `assignedAdvisor` reference and two undocumented `schedules` refs found during a full connection audit (see reply notes) — changes before that are per the reviewer's inline notes and replies in Section 6.
 
 ---
 
@@ -24,7 +24,7 @@ Type?      optional / nullable
 Global conventions:
 
 - Every COLLECTION has `_id: ObjectId` and Mongoose `timestamps` (`createdAt`, `updatedAt`) unless marked _immutable_.
-- `createdBy` / `updatedBy` are `ObjectId -> users` audit fields.
+- `createdBy` / `updatedBy` are `ObjectId -> users` audit fields, present on every collection that has them listed in Section 3. They're deliberately **not** itemised as their own rows in the Section 4 relationship summary (every collection would repeat the same `-> users` edge); a ref there is only broken out on its own row when it means something more specific than "who touched this last" (e.g. `schedules.readyForReviewBy`, `schedules.processedBy`).
 - Derived values (remaining capacity, total credit hours, remaining courses, ...) are computed at read time, not stored, unless stated.
 - "Student" in references always means a `users` document with `role = STUDENT`. To avoid confusion with the academic ID (`64-12345`), references are named `student`, and the academic ID is `studentProfile.studentId`.
 
@@ -76,6 +76,9 @@ TYPE StudentProfile                                   // embedded in users.stude
   completedCreditHours   Number  = 0 min 0
   advisingReason         String?                    // ADVISING students only (values TBD, see Q7)
   advisorHistory         [AdvisorAssignment]        // ADVISING students only
+  VIRTUAL currentAdvisor = advisorHistory.find(entry => entry.endedAt == null)?.advisor
+                                 // NOT STORED — Mongoose virtual populate path; replaces the old stored `assignedAdvisor`
+                                 // field. Exactly one advisorHistory entry should have endedAt == null at a time.
 
 TYPE AdvisorAssignment                                // _id: false
   advisor                ObjectId -> users required
@@ -152,7 +155,9 @@ COLLECTION users (User)                               // Req 1, 4, 10, 11, 12, 1
     { role, isActive }
     { studentProfile.studentType, studentProfile.major, studentProfile.currentSemester }
     { studentProfile.academicStanding }
-    { studentProfile.assignedAdvisor } // Change this to a function that returns the last entry in the advisorHistory
+    { studentProfile.advisorHistory.advisor, studentProfile.advisorHistory.endedAt }
+                                 // compound multikey index; query with $elemMatch{ advisor, endedAt: null } to find a
+                                 // student's CURRENT advisor, and to answer "my assigned students" (Req 9, Req 38)
     { advisorProfile.advisingStatus }
 
 COLLECTION passwordResetOtps (PasswordResetOtp)       // Req 2 (the OTP email itself is also logged in emailLogs, see Q2)
@@ -396,6 +401,7 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | users                 | studentProfile                       | StudentProfile                         | 1 : 0..1      | embedded         |
 | users                 | advisorProfile                       | AdvisorProfile                         | 1 : 0..1      | embedded         |
 | StudentProfile        | advisorHistory                       | AdvisorAssignment                      | 1 : 0..n      | embedded         |
+| StudentProfile        | currentAdvisor (virtual)             | users                                  | n : 0..1      | virtual ref      |
 | AdvisorAssignment     | advisor / assignedBy                 | users                                  | n : 1         | ref              |
 | AdvisorAssignment     | endedBy                              | users                                  | n : 0..1      | ref              |
 | AdvisorProfile        | addedBy                              | users                                  | n : 1         | ref              |
@@ -411,7 +417,6 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | emailLogs             | recipients                           | users                                  | n : m         | ref array        |
 | emailLogs             | mailingList                          | mailingLists                           | n : 0..1      | ref              |
 | emailLogs             | sentBy                               | users                                  | n : 0..1      | ref              |
-| academicTerms         | createdBy / updatedBy                | users                                  | n : 1         | ref              |
 | courses               | prerequisites                        | courses                                | n : m (self)  | ref array        |
 | courseOfferings       | course                               | courses                                | n : 1         | ref              |
 | courseOfferings       | term                                 | academicTerms                          | n : 1         | ref              |
@@ -424,6 +429,8 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | schedules             | student                              | users                                  | n : 1         | ref              |
 | schedules             | term                                 | academicTerms                          | n : 1         | ref              |
 | schedules             | template                             | scheduleTemplates                      | n : 0..1      | ref              |
+| schedules             | readyForReviewBy                     | users                                  | n : 0..1      | ref              |
+| schedules             | processedBy                          | users                                  | n : 0..1      | ref              |
 | schedules             | entries                              | ScheduleEntry                          | 1 : 0..n      | embedded         |
 | ScheduleEntry         | offering                             | courseOfferings                        | n : 1         | ref              |
 | ScheduleEntry         | course                               | courses                                | n : 1         | ref              |
@@ -463,7 +470,7 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | 13  | YES         | `advisorProfile.advisingStatus = REMOVED`, removedAt/By. Past actions stay in `activityLogs` through `actorSnapshot`.                                                                                                                                                                          |
 | 14  | YES         | An `emailLogs` entry is created for the notification email (template `ADVISOR_ADDED`/`ADVISOR_REMOVED`), alongside the `activityLogs` entry from Req 11/12 (see Q2). Note: the "Depends on" cell for this row was auto-converted to a date (12 Nov 2026) by Excel and probably means "11, 12". |
 | 15  | YES         | `studentProfile.advisorHistory`; event in `activityLogs`.                                                                                                                                                                                                                                      |
-| 16  | NO          | Read only (get the last element in AdvisorHistory).                                                                                                                                                                                                                                            |
+| 16  | NO          | Read only (`studentProfile.currentAdvisor` virtual — the open `advisorHistory` entry).                                                                                                                                                                                                         |
 | 17  | YES         | `academicTerms` with all dates and deadlines.                                                                                                                                                                                                                                                  |
 | 18  | YES         | Same collection (update); `updatedBy`.                                                                                                                                                                                                                                                         |
 | 19  | YES         | `courses` (code, name, creditHours, type, faculty/majors, recommendedSemester, offeringSeasons, prerequisites). `contactHours` removed per Note 4. Whether `offeringSeasons` should be a single `Season` instead of an array is open — see Q18.                                                |
