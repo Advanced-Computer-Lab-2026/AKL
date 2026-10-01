@@ -1,8 +1,21 @@
+/**
+ * @file User.model.js
+ * @description Mongoose model for User entities, handling both student and advisor profiles.
+ */
+
 const { mongoose, embedded, values } = require("./modelUtils");
 
 // SchemaPlan.md section 3.1: users.
+/**
+ * Mongoose schema for User entities.
+ * @type {mongoose.Schema}
+ */
 const userSchema = new mongoose.Schema(
   {
+    /**
+     * Unique email address of the user.
+     * @type {String}
+     */
     email: {
       type: String,
       required: true,
@@ -10,11 +23,35 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    /**
+     * Hashed version of the user's password.
+     * @type {String}
+     */
     passwordHash: { type: String, required: true, select: false },
+    /**
+     * Full name of the user.
+     * @type {String}
+     */
     fullName: { type: String, required: true, trim: true },
+    /**
+     * User role within the system (e.g., STUDENT, ADVISOR).
+     * @type {String}
+     */
     role: { type: String, enum: values("Role"), required: true },
+    /**
+     * Whether the user account is currently active.
+     * @type {Boolean}
+     */
     isActive: { type: Boolean, default: true },
+    /**
+     * Profile information if the user is a student.
+     * @type {embedded.StudentProfile}
+     */
     studentProfile: embedded.StudentProfile,
+    /**
+     * Profile information if the user is an advisor.
+     * @type {embedded.AdvisorProfile}
+     */
     advisorProfile: embedded.AdvisorProfile,
   },
   { timestamps: true },

@@ -1,3 +1,8 @@
+/**
+ * @file index.js
+ * @description Central entry point for all Mongoose models, exporting them as a single object.
+ */
+
 module.exports = {
   User: require("./User.model"),
   PasswordResetOtp: require("./PasswordResetOtp.model"),

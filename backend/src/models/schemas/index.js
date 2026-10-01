@@ -1,3 +1,8 @@
+/**
+ * @file index.js
+ * @description Central entry point for all embedded Mongoose schemas, exporting them for use in main models.
+ */
+
 module.exports = {
   AdvisorAssignment: require("./advisorAssignment.schema"),
   StudentProfile: require("./studentProfile.schema"),
