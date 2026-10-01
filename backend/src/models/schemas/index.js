@@ -1,0 +1,11 @@
+module.exports = {
+  AdvisorAssignment: require("./advisorAssignment.schema"),
+  StudentProfile: require("./studentProfile.schema"),
+  AdvisorProfile: require("./advisorProfile.schema"),
+  EligibleGroup: require("./eligibleGroup.schema"),
+  ScheduleEntry: require("./scheduleEntry.schema"),
+  PreferenceItem: require("./preferenceItem.schema"),
+  ExamResult: require("./examResult.schema"),
+  ActorSnapshot: require("./actorSnapshot.schema"),
+  RelatedEntity: require("./relatedEntity.schema"),
+};
