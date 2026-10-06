@@ -1,3 +1,14 @@
+/**
+ * @file index.js
+ * @description Defines the system-wide enumerations used across various models to ensure consistency.
+ */
+
+/**
+ * Utility function to create an immutable object where keys and values are identical.
+ *
+ * @param {string[]} items - Array of strings to be used as keys and values.
+ * @returns {Readonly<Object>} An immutable object mapping each item to itself.
+ */
 const values = (items) => Object.freeze(Object.fromEntries(items.map((item) => [item, item])));
 
 module.exports = Object.freeze({
