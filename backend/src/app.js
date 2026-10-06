@@ -16,5 +16,6 @@ app.use(express.json());
 
 // Mount API routes
 app.use('/api', require('./routes'));
+app.use(require('./middleware/error.middleware'));
 
 module.exports = app;
