@@ -18,6 +18,7 @@ module.exports = Object.freeze({
   Major: values(['CS', 'DMET']),
   AcademicStanding: values(['PROBATION', 'GOOD_ACADEMIC_STANDING']),
   AdvisingStatus: values(['ACTIVE', 'REMOVED']),
+  AdvisingReason: values(['PROBATION', 'FAILED_COURSES', 'UNATTENDED_COURSES', 'UNDECLARED_MAJOR', 'TRANSFER']),
   Season: values(['WINTER', 'SPRING', 'SUMMER']),
   CourseType: values(['CORE', 'ELECTIVE', 'HUMA']),
   PublicationStatus: values(['PUBLISHED', 'UNPUBLISHED']),

@@ -29,14 +29,27 @@ const required = (name, value) => {
  * @property {string} mongodbUri - The MongoDB connection string.
  * @property {string} jwtSecret - The secret key used for signing JWTs.
  * @property {string} accessTokenTtl - The time-to-live for access tokens.
+ * @property {string} clientOrigin - The frontend origin allowed by CORS.
+ * @property {string|undefined} seedPassword - Optional password for seeded dev accounts.
  */
 const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",
-  port: Number(process.env.PORT || 5000),
+  port: Number(process.env.PORT || 5050),
   mongodbUri: required("MONGODB_URI", process.env.MONGODB_URI),
   jwtSecret: required("JWT_SECRET", process.env.JWT_SECRET),
   accessTokenTtl: required("ACCESS_TOKEN_TTL", process.env.ACCESS_TOKEN_TTL),
+  clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  seedPassword: process.env.SEED_PASSWORD || undefined,
 });
+
+/** Minimum JWT secret length; shorter secrets are too easy to brute-force. */
+const MIN_JWT_SECRET_LENGTH = 32;
+
+if (env.jwtSecret.length < MIN_JWT_SECRET_LENGTH) {
+  throw new Error(
+    `JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters long`,
+  );
+}
 
 if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
   throw new Error("PORT must be an integer between 1 and 65535");

@@ -1,21 +1,45 @@
-import { Button } from "@/components/ui/button"
+import { Navigate, Route, Routes } from "react-router";
+
+import { AppShell } from "@/components/AppShell";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
+import { ROLE_HOME, type Role } from "@/lib/auth-types";
+import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
+import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
+
+const STAFF_ROLES: readonly Role[] = [
+  "ADVISOR",
+  "COORDINATOR",
+  "ADMINISTRATOR",
+];
 
 export function App() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
-  )
+    <Routes>
+      <Route element={<PublicOnlyRoute />}>
+        <Route index element={<LoginPage />} />
+      </Route>
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+      <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
+        <Route element={<AppShell />}>
+          <Route path={ROLE_HOME.STUDENT} element={<StudentDashboardPage />} />
+        </Route>
+      </Route>
+
+      {STAFF_ROLES.map((role) => (
+        <Route key={role} element={<ProtectedRoute roles={[role]} />}>
+          <Route element={<AppShell />}>
+            <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
+          </Route>
+        </Route>
+      ))}
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
 
-export default App
+export default App;

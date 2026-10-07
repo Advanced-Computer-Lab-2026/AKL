@@ -4,7 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vite-app</title>
+    <title>Jadwal</title>
+    <script>
+      try {
+        var palette = localStorage.getItem("palette")
+        if (["espresso", "light", "sage", "dark"].includes(palette)) {
+          document.documentElement.dataset.palette = palette
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

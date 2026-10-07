@@ -27,9 +27,23 @@ const MAX_LIMIT = 100;
  */
 const ACCESS_TOKEN_TTL = '15m';
 
+/**
+ * Exact email domain required for STUDENT accounts.
+ * @type {string}
+ */
+const STUDENT_EMAIL_DOMAIN = 'student.guc.edu.eg';
+
+/**
+ * Exact email domain required for staff accounts (ADVISOR, COORDINATOR, ADMINISTRATOR).
+ * @type {string}
+ */
+const STAFF_EMAIL_DOMAIN = 'guc.edu.eg';
+
 module.exports = Object.freeze({
   DEFAULT_PAGE,
   DEFAULT_LIMIT,
   MAX_LIMIT,
   ACCESS_TOKEN_TTL,
+  STUDENT_EMAIL_DOMAIN,
+  STAFF_EMAIL_DOMAIN,
 });

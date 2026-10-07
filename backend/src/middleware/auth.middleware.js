@@ -9,7 +9,14 @@ const { User } = require("../models");
 const env = require("../config/env");
 const AppError = require("../utils/AppError");
 
-const auth = async (req, res, next) => {
+/**
+ * Requires a valid "Authorization: Bearer <token>" header.
+ * Re-reads the user on every request so a deactivated account's live token
+ * stops working immediately (401 if the user is gone, 403 if inactive).
+ *
+ * @type {import("express").RequestHandler}
+ */
+const authenticate = async (req, res, next) => {
   const authorization = req.get("Authorization");
   const token = authorization?.startsWith("Bearer ")
     ? authorization.slice(7)
@@ -52,9 +59,14 @@ const auth = async (req, res, next) => {
     );
   }
 
-  const user = await User.findOne({ _id: payload.sub, isActive: true })
-    .select("_id email fullName role isActive")
-    .lean();
+  let user;
+  try {
+    user = await User.findById(payload.sub)
+      .select("_id email fullName role isActive studentProfile")
+      .lean();
+  } catch (error) {
+    return next(error);
+  }
 
   if (!user) {
     return next(
@@ -62,9 +74,13 @@ const auth = async (req, res, next) => {
     );
   }
 
+  if (!user.isActive) {
+    return next(new AppError("Account is inactive", 403, "ACCOUNT_INACTIVE"));
+  }
+
   req.user = user;
   return next();
 };
 
-module.exports = auth;
-
+module.exports = authenticate;
+module.exports.authenticate = authenticate;

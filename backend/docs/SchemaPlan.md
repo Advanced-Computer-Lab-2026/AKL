@@ -39,6 +39,7 @@ ENUM Faculty               = MET
 ENUM Major                 = CS | DMET
 ENUM AcademicStanding      = PROBATION | GOOD_ACADEMIC_STANDING
 ENUM AdvisingStatus        = ACTIVE | REMOVED                       // advisor membership in the advising system
+ENUM AdvisingReason        = PROBATION | FAILED_COURSES | UNATTENDED_COURSES | UNDECLARED_MAJOR | TRANSFER   // Req 1 login brief
 ENUM Season                = WINTER | SPRING | SUMMER
 ENUM CourseType            = CORE | ELECTIVE | HUMA
 ENUM PublicationStatus     = PUBLISHED | UNPUBLISHED                // unpublished = draft / withdrawn
@@ -74,8 +75,9 @@ TYPE StudentProfile                                   // embedded in users.stude
   academicStanding       AcademicStanding required
   gpa                    Number  min 0.7 max 5.0    // inverted scale: 0.7 = best, 5.0 = worst; GPA-to-grade mapping TBD, see Q21
   completedCreditHours   Number  = 0 min 0
-  advisingReason         String?                    // ADVISING students only (values TBD, see Q7)
-  advisorHistory         [AdvisorAssignment]        // ADVISING students only
+  studyGroup             String  required           // e.g. "T5"; shown on the student dashboard (Req 1)
+  advisingReason         AdvisingReason?            // required for ADVISING students, absent for NORMAL (enforced in a pre-validate hook)
+  advisorHistory         [AdvisorAssignment]        // ADVISING students only; must be empty for NORMAL students
   VIRTUAL currentAdvisor = advisorHistory.find(entry => entry.endedAt == null)?.advisor
                                  // NOT STORED — Mongoose virtual populate path; replaces the old stored `assignedAdvisor`
                                  // field. Exactly one advisorHistory entry should have endedAt == null at a time.
@@ -146,8 +148,9 @@ COLLECTION users (User)                               // Req 1, 4, 10, 11, 12, 1
   fullName               String  required
   role                   Role    required
   isActive               Boolean = true                      // only active accounts can log in
-  studentProfile         StudentProfile?                     // present iff role = STUDENT
-  advisorProfile         AdvisorProfile?                     // present iff role = ADVISOR
+  studentProfile         StudentProfile?                     // present iff role = STUDENT (enforced in a pre-validate hook)
+  advisorProfile         AdvisorProfile?                     // present iff role = ADVISOR (only allowed for ADVISOR, enforced in a pre-validate hook)
+  // Role/domain rule is enforced in a pre-validate hook AND at login: exact domain after the last "@", trimmed and lowercased.
   INDEXES
     unique  { email }
     unique  { studentProfile.studentId } (sparse)
@@ -519,7 +522,7 @@ _Additional capability, not tied to one numbered requirement (added per Q2 reply
 | Q4  | Resolved | Credit hours                                 | `contactHours` and the `ContactHours` type are removed from the whole schema; `courses.creditHours` is now the only "hours" figure, used everywhere contact hours were used before.                                                                                                                                 |
 | Q5  | Resolved | Advisor add / remove (Req 11, 12)            | An advisor's `users` account already exists (`@guc.edu.eg`, `role = ADVISOR`); "adding" activates `advisorProfile`, "removing" sets it to REMOVED. A removed advisor stays referenced on their old students until reassigned.                                                                                       |
 | Q6  | Resolved | Instructors                                  | The sheet gives no instructor data, so `instructors` is a minimal collection (name, optional email) managed together with offerings.                                                                                                                                                                                |
-| Q7  | Resolved | Unknown value lists                          | `advisingReason` and `blockingStep` have no defined values in the sheet, so they are free strings for now. The "pending-request type" filter needs the requests collection from a later sprint.                                                                                                                     |
+| Q7  | Resolved | Unknown value lists                          | `advisingReason` now uses the `AdvisingReason` enum (values from the Req 1 login brief). `blockingStep` has no defined values in the sheet, so it is a free string for now. The "pending-request type" filter needs the requests collection from a later sprint.                                                                                                                     |
 | Q8  | **Open** | Normal students with no group                | No `schedules` document exists until a group is assigned; the UI shows "no schedule". Advising students get a `NOT_STARTED` document per term. Please confirm or correct this.                                                                                                                                      |
 | Q9  | Resolved | Grades                                       | `grade` is now the fixed `Grade` enum (`Ap`, `A`, `Am`, ... `F`) instead of a free string, per your instruction. `gradePoints` stays a plain number; the points-per-letter mapping isn't defined yet. Still assuming `IN_PROGRESS` enrollments are created when a schedule is processed or imported with seed data. |
 | Q10 | Resolved | CSV import                                   | Only the resulting course rows are stored, no import-batch history. Approach confirmed — but see Q19: the matching key changes now that `code` alone isn't unique.                                                                                                                                                  |

@@ -57,10 +57,16 @@ module.exports = new Schema({
    */
   completedCreditHours: { type: Number, min: 0, default: 0 },
   /**
-   * Reason for advising, if applicable.
+   * The student's study group (e.g. "T5").
    * @type {String}
    */
-  advisingReason: String,
+  studyGroup: { type: String, required: true, trim: true },
+  /**
+   * Why the student is in the advising track. Required for ADVISING students,
+   * absent for NORMAL students (enforced in User.model.js).
+   * @type {String}
+   */
+  advisingReason: { type: String, enum: values("AdvisingReason") },
   /**
    * History of advisors assigned to the student.
    * @type {AdvisorAssignment[]}

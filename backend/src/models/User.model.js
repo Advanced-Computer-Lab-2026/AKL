@@ -4,6 +4,11 @@
  */
 
 const { mongoose, embedded, values } = require("./modelUtils");
+const { Role, StudentType } = require("./enums");
+const {
+  isEmailAllowedForRole,
+  requiredDomainForRole,
+} = require("../utils/emailDomain");
 
 // SchemaPlan.md section 3.1: users.
 /**
@@ -56,6 +61,59 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+/**
+ * Cross-field rules from SchemaPlan.md section 3.1 that a single field validator
+ * can't express. Runs on every save, so seed scripts and future code can't
+ * create users that would break login or the advising rules.
+ */
+userSchema.pre("validate", function validateRoleRules() {
+  if (this.email && this.role && !isEmailAllowedForRole(this.email, this.role)) {
+    this.invalidate(
+      "email",
+      `${this.role} accounts must use an @${requiredDomainForRole(this.role)} email`,
+    );
+  }
+
+  const isStudent = this.role === Role.STUDENT;
+  const profile = this.studentProfile;
+
+  if (isStudent && !profile) {
+    this.invalidate("studentProfile", "studentProfile is required for students");
+  }
+  if (!isStudent && profile) {
+    this.invalidate("studentProfile", "Only students can have a studentProfile");
+  }
+  if (this.role === Role.ADVISOR && !this.advisorProfile) {
+    this.invalidate("advisorProfile", "advisorProfile is required for advisors");
+  }
+  if (this.role !== Role.ADVISOR && this.advisorProfile) {
+    this.invalidate("advisorProfile", "Only advisors can have an advisorProfile");
+  }
+
+  if (!isStudent || !profile) return;
+
+  if (profile.studentType === StudentType.ADVISING && !profile.advisingReason) {
+    this.invalidate(
+      "studentProfile.advisingReason",
+      "advisingReason is required for advising students",
+    );
+  }
+  if (profile.studentType === StudentType.NORMAL) {
+    if (profile.advisingReason) {
+      this.invalidate(
+        "studentProfile.advisingReason",
+        "Normal students cannot have an advisingReason",
+      );
+    }
+    if (profile.advisorHistory?.length) {
+      this.invalidate(
+        "studentProfile.advisorHistory",
+        "Normal students cannot have advisors",
+      );
+    }
+  }
+});
 
 userSchema.index(
   { "studentProfile.studentId": 1 },
