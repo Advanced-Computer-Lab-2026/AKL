@@ -11,9 +11,27 @@ const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const env = require("../config/env");
 const connectDB = require("../config/db");
-const { User } = require("../models");
-const { AdvisingStatus, Role } = require("../models/enums");
-const { SEED_DATE, STAFF, ADVISORS, STUDENTS } = require("./seedData");
+const {
+  AcademicTerm,
+  Course,
+  CourseOffering,
+  Schedule,
+  User,
+} = require("../models");
+const {
+  AdvisingStatus,
+  PublicationStatus,
+  Role,
+} = require("../models/enums");
+const {
+  SEED_DATE,
+  STAFF,
+  ADVISORS,
+  STUDENTS,
+  MOCK_TERM,
+  MOCK_COURSES,
+  MOCK_SCHEDULES,
+} = require("./seedData");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -36,6 +54,104 @@ const upsertUser = async (data, password) => {
   await user.save();
 
   return { user, created: !existing };
+};
+
+/**
+ * Mock registered courses (Req 32): a term, courses, one published offering
+ * per course, and a schedule per student whose entries point at those
+ * offerings. Students are looked up by email; users are never created or
+ * changed here. Anything that already exists is left exactly as it is, so the
+ * step is idempotent and never overwrites data it didn't create.
+ *
+ * @param {Object} people
+ * @param {import("mongoose").Document} people.coordinator - `createdBy` of the term, courses and schedules.
+ * @param {import("mongoose").Document} people.admin - `createdBy` of the offerings.
+ * @param {Object<string, import("mongoose").Document>} people.advisorsByEmail
+ * @returns {Promise<Object>} Counts of created and already-existing documents.
+ */
+const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
+  const counts = { created: 0, existing: 0 };
+  const note = (wasCreated) => {
+    counts[wasCreated ? "created" : "existing"] += 1;
+  };
+
+  const students = {};
+  for (const email of Object.keys(MOCK_SCHEDULES)) {
+    const student = await User.findOne({ email, role: Role.STUDENT });
+    if (!student) {
+      throw new Error(
+        `Mock schedules need student ${email}, but no such student exists. Run the user seed first.`,
+      );
+    }
+    students[email] = student;
+  }
+
+  let term = await AcademicTerm.findOne({
+    academicYear: MOCK_TERM.academicYear,
+    season: MOCK_TERM.season,
+  });
+  note(!term);
+  term ??= await AcademicTerm.create({ ...MOCK_TERM, createdBy: coordinator._id });
+
+  const coursesByCode = {};
+  const offeringsByCode = {};
+  for (const data of MOCK_COURSES) {
+    let course = await Course.findOne({
+      code: data.code,
+      recommendedSemester: data.recommendedSemester,
+      majors: { $all: data.majors, $size: data.majors.length },
+    });
+    note(!course);
+    course ??= await Course.create({ ...data, createdBy: coordinator._id });
+    coursesByCode[data.code] = course;
+
+    // ScheduleEntry requires an offering; no slots are needed for Req 32.
+    let offering = await CourseOffering.findOne({
+      course: course._id,
+      term: term._id,
+    });
+    note(!offering);
+    offering ??= await CourseOffering.create({
+      course: course._id,
+      term: term._id,
+      publicationStatus: PublicationStatus.PUBLISHED,
+      createdBy: admin._id,
+    });
+    offeringsByCode[data.code] = offering;
+  }
+
+  for (const [email, plan] of Object.entries(MOCK_SCHEDULES)) {
+    const filter = { student: students[email]._id, term: term._id };
+    const existing = await Schedule.findOne(filter);
+    note(!existing);
+    if (existing) continue;
+
+    const entries = plan.courses.map((code) => {
+      if (!coursesByCode[code]) {
+        throw new Error(`Mock schedule for ${email} uses unknown course ${code}.`);
+      }
+      return {
+        offering: offeringsByCode[code]._id,
+        course: coursesByCode[code]._id,
+      };
+    });
+
+    const processedBy = plan.processedByEmail
+      ? advisorsByEmail[plan.processedByEmail]
+      : null;
+
+    await Schedule.create({
+      ...filter,
+      scheduleType: plan.scheduleType,
+      workflowStatus: plan.workflowStatus,
+      statusUpdatedAt: SEED_DATE,
+      entries,
+      createdBy: coordinator._id,
+      ...(processedBy && { processedAt: SEED_DATE, processedBy: processedBy._id }),
+    });
+  }
+
+  return counts;
 };
 
 const seed = async () => {
@@ -125,6 +241,11 @@ const seed = async () => {
 
   console.log(`Seeded ${results.length} users:`);
   console.table(results);
+
+  const mock = await seedMockSchedules({ coordinator, admin, advisorsByEmail });
+  console.log(
+    `Mock term, courses, offerings and schedules: ${mock.created} created, ${mock.existing} already existed.`,
+  );
   console.log(
     env.seedPassword
       ? "Password: the value of SEED_PASSWORD."

@@ -1,0 +1,47 @@
+import * as React from "react";
+
+import { useAuth } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api";
+
+import { fetchRegisteredCourses, type RegisteredCourses } from "../api";
+
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; data: RegisteredCourses };
+
+const FALLBACK_MESSAGE = "Couldn't load your courses. Please try again.";
+
+/** Loads the student's registered courses, with a retry. */
+export function useRegisteredCourses() {
+  const { token } = useAuth();
+  const [state, setState] = React.useState<State>({ status: "loading" });
+  const [attempt, setAttempt] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!token) return undefined;
+
+    let isCancelled = false;
+    fetchRegisteredCourses(token)
+      .then((data) => {
+        if (!isCancelled) setState({ status: "ready", data });
+      })
+      .catch((error: unknown) => {
+        if (isCancelled) return;
+        const message =
+          error instanceof ApiError ? error.message : FALLBACK_MESSAGE;
+        setState({ status: "error", message });
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [token, attempt]);
+
+  const retry = () => {
+    setState({ status: "loading" });
+    setAttempt((current) => current + 1);
+  };
+
+  return { state, retry };
+}

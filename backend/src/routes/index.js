@@ -4,6 +4,7 @@ const AppError = require("../utils/AppError");
 router.get("/health", (req, res) => res.json({ ok: true }));
 router.use("/auth", require("./auth.routes"));
 router.use("/profile", require("./profile.routes"));
+router.use("/students", require("./student.routes"));
 
 router.use((req, res, next) => {
   next(new AppError("Route not found.", 404, "NOT_FOUND"));

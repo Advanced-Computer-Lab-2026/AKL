@@ -43,6 +43,8 @@ export function formatMajor(major: string) {
 }
 
 export function formatScheduleStatus(status: string) {
+  // Derived by the server for a normal student who hasn't been assigned a schedule yet.
+  if (status === "NOT_ASSIGNED") return "Not assigned yet";
   return humanize(status);
 }
 

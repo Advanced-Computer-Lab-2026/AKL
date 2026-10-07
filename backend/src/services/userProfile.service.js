@@ -5,17 +5,20 @@
  */
 
 const { AcademicTerm, Schedule, User } = require("../models");
-const {
-  AdvisingWorkflowStatus,
-  NormalWorkflowStatus,
-  StudentType,
-} = require("../models/enums");
+const { AdvisingWorkflowStatus, StudentType } = require("../models/enums");
 const AppError = require("../utils/AppError");
 
 /**
+ * Shown to a NORMAL student who has no schedule for the current term yet (the
+ * term started but the coordinator hasn't assigned a group). Derived from the
+ * missing schedule: never stored and not a NormalWorkflowStatus value.
+ */
+const NOT_ASSIGNED_STATUS = "NOT_ASSIGNED";
+
+/**
  * Schedule status for the current term. Derived, never stored on the user:
- * the current-term schedule's workflowStatus, or the starting status for the
- * student's track when no schedule exists yet.
+ * the current-term schedule's workflowStatus, or, when no schedule exists yet,
+ * NOT_STARTED for advising students and NOT_ASSIGNED for normal students.
  *
  * @param {import("mongoose").Types.ObjectId|string} userId
  * @param {string} studentType - StudentType value.
@@ -41,7 +44,7 @@ const getScheduleStatus = async (userId, studentType) => {
 
   return studentType === StudentType.ADVISING
     ? AdvisingWorkflowStatus.NOT_STARTED
-    : NormalWorkflowStatus.SCHEDULE_ASSIGNED;
+    : NOT_ASSIGNED_STATUS;
 };
 
 /**
@@ -126,4 +129,9 @@ const getUserProfile = async (userId) => {
   return toUserProfile(user, scheduleStatus);
 };
 
-module.exports = { getUserProfile, toUserProfile, getScheduleStatus };
+module.exports = {
+  NOT_ASSIGNED_STATUS,
+  getUserProfile,
+  toUserProfile,
+  getScheduleStatus,
+};
