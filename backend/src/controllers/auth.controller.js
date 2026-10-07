@@ -19,4 +19,19 @@ const me = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { user } });
 });
 
-module.exports = { login, me };
+/** POST /api/auth/forgot-password */
+const forgotPassword = asyncHandler(async (req, res) => {
+  await authService.requestPasswordReset(req.body.email);
+  res.json({
+    success: true,
+    data: { message: "If the account exists, a code has been sent to your email." },
+  });
+});
+
+/** POST /api/auth/reset-password */
+const resetPassword = asyncHandler(async (req, res) => {
+  await authService.resetPassword(req.body);
+  res.json({ success: true, data: { message: "Password updated." } });
+});
+
+module.exports = { login, me, forgotPassword, resetPassword };

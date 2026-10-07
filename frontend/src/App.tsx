@@ -20,8 +20,8 @@ export function App() {
     <Routes>
       <Route element={<PublicOnlyRoute />}>
         <Route index element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
         <Route element={<AppShell />}>

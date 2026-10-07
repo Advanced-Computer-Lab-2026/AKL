@@ -4,8 +4,10 @@
  */
 
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
-const { User } = require("../models");
+const { User, PasswordResetOtp } = require("../models");
+const { sendMail } = require("./email.service");
 const env = require("../config/env");
 const AppError = require("../utils/AppError");
 const { isEmailAllowedForRole } = require("../utils/emailDomain");
@@ -62,4 +64,72 @@ const login = async ({ email, password }) => {
   return { token, user: await getUserProfile(user._id) };
 };
 
-module.exports = { login };
+const OTP_TTL_MINUTES = 10;
+const OTP_MAX_ATTEMPTS = 5;
+
+/**
+ * Emails a one-time password to an active user. Silent for unknown, inactive or
+ * wrong-domain emails so the response never reveals which accounts exist.
+ *
+ * @param {string} email - Already validated and normalized.
+ * @returns {Promise<void>}
+ */
+const requestPasswordReset = async (email) => {
+  if (!env.smtpHost || !env.smtpFrom) {
+    throw new AppError(
+      "Password reset email is currently unavailable. Please contact support.",
+      503,
+      "EMAIL_UNAVAILABLE",
+    );
+  }
+
+  const user = await User.findOne({ email });
+  if (!user || !user.isActive || !isEmailAllowedForRole(user.email, user.role)) return;
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  await PasswordResetOtp.deleteMany({ user: user._id });
+  await PasswordResetOtp.create({
+    user: user._id,
+    otpHash: await bcrypt.hash(otp, 10),
+    expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000),
+  });
+  await sendMail({
+    user,
+    subject: "Your password reset code",
+    text: `Your one-time password is ${otp}. It expires in ${OTP_TTL_MINUTES} minutes.`,
+    template: "PASSWORD_RESET_OTP",
+  });
+};
+
+/**
+ * Sets a new password if the OTP is valid.
+ *
+ * @param {{ email: string, otp: string, newPassword: string }} input - Already validated.
+ * @throws {AppError} 400 INVALID_OTP for any failure (unknown user, expired, used, too many attempts, wrong code).
+ */
+const resetPassword = async ({ email, otp, newPassword }) => {
+  const invalid = () => new AppError("Invalid or expired code", 400, "INVALID_OTP");
+
+  const user = await User.findOne({ email }).select("+passwordHash");
+  if (!user || !user.isActive) throw invalid();
+
+  const record = await PasswordResetOtp.findOne({
+    user: user._id,
+    usedAt: null,
+    expiresAt: { $gt: new Date() },
+  }).sort({ createdAt: -1 });
+  if (!record || record.attempts >= OTP_MAX_ATTEMPTS) throw invalid();
+
+  record.attempts += 1;
+  if (!(await bcrypt.compare(otp, record.otpHash))) {
+    await record.save();
+    throw invalid();
+  }
+
+  record.usedAt = new Date();
+  await record.save();
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
+  await user.save();
+};
+
+module.exports = { login, requestPasswordReset, resetPassword };

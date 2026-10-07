@@ -1,25 +1,117 @@
+import * as React from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Alert } from "@/components/Alert";
 import { AuthPageLayout } from "@/components/AuthPageLayout";
+import { Spinner } from "@/components/Spinner";
+import { TextField } from "@/components/TextField";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { PasswordField } from "@/features/auth/components/PasswordField";
+import { ApiError } from "@/lib/api";
+import { forgotPasswordRequest, resetPasswordRequest } from "@/lib/auth-api";
+
+type Step = "email" | "reset" | "done";
 
 export function ForgotPasswordPage() {
+  const [step, setStep] = React.useState<Step>("email");
+  const [email, setEmail] = React.useState("");
+  const [otp, setOtp] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+
+  const run = async (action: () => Promise<unknown>, next: Step) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await action();
+      setStep(next);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (step === "email") {
+      void run(() => forgotPasswordRequest(email.trim().toLowerCase()), "reset");
+    } else {
+      void run(
+        () => resetPasswordRequest(email.trim().toLowerCase(), otp.trim(), newPassword),
+        "done",
+      );
+    }
+  };
+
+  const backToSignIn = (
+    <Link to="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+      <ArrowLeft />
+      Back to sign in
+    </Link>
+  );
+
+  if (step === "done") {
+    return (
+      <AuthPageLayout title="Password updated" description="You can now sign in.">
+        {backToSignIn}
+      </AuthPageLayout>
+    );
+  }
+
   return (
     <AuthPageLayout
       title="Reset your password"
-      description="Password reset with an email code is coming soon."
+      description={
+        step === "email"
+          ? "Enter your GUC email and we'll send you a one-time code."
+          : "Enter the code we emailed you and choose a new password."
+      }
     >
-      <p className="mb-6 text-sm">
-        Until then, contact your coordinator if you can't sign in.
-      </p>
-      <Link
-        to="/"
-        className={buttonVariants({ variant: "outline", size: "lg" })}
-      >
-        <ArrowLeft />
-        Back to sign in
-      </Link>
+      <form noValidate onSubmit={onSubmit} className="mb-6 flex flex-col gap-5">
+        <div aria-live="assertive" aria-atomic="true">
+          {error && <Alert>{error}</Alert>}
+        </div>
+        <TextField
+          id="email"
+          label="GUC email"
+          type="email"
+          inputMode="email"
+          placeholder="name@student.guc.edu.eg"
+          value={email}
+          disabled={busy || step === "reset"}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        {step === "reset" && (
+          <>
+            <TextField
+              id="otp"
+              label="One-time code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otp}
+              disabled={busy}
+              onChange={(e) => setOtp(e.target.value)}
+            />
+            <PasswordField
+              id="new-password"
+              label="New password"
+              autoComplete="new-password"
+              value={newPassword}
+              disabled={busy}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </>
+        )}
+        <Button type="submit" size="lg" disabled={busy} className="h-11 text-base font-semibold">
+          {busy && <Spinner />}
+          {step === "email" ? "Send code" : "Reset password"}
+        </Button>
+      </form>
+      {backToSignIn}
     </AuthPageLayout>
   );
 }
