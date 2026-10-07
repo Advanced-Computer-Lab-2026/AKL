@@ -130,7 +130,7 @@ describe("POST /api/auth/login", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.error).toMatchObject({
-      message: "Invalid email or password",
+      message: "Wrong email or password.",
       code: "INVALID_CREDENTIALS",
     });
   });
@@ -142,7 +142,7 @@ describe("POST /api/auth/login", () => {
     });
 
     expect(res.status).toBe(401);
-    expect(res.body.error.message).toBe("Invalid email or password");
+    expect(res.body.error.message).toBe("Wrong email or password.");
   });
 
   test("rejects an inactive account with 403 after the password is verified", async () => {
@@ -150,7 +150,7 @@ describe("POST /api/auth/login", () => {
 
     expect(res.status).toBe(403);
     expect(res.body.error).toMatchObject({
-      message: "Account is inactive",
+      message: "Account is deactivated. Contact the administration.",
       code: "ACCOUNT_INACTIVE",
     });
   });
@@ -181,7 +181,7 @@ describe("POST /api/auth/login", () => {
     });
 
     expect(res.status).toBe(401);
-    expect(res.body.error.message).toBe("Invalid email or password");
+    expect(res.body.error.message).toBe("Wrong email or password.");
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("email domain does not match role"),
     );
@@ -199,7 +199,7 @@ describe("POST /api/auth/login", () => {
     expect(res.status).toBe(429);
     expect(res.body.error).toMatchObject({
       code: "TOO_MANY_ATTEMPTS",
-      message: expect.stringMatching(/too many login attempts/i),
+      message: expect.stringMatching(/too many attempts/i),
     });
   });
 });

@@ -22,7 +22,7 @@ const DUMMY_PASSWORD_HASH =
   "$2b$12$Bc7E1VtTQOQDExjcfDmtD.utvgKhon2H.GV5RYZo37CeJSHFpMLUG";
 
 const invalidCredentials = () =>
-  new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
+  new AppError("Wrong email or password.", 401, "INVALID_CREDENTIALS");
 
 /**
  * Verifies credentials and issues an access token.
@@ -52,7 +52,7 @@ const login = async ({ email, password }) => {
   }
 
   if (!user.isActive) {
-    throw new AppError("Account is inactive", 403, "ACCOUNT_INACTIVE");
+    throw new AppError("Account is deactivated. Contact the administration.", 403, "ACCOUNT_INACTIVE");
   }
 
   const token = jwt.sign(
@@ -77,7 +77,7 @@ const OTP_MAX_ATTEMPTS = 5;
 const requestPasswordReset = async (email) => {
   if (!env.smtpHost || !env.smtpFrom) {
     throw new AppError(
-      "Password reset email is currently unavailable. Please contact support.",
+      "Password reset email is unavailable right now.",
       503,
       "EMAIL_UNAVAILABLE",
     );
@@ -105,25 +105,37 @@ const requestPasswordReset = async (email) => {
  * Sets a new password if the OTP is valid.
  *
  * @param {{ email: string, otp: string, newPassword: string }} input - Already validated.
- * @throws {AppError} 400 INVALID_OTP for any failure (unknown user, expired, used, too many attempts, wrong code).
+ * @throws {AppError} 400 INVALID_OTP (wrong code or unknown account), OTP_EXPIRED, OTP_ATTEMPTS_EXCEEDED.
  */
 const resetPassword = async ({ email, otp, newPassword }) => {
-  const invalid = () => new AppError("Invalid or expired code", 400, "INVALID_OTP");
+  const wrong = (attemptsLeft) =>
+    new AppError(
+      attemptsLeft === undefined
+        ? "Incorrect code."
+        : `Incorrect code. ${attemptsLeft} ${attemptsLeft === 1 ? "attempt" : "attempts"} left.`,
+      400,
+      "INVALID_OTP",
+    );
 
   const user = await User.findOne({ email }).select("+passwordHash");
-  if (!user || !user.isActive) throw invalid();
+  if (!user || !user.isActive) throw wrong();
 
   const record = await PasswordResetOtp.findOne({
     user: user._id,
     usedAt: null,
     expiresAt: { $gt: new Date() },
   }).sort({ createdAt: -1 });
-  if (!record || record.attempts >= OTP_MAX_ATTEMPTS) throw invalid();
+  if (!record) {
+    throw new AppError("Code expired or already used. Request a new one.", 400, "OTP_EXPIRED");
+  }
+  if (record.attempts >= OTP_MAX_ATTEMPTS) {
+    throw new AppError("Too many wrong attempts. Request a new code.", 400, "OTP_ATTEMPTS_EXCEEDED");
+  }
 
   record.attempts += 1;
   if (!(await bcrypt.compare(otp, record.otpHash))) {
     await record.save();
-    throw invalid();
+    throw wrong(OTP_MAX_ATTEMPTS - record.attempts);
   }
 
   record.usedAt = new Date();
