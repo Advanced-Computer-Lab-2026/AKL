@@ -17,7 +17,7 @@ export function AuthPageLayout({
   return (
     <main className="grid min-h-svh place-items-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-md">
-        <Logo className="mb-8 block text-center text-4xl" />
+        <Logo className="mx-auto mb-8 h-14" />
         <section className="rounded-2xl border border-border bg-card p-6 text-card-foreground sm:p-8">
           <h1 className="font-heading text-2xl font-semibold">{title}</h1>
           <p className="mt-1 mb-6 text-sm text-muted-foreground">
