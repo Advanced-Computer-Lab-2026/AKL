@@ -131,10 +131,14 @@
     --pill-foreground: var(--brand-espresso);
     --pill-urgent: var(--brand-tan);
     --pill-urgent-foreground: var(--brand-espresso);
+    /* Logo dot: tan on light surfaces, sage on dark ones (brand guide, "The mark"). */
+    --logo-dot: var(--brand-tan);
+    --sidebar-logo-dot: var(--brand-sage);
 }
 
 /* Palette 2: cream sidebar, pale sage page. */
 [data-palette="light"] {
+    --sidebar-logo-dot: var(--brand-tan);
     --background: var(--brand-pale-sage);
     --card: var(--brand-cream);
     --card-foreground: var(--brand-espresso);
@@ -156,6 +160,7 @@
 
 /* Palette 3: sage sidebar, cream page. */
 [data-palette="sage"] {
+    --sidebar-logo-dot: var(--brand-tan);
     --sidebar: var(--brand-sage);
     --sidebar-foreground: var(--brand-espresso);
     --sidebar-primary: var(--brand-espresso);
@@ -175,6 +180,8 @@
 
 /* Palette 4: dark mode. */
 [data-palette="dark"] {
+    --logo-dot: var(--brand-sage);
+    --sidebar-logo-dot: var(--brand-sage);
     --background: var(--brand-espresso);
     --foreground: var(--brand-cream);
     --card: var(--brand-card-brown);
