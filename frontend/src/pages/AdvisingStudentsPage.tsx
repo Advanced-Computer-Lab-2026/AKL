@@ -14,6 +14,7 @@ import {
   useAdvisingStudents,
   type AdvisingScope,
 } from "@/features/advising-students";
+import { studentAcademicHistoryPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const PANEL_ID = "advising-students";
@@ -213,6 +214,9 @@ export function AdvisingStudentsPage() {
                   students={students}
                   caption={style.label}
                   search={search}
+                  getHistoryHref={(id) =>
+                    studentAcademicHistoryPath("ADVISOR", id)
+                  }
                 />
               </div>
             )}

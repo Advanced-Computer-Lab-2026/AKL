@@ -11,7 +11,11 @@ export interface DirectoryStudentProfile {
   academicStanding: "PROBATION" | "GOOD_ACADEMIC_STANDING";
   advisingReason: string | null;
   workflowStatus: string;
-  blockingStep: string | null;
+  /** Who the workflow is waiting on, and a sentence describing why. */
+  blockingStep: {
+    by: "STUDENT" | "ADVISOR" | "COORDINATOR";
+    text: string;
+  } | null;
   lastUpdatedAt: string | null;
   assignedAdvisor: {
     id: string;

@@ -45,7 +45,7 @@ export function filterDirectoryStudents(
       !filters.blockingStep ||
       (filters.blockingStep === "__NONE__"
         ? !profile.blockingStep
-        : profile.blockingStep === filters.blockingStep);
+        : profile.blockingStep?.by === filters.blockingStep);
 
     return (
       matchesSearch &&

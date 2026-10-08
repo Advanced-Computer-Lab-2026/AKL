@@ -7,6 +7,8 @@ interface StudentListProps {
   caption: string;
   /** Current search, to highlight what matched. */
   search: string;
+  /** When set, each student links to their academic history. */
+  getHistoryHref?: (studentId: string) => string;
 }
 
 const COLUMNS = [
@@ -18,7 +20,12 @@ const COLUMNS = [
 ] as const;
 
 /** One page of students: a table on wide screens, a stacked list on phones. */
-export function StudentList({ students, caption, search }: StudentListProps) {
+export function StudentList({
+  students,
+  caption,
+  search,
+  getHistoryHref,
+}: StudentListProps) {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
@@ -35,11 +42,21 @@ export function StudentList({ students, caption, search }: StudentListProps) {
                   {column.label}
                 </th>
               ))}
+              {getHistoryHref && (
+                <th scope="col" className="px-5 py-2.5">
+                  <span className="sr-only">Academic history</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {students.map((student) => (
-              <StudentRow key={student.id} student={student} search={search} />
+              <StudentRow
+                key={student.id}
+                student={student}
+                search={search}
+                historyHref={getHistoryHref?.(student.id)}
+              />
             ))}
           </tbody>
         </table>
@@ -47,7 +64,12 @@ export function StudentList({ students, caption, search }: StudentListProps) {
 
       <ul className="md:hidden" aria-label={caption}>
         {students.map((student) => (
-          <StudentCard key={student.id} student={student} search={search} />
+          <StudentCard
+            key={student.id}
+            student={student}
+            search={search}
+            historyHref={getHistoryHref?.(student.id)}
+          />
         ))}
       </ul>
     </>

@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import type { AdvisingStudent } from "../api";
 import { AssignedAdvisor } from "./AssignedAdvisor";
 import { BlockingStep } from "./BlockingStep";
@@ -8,10 +10,16 @@ import { WorkflowStatusBadge } from "./WorkflowStatusBadge";
 interface StudentCardProps {
   student: AdvisingStudent;
   search: string;
+  /** When set, the card links to this student's academic history. */
+  historyHref?: string;
 }
 
 /** One student in the narrow (phone) layout. Same information as StudentRow. */
-export function StudentCard({ student, search }: StudentCardProps) {
+export function StudentCard({
+  student,
+  search,
+  historyHref,
+}: StudentCardProps) {
   return (
     <li className="border-t border-border px-4 py-4 first:border-t-0">
       <div className="flex items-start justify-between gap-3">
@@ -32,6 +40,15 @@ export function StudentCard({ student, search }: StudentCardProps) {
           <LastUpdated iso={student.lastUpdatedAt} />
         </dd>
       </dl>
+      {historyHref && (
+        <Link
+          to={historyHref}
+          className="mt-3 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Academic history
+          <span className="sr-only"> for {student.fullName}</span>
+        </Link>
+      )}
     </li>
   );
 }
