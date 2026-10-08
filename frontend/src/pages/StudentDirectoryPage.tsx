@@ -17,6 +17,7 @@ import {
   filterDirectoryStudents,
   type DirectoryFilters,
 } from "@/features/student-directory/filters";
+import { studentAcademicHistoryPath } from "@/lib/routes";
 
 export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
@@ -36,7 +37,7 @@ export function StudentDirectoryPage() {
     Object.values(filters).some((value) => value !== "");
 
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex h-full min-h-0 flex-col gap-6">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
           Student directory
@@ -136,6 +137,11 @@ export function StudentDirectoryPage() {
             students={filteredStudents}
             getDetailsHref={(id) => `${schedulesBase}/${id}`}
             getScheduleHref={(id) => `${schedulesBase}/${id}/schedule`}
+            getHistoryHref={
+              user?.role === "COORDINATOR"
+                ? (id) => studentAcademicHistoryPath("COORDINATOR", id)
+                : undefined
+            }
           />
         ) : hasFilters ? (
           <Alert variant="info">No students match the current search and filters.</Alert>

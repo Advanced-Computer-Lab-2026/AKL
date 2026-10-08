@@ -1,9 +1,12 @@
-import { ROLE_HOME, type Role } from "@/lib/auth-types";
+import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
+import { MY_ACADEMIC_HISTORY_PATH } from "@/lib/routes";
 
 export interface NavItem {
   label: string;
   /** Route to open. Items without one are placeholders and do nothing yet. */
   to?: string;
+  /** Only shown to advising students. */
+  advisingOnly?: boolean;
 }
 
 /** The Administrator's academic terms list; new/edit pages live under it. */
@@ -23,20 +26,26 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
     { label: "Dashboard", to: ROLE_HOME.STUDENT },
     { label: "Courses", to: "/student/courses" },
-    { label: "My schedule" },
+    {
+      label: "Academic history",
+      to: MY_ACADEMIC_HISTORY_PATH,
+      advisingOnly: true,
+    },
+    { label: "My schedule", to: "/student/schedule" },
     { label: "Assignments" },
     { label: "Grades" },
     { label: "Messages" },
   ],
   ADVISOR: [
     { label: "Dashboard", to: ROLE_HOME.ADVISOR },
-    { label: "My students" },
+    { label: "Advising students", to: "/advisor/students" },
     { label: "Messages" },
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
-    { label: "Schedules", to: "/coordinator/schedules" },
+    { label: "Group schedules", to: "/coordinator/group-schedules" },
+    { label: "Templates", to: "/coordinator/schedule-templates" },
     { label: "Advisors" },
     { label: "Courses" },
     { label: "Messages" },
@@ -53,8 +62,13 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
 /** The logged-in user's own profile page, opened from the sidebar's user card. */
 export const PROFILE_ROUTE = "/profile";
 
-export function getNavItems(role: Role): readonly NavItem[] {
-  return NAV_ITEMS[role];
+export function getNavItems(
+  role: Role,
+  studentType?: StudentProfile["studentType"],
+): readonly NavItem[] {
+  return NAV_ITEMS[role].filter(
+    (item) => !item.advisingOnly || studentType === "ADVISING",
+  );
 }
 
 /** The home route of a role is matched exactly so it isn't active on its sub-pages. */

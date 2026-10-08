@@ -76,8 +76,8 @@ export function StudentDirectoryFilters({
 
   const blockingSteps = uniqueOptions(
     students
-      .map((student) => student.studentProfile.blockingStep)
-      .filter((step): step is string => step !== null),
+      .map((student) => student.studentProfile.blockingStep?.by)
+      .filter((by) => by !== undefined),
     formatDirectoryLabel,
   );
 

@@ -1,12 +1,11 @@
-import { LogOut } from "lucide-react";
-
 import { Logo } from "@/components/Logo";
-import { PaletteSwitcher } from "@/components/PaletteSwitcher";
-import { Button } from "@/components/ui/button";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
   firstName: string;
-  subtitle: string;
+  /** The greeting is only for the dashboard; other pages have their own heading. */
+  isDashboard: boolean;
   onLogout: () => void;
 }
 
@@ -15,31 +14,27 @@ function greeting(hour = new Date().getHours()) {
   return hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export function AppHeader({ firstName, subtitle, onLogout }: AppHeaderProps) {
+/**
+ * The dashboard greeting. On small screens the sidebar is hidden, so the header
+ * also carries the logo and the settings menu there.
+ */
+export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
+    <header
+      className={cn(
+        "flex shrink-0 items-center justify-between gap-4",
+        !isDashboard && "md:hidden",
+      )}
+    >
       <div className="min-w-0">
-        <Logo className="mb-3 block text-2xl md:hidden" />
-        <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-[30px]">
-          {greeting()}, {firstName}
-        </h1>
-        <p className="text-[15px] text-muted-foreground">
-          {new Date().toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })}{" "}
-          · {subtitle}
-        </p>
+        <Logo className={cn("text-2xl md:hidden", isDashboard && "mb-3 block")} />
+        {isDashboard && (
+          <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-[30px]">
+            {greeting()}, {firstName}
+          </h1>
+        )}
       </div>
-
-      <div className="flex items-center gap-2">
-        <PaletteSwitcher />
-        <Button variant="outline" size="lg" onClick={onLogout}>
-          <LogOut />
-          Log out
-        </Button>
-      </div>
+      <SettingsMenu side="bottom" onLogout={onLogout} className="md:hidden" />
     </header>
   );
 }

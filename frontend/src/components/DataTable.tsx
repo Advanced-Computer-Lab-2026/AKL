@@ -30,10 +30,10 @@ export function DataTable<T>({
   getRowKey,
 }: DataTableProps<T>) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="relative min-h-0 overflow-auto rounded-xl border border-border">
       <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-muted text-xs tracking-wide text-muted-foreground uppercase">
+        <thead className="sticky top-0 z-10 bg-muted text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             {columns.map((column) => (
               <th

@@ -212,15 +212,16 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       ? advisorsByEmail[plan.processedByEmail]
       : null;
 
+    // statusUpdatedAt is set by the Schedule model when the schedule is saved,
+    // and the blocking step is derived from workflowStatus: neither is set here.
     const created = new Schedule({
       ...filter,
       scheduleType: plan.scheduleType,
       workflowStatus: plan.workflowStatus,
-      statusUpdatedAt: SEED_DATE,
       entries,
       createdBy: coordinator._id,
       ...(processedBy && {
-        processedAt: SEED_DATE,
+        processedAt: new Date(),
         processedBy: processedBy._id,
       }),
     });
@@ -342,8 +343,6 @@ const seed = async () => {
     );
   }
 
-  await seedSchedule(coordinator);
-
   for (const inst of INSTRUCTORS) {
     await Instructor.updateOne(
       { fullName: inst.fullName },
@@ -359,6 +358,10 @@ const seed = async () => {
   console.log(
     `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
+
+  // After the mock term, courses and offerings exist: the catalogue builds on them.
+  await seedSchedule(coordinator);
+
   console.log(
     env.seedPassword
       ? "Password: the value of SEED_PASSWORD."

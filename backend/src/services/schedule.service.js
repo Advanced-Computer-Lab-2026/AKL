@@ -1,11 +1,11 @@
 /**
  * @file schedule.service.js
- * @description Assigns normal students to a standard schedule group and serves weekly schedule views
+ * @description Assigns normal students to a schedule template and serves weekly schedule views
  * (SchemaPlan.md 3.4, Req 30-31).
  */
 
 const { mongoose } = require("../models/modelUtils");
-const { User, Schedule, ScheduleTemplate, SlotGroup, Course, ActivityLog } = require("../models");
+const { User, Schedule, ScheduleTemplate, GroupSchedule, SlotGroup, Course, ActivityLog } = require("../models");
 const { Day, Role, StudentType, ScheduleType, AdvisingWorkflowStatus } = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
@@ -46,15 +46,15 @@ const takeSlots = async (slotIds) => {
 };
 
 /**
- * Assigns (or moves) a normal student to a standard schedule group by copying the group's
- * published template into their schedule for the current term.
+ * Assigns (or moves) a normal student to a published template by copying it, with its fixed
+ * lecture, tutorial and lab slots, into their schedule for the current term.
  *
  * @param {{ _id: any, fullName: string, email: string, role: string }} actor - The coordinator.
  * @param {string} studentId
- * @param {number} groupNumber
+ * @param {string} templateId
  * @returns {Promise<import("mongoose").Document>} The student's schedule.
  */
-const assignStudentToGroup = async (actor, studentId, groupNumber) => {
+const assignStudentToTemplate = async (actor, studentId, templateId) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
   }
@@ -73,21 +73,25 @@ const assignStudentToGroup = async (actor, studentId, groupNumber) => {
   }
 
   const term = await getCurrentTerm();
-  const template = await ScheduleTemplate.findOne({ term: term._id, major, semester: currentSemester, groupNumber });
+  if (!mongoose.isValidObjectId(templateId)) {
+    throw new AppError("Invalid template ID.", 400, "INVALID_TEMPLATE_ID");
+  }
+  const template = await ScheduleTemplate.findOne({ _id: templateId, term: term._id });
   if (!template) {
-    throw new AppError(
-      `No schedule template exists for ${major} semester ${currentSemester}, group ${groupNumber}.`,
-      404,
-      "TEMPLATE_NOT_FOUND",
-    );
+    throw new AppError("Schedule template not found in the current term.", 404, "TEMPLATE_NOT_FOUND");
   }
   if (template.publicationStatus !== "PUBLISHED") {
+    throw new AppError("This schedule template is not published yet.", 409, "TEMPLATE_NOT_PUBLISHED");
+  }
+  const group = await GroupSchedule.findById(template.groupSchedule);
+  if (group.major !== major || group.semester !== currentSemester) {
     throw new AppError(
-      `The template for ${major} semester ${currentSemester}, group ${groupNumber} is not published yet.`,
+      `This template is for ${group.major} semester ${group.semester}, but the student is in ${major} semester ${currentSemester}.`,
       409,
-      "TEMPLATE_NOT_PUBLISHED",
+      "TEMPLATE_MISMATCH",
     );
   }
+  const { groupNumber } = group;
 
   const existing = await Schedule.findOne({ student: student._id, term: term._id });
   if (existing && String(existing.template) === String(template._id)) return existing;
@@ -221,4 +225,4 @@ const getStudentScheduleView = async (viewer, studentId) => {
   return getScheduleView(viewer, student);
 };
 
-module.exports = { assignStudentToGroup, getScheduleView, getStudentScheduleView, buildWeek };
+module.exports = { assignStudentToTemplate, getScheduleView, getStudentScheduleView, buildWeek };

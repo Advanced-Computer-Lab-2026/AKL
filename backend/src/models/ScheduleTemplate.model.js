@@ -1,6 +1,6 @@
 /**
  * @file ScheduleTemplate.model.js
- * @description Mongoose model for ScheduleTemplate entities, defining a prototype schedule for a specific major and semester.
+ * @description Mongoose model for ScheduleTemplate entities: one tutorial/lab variant of a group schedule.
  */
 
 const { mongoose, embedded, values, ref, audit } = require("./modelUtils");
@@ -13,27 +13,22 @@ const { mongoose, embedded, values, ref, audit } = require("./modelUtils");
 const scheduleTemplateSchema = new mongoose.Schema(
   {
     /**
-     * Reference to the AcademicTerm this template is for.
+     * Reference to the AcademicTerm this template is for (denormalised from the group schedule).
      * @type {mongoose.Types.ObjectId}
      */
     term: ref("AcademicTerm", true),
     /**
-     * The major this template is designed for.
+     * Reference to the GroupSchedule whose lectures this template shares.
+     * @type {mongoose.Types.ObjectId}
+     */
+    groupSchedule: ref("GroupSchedule", true),
+    /**
+     * Distinguishes the templates of one group, e.g. the tutorial number "T01".
      * @type {String}
      */
-    major: { type: String, enum: values("Major"), required: true },
+    templateIdentifier: { type: String, required: true, trim: true },
     /**
-     * The recommended semester for this template.
-     * @type {Number}
-     */
-    semester: { type: Number, required: true, min: 1, max: 10 },
-    /**
-     * The group number assigned to this template.
-     * @type {Number}
-     */
-    groupNumber: { type: Number, required: true },
-    /**
-     * List of course entries that make up the schedule.
+     * Course entries: lectureSlot copied from the group schedule, tutorial and lab chosen here.
      * @type {embedded.ScheduleEntry[]}
      */
     entries: { type: [embedded.ScheduleEntry], required: true },
@@ -52,7 +47,7 @@ const scheduleTemplateSchema = new mongoose.Schema(
 );
 
 scheduleTemplateSchema.index(
-  { term: 1, major: 1, semester: 1, groupNumber: 1 },
+  { groupSchedule: 1, templateIdentifier: 1 },
   { unique: true },
 );
 scheduleTemplateSchema.index({ term: 1, publicationStatus: 1 });

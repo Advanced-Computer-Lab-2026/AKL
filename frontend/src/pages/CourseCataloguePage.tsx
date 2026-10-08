@@ -7,7 +7,7 @@ import { ADMIN_COURSES_ROUTE } from "@/lib/navigation";
 
 export function CourseCataloguePage() {
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex h-full min-h-0 flex-col gap-6">
       <PageHeader
         title="Courses"
         description="The course catalogue: who takes each course, when it's offered and what it needs first."

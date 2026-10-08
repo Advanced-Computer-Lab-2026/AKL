@@ -10,10 +10,10 @@ import {
   toHours,
 } from "../utils";
 
-const HOUR_PX = 64;
+const MIN_HOUR_REM = 3;
 
 interface WeekGridProps {
-  schedule: ScheduleView;
+  schedule: Pick<ScheduleView, "week" | "courses">;
 }
 
 export function WeekGrid({ schedule }: WeekGridProps) {
@@ -21,10 +21,13 @@ export function WeekGrid({ schedule }: WeekGridProps) {
   const hours = Array.from({ length: end - start }, (_, i) => start + i);
   const today = todayKey();
 
+  const hourCount = hours.length;
+  const percent = (value: number) => `${(value / hourCount) * 100}%`;
+
   return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[640px]">
-        <div className="flex">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-x-auto">
+      <div className="flex min-h-0 min-w-[640px] flex-1 flex-col">
+        <div className="flex shrink-0">
           <div className="w-12 shrink-0" />
           {DAYS.map((day) => (
             <div key={day} className="flex flex-1 justify-center">
@@ -40,14 +43,13 @@ export function WeekGrid({ schedule }: WeekGridProps) {
           ))}
         </div>
 
-        <div className="mt-2 flex">
-          <div className="w-12 shrink-0">
+        <div
+          style={{ minHeight: `${hourCount * MIN_HOUR_REM}rem` }}
+          className="mt-2 flex flex-1"
+        >
+          <div className="flex w-12 shrink-0 flex-col">
             {hours.map((hour) => (
-              <div
-                key={hour}
-                style={{ height: HOUR_PX }}
-                className="text-xs text-muted-foreground"
-              >
+              <div key={hour} className="flex-1 text-xs text-muted-foreground">
                 {hour}:00
               </div>
             ))}
@@ -56,8 +58,7 @@ export function WeekGrid({ schedule }: WeekGridProps) {
             <div
               key={day}
               style={{
-                height: hours.length * HOUR_PX,
-                backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, var(--border) ${HOUR_PX - 1}px, var(--border) ${HOUR_PX}px)`,
+                backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent calc(${percent(1)} - 1px), var(--border) calc(${percent(1)} - 1px), var(--border) ${percent(1)})`,
               }}
               className="relative flex-1 border-l border-border"
             >
@@ -68,8 +69,8 @@ export function WeekGrid({ schedule }: WeekGridProps) {
                   <div
                     key={`${session.courseCode}-${session.type}`}
                     style={{
-                      top: (from - start) * HOUR_PX + 2,
-                      height: length * HOUR_PX - 4,
+                      top: `calc(${percent(from - start)} + 2px)`,
+                      height: `calc(${percent(length)} - 4px)`,
                     }}
                     className={cn(
                       "absolute inset-x-1 flex flex-col overflow-hidden rounded-[10px] px-2 py-1.5",
