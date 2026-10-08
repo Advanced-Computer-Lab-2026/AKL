@@ -10,4 +10,3 @@ export {
   fetchTemplates,
 } from "./api";
 export type { OfferingOption } from "./types";
-export { useScheduleResource } from "./hooks/useScheduleResource";

@@ -3,7 +3,7 @@ import * as React from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
-type State<T> =
+export type ResourceState<T> =
   | { status: "loading" }
   | { status: "error"; message: string; code?: string }
   | { status: "ready"; data: T };
@@ -12,12 +12,14 @@ type State<T> =
  * Loads one resource with the signed-in token. `load` must be a stable
  * (module-level) function; `arg` is passed through and re-triggers the load.
  */
-export function useScheduleResource<T, A = undefined>(
+export function useApiResource<T, A = undefined>(
   load: (token: string, arg: A) => Promise<T>,
   arg?: A,
 ) {
   const { token } = useAuth();
-  const [state, setState] = React.useState<State<T>>({ status: "loading" });
+  const [state, setState] = React.useState<ResourceState<T>>({
+    status: "loading",
+  });
   const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
