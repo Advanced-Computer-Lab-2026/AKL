@@ -117,7 +117,14 @@ const scheduleLookup = (termId) => ({
             }
           : { _id: null },
       },
-      { $project: { _id: 0, workflowStatus: 1, blockingStep: 1 } },
+      {
+        $project: {
+          _id: 0,
+          workflowStatus: 1,
+          blockingStep: 1,
+          statusUpdatedAt: 1,
+        },
+      },
       { $limit: 1 },
     ],
     as: "currentSchedule",
@@ -141,6 +148,9 @@ const studentProjection = {
   "studentProfile.advisorHistory": 1,
   currentSchedule: 1,
   currentAdvisor: 1,
+  workflowStatus: 1,
+  blockingStep: 1,
+  lastUpdatedAt: 1,
 };
 
 const projectStudent = { $project: studentProjection };
@@ -151,6 +161,12 @@ const formatStudent = (student) => {
     ? student.currentSchedule[0] ?? {}
     : student.currentSchedule ?? {};
   const advisor = student.currentAdvisor;
+  const workflowStatus =
+    student.workflowStatus ??
+    schedule.workflowStatus ??
+    (profile.studentType === StudentType.ADVISING
+      ? AdvisingWorkflowStatus.NOT_STARTED
+      : NormalWorkflowStatus.SCHEDULE_ASSIGNED);
   return {
     id: String(student._id),
     fullName: student.fullName,
@@ -169,8 +185,10 @@ const formatStudent = (student) => {
       assignedAdvisor: advisor
         ? { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }
         : null,
-      workflowStatus: schedule.workflowStatus ?? null,
-      blockingStep: schedule.blockingStep ?? null,
+      workflowStatus,
+      blockingStep: student.blockingStep ?? schedule.blockingStep ?? null,
+      lastUpdatedAt:
+        student.lastUpdatedAt ?? schedule.statusUpdatedAt ?? null,
     },
   };
 };
@@ -192,6 +210,24 @@ const listStudents = async (query = {}) => {
     {
       $addFields: {
         currentSchedule: { $arrayElemAt: ["$currentSchedule", 0] },
+        workflowStatus: {
+          $ifNull: [
+            { $arrayElemAt: ["$currentSchedule.workflowStatus", 0] },
+            {
+              $cond: [
+                { $eq: ["$studentProfile.studentType", StudentType.ADVISING] },
+                AdvisingWorkflowStatus.NOT_STARTED,
+                NormalWorkflowStatus.SCHEDULE_ASSIGNED,
+              ],
+            },
+          ],
+        },
+        blockingStep: {
+          $arrayElemAt: ["$currentSchedule.blockingStep", 0],
+        },
+        lastUpdatedAt: {
+          $arrayElemAt: ["$currentSchedule.statusUpdatedAt", 0],
+        },
         currentAdvisorId: {
           $arrayElemAt: [
             {
@@ -215,10 +251,10 @@ const listStudents = async (query = {}) => {
   ];
 
   if (query.workflowStatus !== undefined) {
-    pipeline.push({ $match: { "currentSchedule.workflowStatus": query.workflowStatus } });
+    pipeline.push({ $match: { workflowStatus: query.workflowStatus } });
   }
   if (query.blockingStep !== undefined) {
-    pipeline.push({ $match: { "currentSchedule.blockingStep": query.blockingStep } });
+    pipeline.push({ $match: { blockingStep: query.blockingStep } });
   }
 
   pipeline.push(
@@ -261,13 +297,20 @@ const getStudent = async (studentId) => {
   const term = await getCurrentTerm();
   const schedule = term
     ? await Schedule.findOne({ student: student._id, term: term._id })
-        .select("workflowStatus blockingStep")
+        .select("workflowStatus blockingStep statusUpdatedAt")
         .lean()
     : null;
   const activeAdvisor = student.studentProfile.advisorHistory.find((item) => !item.endedAt)?.advisor;
   return formatStudent({
     ...student,
     currentSchedule: schedule ? [schedule] : [],
+    workflowStatus:
+      schedule?.workflowStatus ??
+      (student.studentProfile.studentType === StudentType.ADVISING
+        ? AdvisingWorkflowStatus.NOT_STARTED
+        : NormalWorkflowStatus.SCHEDULE_ASSIGNED),
+    blockingStep: schedule?.blockingStep ?? null,
+    lastUpdatedAt: schedule?.statusUpdatedAt ?? null,
     currentAdvisor: activeAdvisor,
   });
 };
