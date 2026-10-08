@@ -1,8 +1,9 @@
 /**
  * @file student.routes.js
  * @description Student endpoints, mounted at /api/students.
- * - /me/... : the logged-in STUDENT's own data (Reqs 32, 33). "me" always means
- *   the authenticated student; no student id is accepted from the client.
+ * - /me/... : the logged-in STUDENT's own data (Reqs 32, 33, 40). "me" always
+ *   means the authenticated student; no student id is accepted from the client.
+ * - /:studentId/academic-history : advisors and coordinators (Req 40).
  * - /, /:studentId, /:studentId/account-status : student management for
  *   coordinators and administrators.
  *
@@ -19,6 +20,7 @@ const validate = require("../middleware/validate.middleware");
 const { accountStatusSchema } = require("../validators/student.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
+const academicHistoryController = require("../controllers/academicHistory.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 
@@ -68,6 +70,33 @@ router.get(
   authenticate,
   requireRole(Role.STUDENT),
   studentCoursesController.getMyCourseDetails,
+);
+
+/**
+ * GET /api/students/me/academic-history (Req 40): the logged-in ADVISING
+ * student's completed, current and remaining courses. A normal student gets 403.
+ */
+router.get(
+  "/me/academic-history",
+  authenticate,
+  requireRole(Role.STUDENT),
+  academicHistoryController.getMyAcademicHistory,
+);
+
+// ---------------------------------------------------------------------------
+// Academic history of any advising student (advisors and coordinators, Req 40)
+// ---------------------------------------------------------------------------
+
+/**
+ * GET /api/students/:studentId/academic-history: same response as the /me
+ * route. Any advisor may open any advising student, not only their own. A
+ * student who is not an advising student is a 404.
+ */
+router.get(
+  "/:studentId/academic-history",
+  authenticate,
+  requireRole(Role.ADVISOR, Role.COORDINATOR),
+  academicHistoryController.getStudentAcademicHistory,
 );
 
 // ---------------------------------------------------------------------------
