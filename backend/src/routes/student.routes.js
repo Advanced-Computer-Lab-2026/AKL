@@ -1,13 +1,30 @@
 /**
  * @file student.routes.js
- * @description Student-only endpoints. "me" always means the authenticated student.
+ * @description Student endpoints, mounted at /api/students.
+ * - /me/... : the logged-in STUDENT's own data (Reqs 32, 33). "me" always means
+ *   the authenticated student; no student id is accepted from the client.
+ * - /, /:studentId, /:studentId/account-status : student management for
+ *   coordinators and administrators.
+ *
+ * Each route carries its own guard (instead of one router-wide guard), so the
+ * student routes and the staff routes can live in the same router. The /me
+ * routes are declared first so "/:studentId" never captures "me".
  */
 
 const router = require("express").Router();
+const { Role } = require("../models/enums");
 const authenticate = require("../middleware/auth.middleware");
 const requireRole = require("../middleware/role.middleware");
-const { Role } = require("../models/enums");
+const validate = require("../middleware/validate.middleware");
+const { accountStatusSchema } = require("../validators/student.validator");
+const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
+
+const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
+
+// ---------------------------------------------------------------------------
+// The logged-in student (Reqs 32, 33)
+// ---------------------------------------------------------------------------
 
 /**
  * GET /api/students/me/courses (Req 32): the student's registered courses,
@@ -51,6 +68,31 @@ router.get(
   authenticate,
   requireRole(Role.STUDENT),
   studentCoursesController.getMyCourseDetails,
+);
+
+// ---------------------------------------------------------------------------
+// Student management (coordinators and administrators)
+// ---------------------------------------------------------------------------
+
+router.get(
+  "/",
+  authenticate,
+  requireRole(...staff),
+  studentController.listStudents,
+);
+router.get(
+  "/:studentId",
+  authenticate,
+  requireRole(...staff),
+  studentController.getStudent,
+);
+router.patch(
+  "/:studentId/account-status",
+  authenticate,
+  requireRole(...staff),
+  requireRole(Role.ADMINISTRATOR),
+  validate(accountStatusSchema),
+  studentController.setAccountStatus,
 );
 
 module.exports = router;
