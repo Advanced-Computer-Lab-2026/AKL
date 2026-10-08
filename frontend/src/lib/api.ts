@@ -124,11 +124,15 @@ export interface Page<T> {
   meta: PageMeta;
 }
 
-/** Calls a paginated list endpoint and keeps the `meta` next to the rows. */
-export async function apiRequestPage<T>(
+/**
+ * Calls a paginated list endpoint and keeps the `meta` next to the rows.
+ * A list whose `meta` carries more than PageMeta (e.g. the advising students
+ * list) can name its own meta type with the optional second type argument.
+ */
+export async function apiRequestPage<T, M extends PageMeta = PageMeta>(
   path: string,
   options?: RequestOptions,
-): Promise<Page<T>> {
+): Promise<{ items: T[]; meta: M }> {
   const envelope = await sendRequest(path, options);
-  return { items: envelope.data as T[], meta: envelope.meta as PageMeta };
+  return { items: envelope.data as T[], meta: envelope.meta as M };
 }

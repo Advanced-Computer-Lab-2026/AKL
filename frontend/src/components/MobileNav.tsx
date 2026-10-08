@@ -1,16 +1,17 @@
 import { NavLink } from "react-router";
 
-import type { Role } from "@/lib/auth-types";
+import type { Role, StudentProfile } from "@/lib/auth-types";
 import { getNavItems, isHomeRoute } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 interface MobileNavProps {
   role: Role;
+  studentType?: StudentProfile["studentType"];
 }
 
 /** Horizontal nav for small screens, where the sidebar is hidden. */
-export function MobileNav({ role }: MobileNavProps) {
-  const pages = getNavItems(role).filter((item) => item.to);
+export function MobileNav({ role, studentType }: MobileNavProps) {
+  const pages = getNavItems(role, studentType).filter((item) => item.to);
 
   return (
     <nav

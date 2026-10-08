@@ -249,3 +249,21 @@
     background: var(--muted-foreground);
     }
 }
+
+/*
+ * Printing (e.g. the schedule page's Print button): landscape A4, keep the
+ * theme's background colours (browsers drop them by default), and drop the
+ * scroll containers so a wide timetable fits the page. The sidebar, header
+ * and buttons are hidden with Tailwind's print: variant on those components.
+ */
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

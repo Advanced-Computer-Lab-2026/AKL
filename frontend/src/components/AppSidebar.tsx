@@ -15,6 +15,7 @@ const IDLE_CLASSES = "hover:bg-sidebar-muted";
 
 interface AppSidebarProps {
   role: Role;
+  studentType?: StudentProfile["studentType"];
   name: string;
   subtitle: string;
   onLogout: () => void;

@@ -9,20 +9,24 @@ import type { ScheduleView } from "../types";
 
 const USE_MOCK = import.meta.env.VITE_MOCK_SCHEDULE === "true";
 
-type State =
+export type MyScheduleState =
   | { status: "loading" }
   | { status: "empty" }
   | { status: "error"; message: string }
   | { status: "ready"; schedule: ScheduleView };
 
-/** Loads the signed-in student's schedule. A 404 means none is assigned yet. */
-export function useMySchedule(): State {
+/**
+ * Loads the signed-in student's schedule. A 404 means none is assigned yet.
+ * `reload` tries again after an error.
+ */
+export function useMySchedule() {
   const { token } = useAuth();
-  const [state, setState] = React.useState<State>(
+  const [state, setState] = React.useState<MyScheduleState>(
     USE_MOCK
       ? { status: "ready", schedule: MOCK_SCHEDULE }
       : { status: "loading" },
   );
+  const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
     if (!token || USE_MOCK) return;
@@ -46,7 +50,12 @@ export function useMySchedule(): State {
     return () => {
       isCurrent = false;
     };
-  }, [token]);
+  }, [token, attempt]);
 
-  return state;
+  const reload = () => {
+    setState({ status: "loading" });
+    setAttempt((current) => current + 1);
+  };
+
+  return { state, reload };
 }

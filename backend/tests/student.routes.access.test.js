@@ -84,6 +84,9 @@ describe("/api/students access after the merge", () => {
     ["coordinator", coordinator],
     ["administrator", admin],
   ])("a %s can open a student detail route", async (_label, who) => {
+    // This request looks up ONE student, so the aggregate finds nobody (the
+    // shared mock above returns the list-shaped result).
+    models.User.aggregate.mockResolvedValueOnce([]);
     const res = await as(
       who,
       "get",
