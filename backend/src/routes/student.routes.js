@@ -9,9 +9,11 @@ const authenticate = require("../middleware/auth.middleware");
 const requireRole = require("../middleware/role.middleware");
 const validate = require("../middleware/validate.middleware");
 const { accountStatusSchema } = require("../validators/student.validator");
+const { schedulingPreferencesSchema } = require("../validators/schedulingPreference.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
+const schedulingPreferenceController = require("../controllers/schedulingPreference.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
@@ -56,6 +58,19 @@ router.get(
   authenticate,
   requireRole(Role.STUDENT),
   academicHistoryController.downloadMyTranscript,
+);
+
+/**
+ * PUT /api/students/me/scheduling-preferences (Req 57): submit or update the
+ * logged-in ADVISING student's scheduling preferences for the current term,
+ * before the term's advising deadline. A normal student gets 403.
+ */
+router.put(
+  "/me/scheduling-preferences",
+  authenticate,
+  requireRole(Role.STUDENT),
+  validate(schedulingPreferencesSchema),
+  schedulingPreferenceController.putMyPreferences,
 );
 
 router.get(
