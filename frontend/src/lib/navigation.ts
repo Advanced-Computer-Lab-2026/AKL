@@ -26,14 +26,14 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
-    { label: "Students" },
+    { label: "Students", to: "/coordinator/students" },
     { label: "Advisors" },
     { label: "Courses" },
     { label: "Messages" },
   ],
   ADMINISTRATOR: [
     { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR },
-    { label: "Users" },
+    { label: "Users", to: "/admin/users" },
     { label: "Academic terms" },
     { label: "Courses" },
   ],
