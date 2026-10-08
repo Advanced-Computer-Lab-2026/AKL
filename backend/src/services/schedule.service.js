@@ -1,0 +1,218 @@
+/**
+ * @file schedule.service.js
+ * @description Assigns normal students to a standard schedule group and serves weekly schedule views
+ * (SchemaPlan.md 3.4, Req 30-31).
+ */
+
+const { mongoose } = require("../models/modelUtils");
+const { User, Schedule, ScheduleTemplate, SlotGroup, Course, ActivityLog } = require("../models");
+const { Day, Role, StudentType, ScheduleType, AdvisingWorkflowStatus } = require("../models/enums");
+const AppError = require("../utils/AppError");
+const { getCurrentTerm } = require("../utils/term");
+
+const SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
+/** Advising drafts a student must not see yet. READY_FOR_STUDENT_REVIEW and later are visible. */
+const HIDDEN_FROM_STUDENT = new Set([AdvisingWorkflowStatus.NOT_STARTED, AdvisingWorkflowStatus.DRAFT]);
+const VIEW_ROLES = new Set([Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR]);
+
+const slotIdsOf = (entries) =>
+  entries.flatMap((e) => SLOT_FIELDS.map((f) => e[f]).filter(Boolean).map(String));
+
+const notFound = () => new AppError("No schedule is available for this student yet.", 404, "SCHEDULE_NOT_FOUND");
+
+const releaseSlots = async (slotIds) => {
+  if (slotIds.length === 0) return;
+  await SlotGroup.updateMany({ _id: { $in: slotIds }, assignedCount: { $gt: 0 } }, { $inc: { assignedCount: -1 } });
+};
+
+/** Takes one seat in each slot; undoes everything and throws 409 if any slot is full. */
+const takeSlots = async (slotIds) => {
+  const taken = [];
+  for (const id of slotIds) {
+    const res = await SlotGroup.updateOne(
+      { _id: id, $expr: { $lt: ["$assignedCount", "$maxCapacity"] } },
+      { $inc: { assignedCount: 1 } },
+    );
+    if (res.modifiedCount !== 1) {
+      await releaseSlots(taken);
+      throw new AppError(
+        "One of the template's lecture, tutorial or lab groups is full, so the student cannot be assigned.",
+        409,
+        "SLOT_FULL",
+      );
+    }
+    taken.push(id);
+  }
+};
+
+/**
+ * Assigns (or moves) a normal student to a standard schedule group by copying the group's
+ * published template into their schedule for the current term.
+ *
+ * @param {{ _id: any, fullName: string, email: string, role: string }} actor - The coordinator.
+ * @param {string} studentId
+ * @param {number} groupNumber
+ * @returns {Promise<import("mongoose").Document>} The student's schedule.
+ */
+const assignStudentToGroup = async (actor, studentId, groupNumber) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
+  }
+  const student = await User.findById(studentId);
+  if (!student || student.role !== Role.STUDENT) {
+    throw new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
+  }
+  if (!student.isActive) throw new AppError("This student's account is inactive.", 409, "STUDENT_INACTIVE");
+  const { studentType, major, currentSemester } = student.studentProfile;
+  if (studentType !== StudentType.NORMAL) {
+    throw new AppError(
+      "Only normal students are assigned to standard schedule groups. Advising students get a personal schedule.",
+      400,
+      "NOT_A_NORMAL_STUDENT",
+    );
+  }
+
+  const term = await getCurrentTerm();
+  const template = await ScheduleTemplate.findOne({ term: term._id, major, semester: currentSemester, groupNumber });
+  if (!template) {
+    throw new AppError(
+      `No schedule template exists for ${major} semester ${currentSemester}, group ${groupNumber}.`,
+      404,
+      "TEMPLATE_NOT_FOUND",
+    );
+  }
+  if (template.publicationStatus !== "PUBLISHED") {
+    throw new AppError(
+      `The template for ${major} semester ${currentSemester}, group ${groupNumber} is not published yet.`,
+      409,
+      "TEMPLATE_NOT_PUBLISHED",
+    );
+  }
+
+  const existing = await Schedule.findOne({ student: student._id, term: term._id });
+  if (existing && String(existing.template) === String(template._id)) return existing;
+
+  const oldSlots = existing ? slotIdsOf(existing.entries) : [];
+  const newSlots = slotIdsOf(template.entries);
+  await takeSlots(newSlots.filter((id) => !oldSlots.includes(id)));
+  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
+
+  const schedule = existing ?? new Schedule({ student: student._id, term: term._id, createdBy: actor._id });
+  schedule.set({
+    scheduleType: ScheduleType.STANDARD,
+    template: template._id,
+    groupNumber,
+    entries: template.entries,
+    workflowStatus: "SCHEDULE_ASSIGNED",
+    statusUpdatedAt: new Date(),
+    updatedBy: actor._id,
+  });
+  await schedule.save();
+
+  await ActivityLog.create({
+    actor: actor._id,
+    actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
+    action: "TEMPLATE_ASSIGNED",
+    entityType: "schedules",
+    entityId: schedule._id,
+    student: student._id,
+    term: term._id,
+    details: { fromGroup: existing?.groupNumber ?? null, toGroup: groupNumber, template: template._id },
+  });
+
+  return schedule;
+};
+
+/**
+ * Lays sessions out Saturday-Thursday and lists the days with no sessions.
+ *
+ * @param {{ day: string, startTime: string }[]} sessions
+ * @returns {{ week: Record<string, any[]>, daysOff: string[] }}
+ */
+const buildWeek = (sessions) => {
+  const week = Object.fromEntries(Object.values(Day).map((day) => [day, []]));
+  for (const s of sessions) week[s.day].push(s);
+  for (const day of Object.keys(week)) week[day].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  return { week, daysOff: Object.keys(week).filter((day) => week[day].length === 0) };
+};
+
+const toView = async (schedule, student) => {
+  const entries = schedule.entries;
+  const [slots, courses] = await Promise.all([
+    SlotGroup.find({ _id: { $in: slotIdsOf(entries) } }).lean(),
+    Course.find({ _id: { $in: entries.map((e) => e.course) } })
+      .select("code name creditHours")
+      .lean(),
+  ]);
+  const slotById = new Map(slots.map((s) => [String(s._id), s]));
+  const courseById = new Map(courses.map((c) => [String(c._id), c]));
+
+  const sessions = [];
+  const courseViews = entries.map((entry) => {
+    const course = courseById.get(String(entry.course));
+    const view = { course: { id: course._id, code: course.code, name: course.name, creditHours: course.creditHours } };
+    for (const field of SLOT_FIELDS) {
+      const key = field.replace("Slot", "");
+      const slot = entry[field] && slotById.get(String(entry[field]));
+      view[key] = null;
+      if (!slot) continue;
+      view[key] = {
+        courseCode: course.code,
+        courseName: course.name,
+        type: slot.type,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        room: slot.room,
+      };
+      sessions.push(view[key]);
+    }
+    return view;
+  });
+
+  return {
+    id: schedule._id,
+    student: { id: student._id, fullName: student.fullName },
+    term: schedule.term,
+    scheduleType: schedule.scheduleType,
+    workflowStatus: schedule.workflowStatus,
+    groupNumber: schedule.groupNumber ?? null,
+    courses: courseViews,
+    ...buildWeek(sessions),
+  };
+};
+
+/**
+ * Returns a student's current-term schedule as a weekly calendar. Students see only their own
+ * (an advising student's only once it is ready for review); advisors, coordinators and
+ * administrators see any.
+ *
+ * @param {{ _id: any, role: string }} viewer
+ * @param {{ _id: any, fullName: string }} student
+ */
+const getScheduleView = async (viewer, student) => {
+  const isStaff = VIEW_ROLES.has(viewer.role);
+  if (!isStaff && String(viewer._id) !== String(student._id)) {
+    throw new AppError("You do not have permission to access this resource.", 403, "FORBIDDEN");
+  }
+
+  const term = await getCurrentTerm();
+  const schedule = await Schedule.findOne({ student: student._id, term: term._id });
+  if (!schedule || (!isStaff && HIDDEN_FROM_STUDENT.has(schedule.workflowStatus))) throw notFound();
+
+  return toView(schedule, student);
+};
+
+const getStudentScheduleView = async (viewer, studentId) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
+  }
+  const student = await User.findById(studentId).select("_id fullName role");
+  if (!student || student.role !== Role.STUDENT) {
+    throw new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
+  }
+  return getScheduleView(viewer, student);
+};
+
+module.exports = { assignStudentToGroup, getScheduleView, getStudentScheduleView, buildWeek };
