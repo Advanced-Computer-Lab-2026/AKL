@@ -1,13 +1,33 @@
+import * as React from "react";
+
 import { Alert } from "@/components/Alert";
+import { Spinner } from "@/components/Spinner";
+import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import {
   StudentDirectoryTable,
   useDirectoryStudents,
 } from "@/features/student-directory";
-import { Spinner } from "@/components/Spinner";
 
 export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
+  const [searchTerm, setSearchTerm] = React.useState("");
+
+  const filteredStudents =
+    state.status === "ready"
+      ? state.students.filter((student) => {
+          const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+          if (!normalizedSearch) return true;
+
+          return [
+            student.studentProfile.studentId,
+            student.fullName,
+            student.email,
+          ].some((value) =>
+            value.toLocaleLowerCase().includes(normalizedSearch),
+          );
+        })
+      : [];
 
   return (
     <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
@@ -19,6 +39,18 @@ export function StudentDirectoryPage() {
           View every GUC student and their current scheduling workflow.
         </p>
       </header>
+
+      {state.status === "ready" && (
+        <TextField
+          id="student-search"
+          label="Search students"
+          type="search"
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          placeholder="Search by student ID, full name, or GUC email"
+          autoComplete="off"
+        />
+      )}
 
       {state.status === "loading" && (
         <p
@@ -40,8 +72,10 @@ export function StudentDirectoryPage() {
       )}
 
       {state.status === "ready" &&
-        (state.students.length > 0 ? (
-          <StudentDirectoryTable students={state.students} />
+        (filteredStudents.length > 0 ? (
+          <StudentDirectoryTable students={filteredStudents} />
+        ) : searchTerm.trim() ? (
+          <Alert variant="info">No students match “{searchTerm.trim()}”.</Alert>
         ) : (
           <Alert variant="info">No GUC students were found.</Alert>
         ))}
