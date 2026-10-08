@@ -8,8 +8,8 @@ import {
   fetchTemplate,
   type OfferingOption,
   TemplateForm,
-  useScheduleResource,
 } from "@/features/schedule";
+import { useApiResource } from "@/hooks/useApiResource";
 
 const LIST_HREF = "/coordinator/schedule-templates";
 
@@ -30,7 +30,7 @@ function EditTemplate({
   templateId: string;
   options: OfferingOption[];
 }) {
-  const { state } = useScheduleResource(fetchTemplate, templateId);
+  const { state } = useApiResource(fetchTemplate, templateId);
 
   if (state.status === "loading") return <Spinner label="Loading template" />;
   if (state.status === "error") return <Alert>{state.message}</Alert>;
@@ -46,7 +46,7 @@ function EditTemplate({
 
 export function ScheduleTemplateEditorPage() {
   const { templateId } = useParams();
-  const { state } = useScheduleResource(fetchOfferingOptions);
+  const { state } = useApiResource(fetchOfferingOptions);
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">

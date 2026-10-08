@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import {
   fetchTemplates,
   TemplateTable,
-  useScheduleResource,
 } from "@/features/schedule";
+import { useApiResource } from "@/hooks/useApiResource";
 
 export function ScheduleTemplatesPage() {
-  const { state, reload } = useScheduleResource(fetchTemplates);
+  const { state, reload } = useApiResource(fetchTemplates);
 
   return (
     <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">

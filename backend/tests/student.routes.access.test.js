@@ -81,6 +81,20 @@ describe("/api/students access after the merge", () => {
   });
 
   test.each([
+    ["coordinator", coordinator],
+    ["administrator", admin],
+  ])("a %s can open a student detail route", async (_label, who) => {
+    const res = await as(
+      who,
+      "get",
+      "/api/students/64b0000000000000000000b1",
+    );
+
+    // The mock has no student record; 404 confirms authorization passed.
+    expect(res.status).toBe(404);
+  });
+
+  test.each([
     ["student", student],
     ["advisor", advisor],
   ])("a %s cannot list or open students", async (_label, who) => {
@@ -88,10 +102,45 @@ describe("/api/students access after the merge", () => {
     expect((await as(who, "get", "/api/students/64b0000000000000000000b1")).status).toBe(403);
   });
 
-  test("only an administrator passes the account-status guard; a coordinator gets 403", async () => {
-    const res = await as(coordinator, "patch", "/api/students/64b0000000000000000000b1/account-status").send({ isActive: false });
+  test.each([
+    ["student", student],
+    ["advisor", advisor],
+    ["coordinator", coordinator],
+  ])("a %s cannot change a student's account status", async (_label, who) => {
+    const res = await as(
+      who,
+      "patch",
+      "/api/students/64b0000000000000000000b1/account-status",
+    ).send({ isActive: false });
 
     expect(res.status).toBe(403);
+  });
+
+  test("an administrator can deactivate a student by setting isActive to false", async () => {
+    const updatedStudent = {
+      _id: "64b0000000000000000000b1",
+      fullName: "Test Student",
+      email: "student@student.guc.edu.eg",
+      role: "STUDENT",
+      isActive: false,
+    };
+    models.User.findOneAndUpdate.mockReturnValue({
+      select: () => ({ lean: () => Promise.resolve(updatedStudent) }),
+    });
+
+    const res = await as(
+      admin,
+      "patch",
+      "/api/students/64b0000000000000000000b1/account-status",
+    ).send({ isActive: false });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.isActive).toBe(false);
+    expect(models.User.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: "64b0000000000000000000b1", role: "STUDENT" },
+      { $set: { isActive: false } },
+      { new: true, runValidators: true },
+    );
   });
 
   test("no token on any /students route is 401", async () => {

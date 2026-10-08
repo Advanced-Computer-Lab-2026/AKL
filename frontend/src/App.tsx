@@ -4,7 +4,15 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
-import { PROFILE_ROUTE } from "@/lib/navigation";
+import {
+  ADMIN_COURSES_ROUTE,
+  ADMIN_TERMS_ROUTE,
+  PROFILE_ROUTE,
+} from "@/lib/navigation";
+import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
+import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
+import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
@@ -15,6 +23,7 @@ import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
@@ -65,6 +74,14 @@ export function App() {
                 <Route
                   path={
                     role === "COORDINATOR"
+                      ? "/coordinator/students/:studentId"
+                      : "/admin/users/:studentId"
+                  }
+                  element={<StudentDetailsPage />}
+                />
+                <Route
+                  path={
+                    role === "COORDINATOR"
                       ? "/coordinator/students/:studentId/schedule"
                       : "/admin/users/:studentId/schedule"
                   }
@@ -97,6 +114,34 @@ export function App() {
                 <Route
                   path="/coordinator/schedule-templates/:templateId"
                   element={<ScheduleTemplateEditorPage />}
+                />
+              </>
+            )}
+            {role === "ADMINISTRATOR" && (
+              <>
+                <Route
+                  path={ADMIN_TERMS_ROUTE}
+                  element={<AcademicTermsPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/new`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/:termId`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={ADMIN_COURSES_ROUTE}
+                  element={<CourseCataloguePage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/new`}
+                  element={<CourseEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/:courseId`}
+                  element={<CourseEditorPage />}
                 />
               </>
             )}

@@ -3,9 +3,13 @@ import { apiRequest } from "@/lib/api";
 export interface DirectoryStudentProfile {
   studentId: string;
   studentType: "NORMAL" | "ADVISING";
+  faculty: string;
   major: string;
   currentSemester: number;
+  studyGroup: string;
+  gpa: number | null;
   academicStanding: "PROBATION" | "GOOD_ACADEMIC_STANDING";
+  advisingReason: string | null;
   workflowStatus: string;
   blockingStep: string | null;
   lastUpdatedAt: string | null;
@@ -37,4 +41,22 @@ export async function fetchDirectoryStudents(token: string) {
     if (pageStudents.length < 100) return students;
     page += 1;
   }
+}
+
+export function fetchDirectoryStudent(token: string, studentId: string) {
+  return apiRequest<DirectoryStudent>(
+    `/students/${encodeURIComponent(studentId)}`,
+    { token },
+  );
+}
+
+export function setDirectoryStudentAccountStatus(
+  token: string,
+  studentId: string,
+  isActive: boolean,
+) {
+  return apiRequest<{ isActive: boolean }>(
+    `/students/${encodeURIComponent(studentId)}/account-status`,
+    { method: "PATCH", body: { isActive }, token },
+  );
 }

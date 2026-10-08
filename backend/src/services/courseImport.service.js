@@ -9,6 +9,12 @@ const { parse } = require("csv-parse/sync");
 const { Course } = require("../models");
 const { CourseType, Faculty, Major, Season } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const {
+  describeCourse: describe,
+  findExistingMatches,
+  normalizeCode,
+  sharesMajor,
+} = require("../utils/courseKey");
 
 const MAX_ROWS = 1000;
 const LIST_SEPARATOR = /[;|]/;
@@ -45,7 +51,6 @@ const normalizeHeader = (header) =>
   String(header)
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
-const normalizeCode = (code) => code.trim().replace(/\s+/g, " ").toUpperCase();
 const splitList = (cell) => [
   ...new Set(
     cell
@@ -54,7 +59,6 @@ const splitList = (cell) => [
       .filter(Boolean),
   ),
 ];
-const sharesMajor = (a, b) => a.some((major) => b.includes(major));
 
 const validationFailed = (details) =>
   new AppError(
@@ -207,18 +211,6 @@ const parseRow = (cells, columnIndex, row) => {
     errors,
   };
 };
-
-/** Existing courses that a row would update: same code and semester, a shared major (see header). */
-const findExistingMatches = (row, existingCourses) =>
-  existingCourses.filter(
-    (course) =>
-      course.code === row.code &&
-      course.recommendedSemester === row.recommendedSemester &&
-      sharesMajor(course.majors, row.majors),
-  );
-
-const describe = (course) =>
-  `${course.code} (${course.majors.join("/")}, semester ${course.recommendedSemester})`;
 
 /**
  * Resolves a row's prerequisite codes to course ids. Candidates are the
