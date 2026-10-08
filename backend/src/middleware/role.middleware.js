@@ -16,14 +16,14 @@ const requireRole =
   (req, res, next) => {
     if (!req.user) {
       return next(
-        new AppError("Authentication required.", 401, "UNAUTHENTICATED"),
+        new AppError("Sign in to continue.", 401, "UNAUTHENTICATED"),
       );
     }
 
     if (!roles.includes(req.user.role)) {
       return next(
         new AppError(
-          "You do not have permission to access this resource.",
+          `${req.user.role.charAt(0)}${req.user.role.slice(1).toLowerCase()} accounts can't do this.`,
           403,
           "FORBIDDEN",
         ),
