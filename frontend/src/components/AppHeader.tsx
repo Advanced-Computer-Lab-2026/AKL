@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 interface AppHeaderProps {
   firstName: string;
   subtitle: string;
+  showGreeting: boolean;
   onLogout: () => void;
 }
 
@@ -15,21 +16,33 @@ function greeting(hour = new Date().getHours()) {
   return hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export function AppHeader({ firstName, subtitle, onLogout }: AppHeaderProps) {
+export function AppHeader({
+  firstName,
+  subtitle,
+  showGreeting,
+  onLogout,
+}: AppHeaderProps) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
         <Logo className="mb-3 block text-2xl md:hidden" />
-        <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-[30px]">
-          {greeting()}, {firstName}
-        </h1>
+        {showGreeting && (
+          <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-[30px]">
+            {greeting()}, {firstName}
+          </h1>
+        )}
         <p className="text-[15px] text-muted-foreground">
-          {new Date().toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-          })}{" "}
-          · {subtitle}
+          {showGreeting && (
+            <>
+              {new Date().toLocaleDateString("en-GB", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
+              {" · "}
+            </>
+          )}
+          {subtitle}
         </p>
       </div>
 
