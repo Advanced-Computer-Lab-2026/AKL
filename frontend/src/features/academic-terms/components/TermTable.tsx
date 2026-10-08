@@ -2,11 +2,11 @@ import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { StatusPill } from "@/components/StatusPill";
+import { SEASON_LABEL } from "@/lib/academic-enums";
 
 import {
   formatTermDate,
   formatTermDateRange,
-  SEASON_LABEL,
   TERM_STATUS_LABEL,
 } from "../labels";
 import type { AcademicTerm, TermStatus } from "../types";

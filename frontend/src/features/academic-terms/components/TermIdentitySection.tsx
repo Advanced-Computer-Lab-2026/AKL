@@ -1,9 +1,9 @@
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
+import { SEASON_LABEL, SEASONS, type Season } from "@/lib/academic-enums";
 
-import { SEASON_LABEL, SEASONS } from "../labels";
-import type { Season, TermFormField } from "../types";
+import type { TermFormField } from "../types";
 
 interface TermIdentitySectionProps {
   academicYear: string;

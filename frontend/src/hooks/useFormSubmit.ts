@@ -37,5 +37,11 @@ export function useFormSubmit() {
     }
   };
 
-  return { isSaving, error, fieldErrors, submit };
+  /** Clears the error state, e.g. when a dialog that used it is reopened. */
+  const reset = () => {
+    setError(null);
+    setFieldErrors({});
+  };
+
+  return { isSaving, error, fieldErrors, submit, reset };
 }

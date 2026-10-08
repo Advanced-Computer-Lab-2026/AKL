@@ -1,12 +1,4 @@
-import type { Season, TermStatus } from "./types";
-
-export const SEASON_LABEL: Record<Season, string> = {
-  WINTER: "Winter",
-  SPRING: "Spring",
-  SUMMER: "Summer",
-};
-
-export const SEASONS: readonly Season[] = ["WINTER", "SPRING", "SUMMER"];
+import type { TermStatus } from "./types";
 
 export const TERM_STATUS_LABEL: Record<TermStatus, string> = {
   UPCOMING: "Upcoming",

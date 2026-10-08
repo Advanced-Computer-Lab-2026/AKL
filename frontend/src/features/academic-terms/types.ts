@@ -1,4 +1,5 @@
-export type Season = "WINTER" | "SPRING" | "SUMMER";
+import type { Season } from "@/lib/academic-enums";
+
 export type TermStatus = "UPCOMING" | "CURRENT" | "PAST";
 
 /** The six calendar dates of a term, as "YYYY-MM-DD" (what <input type="date"> uses). */

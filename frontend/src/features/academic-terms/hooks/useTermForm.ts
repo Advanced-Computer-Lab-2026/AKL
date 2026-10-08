@@ -3,9 +3,10 @@ import { useNavigate } from "react-router";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
+import type { Season } from "@/lib/academic-enums";
 
 import { createTerm, updateTerm } from "../api";
-import type { AcademicTerm, Season, TermFormField } from "../types";
+import type { AcademicTerm, TermFormField } from "../types";
 import {
   hasErrors,
   toFormValues,
