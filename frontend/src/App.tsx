@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
+import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
@@ -26,6 +27,15 @@ export function App() {
       <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
         <Route element={<AppShell />}>
           <Route path={ROLE_HOME.STUDENT} element={<StudentDashboardPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["ADVISOR"]} />}>
+        <Route element={<AppShell />}>
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students`}
+            element={<AdvisingStudentsPage />}
+          />
         </Route>
       </Route>
 
