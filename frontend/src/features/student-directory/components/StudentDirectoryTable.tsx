@@ -33,9 +33,10 @@ export function StudentDirectoryTable({
       }
     >
       <div className="-mx-5 overflow-x-auto sm:-mx-6">
-        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
           <caption className="sr-only">
-            GUC students and their current scheduling workflow status
+            GUC students, academic standing, scheduling workflow, blocking step,
+            and account status
           </caption>
           <thead>
             <tr className="border-y border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -52,10 +53,16 @@ export function StudentDirectoryTable({
                 Semester
               </th>
               <th scope="col" className="px-4 py-3">
+                Academic standing
+              </th>
+              <th scope="col" className="px-4 py-3">
                 Advisor
               </th>
               <th scope="col" className="px-4 py-3">
                 Workflow status
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Blocking step
               </th>
               <th scope="col" className="px-4 py-3">
                 Account
@@ -91,6 +98,9 @@ export function StudentDirectoryTable({
                     Semester {profile.currentSemester}
                   </td>
                   <td className="px-4 py-4">
+                    {formatDirectoryLabel(profile.academicStanding)}
+                  </td>
+                  <td className="px-4 py-4">
                     {profile.assignedAdvisor?.fullName ?? (
                       <span className="text-muted-foreground">
                         Not assigned
@@ -99,6 +109,13 @@ export function StudentDirectoryTable({
                   </td>
                   <td className="px-4 py-4">
                     <WorkflowBadge status={profile.workflowStatus} />
+                  </td>
+                  <td className="px-4 py-4">
+                    {profile.blockingStep ? (
+                      formatDirectoryLabel(profile.blockingStep)
+                    ) : (
+                      <span className="text-muted-foreground">None</span>
+                    )}
                   </td>
                   <td className="px-4 py-4">
                     <span
