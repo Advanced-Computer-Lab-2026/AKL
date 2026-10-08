@@ -20,11 +20,11 @@ export function ScheduleTemplatesPage() {
             Schedule templates
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Standard weekly schedules for normal students, by major, semester
-            and study group.
+            Each template belongs to a group schedule and adds that group&apos;s
+            tutorials and labs. Students are assigned to a template.
           </p>
         </div>
-        <Button render={<Link to="/coordinator/schedules/new" />}>
+        <Button render={<Link to="/coordinator/schedule-templates/new" />}>
           New template
         </Button>
       </header>
@@ -52,11 +52,12 @@ export function ScheduleTemplatesPage() {
         (state.data.length > 0 ? (
           <TemplateTable
             templates={state.data}
-            getEditHref={(id) => `/coordinator/schedules/${id}`}
+            getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
           />
         ) : (
           <Alert variant="info">
-            No templates yet for the current term. Create the first one.
+            No templates yet for the current term. Create a group schedule
+            first, then add its templates.
           </Alert>
         ))}
     </div>

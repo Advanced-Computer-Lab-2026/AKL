@@ -100,7 +100,7 @@ TYPE EligibleGroup                                    // embedded in courseOffer
   major                  Major   required
   semester               Number  required min 1 max 10
 
-TYPE ScheduleEntry                                    // embedded in scheduleTemplates.entries and schedules.entries
+TYPE ScheduleEntry                                    // embedded in groupSchedules.entries, scheduleTemplates.entries and schedules.entries
   offering               ObjectId -> courseOfferings required
   course                 ObjectId -> courses required      // denormalised to make course-code-set matching cheap
   lectureSlot            ObjectId -> slotGroups ?          // null when the course has no lecture
@@ -307,17 +307,31 @@ COLLECTION slotGroups (SlotGroup)                     // Req 22, 25, 26 (lecture
 ### 3.4 Schedules
 
 ```
-COLLECTION scheduleTemplates (ScheduleTemplate)       // Req 28, 29 (standard schedule per major / semester / study group)
+COLLECTION groupSchedules (GroupSchedule)             // Req 28, 29 (the lectures shared by a whole study group)
   term                   ObjectId -> academicTerms required
   major                  Major   required
   semester               Number  required min 1 max 10
   groupNumber            Number  required                    // the "study group" / group number students swap between
-  entries                [ScheduleEntry] required
+  entries                [ScheduleEntry] required            // lectureSlot ONLY; tutorialSlot / labSlot are never set here
+  createdBy              ObjectId -> users required
+  updatedBy              ObjectId -> users ?
+  RULES  no clash between the lecture slots
+         locked (409) once the group has templates, because templates hold a copy of its lectures
+         tutorials / labs of the group are DERIVED from its templates (coordinator overview, swap comparison Req 34), never stored here
+  INDEXES
+    unique  { term, major, semester, groupNumber }
+
+COLLECTION scheduleTemplates (ScheduleTemplate)       // Req 28, 29 (many per group schedule, e.g. one per tutorial)
+  term                   ObjectId -> academicTerms required  // denormalised from the group schedule
+  groupSchedule          ObjectId -> groupSchedules required
+  templateIdentifier     String  required                    // e.g. the tutorial number "T01"
+  entries                [ScheduleEntry] required            // lectureSlot copied from the group schedule (read-only); tutorialSlot / labSlot chosen per template
   publicationStatus      PublicationStatus = UNPUBLISHED     // only PUBLISHED templates create processed schedules
   createdBy              ObjectId -> users required
   updatedBy              ObjectId -> users ?
+  RULES  entries cover exactly the group schedule's offerings; no clash between lecture, tutorial and lab slots
   INDEXES
-    unique  { term, major, semester, groupNumber }
+    unique  { groupSchedule, templateIdentifier }
     { term, publicationStatus }
     { "entries.course" }                                     // course-set matching for swap eligibility (Req 34)
 
@@ -325,8 +339,8 @@ COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 
   student                ObjectId -> users required
   term                   ObjectId -> academicTerms required
   scheduleType           ScheduleType required               // STANDARD (normal students) | ADVISING
-  template               ObjectId -> scheduleTemplates ?     // STANDARD only: the assigned group's template
-  groupNumber            Number?                             // STANDARD only: denormalised current group number
+  template               ObjectId -> scheduleTemplates ?     // STANDARD only: the assigned template (this IS the student's processed schedule)
+  groupNumber            Number?                             // STANDARD only: denormalised group number of the template's group schedule
   entries                [ScheduleEntry]                     // copied (snapshot) from the template / built as the draft
   workflowStatus         String  required                    // NormalWorkflowStatus if STANDARD, AdvisingWorkflowStatus if ADVISING
   blockingStep           String?                             // what the workflow is waiting for (values TBD, see Q7)
@@ -427,7 +441,10 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | courseOfferings       | eligibleGroups                       | EligibleGroup                          | 1 : 0..n      | embedded         |
 | slotGroups            | offering                             | courseOfferings                        | n : 1         | ref              |
 | slotGroups            | term                                 | academicTerms                          | n : 1         | ref              |
+| groupSchedules        | term                                 | academicTerms                          | n : 1         | ref              |
+| groupSchedules        | entries                              | ScheduleEntry                          | 1 : 1..n      | embedded         |
 | scheduleTemplates     | term                                 | academicTerms                          | n : 1         | ref              |
+| scheduleTemplates     | groupSchedule                        | groupSchedules                         | n : 1         | ref              |
 | scheduleTemplates     | entries                              | ScheduleEntry                          | 1 : 1..n      | embedded         |
 | schedules             | student                              | users                                  | n : 1         | ref              |
 | schedules             | term                                 | academicTerms                          | n : 1         | ref              |
@@ -485,8 +502,8 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | 25  | NO          | Update of `courseOfferings` / `slotGroups`; rules (no clash, capacity >= assignedCount) are validations.                                                                                                                                                                                       |
 | 26  | NO          | Delete guarded by `slotGroups.assignedCount` / schedule references.                                                                                                                                                                                                                            |
 | 27  | YES         | `courseOfferings.publicationStatus`. `publishedAt`/`publishedBy` dropped — not required by the system.                                                                                                                                                                                         |
-| 28  | YES         | `scheduleTemplates` (term, major, semester, groupNumber, entries, publicationStatus).                                                                                                                                                                                                          |
-| 29  | NO          | Update of `scheduleTemplates`.                                                                                                                                                                                                                                                                 |
+| 28  | YES         | `groupSchedules` (term, major, semester, groupNumber, lecture entries) + `scheduleTemplates` (term, groupSchedule, templateIdentifier, entries, publicationStatus).                                                                                                                 |
+| 29  | NO          | Update of `groupSchedules` / `scheduleTemplates`.                                                                                                                                                                                                                                                               |
 | 30  | YES         | `schedules` (template, groupNumber, entries copied from the published template, status SCHEDULE_ASSIGNED); event in `activityLogs`.                                                                                                                                                            |
 | 31  | YES         | `schedules.entries` + `workflowStatus` (drives the draft visibility rules) + `readyForReviewAt/By`, `processedAt/By`. Times and rooms come from `slotGroups`.                                                                                                                                  |
 | 32  | NO          | Derived from `schedules.entries` -> `courses.creditHours`. Total credit hours computed.                                                                                                                                                                                                        |

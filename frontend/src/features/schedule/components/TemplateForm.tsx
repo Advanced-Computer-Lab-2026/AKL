@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
@@ -9,15 +9,24 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
 import { saveTemplate } from "../api";
-import type { OfferingOption, ScheduleTemplate } from "../types";
+import type {
+  GroupSchedule,
+  OfferingOption,
+  ScheduleTemplate,
+  SlotOption,
+} from "../types";
+import { findSlotClash, groupLabel, type PreviewPart } from "../utils";
 import { OfferingRow, type SlotPicks } from "./OfferingRow";
+import { SchedulePreview } from "./SchedulePreview";
 
-const MAJORS = ["CS", "DMET"] as const;
+const PICK_FIELDS = ["tutorialSlot" as const, "labSlot" as const];
 const NO_PICKS: SlotPicks = { lectureSlot: "", tutorialSlot: "", labSlot: "" };
 
 interface TemplateFormProps {
   options: OfferingOption[];
-  /** The template being edited; omit to create a new one. */
+  /** Groups a new template can be created for. */
+  groups: GroupSchedule[];
+  /** The template being edited; omit to create a new one. Its group cannot change. */
   template?: ScheduleTemplate;
   /** Where to go after a successful save. */
   doneHref: string;
@@ -27,7 +36,7 @@ function initialPicks(template?: ScheduleTemplate) {
   const picks: Record<string, SlotPicks> = {};
   for (const entry of template?.entries ?? []) {
     picks[entry.offering] = {
-      lectureSlot: entry.lectureSlot ?? "",
+      ...NO_PICKS,
       tutorialSlot: entry.tutorialSlot ?? "",
       labSlot: entry.labSlot ?? "",
     };
@@ -37,17 +46,15 @@ function initialPicks(template?: ScheduleTemplate) {
 
 export function TemplateForm({
   options,
+  groups,
   template,
   doneHref,
 }: TemplateFormProps) {
   const { token } = useAuth();
   const navigate = useNavigate();
-  const [major, setMajor] = React.useState(template?.major ?? MAJORS[0]);
-  const [semester, setSemester] = React.useState(
-    String(template?.semester ?? ""),
-  );
-  const [groupNumber, setGroupNumber] = React.useState(
-    String(template?.groupNumber ?? ""),
+  const [groupId, setGroupId] = React.useState(template?.groupSchedule ?? "");
+  const [identifier, setIdentifier] = React.useState(
+    template?.templateIdentifier ?? "",
   );
   const [isPublished, setIsPublished] = React.useState(
     template?.publicationStatus === "PUBLISHED",
@@ -56,18 +63,32 @@ export function TemplateForm({
   const [error, setError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
 
-  const toggle = (offering: string, isIncluded: boolean) =>
-    setPicks((current) => {
-      const next = { ...current };
-      if (isIncluded) next[offering] = NO_PICKS;
-      else delete next[offering];
-      return next;
-    });
+  // The courses and lectures always come from the group schedule.
+  const entries =
+    template?.entries ?? groups.find((g) => g._id === groupId)?.entries ?? [];
+  const optionByOffering = new Map(options.map((o) => [o.offering, o]));
+  const parts: PreviewPart[] = entries.flatMap((entry) => {
+    const option = optionByOffering.get(entry.offering);
+    const chosen = picks[entry.offering];
+    return option
+      ? [
+          {
+            option,
+            slotIds: [entry.lectureSlot, chosen?.tutorialSlot, chosen?.labSlot],
+          },
+        ]
+      : [];
+  });
+  const clash = findSlotClash(
+    parts.flatMap(({ option, slotIds }) =>
+      option.slots.filter((slot) => slotIds.includes(slot.id)),
+    ),
+  );
 
   const pick = (offering: string, field: keyof SlotPicks, slotId: string) =>
     setPicks((current) => ({
       ...current,
-      [offering]: { ...current[offering], [field]: slotId },
+      [offering]: { ...(current[offering] ?? NO_PICKS), [field]: slotId },
     }));
 
   const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
@@ -77,15 +98,13 @@ export function TemplateForm({
     setIsSaving(true);
     try {
       await saveTemplate(token, template?._id, {
-        major,
-        semester: Number(semester),
-        groupNumber: Number(groupNumber),
+        ...(template ? {} : { groupSchedule: groupId }),
+        templateIdentifier: identifier,
         publicationStatus: isPublished ? "PUBLISHED" : "UNPUBLISHED",
-        entries: Object.entries(picks).map(([offering, slots]) => ({
+        entries: entries.map(({ offering }) => ({
           offering,
-          lectureSlot: slots.lectureSlot || null,
-          tutorialSlot: slots.tutorialSlot || null,
-          labSlot: slots.labSlot || null,
+          tutorialSlot: picks[offering]?.tutorialSlot || null,
+          labSlot: picks[offering]?.labSlot || null,
         })),
       });
       void navigate(doneHref);
@@ -97,38 +116,36 @@ export function TemplateForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-      <SectionCard title="Group">
-        <div className="grid gap-4 md:grid-cols-3">
-          <SelectField
-            id="template-major"
-            label="Major"
-            value={major}
-            onChange={(event) => setMajor(event.target.value)}
-          >
-            {MAJORS.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </SelectField>
+      <SectionCard title="Template">
+        <div className="grid gap-4 md:grid-cols-2">
+          {template ? (
+            <p className="text-sm">
+              <span className="font-semibold">Group schedule: </span>
+              {template.group ? groupLabel(template.group) : "Unknown"}
+            </p>
+          ) : (
+            <SelectField
+              id="template-group"
+              label="Group schedule"
+              required
+              value={groupId}
+              onChange={(event) => setGroupId(event.target.value)}
+            >
+              <option value="">Choose a group…</option>
+              {groups.map((group) => (
+                <option key={group._id} value={group._id}>
+                  {groupLabel(group)}
+                </option>
+              ))}
+            </SelectField>
+          )}
           <TextField
-            id="template-semester"
-            label="Semester"
-            type="number"
-            min={1}
-            max={10}
+            id="template-identifier"
+            label="Template identifier (e.g. T01)"
             required
-            value={semester}
-            onChange={(event) => setSemester(event.target.value)}
-          />
-          <TextField
-            id="template-group"
-            label="Study group"
-            type="number"
-            min={1}
-            required
-            value={groupNumber}
-            onChange={(event) => setGroupNumber(event.target.value)}
+            maxLength={30}
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
           />
         </div>
         <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
@@ -142,29 +159,57 @@ export function TemplateForm({
         </label>
       </SectionCard>
 
-      <SectionCard title="Courses">
-        {options.length === 0 ? (
+      <SchedulePreview
+        parts={parts}
+        emptyText="Choose a group schedule to see its lectures here, then add tutorials and labs."
+      />
+
+      <SectionCard title="Tutorials and labs">
+        {entries.length === 0 ? (
           <Alert variant="info">
-            No course offerings exist for the current term yet.
+            {groups.length === 0 ? (
+              <>
+                There are no group schedules yet.{" "}
+                <Link
+                  to="/coordinator/group-schedules/new"
+                  className="font-semibold underline"
+                >
+                  Create one first
+                </Link>
+                .
+              </>
+            ) : (
+              "Choose a group schedule to see its courses."
+            )}
           </Alert>
         ) : (
           <ul className="flex flex-col gap-3">
-            {options.map((option) => (
-              <OfferingRow
-                key={option.offering}
-                option={option}
-                picks={picks[option.offering]}
-                onToggle={(isIncluded) => toggle(option.offering, isIncluded)}
-                onPick={(field, slotId) => pick(option.offering, field, slotId)}
-              />
-            ))}
+            {entries.map((entry) => {
+              const option = optionByOffering.get(entry.offering);
+              if (!option) return null;
+              const lecture: SlotOption | undefined = option.slots.find(
+                (s) => s.id === entry.lectureSlot,
+              );
+              return (
+                <OfferingRow
+                  key={entry.offering}
+                  option={option}
+                  picks={picks[entry.offering] ?? NO_PICKS}
+                  fields={PICK_FIELDS}
+                  lecture={lecture}
+                  onPick={(field, slotId) => pick(entry.offering, field, slotId)}
+                />
+              );
+            })}
           </ul>
         )}
       </SectionCard>
 
-      <div aria-live="polite">{error && <Alert>{error}</Alert>}</div>
+      <div aria-live="polite">
+        {(clash ?? error) && <Alert>{clash ?? error}</Alert>}
+      </div>
       <div>
-        <Button type="submit" size="lg" disabled={isSaving}>
+        <Button type="submit" size="lg" disabled={isSaving || clash !== null}>
           {isSaving ? "Saving…" : "Save template"}
         </Button>
       </div>

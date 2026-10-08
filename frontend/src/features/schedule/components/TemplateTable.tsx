@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { SectionCard } from "@/components/SectionCard";
 
 import type { ScheduleTemplate } from "../types";
+import { groupLabel } from "../utils";
 
 interface TemplateTableProps {
   templates: ScheduleTemplate[];
@@ -12,7 +13,7 @@ interface TemplateTableProps {
 
 export function TemplateTable({ templates, getEditHref }: TemplateTableProps) {
   return (
-    <SectionCard title="Standard schedule templates">
+    <SectionCard title="Schedule templates">
       <div className="-mx-5 overflow-x-auto sm:-mx-6">
         <table className="w-full min-w-[560px] border-collapse text-left text-sm">
           <caption className="sr-only">
@@ -21,13 +22,10 @@ export function TemplateTable({ templates, getEditHref }: TemplateTableProps) {
           <thead>
             <tr className="border-y border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               <th scope="col" className="px-5 py-3 sm:px-6">
-                Major
+                Group schedule
               </th>
               <th scope="col" className="px-4 py-3">
-                Semester
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Group
+                Template
               </th>
               <th scope="col" className="px-4 py-3">
                 Courses
@@ -47,10 +45,9 @@ export function TemplateTable({ templates, getEditHref }: TemplateTableProps) {
                 className="border-b border-border last:border-b-0"
               >
                 <th scope="row" className="px-5 py-4 font-medium sm:px-6">
-                  {template.major}
+                  {template.group ? groupLabel(template.group) : "Unknown"}
                 </th>
-                <td className="px-4 py-4">{template.semester}</td>
-                <td className="px-4 py-4">{template.groupNumber}</td>
+                <td className="px-4 py-4">{template.templateIdentifier}</td>
                 <td className="px-4 py-4">{template.entries.length}</td>
                 <td className="px-4 py-4">
                   <span className="inline-flex rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
@@ -67,8 +64,7 @@ export function TemplateTable({ templates, getEditHref }: TemplateTableProps) {
                     Edit
                     <span className="sr-only">
                       {" "}
-                      {template.major} semester {template.semester} group{" "}
-                      {template.groupNumber}
+                      template {template.templateIdentifier}
                     </span>
                   </Link>
                 </td>

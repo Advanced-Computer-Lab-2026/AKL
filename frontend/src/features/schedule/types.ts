@@ -40,16 +40,44 @@ export interface TemplateEntry {
   labSlot?: string | null;
 }
 
-export interface ScheduleTemplate {
-  _id: string;
+export interface GroupSummary {
   major: string;
   semester: number;
   groupNumber: number;
+}
+
+/** The lectures shared by a study group; entries only ever carry `lectureSlot`. */
+export interface GroupSchedule extends GroupSummary {
+  _id: string;
+  entries: TemplateEntry[];
+}
+
+export interface GroupScheduleInput extends GroupSummary {
+  entries: { offering: string; lectureSlot: string | null }[];
+}
+
+/** One tutorial/lab variant of a group schedule; lectures are copied from the group. */
+export interface ScheduleTemplate {
+  _id: string;
+  groupSchedule: string;
+  /** Summary of the group schedule, included by the list and detail endpoints. */
+  group?: GroupSummary;
+  templateIdentifier: string;
   publicationStatus: "PUBLISHED" | "UNPUBLISHED";
   entries: TemplateEntry[];
 }
 
-export type TemplateInput = Omit<ScheduleTemplate, "_id">;
+export interface TemplateInput {
+  /** Only sent when creating; a template cannot change group. */
+  groupSchedule?: string;
+  templateIdentifier: string;
+  publicationStatus: ScheduleTemplate["publicationStatus"];
+  entries: {
+    offering: string;
+    tutorialSlot: string | null;
+    labSlot: string | null;
+  }[];
+}
 
 export interface SlotOption {
   id: string;

@@ -1,6 +1,6 @@
 /**
  * @file schedule.validator.js
- * @description Request body schemas for schedule templates and standard-schedule assignment.
+ * @description Request body schemas for group schedules, schedule templates and template assignment.
  */
 
 const { z } = require("zod");
@@ -9,9 +9,13 @@ const { Major, PublicationStatus } = require("../models/enums");
 const objectId = (label) =>
   z.string({ error: `${label} is required` }).regex(/^[a-f\d]{24}$/i, { error: `${label} is not a valid ID` });
 
-const entrySchema = z.object({
+// Strict: a group entry cannot carry tutorial/lab slots and a template entry cannot override the lecture.
+const groupEntrySchema = z.strictObject({
   offering: objectId("Offering"),
   lectureSlot: objectId("Lecture slot").nullish(),
+});
+const templateEntrySchema = z.strictObject({
+  offering: objectId("Offering"),
   tutorialSlot: objectId("Tutorial slot").nullish(),
   labSlot: objectId("Lab slot").nullish(),
 });
@@ -26,26 +30,57 @@ const groupNumber = z
   .number({ error: "Group number is required" })
   .int({ error: "Group number must be a whole number" })
   .min(1, { error: "Group number must be at least 1" });
-const entries = z
-  .array(entrySchema, { error: "Entries must be a list of courses" })
-  .min(1, { error: "A template needs at least one course" });
+const templateIdentifier = z
+  .string({ error: "Template identifier is required" })
+  .trim()
+  .min(1, { error: "Template identifier is required" })
+  .max(30, { error: "Template identifier must be at most 30 characters" });
 const publicationStatus = z.enum(Object.values(PublicationStatus), {
   error: "Publication status must be PUBLISHED or UNPUBLISHED",
 });
 
-const templateFields = z.object({ major, semester, groupNumber, entries, publicationStatus });
+const atLeastOne = { error: "Provide at least one field to update" };
+const hasFields = (body) => Object.keys(body).length > 0;
+
+const groupFields = z.object({
+  major,
+  semester,
+  groupNumber,
+  entries: z
+    .array(groupEntrySchema, { error: "Entries must be a list of courses" })
+    .min(1, { error: "A group schedule needs at least one course" }),
+});
+
+/** POST /api/group-schedules body. */
+const createGroupSchema = groupFields;
+
+/** PATCH /api/group-schedules/:groupId body (any subset, at least one field). */
+const updateGroupSchema = groupFields.partial().refine(hasFields, atLeastOne);
+
+const templateFields = z.object({
+  templateIdentifier,
+  // Courses without a tutorial or lab can be left out, so an empty list is valid.
+  entries: z.array(templateEntrySchema, { error: "Entries must be a list of courses" }),
+  publicationStatus,
+});
 
 /** POST /api/schedule-templates body. New templates start unpublished. */
 const createTemplateSchema = templateFields.extend({
+  groupSchedule: objectId("Group schedule"),
+  entries: templateFields.shape.entries.default([]),
   publicationStatus: publicationStatus.default("UNPUBLISHED"),
 });
 
 /** PATCH /api/schedule-templates/:templateId body (any subset, at least one field). */
-const updateTemplateSchema = templateFields
-  .partial()
-  .refine((body) => Object.keys(body).length > 0, { error: "Provide at least one field to update" });
+const updateTemplateSchema = templateFields.partial().refine(hasFields, atLeastOne);
 
 /** PUT /api/students/:studentId/standard-schedule body. */
-const assignGroupSchema = z.object({ groupNumber });
+const assignTemplateSchema = z.object({ templateId: objectId("Template") });
 
-module.exports = { createTemplateSchema, updateTemplateSchema, assignGroupSchema };
+module.exports = {
+  createGroupSchema,
+  updateGroupSchema,
+  createTemplateSchema,
+  updateTemplateSchema,
+  assignTemplateSchema,
+};

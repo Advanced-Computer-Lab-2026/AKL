@@ -13,7 +13,7 @@ import {
 const HOUR_PX = 64;
 
 interface WeekGridProps {
-  schedule: ScheduleView;
+  schedule: Pick<ScheduleView, "week" | "courses">;
 }
 
 export function WeekGrid({ schedule }: WeekGridProps) {

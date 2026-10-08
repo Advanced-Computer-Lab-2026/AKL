@@ -43,10 +43,7 @@ const SLOT_FIELD_BY_TYPE = {
   [SlotType.TUTORIAL]: "tutorialSlot",
   [SlotType.LAB]: "labSlot",
 };
-const { User } = require("../models");
-const { AdvisingStatus, Role } = require("../models/enums");
 const seedSchedule = require("./seedSchedule");
-const { SEED_DATE, STAFF, ADVISORS, STUDENTS } = require("./seedData");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -343,8 +340,6 @@ const seed = async () => {
     );
   }
 
-  await seedSchedule(coordinator);
-
   console.log(`Seeded ${results.length} users:`);
   console.table(results);
 
@@ -352,6 +347,10 @@ const seed = async () => {
   console.log(
     `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
+
+  // After the mock term, courses and offerings exist: the catalogue builds on them.
+  await seedSchedule(coordinator);
+
   console.log(
     env.seedPassword
       ? "Password: the value of SEED_PASSWORD."

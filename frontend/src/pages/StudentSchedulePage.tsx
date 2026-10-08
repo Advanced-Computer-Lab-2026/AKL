@@ -3,7 +3,7 @@ import { useParams } from "react-router";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import {
-  AssignGroupForm,
+  AssignTemplateForm,
   fetchStudentSchedule,
   StudentScheduleView,
   useScheduleResource,
@@ -39,7 +39,7 @@ export function StudentSchedulePage() {
         ))}
 
       {canAssign && state.status !== "loading" && (
-        <AssignGroupForm studentId={studentId} onAssigned={reload} />
+        <AssignTemplateForm studentId={studentId} onAssigned={reload} />
       )}
     </div>
   );

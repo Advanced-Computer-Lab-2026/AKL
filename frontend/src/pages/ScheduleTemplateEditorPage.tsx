@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import {
+  fetchGroups,
   fetchOfferingOptions,
   fetchTemplate,
   type OfferingOption,
@@ -10,7 +11,17 @@ import {
   useScheduleResource,
 } from "@/features/schedule";
 
-const LIST_HREF = "/coordinator/schedules";
+const LIST_HREF = "/coordinator/schedule-templates";
+
+function NewTemplate({ options }: { options: OfferingOption[] }) {
+  const { state } = useScheduleResource(fetchGroups);
+
+  if (state.status === "loading") return <Spinner label="Loading groups" />;
+  if (state.status === "error") return <Alert>{state.message}</Alert>;
+  return (
+    <TemplateForm options={options} groups={state.data} doneHref={LIST_HREF} />
+  );
+}
 
 function EditTemplate({
   templateId,
@@ -26,6 +37,7 @@ function EditTemplate({
   return (
     <TemplateForm
       options={options}
+      groups={[]}
       template={state.data}
       doneHref={LIST_HREF}
     />
@@ -43,8 +55,8 @@ export function ScheduleTemplateEditorPage() {
           {templateId ? "Edit template" : "New template"}
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Pick the courses and the lecture, tutorial and lab group for this
-          study group.
+          Choose a group schedule, then pick this template&apos;s tutorial and
+          lab for each course. The group&apos;s lectures are fixed.
         </p>
       </header>
 
@@ -54,7 +66,7 @@ export function ScheduleTemplateEditorPage() {
         (templateId ? (
           <EditTemplate templateId={templateId} options={state.data} />
         ) : (
-          <TemplateForm options={state.data} doneHref={LIST_HREF} />
+          <NewTemplate options={state.data} />
         ))}
     </div>
   );
