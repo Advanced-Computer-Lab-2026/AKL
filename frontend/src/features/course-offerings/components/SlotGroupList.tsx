@@ -68,7 +68,7 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       caption="Course Slots"
       columns={columns}
       rows={slots}
-      getRowKey={(s, i) => s.id || (s as unknown as Record<string, string>)._id || String(i)}
+      getRowKey={(s) => s.id}
     />
   );
 }
