@@ -7,8 +7,11 @@ import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import { PROFILE_ROUTE } from "@/lib/navigation";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
+import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
 import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
+import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
@@ -48,14 +51,40 @@ export function App() {
           <Route element={<AppShell />}>
             <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
             {(role === "COORDINATOR" || role === "ADMINISTRATOR") && (
-              <Route
-                path={
-                  role === "COORDINATOR"
-                    ? "/coordinator/students"
-                    : "/admin/users"
-                }
-                element={<StudentDirectoryPage />}
-              />
+              <>
+                <Route
+                  path={
+                    role === "COORDINATOR"
+                      ? "/coordinator/students"
+                      : "/admin/users"
+                  }
+                  element={<StudentDirectoryPage />}
+                />
+                <Route
+                  path={
+                    role === "COORDINATOR"
+                      ? "/coordinator/students/:studentId/schedule"
+                      : "/admin/users/:studentId/schedule"
+                  }
+                  element={<StudentSchedulePage />}
+                />
+              </>
+            )}
+            {role === "COORDINATOR" && (
+              <>
+                <Route
+                  path="/coordinator/schedules"
+                  element={<ScheduleTemplatesPage />}
+                />
+                <Route
+                  path="/coordinator/schedules/new"
+                  element={<ScheduleTemplateEditorPage />}
+                />
+                <Route
+                  path="/coordinator/schedules/:templateId"
+                  element={<ScheduleTemplateEditorPage />}
+                />
+              </>
             )}
           </Route>
         </Route>
