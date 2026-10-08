@@ -13,7 +13,7 @@ export function AcademicTermsPage() {
   const { state, reload } = useApiResource(fetchTerms);
 
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex h-full min-h-0 flex-col gap-6">
       <PageHeader
         title="Academic terms"
         description="Each term's dates and the deadlines that block advising and schedule swaps."

@@ -22,8 +22,8 @@ export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
   const actions = useCourseActions(list.reload);
 
   return (
-    <div className="flex flex-col gap-6">
-      <SectionCard title="Find courses">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      <SectionCard title="Find courses" className="shrink-0">
         <CourseFiltersBar
           filters={list.filters}
           onChange={list.changeFilters}
@@ -43,7 +43,7 @@ export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
         {({ items, meta }) =>
           items.length > 0 ? (
             <SectionCard title="Courses">
-              <div className="flex flex-col gap-4">
+              <div className="flex min-h-0 flex-col gap-4">
                 <CourseTable
                   courses={items}
                   getEditHref={getEditHref}

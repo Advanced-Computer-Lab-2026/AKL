@@ -20,6 +20,8 @@ import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
 import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
+import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MyAcademicHistoryPage } from "@/pages/MyAcademicHistoryPage";
 import { Profile } from "@/pages/Profile";
@@ -116,15 +118,27 @@ export function App() {
             {role === "COORDINATOR" && (
               <>
                 <Route
-                  path="/coordinator/schedules"
+                  path="/coordinator/group-schedules"
+                  element={<GroupSchedulesPage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules/new"
+                  element={<GroupScheduleEditorPage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules/:groupId"
+                  element={<GroupScheduleEditorPage />}
+                />
+                <Route
+                  path="/coordinator/schedule-templates"
                   element={<ScheduleTemplatesPage />}
                 />
                 <Route
-                  path="/coordinator/schedules/new"
+                  path="/coordinator/schedule-templates/new"
                   element={<ScheduleTemplateEditorPage />}
                 />
                 <Route
-                  path="/coordinator/schedules/:templateId"
+                  path="/coordinator/schedule-templates/:templateId"
                   element={<ScheduleTemplateEditorPage />}
                 />
               </>

@@ -3,7 +3,7 @@ import { useParams } from "react-router";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import {
-  AssignGroupForm,
+  AssignTemplateForm,
   fetchStudentSchedule,
   StudentScheduleView,
 } from "@/features/schedule";
@@ -17,7 +17,7 @@ export function StudentSchedulePage() {
   const canAssign = user?.role === "COORDINATOR";
 
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex h-full min-h-0 flex-col gap-6">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
           Student schedule
@@ -36,7 +36,7 @@ export function StudentSchedulePage() {
         ))}
 
       {canAssign && state.status !== "loading" && (
-        <AssignGroupForm studentId={studentId} onAssigned={reload} />
+        <AssignTemplateForm studentId={studentId} onAssigned={reload} />
       )}
     </div>
   );

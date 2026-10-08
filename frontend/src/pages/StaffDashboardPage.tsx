@@ -10,7 +10,6 @@ export function StaffDashboardPage() {
   return (
     <SectionCard
       title={`${ROLE_LABEL[user.role]} dashboard`}
-      className="max-w-2xl"
     >
       <dl className="flex flex-col gap-3 text-base">
         <div>
