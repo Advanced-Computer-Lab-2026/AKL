@@ -114,29 +114,27 @@ export function WeekGrid({ schedule }: WeekGridProps) {
                       }}
                       title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room}`}
                       className={cn(
-                        "absolute flex flex-col overflow-hidden rounded-[10px]",
+                        "absolute flex flex-col overflow-hidden rounded-lg",
                         "px-2 py-1.5",
                         SLOT_CLASS[courseSlot(schedule, session.courseCode)],
                       )}
                     >
-                      <>
-                        <span className="text-[13px] font-semibold">
-                          {session.courseCode}
+                      <span className="text-[13px] font-semibold">
+                        {session.courseCode}
+                      </span>
+                      {length > 1 && count === 1 && (
+                        <span
+                          className={cn(
+                            "text-xs",
+                            length >= 2 ? "line-clamp-2" : "truncate",
+                          )}
+                        >
+                          {session.courseName}
                         </span>
-                        {length > 1 && count === 1 && (
-                          <span
-                            className={cn(
-                              "text-xs",
-                              length >= 2 ? "line-clamp-2" : "truncate",
-                            )}
-                          >
-                            {session.courseName}
-                          </span>
-                        )}
-                        <span className="text-xs">
-                          {typeLabel(session.type, short)} · {session.room}
-                        </span>
-                      </>
+                      )}
+                      <span className="text-xs">
+                        {typeLabel(session.type, short)} · {session.room}
+                      </span>
                     </div>
                   );
                 })}

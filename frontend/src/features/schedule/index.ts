@@ -17,4 +17,5 @@ export {
   fetchTemplates,
   setTemplateStatus,
 } from "./api";
+export { groupParts, templateParts, withAllTutorialsAndLabs } from "./utils";
 export type { OfferingOption, ScheduleTemplate } from "./types";

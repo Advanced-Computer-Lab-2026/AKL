@@ -30,6 +30,21 @@ const releaseSlots = async (slotIds) => {
   await SlotGroup.updateMany({ _id: { $in: slotIds }, assignedCount: { $gt: 0 } }, { $inc: { assignedCount: -1 } });
 };
 
+/** Duplicate key or stale version: someone else changed the same schedule first. */
+const isConflict = (err) => err?.code === 11000 || err?.name === "VersionError";
+
+const conflict = () =>
+  new AppError("This student's schedule was changed by someone else. Reload and try again.", 409, "SCHEDULE_CONFLICT");
+
+/** The change is already saved, so a failed audit entry is logged but never turns it into an error. */
+const audit = async (entry) => {
+  try {
+    await ActivityLog.create(entry);
+  } catch (err) {
+    console.error("ActivityLog write failed", err); // ponytail: no retry queue, add one if audit gaps matter
+  }
+};
+
 /** Takes one seat in each slot; undoes everything and throws 409 if any slot is full. */
 const takeSlots = async (slotIds) => {
   const taken = [];
@@ -104,8 +119,8 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
 
   const oldSlots = existing ? slotIdsOf(existing.entries) : [];
   const newSlots = slotIdsOf(template.entries);
-  await takeSlots(newSlots.filter((id) => !oldSlots.includes(id)));
-  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
+  const taken = newSlots.filter((id) => !oldSlots.includes(id));
+  await takeSlots(taken);
 
   const schedule = existing ?? new Schedule({ student: student._id, term: term._id, createdBy: actor._id });
   schedule.set({
@@ -117,9 +132,15 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
     statusUpdatedAt: new Date(),
     updatedBy: actor._id,
   });
-  await schedule.save();
+  try {
+    await schedule.save();
+  } catch (err) {
+    await releaseSlots(taken); // the seats were taken for a schedule that was never saved
+    throw isConflict(err) ? conflict() : err;
+  }
+  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
 
-  await ActivityLog.create({
+  await audit({
     actor: actor._id,
     actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
     action: "TEMPLATE_ASSIGNED",
@@ -274,15 +295,18 @@ const markReadyForStudentReview = async (actor, studentId) => {
   const problem = await findDraftProblem(schedule);
   if (problem) throw new AppError(problem, 400, "DRAFT_INCOMPLETE");
 
-  schedule.set({
+  const changes = {
     workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
     readyForReviewAt: new Date(),
     readyForReviewBy: actor._id,
     updatedBy: actor._id,
-  });
-  await schedule.save();
+  };
+  // Only moves the status we validated, so a concurrent change makes this a 409 instead of an overwrite.
+  const res = await Schedule.updateOne({ _id: schedule._id, workflowStatus: schedule.workflowStatus }, { $set: changes });
+  if (res.modifiedCount !== 1) throw conflict();
+  schedule.set(changes);
 
-  await ActivityLog.create({
+  await audit({
     actor: actor._id,
     actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
     action: "WORKFLOW_STATUS_CHANGED",

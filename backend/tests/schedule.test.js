@@ -4,7 +4,7 @@ const request = require("supertest");
 jest.mock("../src/models", () => ({
   User: { findById: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
-  Schedule: { findOne: jest.fn() },
+  Schedule: { findOne: jest.fn(), updateOne: jest.fn() },
   GroupSchedule: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn() },
   ScheduleTemplate: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn(), exists: jest.fn() },
   SlotGroup: { find: jest.fn(), updateOne: jest.fn(), updateMany: jest.fn() },
@@ -121,10 +121,13 @@ describe("POST /api/students/:studentId/schedule/ready", () => {
     complete.entries = [{ offering: "o1", course: "c-1", lectureSlot: "L1", tutorialSlot: "T1" }];
     models.Schedule.findOne.mockReturnValue(query(complete));
     models.SlotGroup.find.mockReturnValue(query(offered));
+    models.Schedule.updateOne.mockResolvedValue({ modifiedCount: 1 });
     const res = await mark();
     expect(res.status).toBe(200);
-    expect(complete.set).toHaveBeenCalledWith(expect.objectContaining({ workflowStatus: "READY_FOR_STUDENT_REVIEW" }));
-    expect(complete.save).toHaveBeenCalled();
+    expect(models.Schedule.updateOne).toHaveBeenCalledWith(
+      { _id: "sch1", workflowStatus: "DRAFT" },
+      { $set: expect.objectContaining({ workflowStatus: "READY_FOR_STUDENT_REVIEW" }) },
+    );
   });
 
   test("refuses a schedule that is not a draft", async () => {

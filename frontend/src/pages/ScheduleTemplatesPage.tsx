@@ -10,6 +10,7 @@ import {
   fetchTemplates,
   SchedulePreview,
   TemplateTable,
+  templateParts,
 } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
 
@@ -24,29 +25,13 @@ export function ScheduleTemplatesPage() {
       : undefined;
   const parts =
     selected && options.status === "ready"
-      ? options.data.flatMap((option) => {
-          const entry = selected.entries.find(
-            (e) => e.offering === option.offering,
-          );
-          return entry
-            ? [
-                {
-                  option,
-                  slotIds: [
-                    entry.lectureSlot,
-                    entry.tutorialSlot,
-                    entry.labSlot,
-                  ],
-                },
-              ]
-            : [];
-        })
+      ? templateParts(selected, options.data)
       : [];
 
   return (
     <div className="flex min-h-0 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
       <PageHeader
-        title="Schedule templates"
+        title="Schedule Templates"
         description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."
         action={
           <Button render={<Link to="/coordinator/schedule-templates/new" />}>

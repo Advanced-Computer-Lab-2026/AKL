@@ -1,4 +1,5 @@
 import { SelectField } from "@/components/SelectField";
+import { cn } from "@/lib/utils";
 
 import type { OfferingOption, SlotOption, SlotType } from "../types";
 import { DAY_LABEL } from "../utils";
@@ -10,6 +11,13 @@ export interface SlotPicks {
 }
 
 type SlotField = keyof SlotPicks;
+
+/** Stacked on phones, side by side from `sm`; static so Tailwind sees the classes. */
+const COLUMNS_CLASS = {
+  1: "sm:grid-cols-1",
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-3",
+} as const;
 
 const FIELDS: { type: SlotType; field: SlotField; label: string }[] = [
   { type: "LECTURE", field: "lectureSlot", label: "Lecture" },
@@ -59,10 +67,10 @@ export function OfferingRow({
       )}
 
       <div
-        style={{
-          gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`,
-        }}
-        className="mt-3 grid gap-3"
+        className={cn(
+          "mt-3 grid grid-cols-1 gap-3",
+          COLUMNS_CLASS[shown.length as keyof typeof COLUMNS_CLASS],
+        )}
       >
         {shown.map(({ type, field, label }) => {
           const slots = option.slots.filter((slot) => slot.type === type);

@@ -9,7 +9,9 @@ import {
   fetchGroups,
   fetchOfferingOptions,
   GroupTable,
+  groupParts,
   SchedulePreview,
+  withAllTutorialsAndLabs,
 } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
 
@@ -24,27 +26,13 @@ export function GroupSchedulesPage() {
       : undefined;
   const parts =
     selected && options.status === "ready"
-      ? options.data.flatMap((option) => {
-          const entry = selected.entries.find(
-            (e) => e.offering === option.offering,
-          );
-          return entry ? [{ option, slotIds: [entry.lectureSlot] }] : [];
-        })
+      ? groupParts(selected, options.data)
       : [];
-
-  // The group's lecture plus every tutorial and lab slot offered for its courses; they may overlap.
-  const fullParts = parts.map(({ option, slotIds }) => ({
-    option,
-    slotIds: [
-      ...slotIds,
-      ...option.slots.filter((s) => s.type !== "LECTURE").map((s) => s.id),
-    ],
-  }));
 
   return (
     <div className="flex min-h-0 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
       <PageHeader
-        title="Group schedules"
+        title="Group Schedules"
         description="The lectures shared by a study group of a major and semester. Add tutorials and labs in templates."
         action={
           <Button render={<Link to="/coordinator/group-schedules/new" />}>
@@ -77,7 +65,7 @@ export function GroupSchedulesPage() {
             />
             <SchedulePreview
               compact
-              fullParts={fullParts}
+              fullParts={withAllTutorialsAndLabs(parts)}
               parts={parts}
               emptyText={
                 selected

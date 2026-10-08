@@ -8,7 +8,7 @@ import { getNavItems, isHomeRoute, PROFILE_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEM_CLASSES =
-  "rounded-[10px] px-3.5 py-2.5 text-left text-base transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50";
+  "rounded-lg px-3.5 py-2.5 text-left text-base transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50";
 const ACTIVE_CLASSES =
   "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
 const IDLE_CLASSES = "hover:bg-sidebar-muted";

@@ -7,6 +7,7 @@ import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
+import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { assignStudentToTemplate, fetchTemplates } from "../api";
 import { groupLabel } from "../utils";
@@ -24,22 +25,15 @@ export function AssignTemplateForm({
   const { token } = useAuth();
   const { state } = useApiResource(fetchTemplates);
   const [templateId, setTemplateId] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
-  const [isSaving, setIsSaving] = React.useState(false);
+  const { isSaving, error, submit } = useFormSubmit();
 
-  const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    setError(null);
-    setIsSaving(true);
-    try {
+    void submit(async () => {
       await assignStudentToTemplate(token, studentId, templateId);
       onAssigned();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not assign.");
-    } finally {
-      setIsSaving(false);
-    }
+    });
   };
 
   const published =

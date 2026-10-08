@@ -118,6 +118,7 @@ const updateTemplate = async (user, templateId, body) => {
     const group = isMoving
       ? await findGroup(body.groupSchedule)
       : await GroupSchedule.findById(template.groupSchedule);
+    if (!group) throw new AppError("Group schedule not found.", 404, "GROUP_NOT_FOUND");
     const inGroup = new Set(group.entries.map((e) => String(e.offering)));
     const picks =
       body.entries ??

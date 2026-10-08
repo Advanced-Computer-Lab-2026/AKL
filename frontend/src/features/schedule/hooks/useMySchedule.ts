@@ -4,10 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
 import { fetchMySchedule } from "../api";
-import { MOCK_SCHEDULE } from "../mock";
 import type { ScheduleView } from "../types";
-
-const USE_MOCK = import.meta.env.VITE_MOCK_SCHEDULE === "true";
 
 export type MyScheduleState =
   | { status: "loading" }
@@ -21,15 +18,13 @@ export type MyScheduleState =
  */
 export function useMySchedule() {
   const { token } = useAuth();
-  const [state, setState] = React.useState<MyScheduleState>(
-    USE_MOCK
-      ? { status: "ready", schedule: MOCK_SCHEDULE }
-      : { status: "loading" },
-  );
+  const [state, setState] = React.useState<MyScheduleState>({
+    status: "loading",
+  });
   const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
-    if (!token || USE_MOCK) return;
+    if (!token) return;
     let isCurrent = true;
     fetchMySchedule(token)
       .then((schedule) => {

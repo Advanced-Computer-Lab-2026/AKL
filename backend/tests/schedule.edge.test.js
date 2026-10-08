@@ -4,7 +4,7 @@ const request = require("supertest");
 jest.mock("../src/models", () => ({
   User: { findById: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
-  Schedule: Object.assign(jest.fn(), { findOne: jest.fn() }),
+  Schedule: Object.assign(jest.fn(), { findOne: jest.fn(), updateOne: jest.fn() }),
   GroupSchedule: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn(), find: jest.fn() },
   ScheduleTemplate: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn(), exists: jest.fn(), find: jest.fn() },
   SlotGroup: { find: jest.fn(), updateOne: jest.fn(), updateMany: jest.fn() },
@@ -58,6 +58,7 @@ beforeEach(() => {
   models.SlotGroup.find.mockReturnValue(query([]));
   models.Course.find.mockReturnValue(query([{ _id: "c1", code: "CSEN 501", name: "Databases", creditHours: 4 }]));
   models.ActivityLog.create.mockResolvedValue({});
+  models.Schedule.updateOne.mockResolvedValue({ modifiedCount: 1 });
 });
 
 const slot = (_id, type, day, startTime, endTime, extra = {}) => ({
@@ -372,12 +373,30 @@ describe("POST /students/:id/schedule/ready", () => {
     models.Schedule.findOne.mockReturnValue(query(d));
     models.SlotGroup.find.mockReturnValue(query(offered));
     expect((await mark(users.coordinator)).status).toBe(200);
-    expect(d.set).toHaveBeenCalledWith(
-      expect.objectContaining({ workflowStatus: "READY_FOR_STUDENT_REVIEW", readyForReviewBy: users.coordinator._id }),
+    expect(models.Schedule.updateOne).toHaveBeenCalledWith(
+      { _id: "s1", workflowStatus: status },
+      { $set: expect.objectContaining({ workflowStatus: "READY_FOR_STUDENT_REVIEW", readyForReviewBy: users.coordinator._id }) },
     );
     expect(models.ActivityLog.create).toHaveBeenCalledWith(
       expect.objectContaining({ action: "WORKFLOW_STATUS_CHANGED", details: { to: "READY_FOR_STUDENT_REVIEW" } }),
     );
+  });
+
+  test("a concurrent status change makes it a 409 and logs nothing", async () => {
+    models.Schedule.findOne.mockReturnValue(query(draft()));
+    models.SlotGroup.find.mockReturnValue(query(offered));
+    models.Schedule.updateOne.mockResolvedValue({ modifiedCount: 0 });
+    const res = await mark();
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("SCHEDULE_CONFLICT");
+    expect(models.ActivityLog.create).not.toHaveBeenCalled();
+  });
+
+  test("a failing audit log does not undo or fail the change", async () => {
+    models.Schedule.findOne.mockReturnValue(query(draft()));
+    models.SlotGroup.find.mockReturnValue(query(offered));
+    models.ActivityLog.create.mockRejectedValue(new Error("log down"));
+    expect((await mark()).status).toBe(200);
   });
 
   test("a reopened draft is hidden from the student again", async () => {
@@ -555,6 +574,47 @@ describe("PUT /students/:id/standard-schedule", () => {
     expect((await assign()).body.error.code).toBe("SLOT_FULL");
     const released = models.SlotGroup.updateMany.mock.calls.flatMap((c) => c[0]._id.$in);
     expect(released).not.toContain(id(31));
+  });
+
+  test.each([
+    ["a duplicate-key race", { code: 11000 }],
+    ["a stale version", { name: "VersionError" }],
+  ])("%s on save is a 409 and gives the seats back", async (_, err) => {
+    models.Schedule.mockImplementation(function Schedule() {
+      this.set = jest.fn();
+      this.save = jest.fn().mockRejectedValue(err);
+    });
+    const res = await assign();
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("SCHEDULE_CONFLICT");
+    expect(models.SlotGroup.updateMany.mock.calls[0][0]._id.$in).toEqual([LEC, TUT]);
+    expect(models.ActivityLog.create).not.toHaveBeenCalled();
+  });
+
+  test("any other save failure also gives the seats back", async () => {
+    models.Schedule.mockImplementation(function Schedule() {
+      this.set = jest.fn();
+      this.save = jest.fn().mockRejectedValue(new Error("db down"));
+    });
+    expect((await assign()).status).toBe(500);
+    expect(models.SlotGroup.updateMany.mock.calls[0][0]._id.$in).toEqual([LEC, TUT]);
+  });
+
+  test("a failed reassignment save releases the new seats and keeps the old ones", async () => {
+    models.Schedule.findOne.mockResolvedValue({
+      template: id(30),
+      entries: [{ lectureSlot: LEC, tutorialSlot: id(31) }],
+      set: jest.fn(),
+      save: jest.fn().mockRejectedValue(new Error("db down")),
+    });
+    expect((await assign()).status).toBe(500);
+    expect(models.SlotGroup.updateMany).toHaveBeenCalledTimes(1);
+    expect(models.SlotGroup.updateMany.mock.calls[0][0]._id.$in).toEqual([TUT]);
+  });
+
+  test("a failing audit log does not fail a completed assignment", async () => {
+    models.ActivityLog.create.mockRejectedValue(new Error("log down"));
+    expect((await assign()).status).toBe(200);
   });
 
   test("a lecture-only template assigns fine", async () => {
@@ -967,6 +1027,14 @@ describe("schedule templates", () => {
   test("update: a course outside the group is rejected", async () => {
     existing();
     expect((await patch({ entries: [{ offering: id(88) }] })).body.error.code).toBe("OFFERING_NOT_IN_GROUP");
+  });
+
+  test("update: a template whose own group is gone is 404, not a 500", async () => {
+    existing();
+    models.GroupSchedule.findById.mockResolvedValue(null);
+    const res = await patch({ entries: [] });
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("GROUP_NOT_FOUND");
   });
 
   test("update: renaming to an existing identifier is a 409", async () => {

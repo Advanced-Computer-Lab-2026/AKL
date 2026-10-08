@@ -1,19 +1,18 @@
 import * as React from "react";
-import { Search, X } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
-import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { saveGroup } from "../api";
 import type { GroupSchedule, OfferingOption } from "../types";
-import { findSlotClash, type PreviewPart, searchOfferings } from "../utils";
-import { LectureRow } from "./LectureRow";
+import { type PreviewPart, partsClash } from "../utils";
+import { CoursePicker } from "./CoursePicker";
+import { ScheduleFormHeader } from "./ScheduleFormHeader";
 import { SchedulePreview } from "./SchedulePreview";
 
 const MAJORS = ["CS", "DMET"] as const;
@@ -52,20 +51,12 @@ export function GroupForm({
     String(group?.groupNumber ?? ""),
   );
   const [lectures, setLectures] = React.useState(() => initialLectures(group));
-  const [search, setSearch] = React.useState("");
-  const [isSearching, setIsSearching] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const [isSaving, setIsSaving] = React.useState(false);
+  const { isSaving, error, submit } = useFormSubmit();
 
   const parts: PreviewPart[] = options
     .filter((option) => lectures[option.offering] !== undefined)
     .map((option) => ({ option, slotIds: [lectures[option.offering]] }));
-  const clash = findSlotClash(
-    parts.flatMap(({ option, slotIds }) =>
-      option.slots.filter((slot) => slotIds.includes(slot.id)),
-    ),
-  );
-  const visibleOptions = searchOfferings(options, search, Number(semester));
+  const clash = partsClash(parts);
 
   const toggle = (offering: string, isIncluded: boolean) =>
     setLectures((current) => {
@@ -78,12 +69,10 @@ export function GroupForm({
   const pick = (offering: string, slotId: string) =>
     setLectures((current) => ({ ...current, [offering]: slotId }));
 
-  const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    setError(null);
-    setIsSaving(true);
-    try {
+    void submit(async () => {
       await saveGroup(token, group?._id, {
         major,
         semester: Number(semester),
@@ -94,10 +83,7 @@ export function GroupForm({
         })),
       });
       void navigate(doneHref);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save.");
-      setIsSaving(false);
-    }
+    });
   };
 
   return (
@@ -105,28 +91,12 @@ export function GroupForm({
       onSubmit={handleSubmit}
       className="flex flex-col gap-4 xl:min-h-0 xl:flex-1"
     >
-      <PageHeader
+      <ScheduleFormHeader
         title={title}
         description={description}
-        action={
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => void navigate(doneHref)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="lg"
-              disabled={isSaving || clash !== null}
-            >
-              {isSaving ? "Saving…" : "Save"}
-            </Button>
-          </div>
-        }
+        doneHref={doneHref}
+        isSaveDisabled={isSaving || clash !== null}
+        isSaving={isSaving}
       />
 
       <SectionCard className="shrink-0 py-3 sm:py-3">
@@ -169,63 +139,13 @@ export function GroupForm({
       </SectionCard>
 
       <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-        <SectionCard className="pt-3 sm:pt-3 xl:min-h-0">
-          {options.length === 0 ? (
-            <Alert variant="info">
-              No course offerings exist for the current term yet.
-            </Alert>
-          ) : (
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">
-                  {Object.keys(lectures).length} selected
-                </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={isSearching ? "Close search" : "Search courses"}
-                  onClick={() => {
-                    setIsSearching((open) => !open);
-                    setSearch("");
-                  }}
-                >
-                  {isSearching ? <X /> : <Search />}
-                </Button>
-              </div>
-              {isSearching && (
-                <TextField
-                  id="course-search"
-                  label="Search courses"
-                  type="search"
-                  autoFocus
-                  placeholder="Code or name"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              )}
-              {visibleOptions.length === 0 ? (
-                <Alert variant="info">No courses match your search.</Alert>
-              ) : (
-                <div className="xl:relative xl:min-h-72 xl:flex-1">
-                  <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1 xl:absolute xl:inset-0">
-                    {visibleOptions.map((option) => (
-                      <LectureRow
-                        key={option.offering}
-                        option={option}
-                        lectureSlot={lectures[option.offering]}
-                        onToggle={(isIncluded) =>
-                          toggle(option.offering, isIncluded)
-                        }
-                        onPick={(slotId) => pick(option.offering, slotId)}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-        </SectionCard>
+        <CoursePicker
+          options={options}
+          lectures={lectures}
+          semester={Number(semester)}
+          onToggle={toggle}
+          onPick={pick}
+        />
 
         <SchedulePreview
           untitled

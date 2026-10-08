@@ -2,12 +2,11 @@ import * as React from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
-import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { saveTemplate } from "../api";
 import type {
@@ -16,8 +15,9 @@ import type {
   ScheduleTemplate,
   SlotOption,
 } from "../types";
-import { findSlotClash, groupLabel, type PreviewPart } from "../utils";
+import { groupLabel, type PreviewPart, partsClash } from "../utils";
 import { OfferingRow, type SlotPicks } from "./OfferingRow";
+import { ScheduleFormHeader } from "./ScheduleFormHeader";
 import { SchedulePreview } from "./SchedulePreview";
 
 const PICK_FIELDS = ["tutorialSlot" as const, "labSlot" as const];
@@ -85,8 +85,7 @@ export function TemplateForm({
     template?.publicationStatus === "PUBLISHED",
   );
   const [picks, setPicks] = React.useState(() => initialPicks(template));
-  const [error, setError] = React.useState<string | null>(null);
-  const [isSaving, setIsSaving] = React.useState(false);
+  const { isSaving, error, submit } = useFormSubmit();
 
   // The courses and lectures always come from the chosen group schedule; picks carry over by course.
   const entries = groups.find((g) => g._id === groupId)?.entries ?? [];
@@ -103,11 +102,7 @@ export function TemplateForm({
         ]
       : [];
   });
-  const clash = findSlotClash(
-    parts.flatMap(({ option, slotIds }) =>
-      option.slots.filter((slot) => slotIds.includes(slot.id)),
-    ),
-  );
+  const clash = partsClash(parts);
 
   const pick = (offering: string, field: keyof SlotPicks, slotId: string) =>
     setPicks((current) => ({
@@ -115,12 +110,10 @@ export function TemplateForm({
       [offering]: { ...(current[offering] ?? NO_PICKS), [field]: slotId },
     }));
 
-  const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    setError(null);
-    setIsSaving(true);
-    try {
+    void submit(async () => {
       await saveTemplate(token, template?._id, {
         ...(groupId === template?.groupSchedule
           ? {}
@@ -134,10 +127,7 @@ export function TemplateForm({
         })),
       });
       void navigate(doneHref);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save.");
-      setIsSaving(false);
-    }
+    });
   };
 
   return (
@@ -145,28 +135,12 @@ export function TemplateForm({
       onSubmit={handleSubmit}
       className="flex flex-col gap-4 xl:min-h-0 xl:flex-1"
     >
-      <PageHeader
+      <ScheduleFormHeader
         title={title}
         description={description}
-        action={
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => void navigate(doneHref)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="lg"
-              disabled={isSaving || clash !== null}
-            >
-              {isSaving ? "Saving…" : "Save"}
-            </Button>
-          </div>
-        }
+        doneHref={doneHref}
+        isSaveDisabled={isSaving || clash !== null}
+        isSaving={isSaving}
       />
 
       <SectionCard className="shrink-0 py-3 sm:py-3">
