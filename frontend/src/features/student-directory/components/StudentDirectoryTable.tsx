@@ -1,0 +1,112 @@
+import { SectionCard } from "@/components/SectionCard";
+
+import type { DirectoryStudent } from "../api";
+import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
+
+interface StudentDirectoryTableProps {
+  students: DirectoryStudent[];
+}
+
+function WorkflowBadge({ status }: { status: string }) {
+  return (
+    <span className="inline-flex rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
+      {formatDirectoryLabel(status)}
+    </span>
+  );
+}
+
+export function StudentDirectoryTable({
+  students,
+}: StudentDirectoryTableProps) {
+  return (
+    <SectionCard
+      title="GUC students"
+      aside={
+        <span className="text-sm text-muted-foreground">
+          {students.length} {students.length === 1 ? "student" : "students"}
+        </span>
+      }
+    >
+      <div className="-mx-5 overflow-x-auto sm:-mx-6">
+        <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+          <caption className="sr-only">
+            GUC students and their current scheduling workflow status
+          </caption>
+          <thead>
+            <tr className="border-y border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              <th scope="col" className="px-5 py-3 sm:px-6">
+                Student
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Type
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Major
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Semester
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Advisor
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Workflow status
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Account
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {students.map((student) => {
+              const profile = student.studentProfile;
+              return (
+                <tr
+                  key={student.id}
+                  className="border-b border-border last:border-b-0"
+                >
+                  <th scope="row" className="px-5 py-4 font-medium sm:px-6">
+                    <div>{student.fullName}</div>
+                    <div className="text-xs font-normal text-muted-foreground">
+                      {profile.studentId} · {student.email}
+                    </div>
+                  </th>
+                  <td className="px-4 py-4">
+                    {formatDirectoryLabel(profile.studentType)}
+                  </td>
+                  <td className="px-4 py-4">
+                    {formatDirectoryMajor(profile.major)}
+                  </td>
+                  <td className="px-4 py-4">
+                    Semester {profile.currentSemester}
+                  </td>
+                  <td className="px-4 py-4">
+                    {profile.assignedAdvisor?.fullName ?? (
+                      <span className="text-muted-foreground">
+                        Not assigned
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-4">
+                    <WorkflowBadge status={profile.workflowStatus} />
+                  </td>
+                  <td className="px-4 py-4">
+                    <span
+                      className={
+                        student.isActive
+                          ? "text-foreground"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {student.isActive ? "Active" : "Inactive"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </SectionCard>
+  );
+}
