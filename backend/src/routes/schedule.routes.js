@@ -53,6 +53,11 @@ router.put(
   asyncHandler(controller.assignTemplate),
 );
 
+router.post(
+  "/students/:studentId/schedule/ready",
+  requireRole(Role.ADVISOR, Role.COORDINATOR),
+  asyncHandler(controller.markReady),
+);
 router.get("/schedules/me", requireRole(Role.STUDENT), asyncHandler(controller.getMySchedule));
 router.get("/students/:studentId/schedule", staff, asyncHandler(controller.getStudentSchedule));
 

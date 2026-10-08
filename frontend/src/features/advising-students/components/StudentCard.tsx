@@ -12,6 +12,8 @@ interface StudentCardProps {
   search: string;
   /** When set, the card links to this student's academic history. */
   historyHref?: string;
+  /** When set, the card links to this student's schedule. */
+  scheduleHref?: string;
 }
 
 /** One student in the narrow (phone) layout. Same information as StudentRow. */
@@ -19,6 +21,7 @@ export function StudentCard({
   student,
   search,
   historyHref,
+  scheduleHref,
 }: StudentCardProps) {
   return (
     <li className="border-t border-border px-4 py-4 first:border-t-0">
@@ -40,6 +43,15 @@ export function StudentCard({
           <LastUpdated iso={student.lastUpdatedAt} />
         </dd>
       </dl>
+      {scheduleHref && (
+        <Link
+          to={scheduleHref}
+          className="mt-3 mr-4 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Schedule
+          <span className="sr-only"> for {student.fullName}</span>
+        </Link>
+      )}
       {historyHref && (
         <Link
           to={historyHref}

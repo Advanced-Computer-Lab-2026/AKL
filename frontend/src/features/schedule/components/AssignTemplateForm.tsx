@@ -48,25 +48,25 @@ export function AssignTemplateForm({
       : [];
 
   return (
-    <SectionCard title="Assign to a schedule template" className="shrink-0">
+    <SectionCard title="Assign to a schedule tutorial" className="shrink-0">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Gives the student a published template as their schedule, with its
+          Gives the student a published tutorial as their schedule, with its
           lecture, tutorial and lab fixed. The template must match the
           student&apos;s major and semester. Normal students only.
         </p>
-        {state.status === "loading" && <Spinner label="Loading templates" />}
+        {state.status === "loading" && <Spinner label="Loading tutorials" />}
         {state.status === "error" && <Alert>{state.message}</Alert>}
         {state.status === "ready" && (
           <div className="max-w-md">
             <SelectField
-              id="assign-template"
-              label="Template"
+              id="assign-tutorial"
+              label="Tutorial"
               required
               value={templateId}
               onChange={(event) => setTemplateId(event.target.value)}
             >
-              <option value="">Choose a template…</option>
+              <option value="">Choose a tutorial…</option>
               {published.map((template) => (
                 <option key={template._id} value={template._id}>
                   {template.group ? groupLabel(template.group) : "Group"} ·{" "}

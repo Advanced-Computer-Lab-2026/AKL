@@ -7,6 +7,7 @@ import {
   fetchGroups,
   fetchOfferingOptions,
   fetchTemplate,
+  fetchTemplates,
   type OfferingOption,
   TemplateForm,
 } from "@/features/schedule";
@@ -21,17 +22,19 @@ interface NewTemplateProps {
 }
 
 function NewTemplate({ options }: NewTemplateProps) {
-  const { state } = useApiResource(fetchGroups);
+  const { state: groups } = useApiResource(fetchGroups);
+  const { state: templates } = useApiResource(fetchTemplates);
   const title = "New template";
 
-  if (state.status !== "ready") {
+  if (groups.status !== "ready" || templates.status !== "ready") {
+    const failed = [groups, templates].find((s) => s.status === "error");
     return (
       <>
         <PageHeader title={title} description={DESCRIPTION} />
-        {state.status === "loading" ? (
-          <Spinner label="Loading groups" />
+        {failed?.status === "error" ? (
+          <Alert>{failed.message}</Alert>
         ) : (
-          <Alert>{state.message}</Alert>
+          <Spinner label="Loading groups" />
         )}
       </>
     );
@@ -39,7 +42,8 @@ function NewTemplate({ options }: NewTemplateProps) {
   return (
     <TemplateForm
       options={options}
-      groups={state.data}
+      groups={groups.data}
+      existing={templates.data}
       doneHref={LIST_HREF}
       title={title}
       description={DESCRIPTION}

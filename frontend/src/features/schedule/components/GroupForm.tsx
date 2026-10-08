@@ -169,33 +169,30 @@ export function GroupForm({
       </SectionCard>
 
       <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-        <SectionCard
-          title="Courses and lectures"
-          className="xl:min-h-0"
-          aside={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={isSearching ? "Close search" : "Search courses"}
-              onClick={() => {
-                setIsSearching((open) => !open);
-                setSearch("");
-              }}
-            >
-              {isSearching ? <X /> : <Search />}
-            </Button>
-          }
-        >
+        <SectionCard className="pt-3 sm:pt-3 xl:min-h-0">
           {options.length === 0 ? (
             <Alert variant="info">
               No course offerings exist for the current term yet.
             </Alert>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <p className="-mt-3 text-sm text-muted-foreground">
-                {Object.keys(lectures).length} selected
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  {Object.keys(lectures).length} selected
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={isSearching ? "Close search" : "Search courses"}
+                  onClick={() => {
+                    setIsSearching((open) => !open);
+                    setSearch("");
+                  }}
+                >
+                  {isSearching ? <X /> : <Search />}
+                </Button>
+              </div>
               {isSearching && (
                 <TextField
                   id="course-search"
@@ -211,19 +208,19 @@ export function GroupForm({
                 <Alert variant="info">No courses match your search.</Alert>
               ) : (
                 <div className="xl:relative xl:min-h-72 xl:flex-1">
-                <ul className="flex max-h-96 min-h-0 flex-col gap-2 overflow-y-auto pr-1 xl:absolute xl:inset-0 xl:max-h-none">
-                  {visibleOptions.map((option) => (
-                    <LectureRow
-                      key={option.offering}
-                      option={option}
-                      lectureSlot={lectures[option.offering]}
-                      onToggle={(isIncluded) =>
-                        toggle(option.offering, isIncluded)
-                      }
-                      onPick={(slotId) => pick(option.offering, slotId)}
-                    />
-                  ))}
-                </ul>
+                  <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1 xl:absolute xl:inset-0">
+                    {visibleOptions.map((option) => (
+                      <LectureRow
+                        key={option.offering}
+                        option={option}
+                        lectureSlot={lectures[option.offering]}
+                        onToggle={(isIncluded) =>
+                          toggle(option.offering, isIncluded)
+                        }
+                        onPick={(slotId) => pick(option.offering, slotId)}
+                      />
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
@@ -231,6 +228,7 @@ export function GroupForm({
         </SectionCard>
 
         <SchedulePreview
+          untitled
           parts={parts}
           emptyText="Tick a course and pick its lecture to see it here."
         />

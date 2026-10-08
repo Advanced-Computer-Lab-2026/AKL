@@ -80,6 +80,10 @@ export function App() {
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
           />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule`}
+            element={<StudentSchedulePage />}
+          />
         </Route>
       </Route>
 

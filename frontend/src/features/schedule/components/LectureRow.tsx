@@ -47,7 +47,7 @@ export function LectureRow({
       </label>
 
       {lectureSlot !== undefined && lectures.length > 0 && (
-        <div className="w-56 max-w-full">
+        <div className="w-full basis-full">
           <SelectField
             id={`${id}-lecture`}
             label={`${option.courseCode} lecture`}

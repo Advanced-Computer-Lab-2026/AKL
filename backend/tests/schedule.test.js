@@ -91,6 +91,48 @@ describe("GET /api/students/:studentId/schedule", () => {
   });
 });
 
+describe("POST /api/students/:studentId/schedule/ready", () => {
+  const mark = (user = users.advisor) =>
+    request(app).post(`/api/students/${STUDENT_OID}/schedule/ready`).set(bearer(user));
+  const draft = (status = "DRAFT") => ({
+    ...schedule(status),
+    set: jest.fn(),
+    save: jest.fn().mockResolvedValue(),
+  });
+  const offered = [
+    { _id: "L1", offering: "o1", type: "LECTURE", day: "SUNDAY", startTime: "08:30", endTime: "10:00" },
+    { _id: "T1", offering: "o1", type: "TUTORIAL", day: "MONDAY", startTime: "08:30", endTime: "10:00" },
+  ];
+
+  test("is staff-only: students are forbidden", async () => {
+    expect((await mark(users.student)).status).toBe(403);
+  });
+
+  test("rejects a draft with a required slot unassigned", async () => {
+    models.Schedule.findOne.mockReturnValue(query(draft()));
+    models.SlotGroup.find.mockReturnValue(query(offered));
+    const res = await mark();
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("DRAFT_INCOMPLETE");
+  });
+
+  test("marks a complete draft ready for student review", async () => {
+    const complete = draft();
+    complete.entries = [{ offering: "o1", course: "c-1", lectureSlot: "L1", tutorialSlot: "T1" }];
+    models.Schedule.findOne.mockReturnValue(query(complete));
+    models.SlotGroup.find.mockReturnValue(query(offered));
+    const res = await mark();
+    expect(res.status).toBe(200);
+    expect(complete.set).toHaveBeenCalledWith(expect.objectContaining({ workflowStatus: "READY_FOR_STUDENT_REVIEW" }));
+    expect(complete.save).toHaveBeenCalled();
+  });
+
+  test("refuses a schedule that is not a draft", async () => {
+    models.Schedule.findOne.mockReturnValue(query(draft("PROCESSED")));
+    expect((await mark()).status).toBe(409);
+  });
+});
+
 const TEMPLATE_ID = "64b000000000000000000a01";
 const GROUP_ID = "64b000000000000000000a02";
 const OFFERING_ID = "64b000000000000000000b01";

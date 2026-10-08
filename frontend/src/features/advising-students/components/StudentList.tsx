@@ -9,6 +9,8 @@ interface StudentListProps {
   search: string;
   /** When set, each student links to their academic history. */
   getHistoryHref?: (studentId: string) => string;
+  /** When set, each student links to their schedule. */
+  getScheduleHref?: (studentId: string) => string;
 }
 
 const COLUMNS = [
@@ -25,6 +27,7 @@ export function StudentList({
   caption,
   search,
   getHistoryHref,
+  getScheduleHref,
 }: StudentListProps) {
   return (
     <>
@@ -42,6 +45,11 @@ export function StudentList({
                   {column.label}
                 </th>
               ))}
+              {getScheduleHref && (
+                <th scope="col" className="px-5 py-2.5">
+                  <span className="sr-only">Schedule</span>
+                </th>
+              )}
               {getHistoryHref && (
                 <th scope="col" className="px-5 py-2.5">
                   <span className="sr-only">Academic history</span>
@@ -56,6 +64,7 @@ export function StudentList({
                 student={student}
                 search={search}
                 historyHref={getHistoryHref?.(student.id)}
+                scheduleHref={getScheduleHref?.(student.id)}
               />
             ))}
           </tbody>
@@ -69,6 +78,7 @@ export function StudentList({
             student={student}
             search={search}
             historyHref={getHistoryHref?.(student.id)}
+            scheduleHref={getScheduleHref?.(student.id)}
           />
         ))}
       </ul>

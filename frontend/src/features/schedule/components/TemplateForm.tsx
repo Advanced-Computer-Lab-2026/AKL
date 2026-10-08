@@ -27,12 +27,30 @@ interface TemplateFormProps {
   options: OfferingOption[];
   /** Groups the template can belong to. */
   groups: GroupSchedule[];
+  /** Existing templates, used to suggest the next tutorial number for a new one. */
+  existing?: ScheduleTemplate[];
   /** The template being edited; omit to create a new one. */
   template?: ScheduleTemplate;
   /** Where to go after a successful save. */
   doneHref: string;
   title: string;
   description: string;
+}
+
+/** "T2" -> "T3", keeping any zero padding ("T01" -> "T02"); "T1" for a group with none yet. */
+function nextIdentifier(existing: ScheduleTemplate[], groupId: string) {
+  let next = { prefix: "T", number: 0, width: 1 };
+  for (const { groupSchedule, templateIdentifier } of existing) {
+    const match = /^(\D*)(\d+)$/.exec(templateIdentifier.trim());
+    if (groupSchedule === groupId && match && Number(match[2]) >= next.number) {
+      next = {
+        prefix: match[1],
+        number: Number(match[2]),
+        width: match[2].length,
+      };
+    }
+  }
+  return `${next.prefix}${String(next.number + 1).padStart(next.width, "0")}`;
 }
 
 function initialPicks(template?: ScheduleTemplate) {
@@ -50,6 +68,7 @@ function initialPicks(template?: ScheduleTemplate) {
 export function TemplateForm({
   options,
   groups,
+  existing = [],
   template,
   doneHref,
   title,
@@ -61,6 +80,7 @@ export function TemplateForm({
   const [identifier, setIdentifier] = React.useState(
     template?.templateIdentifier ?? "",
   );
+  const [isIdentifierEdited, setIsIdentifierEdited] = React.useState(false);
   const [isPublished, setIsPublished] = React.useState(
     template?.publicationStatus === "PUBLISHED",
   );
@@ -102,7 +122,9 @@ export function TemplateForm({
     setIsSaving(true);
     try {
       await saveTemplate(token, template?._id, {
-        ...(groupId === template?.groupSchedule ? {} : { groupSchedule: groupId }),
+        ...(groupId === template?.groupSchedule
+          ? {}
+          : { groupSchedule: groupId }),
         templateIdentifier: identifier,
         publicationStatus: isPublished ? "PUBLISHED" : "UNPUBLISHED",
         entries: entries.map(({ offering }) => ({
@@ -155,7 +177,12 @@ export function TemplateForm({
             className="h-9"
             required
             value={groupId}
-            onChange={(event) => setGroupId(event.target.value)}
+            onChange={(event) => {
+              setGroupId(event.target.value);
+              if (!template && !isIdentifierEdited) {
+                setIdentifier(nextIdentifier(existing, event.target.value));
+              }
+            }}
           >
             <option value="">Choose a group…</option>
             {groups.map((group) => (
@@ -166,12 +193,15 @@ export function TemplateForm({
           </SelectField>
           <TextField
             id="template-identifier"
-            label="Template identifier (e.g. T01)"
+            label="Tutorial number"
             className="h-9"
             required
             maxLength={30}
             value={identifier}
-            onChange={(event) => setIdentifier(event.target.value)}
+            onChange={(event) => {
+              setIdentifier(event.target.value);
+              setIsIdentifierEdited(true);
+            }}
           />
           <label className="flex h-9 items-center gap-3 text-sm font-semibold">
             <input
@@ -186,7 +216,7 @@ export function TemplateForm({
       </SectionCard>
 
       <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-        <SectionCard title="Tutorials and labs" className="xl:min-h-0">
+        <SectionCard className="pt-3 sm:pt-3 xl:min-h-0">
           {entries.length === 0 ? (
             <Alert variant="info">
               {groups.length === 0 ? (
@@ -206,7 +236,7 @@ export function TemplateForm({
             </Alert>
           ) : (
             <div className="xl:relative xl:min-h-72 xl:flex-1">
-              <ul className="flex max-h-96 min-h-0 flex-col gap-3 overflow-y-auto pr-1 xl:absolute xl:inset-0 xl:max-h-none">
+              <ul className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-1 xl:absolute xl:inset-0">
                 {entries.map((entry) => {
                   const option = optionByOffering.get(entry.offering);
                   if (!option) return null;
@@ -232,6 +262,7 @@ export function TemplateForm({
         </SectionCard>
 
         <SchedulePreview
+          untitled
           parts={parts}
           emptyText="Choose a group schedule to see its lectures here, then add tutorials and labs."
         />

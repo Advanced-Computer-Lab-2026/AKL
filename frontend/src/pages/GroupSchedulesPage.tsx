@@ -32,6 +32,15 @@ export function GroupSchedulesPage() {
         })
       : [];
 
+  // The group's lecture plus every tutorial and lab slot offered for its courses; they may overlap.
+  const fullParts = parts.map(({ option, slotIds }) => ({
+    option,
+    slotIds: [
+      ...slotIds,
+      ...option.slots.filter((s) => s.type !== "LECTURE").map((s) => s.id),
+    ],
+  }));
+
   return (
     <div className="flex min-h-0 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
       <PageHeader
@@ -44,7 +53,9 @@ export function GroupSchedulesPage() {
         }
       />
 
-      {state.status === "loading" && <Spinner label="Loading group schedules" />}
+      {state.status === "loading" && (
+        <Spinner label="Loading group schedules" />
+      )}
 
       {state.status === "error" && (
         <div className="flex flex-col items-start gap-3">
@@ -65,6 +76,8 @@ export function GroupSchedulesPage() {
               getEditHref={(id) => `/coordinator/group-schedules/${id}`}
             />
             <SchedulePreview
+              compact
+              fullParts={fullParts}
               parts={parts}
               emptyText={
                 selected

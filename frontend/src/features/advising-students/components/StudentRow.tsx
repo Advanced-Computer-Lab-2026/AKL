@@ -12,13 +12,20 @@ interface StudentRowProps {
   search: string;
   /** When set, the row links to this student's academic history. */
   historyHref?: string;
+  /** When set, the row links to this student's schedule. */
+  scheduleHref?: string;
 }
 
 /**
  * One student in the wide (table) layout. Kept as its own component so
  * opening a student (Req 39) can be added here later.
  */
-export function StudentRow({ student, search, historyHref }: StudentRowProps) {
+export function StudentRow({
+  student,
+  search,
+  historyHref,
+  scheduleHref,
+}: StudentRowProps) {
   return (
     <tr className="border-t border-border align-top">
       <td className="px-5 py-3.5">
@@ -36,6 +43,17 @@ export function StudentRow({ student, search, historyHref }: StudentRowProps) {
       <td className="px-5 py-3.5 text-right text-sm">
         <LastUpdated iso={student.lastUpdatedAt} />
       </td>
+      {scheduleHref && (
+        <td className="px-5 py-3.5 text-right text-sm whitespace-nowrap">
+          <Link
+            to={scheduleHref}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Schedule
+            <span className="sr-only"> for {student.fullName}</span>
+          </Link>
+        </td>
+      )}
       {historyHref && (
         <td className="px-5 py-3.5 text-right text-sm whitespace-nowrap">
           <Link

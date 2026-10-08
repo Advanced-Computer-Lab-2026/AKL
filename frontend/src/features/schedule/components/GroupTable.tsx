@@ -61,8 +61,8 @@ export function GroupTable({
     }));
 
   return (
-    <SectionCard title="Group schedules" className="xl:min-h-0">
-      <div className="relative -mx-5 min-h-0 overflow-auto sm:-mx-6">
+    <SectionCard className="overflow-hidden p-0 sm:p-0 xl:min-h-0">
+      <div className="relative min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">
             Group schedules (shared lectures) for the current term. Select a row
@@ -119,7 +119,10 @@ export function GroupTable({
                     isSelected && "bg-muted",
                   )}
                 >
-                  <th scope="row" className="py-3 pr-4 pl-5 font-medium sm:pl-6">
+                  <th
+                    scope="row"
+                    className="py-3 pr-4 pl-5 font-medium sm:pl-6"
+                  >
                     <button
                       type="button"
                       onClick={() => onSelect(group._id)}

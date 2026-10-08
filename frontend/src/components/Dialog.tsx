@@ -15,6 +15,8 @@ interface DialogProps {
   subtitle?: React.ReactNode;
   /** Where focus goes when the dialog closes, usually the control that opened it. */
   returnFocusTo?: React.RefObject<HTMLElement | null>;
+  /** Wide enough for a full-size table or calendar. */
+  wide?: boolean;
   children: React.ReactNode;
 }
 
@@ -29,6 +31,7 @@ export function Dialog({
   overline,
   subtitle,
   returnFocusTo,
+  wide,
   children,
 }: DialogProps) {
   return (
@@ -37,7 +40,7 @@ export function Dialog({
         <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-foreground/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
         <BaseDialog.Popup
           finalFocus={returnFocusTo}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none"
+          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-6xl" : "max-w-md"} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none`}
         >
           <header className="border-b border-border py-5 pr-14 pl-6">
             {overline && (
