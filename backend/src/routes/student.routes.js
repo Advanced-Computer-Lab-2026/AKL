@@ -14,6 +14,7 @@ const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
 const schedulingPreferenceController = require("../controllers/schedulingPreference.controller");
+const schedulingPreferenceViewController = require("../controllers/schedulingPreferenceView.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
@@ -99,6 +100,20 @@ router.get(
   authenticate,
   requireRole(...advisingStaff),
   academicHistoryController.downloadStudentTranscript,
+);
+
+/**
+ * GET /api/students/:studentId/scheduling-preferences: an advisor or
+ * coordinator viewing an advising student's submitted scheduling preferences
+ * for the current term, while creating or updating that student's draft
+ * schedule. `preferences` is null when the student hasn't submitted any yet
+ * (they can still receive a schedule) or there is no current term.
+ */
+router.get(
+  "/:studentId/scheduling-preferences",
+  authenticate,
+  requireRole(...advisingStaff),
+  schedulingPreferenceViewController.getPreferences,
 );
 
 router.get(
