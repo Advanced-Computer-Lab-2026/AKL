@@ -10,6 +10,8 @@ import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
+import { AdvisorManagementPage } from "@/features/advisor-management/components/AdvisorManagementPage";
+import { StudentAssignmentPage } from "@/features/advisor-management/components/StudentAssignmentPage";
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -48,6 +50,12 @@ export function App() {
                 }
                 element={<StudentDirectoryPage />}
               />
+            )}
+            {role === "COORDINATOR" && (
+              <>
+                <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
+                <Route path="/coordinator/assignment" element={<StudentAssignmentPage />} />
+              </>
             )}
           </Route>
         </Route>
