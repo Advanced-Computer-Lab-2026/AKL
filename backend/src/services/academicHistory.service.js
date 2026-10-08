@@ -88,14 +88,14 @@ const getCurrentAdvisor = (advisorHistory = []) => {
 };
 
 /**
- * Builds the academic history of one ADVISING student. Callers are responsible
- * for deciding whether the requester may see this student (see the routes).
+ * Loads an ADVISING student by user id (advisorHistory.advisor populated).
+ * Shared by the academic history (Req 40) and the transcript (Req 41).
  *
  * @param {import("mongoose").Types.ObjectId|string} studentId - User id of the student.
- * @returns {Promise<Object>} `{ student, completedCourses, currentCourses, remainingCourses }`
+ * @returns {Promise<Object>} Lean user document.
  * @throws {AppError} 400 for a malformed id, 404 when no advising student has this id.
  */
-const getAcademicHistory = async (studentId) => {
+const findAdvisingStudent = async (studentId) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
   }
@@ -109,7 +109,19 @@ const getAcademicHistory = async (studentId) => {
     .populate({ path: "studentProfile.advisorHistory.advisor", select: "fullName email" })
     .lean();
   if (!user) throw studentNotFound();
+  return user;
+};
 
+/**
+ * Builds the academic history of one ADVISING student. Callers are responsible
+ * for deciding whether the requester may see this student (see the routes).
+ *
+ * @param {import("mongoose").Types.ObjectId|string} studentId - User id of the student.
+ * @returns {Promise<Object>} `{ student, completedCourses, currentCourses, remainingCourses }`
+ * @throws {AppError} 400 for a malformed id, 404 when no advising student has this id.
+ */
+const getAcademicHistory = async (studentId) => {
+  const user = await findAdvisingStudent(studentId);
   const profile = user.studentProfile;
 
   const [enrollments, curriculum] = await Promise.all([
@@ -171,4 +183,4 @@ const getAcademicHistory = async (studentId) => {
   };
 };
 
-module.exports = { getAcademicHistory };
+module.exports = { findAdvisingStudent, getAcademicHistory };
