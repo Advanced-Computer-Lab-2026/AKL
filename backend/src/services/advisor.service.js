@@ -36,7 +36,7 @@ const addAdvisor = async (email, coordinatorId) => {
   await ActivityLog.create({
     actor: coordinatorId,
     actorSnapshot: {
-      fullName: "Coordinator", // In a real app, we'd pass the coordinator's full name
+      fullName: "Coordinator", 
       email: "coordinator@guc.edu.eg",
       role: Role.COORDINATOR,
     },
