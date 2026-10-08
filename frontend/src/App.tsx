@@ -11,6 +11,7 @@ import {
 } from "@/lib/navigation";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
 import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
@@ -52,6 +53,15 @@ export function App() {
       <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
         <Route element={<AppShell />}>
           <Route path={PROFILE_ROUTE} element={<Profile />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["ADVISOR"]} />}>
+        <Route element={<AppShell />}>
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students`}
+            element={<AdvisingStudentsPage />}
+          />
         </Route>
       </Route>
 
