@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
-import type { Role } from "@/lib/auth-types";
+import type { Role, StudentProfile } from "@/lib/auth-types";
 import { getNavItems, isHomeRoute, PROFILE_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ const IDLE_CLASSES = "hover:bg-sidebar-muted";
 
 interface AppSidebarProps {
   role: Role;
+  studentType?: StudentProfile["studentType"];
   name: string;
   subtitle: string;
 }
@@ -26,13 +27,18 @@ function getInitials(name: string) {
     .join("");
 }
 
-export function AppSidebar({ role, name, subtitle }: AppSidebarProps) {
+export function AppSidebar({
+  role,
+  studentType,
+  name,
+  subtitle,
+}: AppSidebarProps) {
   return (
     <aside className="hidden w-60 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground md:flex print:hidden">
       <Logo surface="sidebar" className="px-3 pt-2" />
 
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {getNavItems(role).map((item) =>
+        {getNavItems(role, studentType).map((item) =>
           item.to ? (
             <NavLink
               key={item.label}

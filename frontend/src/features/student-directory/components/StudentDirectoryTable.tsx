@@ -10,6 +10,8 @@ interface StudentDirectoryTableProps {
   getDetailsHref: (studentId: string) => string;
   /** When set, each row links to that student's schedule. */
   getScheduleHref?: (studentId: string) => string;
+  /** When set, advising students' rows link to their academic history. */
+  getHistoryHref?: (studentId: string) => string;
 }
 
 function WorkflowBadge({ status }: { status: string }) {
@@ -24,6 +26,7 @@ export function StudentDirectoryTable({
   students,
   getDetailsHref,
   getScheduleHref,
+  getHistoryHref,
 }: StudentDirectoryTableProps) {
   return (
     <SectionCard
@@ -74,6 +77,11 @@ export function StudentDirectoryTable({
                   <span className="sr-only">Schedule</span>
                 </th>
               )}
+              {getHistoryHref && (
+                <th scope="col" className="px-4 py-3">
+                  <span className="sr-only">Academic history</span>
+                </th>
+              )}
               <th scope="col" className="px-4 py-3">
                 <span className="sr-only">Details</span>
               </th>
@@ -122,7 +130,7 @@ export function StudentDirectoryTable({
                   </td>
                   <td className="px-4 py-4">
                     {profile.blockingStep ? (
-                      formatDirectoryLabel(profile.blockingStep)
+                      profile.blockingStep.text
                     ) : (
                       <span className="text-muted-foreground">None</span>
                     )}
@@ -147,6 +155,22 @@ export function StudentDirectoryTable({
                         Schedule
                         <span className="sr-only"> for {student.fullName}</span>
                       </Link>
+                    </td>
+                  )}
+                  {getHistoryHref && (
+                    <td className="px-4 py-4 text-right whitespace-nowrap">
+                      {profile.studentType === "ADVISING" && (
+                        <Link
+                          to={getHistoryHref(student.id)}
+                          className="font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                          Academic history
+                          <span className="sr-only">
+                            {" "}
+                            for {student.fullName}
+                          </span>
+                        </Link>
+                      )}
                     </td>
                   )}
                   <td className="px-4 py-4 text-right">

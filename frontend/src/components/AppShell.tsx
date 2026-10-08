@@ -23,7 +23,12 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
-      <AppSidebar role={user.role} name={user.fullName} subtitle={subtitle} />
+      <AppSidebar
+        role={user.role}
+        studentType={user.studentProfile?.studentType}
+        name={user.fullName}
+        subtitle={subtitle}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:px-8 sm:py-7 print:p-0">
         <AppHeader
@@ -31,7 +36,10 @@ export function AppShell() {
           subtitle={subtitle}
           onLogout={logout}
         />
-        <MobileNav role={user.role} />
+        <MobileNav
+          role={user.role}
+          studentType={user.studentProfile?.studentType}
+        />
         <main className="min-w-0">
           <Outlet />
         </main>
