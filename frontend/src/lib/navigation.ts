@@ -12,6 +12,9 @@ export const ADMIN_TERMS_ROUTE = "/admin/terms";
 /** The Administrator's course catalogue; new/edit pages live under it. */
 export const ADMIN_COURSES_ROUTE = "/admin/courses";
 
+/** The Administrator's course offerings; new/edit pages live under it. */
+export const ADMIN_OFFERINGS_ROUTE = "/admin/offerings";
+
 /**
  * Navigation per role, shared by the sidebar and the mobile nav.
  * To add a section: add one entry here and one <Route> in App.tsx.
@@ -43,6 +46,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Users", to: "/admin/users" },
     { label: "Academic terms", to: ADMIN_TERMS_ROUTE },
     { label: "Courses", to: ADMIN_COURSES_ROUTE },
+    { label: "Course offerings", to: ADMIN_OFFERINGS_ROUTE },
   ],
 };
 

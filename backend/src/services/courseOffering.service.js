@@ -1,0 +1,246 @@
+const { CourseOffering, SlotGroup, Course, AcademicTerm } = require("../models");
+const AppError = require("../utils/AppError");
+
+/**
+ * Check if a time range overlaps with an existing slot in the same term, room, and day.
+ */
+const checkSlotConflict = async (term, room, day, startTime, endTime, excludeSlotId = null) => {
+  const query = {
+    term,
+    room,
+    day,
+    startTime: { $lt: endTime },
+    endTime: { $gt: startTime }
+  };
+  
+  if (excludeSlotId) {
+    query._id = { $ne: excludeSlotId };
+  }
+
+  const conflict = await SlotGroup.findOne(query);
+  if (conflict) {
+    throw new AppError(
+      `Slot conflict detected in room ${room} on ${day} between ${conflict.startTime} and ${conflict.endTime}`,
+      409
+    );
+  }
+};
+
+const createOffering = async (data, user) => {
+  // ensure course and term exist
+  const course = await Course.findById(data.course);
+  if (!course) throw new AppError("Course not found", 404);
+  
+  const term = await AcademicTerm.findById(data.term);
+  if (!term) throw new AppError("Term not found", 404);
+  
+  // check unique course + term
+  const existing = await CourseOffering.findOne({ course: data.course, term: data.term });
+  if (existing) {
+    throw new AppError("Offering already exists for this course and term", 409);
+  }
+
+  return CourseOffering.create({
+    ...data,
+    createdBy: user,
+    updatedBy: user
+  });
+};
+
+const getOfferings = async (query = {}) => {
+  const { limit = 10, page = 1, term, course, publicationStatus } = query;
+  const skip = (page - 1) * limit;
+
+  const filter = {};
+  if (term) filter.term = term;
+  if (course) filter.course = course;
+  if (publicationStatus) filter.publicationStatus = publicationStatus;
+
+  const results = await CourseOffering.find(filter)
+    .populate("course", "code name")
+    .populate("term", "academicYear season")
+    .skip(skip)
+    .limit(limit)
+    .sort({ createdAt: -1 });
+
+  const totalResults = await CourseOffering.countDocuments(filter);
+  const totalPages = Math.ceil(totalResults / limit);
+
+  return {
+    results,
+    page: Number(page),
+    limit: Number(limit),
+    totalPages,
+    totalResults,
+  };
+};
+
+const getOfferingById = async (id) => {
+  const offering = await CourseOffering.findById(id).populate("course term instructors");
+  if (!offering) throw new AppError("Offering not found", 404);
+
+  const slots = await SlotGroup.find({ offering: id });
+  
+  // Convert offering to plain object so we can attach slots
+  const offeringObj = offering.toObject();
+  offeringObj.slots = slots;
+  
+  return offeringObj;
+};
+
+const updateOffering = async (id, updateBody, user) => {
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new AppError("Offering not found", 404);
+
+  const targetCourse = updateBody.course || offering.course;
+  const targetTerm = updateBody.term || offering.term;
+
+  if (updateBody.course || updateBody.term) {
+    const slots = await SlotGroup.find({ offering: id });
+    const hasAssigned = slots.some(slot => slot.assignedCount > 0);
+    if (hasAssigned) {
+      throw new AppError("Cannot change course or term when students are assigned to slots", 400);
+    }
+
+    if (updateBody.course) {
+      const course = await Course.findById(updateBody.course);
+      if (!course) throw new AppError("Course not found", 404);
+    }
+    if (updateBody.term) {
+      const term = await AcademicTerm.findById(updateBody.term);
+      if (!term) throw new AppError("Term not found", 404);
+    }
+
+    const existing = await CourseOffering.findOne({
+      _id: { $ne: id },
+      course: targetCourse,
+      term: targetTerm,
+    });
+    if (existing) {
+      throw new AppError("Offering already exists for this course and term", 409);
+    }
+
+    if (updateBody.term && updateBody.term.toString() !== offering.term.toString()) {
+      await SlotGroup.updateMany({ offering: id }, { term: updateBody.term });
+    }
+  }
+
+  Object.assign(offering, updateBody);
+  offering.updatedBy = user;
+  await offering.save();
+  return offering;
+};
+
+const deleteOffering = async (id) => {
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new AppError("Offering not found", 404);
+
+  const slots = await SlotGroup.find({ offering: id });
+  const hasAssigned = slots.some(slot => slot.assignedCount > 0);
+  if (hasAssigned) {
+    throw new AppError("Cannot delete offering with assigned students in slots", 400);
+  }
+
+  await SlotGroup.deleteMany({ offering: id });
+  await offering.deleteOne();
+  return offering;
+};
+
+const publishOffering = async (id, publicationStatus, user) => {
+  const offering = await CourseOffering.findById(id);
+  if (!offering) throw new AppError("Offering not found", 404);
+
+  if (publicationStatus === "UNPUBLISHED") {
+    // Check if unpublishing invalidates an active schedule
+    const slots = await SlotGroup.find({ offering: id });
+    const hasAssigned = slots.some(slot => slot.assignedCount > 0);
+    if (hasAssigned) {
+      throw new AppError("Cannot unpublish offering with assigned students", 400);
+    }
+  }
+
+  offering.publicationStatus = publicationStatus;
+  offering.updatedBy = user;
+  await offering.save();
+  return offering;
+};
+
+const createSlot = async (offeringId, data) => {
+  const offering = await CourseOffering.findById(offeringId);
+  if (!offering) throw new AppError("Offering not found", 404);
+
+  await checkSlotConflict(offering.term, data.room, data.day, data.startTime, data.endTime);
+
+  const existingSlot = await SlotGroup.findOne({ offering: offeringId, type: data.type, groupNumber: data.groupNumber });
+  if (existingSlot) {
+    throw new AppError("Slot with this type and groupNumber already exists for this offering", 409);
+  }
+
+  const slot = await SlotGroup.create({
+    ...data,
+    offering: offeringId,
+    term: offering.term,
+  });
+
+  return slot;
+};
+
+const updateSlot = async (offeringId, slotId, updateBody) => {
+  const slot = await SlotGroup.findOne({ _id: slotId, offering: offeringId });
+  if (!slot) throw new AppError("Slot not found", 404);
+
+  if (updateBody.maxCapacity !== undefined && updateBody.maxCapacity < slot.assignedCount) {
+    throw new AppError("Cannot reduce maxCapacity below assignedCount", 400);
+  }
+
+  const room = updateBody.room || slot.room;
+  const day = updateBody.day || slot.day;
+  const startTime = updateBody.startTime || slot.startTime;
+  const endTime = updateBody.endTime || slot.endTime;
+
+  if (updateBody.room || updateBody.day || updateBody.startTime || updateBody.endTime) {
+    await checkSlotConflict(slot.term, room, day, startTime, endTime, slotId);
+  }
+  
+  if (updateBody.type || updateBody.groupNumber) {
+    const type = updateBody.type || slot.type;
+    const groupNumber = updateBody.groupNumber || slot.groupNumber;
+    const existingSlot = await SlotGroup.findOne({ 
+      offering: offeringId, 
+      type, 
+      groupNumber,
+      _id: { $ne: slotId }
+    });
+    if (existingSlot) {
+      throw new AppError("Slot with this type and groupNumber already exists for this offering", 409);
+    }
+  }
+
+  Object.assign(slot, updateBody);
+  await slot.save();
+  return slot;
+};
+
+const deleteSlot = async (offeringId, slotId) => {
+  const slot = await SlotGroup.findOne({ _id: slotId, offering: offeringId });
+  if (!slot) throw new AppError("Slot not found", 404);
+
+  if (slot.assignedCount > 0) {
+    throw new AppError("Cannot delete slot with assigned students", 400);
+  }
+
+  await slot.deleteOne();
+  return slot;
+};
+
+module.exports = {
+  createOffering,
+  getOfferings,
+  getOfferingById,
+  updateOffering,
+  deleteOffering,
+  publishOffering,
+  createSlot,
+  updateSlot,
+  deleteSlot,
+};
