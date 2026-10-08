@@ -18,6 +18,7 @@ const {
   Schedule,
   SlotGroup,
   User,
+  Instructor,
 } = require("../models");
 const {
   AdvisingStatus,
@@ -35,6 +36,7 @@ const {
   MOCK_SCHEDULES,
   MOCK_SLOTS,
   MOCK_SLOT_GROUP_DEFAULTS,
+  INSTRUCTORS,
 } = require("./seedData");
 
 /** ScheduleEntry field that holds each slot type. */
@@ -338,6 +340,14 @@ const seed = async () => {
         },
         password,
       ),
+    );
+  }
+
+  for (const inst of INSTRUCTORS) {
+    await Instructor.updateOne(
+      { fullName: inst.fullName },
+      { $set: inst },
+      { upsert: true }
     );
   }
 
