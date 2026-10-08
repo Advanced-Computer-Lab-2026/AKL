@@ -28,7 +28,7 @@ function getInitials(name: string) {
 
 export function AppSidebar({ role, name, subtitle }: AppSidebarProps) {
   return (
-    <aside className="hidden w-60 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground md:flex">
+    <aside className="hidden w-60 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground md:flex print:hidden">
       <Logo surface="sidebar" className="px-3 pt-2" />
 
       <nav aria-label="Main" className="flex flex-col gap-1">

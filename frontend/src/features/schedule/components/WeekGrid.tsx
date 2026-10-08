@@ -22,8 +22,8 @@ export function WeekGrid({ schedule }: WeekGridProps) {
   const today = todayKey();
 
   return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[640px]">
+    <div className="overflow-x-auto print:overflow-visible">
+      <div className="min-w-[640px] print:min-w-0">
         <div className="flex">
           <div className="w-12 shrink-0" />
           {DAYS.map((day) => (

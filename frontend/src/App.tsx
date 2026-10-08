@@ -23,6 +23,7 @@ import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
+import { MySchedulePage } from "@/pages/MySchedulePage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
@@ -46,6 +47,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.STUDENT}/courses`}
             element={<StudentCoursesPage />}
+          />
+          <Route
+            path={`${ROLE_HOME.STUDENT}/schedule`}
+            element={<MySchedulePage />}
           />
         </Route>
       </Route>

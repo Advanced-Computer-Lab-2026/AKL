@@ -20,7 +20,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
     { label: "Dashboard", to: ROLE_HOME.STUDENT },
     { label: "Courses", to: "/student/courses" },
-    { label: "My schedule" },
+    { label: "My schedule", to: "/student/schedule" },
     { label: "Assignments" },
     { label: "Grades" },
     { label: "Messages" },

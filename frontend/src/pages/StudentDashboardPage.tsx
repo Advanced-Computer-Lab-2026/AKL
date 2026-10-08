@@ -1,6 +1,5 @@
 import { Alert } from "@/components/Alert";
 import { AdvisingCard, StudentProfileCard } from "@/features/student-profile";
-import { WeekScheduleCard } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
 
 export function StudentDashboardPage() {
@@ -17,7 +16,6 @@ export function StudentDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <WeekScheduleCard />
       <StudentProfileCard
         fullName={user.fullName}
         email={user.email}

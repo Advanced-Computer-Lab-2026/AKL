@@ -17,7 +17,7 @@ function greeting(hour = new Date().getHours()) {
 
 export function AppHeader({ firstName, subtitle, onLogout }: AppHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-4 print:hidden">
       <div className="min-w-0">
         <Logo className="mb-3 block text-2xl md:hidden" />
         <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-[30px]">

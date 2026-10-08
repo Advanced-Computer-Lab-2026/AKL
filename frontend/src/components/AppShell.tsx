@@ -25,7 +25,7 @@ export function AppShell() {
     <div className="flex min-h-svh bg-background text-foreground">
       <AppSidebar role={user.role} name={user.fullName} subtitle={subtitle} />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:px-8 sm:py-7">
+      <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:px-8 sm:py-7 print:p-0">
         <AppHeader
           firstName={user.fullName.split(" ")[0] ?? user.fullName}
           subtitle={subtitle}
