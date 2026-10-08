@@ -4,9 +4,15 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
-import { ADMIN_TERMS_ROUTE, PROFILE_ROUTE } from "@/lib/navigation";
+import {
+  ADMIN_COURSES_ROUTE,
+  ADMIN_TERMS_ROUTE,
+  PROFILE_ROUTE,
+} from "@/lib/navigation";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
+import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
@@ -110,6 +116,18 @@ export function App() {
                 <Route
                   path={`${ADMIN_TERMS_ROUTE}/:termId`}
                   element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={ADMIN_COURSES_ROUTE}
+                  element={<CourseCataloguePage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/new`}
+                  element={<CourseEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/:courseId`}
+                  element={<CourseEditorPage />}
                 />
               </>
             )}
