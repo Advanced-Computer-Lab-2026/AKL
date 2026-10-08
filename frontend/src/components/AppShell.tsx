@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 
 import { AppHeader } from "@/components/AppHeader";
 import { AppSidebar } from "@/components/AppSidebar";
+import { MobileNav } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABEL, type AuthUser } from "@/lib/auth-types";
 
@@ -30,6 +31,7 @@ export function AppShell() {
           subtitle={subtitle}
           onLogout={logout}
         />
+        <MobileNav role={user.role} />
         <main className="min-w-0">
           <Outlet />
         </main>

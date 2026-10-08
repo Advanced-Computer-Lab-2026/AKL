@@ -1,0 +1,76 @@
+import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import type * as React from "react";
+
+import { Button } from "@/components/ui/button";
+
+interface DialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The dialog's accessible name, shown as its heading. */
+  title: React.ReactNode;
+  /** Short line above the title (e.g. a course code). */
+  overline?: React.ReactNode;
+  /** Short line under the title; also the dialog's description. */
+  subtitle?: React.ReactNode;
+  /** Where focus goes when the dialog closes, usually the control that opened it. */
+  returnFocusTo?: React.RefObject<HTMLElement | null>;
+  children: React.ReactNode;
+}
+
+/**
+ * Centered modal card on top of base-ui's Dialog: traps focus, closes on
+ * Escape and backdrop click, locks page scroll, and returns focus on close.
+ */
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  overline,
+  subtitle,
+  returnFocusTo,
+  children,
+}: DialogProps) {
+  return (
+    <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
+      <BaseDialog.Portal>
+        <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-foreground/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
+        <BaseDialog.Popup
+          finalFocus={returnFocusTo}
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none"
+        >
+          <header className="border-b border-border py-5 pr-14 pl-6">
+            {overline && (
+              <p className="text-sm font-semibold tracking-wide text-muted-foreground">
+                {overline}
+              </p>
+            )}
+            <BaseDialog.Title className="mt-0.5 font-heading text-2xl leading-tight font-semibold text-balance">
+              {title}
+            </BaseDialog.Title>
+            {subtitle && (
+              <BaseDialog.Description className="mt-1 text-sm text-muted-foreground">
+                {subtitle}
+              </BaseDialog.Description>
+            )}
+          </header>
+
+          <div className="overflow-y-auto px-6 py-5">{children}</div>
+
+          <BaseDialog.Close
+            render={
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label="Close"
+                className="absolute top-3.5 right-3.5"
+              />
+            }
+          >
+            <X />
+          </BaseDialog.Close>
+        </BaseDialog.Popup>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
+  );
+}

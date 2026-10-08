@@ -7,6 +7,7 @@ import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
+import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
 const STAFF_ROLES: readonly Role[] = [
@@ -26,6 +27,10 @@ export function App() {
       <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
         <Route element={<AppShell />}>
           <Route path={ROLE_HOME.STUDENT} element={<StudentDashboardPage />} />
+          <Route
+            path={`${ROLE_HOME.STUDENT}/courses`}
+            element={<StudentCoursesPage />}
+          />
         </Route>
       </Route>
 
