@@ -330,20 +330,10 @@ describe("mock advising-list data (Req 36)", () => {
     expect(seeded).toEqual(new Set(Object.values(AdvisingWorkflowStatus)));
   });
 
-  test("placeholder update times are valid dates inside the mock term", () => {
-    for (const [, plan] of advisingPlans) {
-      if (!plan.statusUpdatedAt) continue;
-      const time = new Date(plan.statusUpdatedAt).getTime();
-      expect(Number.isNaN(time)).toBe(false);
-      expect(time).toBeGreaterThanOrEqual(MOCK_TERM.termStart.getTime());
-      expect(time).toBeLessThanOrEqual(MOCK_TERM.termEnd.getTime());
-    }
-  });
-
-  test("placeholder blocking steps are non-empty text, and processed schedules have none", () => {
-    for (const [, plan] of advisingPlans) {
-      if (plan.workflowStatus === "PROCESSED") expect(plan.blockingStep).toBeUndefined();
-      if (plan.blockingStep !== undefined) expect(plan.blockingStep.trim()).not.toBe("");
+  test("the seed stores no blocking step and no fixed update times (both come from code)", () => {
+    for (const [, plan] of Object.entries(MOCK_SCHEDULES)) {
+      expect(plan.blockingStep).toBeUndefined();
+      expect(plan.statusUpdatedAt).toBeUndefined();
     }
   });
 

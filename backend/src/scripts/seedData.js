@@ -557,14 +557,11 @@ const MOCK_SCHEDULES = {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "nada.fawzy@guc.edu.eg",
-    statusUpdatedAt: "2026-10-05T09:30:00Z",
     courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
   },
   "laila.mahmoud@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.DRAFT,
-    blockingStep: "Advisor to finish the draft",
-    statusUpdatedAt: "2026-10-01T11:00:00Z",
     courses: ["CSEN 501", "MATH 501"],
   },
   // ---- More scenarios (see the table in the README / hand-over notes) ----
@@ -601,95 +598,71 @@ const MOCK_SCHEDULES = {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "omar.sherif@guc.edu.eg",
-    statusUpdatedAt: "2026-10-02T13:15:00Z",
     courses: ["CSEN 501", "CSEN 503", "MATH 501"],
   },
   "tamer.wael@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
-    blockingStep: "Waiting for the student to review the schedule",
-    statusUpdatedAt: "2026-10-06T10:00:00Z",
     courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
   },
   "yara.magdy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING,
-    blockingStep: "Advisor to answer a slot-change request",
-    statusUpdatedAt: "2026-10-07T08:45:00Z",
     courses: ["CSEN 501", "CSEN 502", "MATH 501"],
   },
   "hassan.ibrahim@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.REOPENED,
-    blockingStep: "Advisor to rebuild the schedule after reopening",
-    statusUpdatedAt: "2026-10-03T15:20:00Z",
     courses: ["CSEN 501", "CSEN 503", "MATH 501", "CSEN 605"],
   },
   // Malak (advising) deliberately has NO schedule: not finalized yet.
-  // ---- Schedules for the extra advising students (Req 36). blockingStep and
-  // statusUpdatedAt are PLACEHOLDERS: their real values come from the advising
-  // workflow features, and blockingStep has no defined values yet (SchemaPlan Q7).
+  // ---- Schedules for the extra advising students (Req 36). Only the workflow
+  // status is set here: the blocking step is derived from it in code
+  // (utils/blockingStep.js) and statusUpdatedAt is set by the Schedule model.
   "salma.adel@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PENDING_APPROVAL,
-    blockingStep: "Waiting for coordinator approval",
-    statusUpdatedAt: "2026-10-04T12:00:00Z",
     courses: ["CSEN 501", "CSEN 502", "MATH 501"],
   },
   "mostafa.hany@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE,
-    blockingStep: "Waiting for the student to choose a payment option",
-    statusUpdatedAt: "2026-10-06T14:30:00Z",
     courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
   },
   "nadine.kamal@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT,
-    blockingStep: "Extra hours deferred to the next installment",
-    statusUpdatedAt: "2026-09-29T09:00:00Z",
     courses: SEMESTER_5_COMMON_COURSES,
   },
   "seif.hamdy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.READY_TO_PROCESS,
-    blockingStep: "Advisor to process the schedule",
-    statusUpdatedAt: "2026-10-07T10:10:00Z",
     courses: ["CSEN 501", "CSEN 503", "MATH 501"],
   },
   "habiba.ashraf@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.NOT_STARTED,
-    blockingStep: "Waiting for an advisor to be assigned",
-    statusUpdatedAt: "2026-09-25T08:00:00Z",
     courses: [],
   },
   "ali.mansour@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
-    workflowStatus: AdvisingWorkflowStatus.DRAFT,
-    blockingStep: "Advisor to finish the draft",
-    statusUpdatedAt: "2026-10-02T16:40:00Z",
+    workflowStatus: AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT,
     courses: ["CSEN 501", "CSEN 605"],
   },
   "jana.wagdy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "omar.sherif@guc.edu.eg",
-    statusUpdatedAt: "2026-09-30T11:25:00Z",
     courses: ["MATH 501", "CSEN 503", "CSEN 605"],
   },
   "khaled.fouad@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING,
-    blockingStep: "Advisor to answer a slot-change request",
-    statusUpdatedAt: "2026-10-05T16:05:00Z",
     courses: ["CSEN 501", "CSEN 502", "CSEN 503"],
   },
   "hoda.samy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
-    blockingStep: "Waiting for the student to review the schedule",
-    statusUpdatedAt: "2026-10-03T09:50:00Z",
     courses: ["CSEN 501", "CSEN 502", "MATH 501", "CSEN 605"],
   },
   // Rana (advising, inactive) deliberately has NO schedule.

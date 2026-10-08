@@ -5,6 +5,8 @@ import { StudentRow } from "./StudentRow";
 interface StudentListProps {
   students: readonly AdvisingStudent[];
   caption: string;
+  /** Current search, to highlight what matched. */
+  search: string;
 }
 
 const COLUMNS = [
@@ -16,7 +18,7 @@ const COLUMNS = [
 ] as const;
 
 /** One page of students: a table on wide screens, a stacked list on phones. */
-export function StudentList({ students, caption }: StudentListProps) {
+export function StudentList({ students, caption, search }: StudentListProps) {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
@@ -37,7 +39,7 @@ export function StudentList({ students, caption }: StudentListProps) {
           </thead>
           <tbody>
             {students.map((student) => (
-              <StudentRow key={student.id} student={student} />
+              <StudentRow key={student.id} student={student} search={search} />
             ))}
           </tbody>
         </table>
@@ -45,7 +47,7 @@ export function StudentList({ students, caption }: StudentListProps) {
 
       <ul className="md:hidden" aria-label={caption}>
         {students.map((student) => (
-          <StudentCard key={student.id} student={student} />
+          <StudentCard key={student.id} student={student} search={search} />
         ))}
       </ul>
     </>

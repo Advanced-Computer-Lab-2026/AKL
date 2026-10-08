@@ -85,7 +85,7 @@ const upsertUser = async (data, password) => {
  * @returns {Promise<Object>} Counts of created / existing documents and filled slot fields.
  */
 const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
-  const counts = { created: 0, existing: 0, slotsFilled: 0, placeholdersFilled: 0 };
+  const counts = { created: 0, existing: 0, slotsFilled: 0 };
   const note = (wasCreated) => {
     counts[wasCreated ? "created" : "existing"] += 1;
   };
@@ -182,26 +182,9 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     note(!existing);
     if (existing) {
       const filled = fillEmptySlots(existing);
-      counts.slotsFilled += filled;
-
-      // Mock placeholders (Req 36): fill an EMPTY blocking step, and move the
-      // update time only while it is still the seed's original date, so a real
-      // update made through the app is never overwritten.
-      let changed = filled > 0;
-      if (plan.blockingStep && !existing.blockingStep) {
-        existing.blockingStep = plan.blockingStep;
-        changed = true;
-      }
-      if (
-        plan.statusUpdatedAt &&
-        existing.statusUpdatedAt?.getTime() === SEED_DATE.getTime()
-      ) {
-        existing.statusUpdatedAt = new Date(plan.statusUpdatedAt);
-        changed = true;
-      }
-      if (changed) {
+      if (filled > 0) {
         await existing.save();
-        counts.placeholdersFilled += 1;
+        counts.slotsFilled += filled;
       }
       continue;
     }
@@ -220,19 +203,15 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       ? advisorsByEmail[plan.processedByEmail]
       : null;
 
-    const statusUpdatedAt = plan.statusUpdatedAt
-      ? new Date(plan.statusUpdatedAt)
-      : SEED_DATE;
-
+    // statusUpdatedAt is set by the Schedule model when the schedule is saved,
+    // and the blocking step is derived from workflowStatus: neither is set here.
     const created = new Schedule({
       ...filter,
       scheduleType: plan.scheduleType,
       workflowStatus: plan.workflowStatus,
-      statusUpdatedAt,
-      ...(plan.blockingStep && { blockingStep: plan.blockingStep }),
       entries,
       createdBy: coordinator._id,
-      ...(processedBy && { processedAt: statusUpdatedAt, processedBy: processedBy._id }),
+      ...(processedBy && { processedAt: new Date(), processedBy: processedBy._id }),
     });
     counts.slotsFilled += fillEmptySlots(created);
     await created.save();
@@ -357,7 +336,7 @@ const seed = async () => {
 
   const mock = await seedMockSchedules({ coordinator, admin, advisorsByEmail });
   console.log(
-    `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled; ${mock.placeholdersFilled} existing schedules got blocking-step / update-time placeholders.`,
+    `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
   console.log(
     env.seedPassword

@@ -71,11 +71,13 @@ const STUDENTS = [
   advising("s-malak", "Malak Nabil", "60-30555", [], { isActive: false }),
 ];
 
-const schedule = (student, term, workflowStatus, blockingStep, statusUpdatedAt) => ({
+// `staleBlockingStep` imitates the old stored field: it must be ignored.
+const schedule = (student, term, workflowStatus, staleBlockingStep, statusUpdatedAt) => ({
   student,
   term,
+  scheduleType: "ADVISING",
   workflowStatus,
-  blockingStep,
+  ...(staleBlockingStep && { blockingStep: staleBlockingStep }),
   statusUpdatedAt: statusUpdatedAt ? new Date(statusUpdatedAt) : undefined,
 });
 
@@ -196,9 +198,23 @@ describe("GET /api/advising-students: views", () => {
       isMine: true,
       assignedAdvisor: { id: nada._id, fullName: "Nada Fawzy" },
       workflowStatus: "READY_FOR_STUDENT_REVIEW",
-      blockingStep: "Waiting for the student to review the schedule",
+      blockingStep: { by: "STUDENT", text: "Waiting for the student to review the schedule" },
       lastUpdatedAt: "2026-10-06T09:00:00.000Z",
     });
+  });
+
+  test("the blocking step is derived from the status, never read from the database", async () => {
+    schedules = [
+      schedule("s-tamer", "t-current", "PENDING_APPROVAL", "stale stored text", "2026-10-06T09:00:00Z"),
+      schedule("s-youssef", "t-current", "PROCESSED", "stale stored text", "2026-10-05T09:00:00Z"),
+    ];
+
+    const res = await list(nada);
+    const byName = Object.fromEntries(res.body.data.map((s) => [s.fullName, s.blockingStep]));
+
+    expect(byName["Tamer Wael"]).toEqual({ by: "COORDINATOR", text: "Waiting for coordinator approval" });
+    expect(byName["Youssef Ali"]).toBeNull();
+    expect(JSON.stringify(res.body)).not.toContain("stale stored text");
   });
 
   test("'mine' is relative to the logged-in advisor", async () => {
@@ -300,14 +316,24 @@ describe("GET /api/advising-students: schedules", () => {
     const res = await list(nada, "?scope=others");
     const malak = res.body.data.find((s) => s.fullName === "Malak Nabil");
 
-    expect(malak).toMatchObject({ workflowStatus: "NOT_STARTED", blockingStep: null, lastUpdatedAt: null });
+    // No schedule counts as NOT_STARTED; Malak has no advisor, so it waits on the coordinator.
+    expect(malak).toMatchObject({
+      workflowStatus: "NOT_STARTED",
+      blockingStep: { by: "COORDINATOR", text: "Waiting for an advisor to be assigned" },
+      lastUpdatedAt: null,
+    });
   });
 
   test("a schedule from an OLD term is never used", async () => {
     const res = await list(nada, "?scope=others");
     const hassan = res.body.data.find((s) => s.fullName === "Hassan Ibrahim");
 
-    expect(hassan).toMatchObject({ workflowStatus: "NOT_STARTED", blockingStep: null, lastUpdatedAt: null });
+    // Old term ignored -> NOT_STARTED; Hassan has an advisor, so it waits on the advisor.
+    expect(hassan).toMatchObject({
+      workflowStatus: "NOT_STARTED",
+      blockingStep: { by: "ADVISOR", text: "Waiting for the advisor to start the draft" },
+      lastUpdatedAt: null,
+    });
     expect(models.Schedule.find.mock.calls[0][0].term).toBe("t-current");
   });
 
@@ -340,5 +366,80 @@ describe("GET /api/advising-students: schedules", () => {
     for (const leak of ["gpa", "passwordHash", "secret-hash", "otp", "advisorHistory"]) {
       expect(raw).not.toContain(leak);
     }
+  });
+});
+
+describe("GET /api/advising-students: search (Req 37)", () => {
+  const found = (res) => res.body.data.map((s) => s.fullName).sort();
+
+  test.each([
+    ["full student ID", "55-30444", ["Hassan Ibrahim"]],
+    ["part of an ID", "30444", ["Hassan Ibrahim"]],
+    ["ID without the dash", "5530444", ["Hassan Ibrahim"]],
+    ["full GUC email", "s-laila@student.guc.edu.eg", ["Laila Mahmoud"]],
+    ["part of an email", "s-malak", ["Malak Nabil"]],
+    ["name, any case", "fARIDA", ["Farida Samir"]],
+    ["name words in any order", "ibrahim hassan", ["Hassan Ibrahim"]],
+  ])("finds by %s (%s), across ALL advising students", async (_label, q, expected) => {
+    // Nada's "others" view: none of these are her students.
+    const res = await list(nada, `?scope=others&q=${encodeURIComponent(q)}`);
+
+    expect(res.status).toBe(200);
+    expect(found(res)).toEqual(expected);
+    expect(res.body.meta.search).toBe(q);
+  });
+
+  test("covers both views: counts report the matches in each", async () => {
+    // "wael" only matches Tamer Wael, who is one of Nada's students.
+    const res = await list(nada, "?q=wael");
+
+    expect(found(res)).toEqual(["Tamer Wael"]);
+    expect(res.body.meta.counts).toEqual({ mine: 1, others: 0 });
+  });
+
+  test("a match in the other view is reported even when this view has none", async () => {
+    const res = await list(nada, "?scope=mine&q=farida");
+
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta.counts).toEqual({ mine: 0, others: 1 });
+  });
+
+  test("no match anywhere: empty list and zero counts", async () => {
+    const res = await list(nada, "?scope=others&q=99-99999");
+
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta).toMatchObject({ total: 0, totalPages: 1, counts: { mine: 0, others: 0 } });
+  });
+
+  test("blank or space-only search shows everyone", async () => {
+    const res = await list(nada, "?scope=others&q=%20%20");
+
+    expect(res.body.data).toHaveLength(4);
+    expect(res.body.meta.search).toBe("");
+  });
+
+  test("special characters are treated as plain text, never as a pattern", async () => {
+    const res = await list(nada, `?scope=others&q=${encodeURIComponent("(.*")}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+  });
+
+  test("search works with pagination", async () => {
+    students = Array.from({ length: 12 }, (_, i) =>
+      advising(`s-x${String(i).padStart(2, "0")}`, `Student ${String(i).padStart(2, "0")}`, `60-500${String(i).padStart(2, "0")}`, []),
+    );
+
+    const res = await list(nada, "?scope=others&q=student&page=2");
+
+    expect(res.body.meta).toMatchObject({ page: 2, total: 12, totalPages: 2 });
+    expect(res.body.data).toHaveLength(2);
+  });
+
+  test("400 for a search longer than 100 characters", async () => {
+    const res = await list(nada, `?q=${"a".repeat(101)}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.fieldErrors.q).toBeDefined();
   });
 });

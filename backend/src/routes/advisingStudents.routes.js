@@ -11,12 +11,14 @@ const { Role } = require("../models/enums");
 const advisingStudentsController = require("../controllers/advisingStudents.controller");
 
 /**
- * GET /api/advising-students?scope=mine|others&page=1&limit=10 (Req 36):
+ * GET /api/advising-students?scope=mine|others&page=1&limit=10&q= (Reqs 36, 37):
  * every advising student, one view at a time. "mine" (the default) is the
  * logged-in advisor's own students; "others" is everyone else, including
  * students assigned to other advisors and unassigned students. 10 per page by
- * default. Response: { success, data: [...rows], meta: { page, limit, total,
- * totalPages, scope, counts: { mine, others }, term } }.
+ * default. `q` (Req 37) searches ALL advising students by student ID, full
+ * name or GUC email; `counts` then reports the matches in each view.
+ * Response: { success, data: [...rows], meta: { page, limit, total,
+ * totalPages, scope, search, counts: { mine, others }, term } }.
  *
  * CONTRACT for teammates' features:
  * - Reads `users` (role STUDENT, studentType ADVISING) and the CURRENT term's

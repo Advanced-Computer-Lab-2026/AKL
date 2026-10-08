@@ -19,6 +19,11 @@ const {
   MAX_LIMIT,
 } = require("../config/constants");
 const AppError = require("../utils/AppError");
+const {
+  BLOCKING_PARTIES,
+  getBlockingInfo,
+  getStatusesBlockedBy,
+} = require("../utils/blockingStep");
 
 const enumValues = (enumObject) => Object.values(enumObject);
 
@@ -117,7 +122,7 @@ const scheduleLookup = (termId) => ({
             }
           : { _id: null },
       },
-      { $project: { _id: 0, workflowStatus: 1, blockingStep: 1 } },
+      { $project: { _id: 0, scheduleType: 1, workflowStatus: 1 } },
       { $limit: 1 },
     ],
     as: "currentSchedule",
@@ -170,7 +175,11 @@ const formatStudent = (student) => {
         ? { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }
         : null,
       workflowStatus: schedule.workflowStatus ?? null,
-      blockingStep: schedule.blockingStep ?? null,
+      // Derived from the workflow status (utils/blockingStep.js), not stored.
+      blockingStep:
+        profile.studentType === StudentType.ADVISING
+          ? getBlockingInfo(schedule.workflowStatus ? schedule : null, student)
+          : null,
     },
   };
 };
@@ -218,7 +227,21 @@ const listStudents = async (query = {}) => {
     pipeline.push({ $match: { "currentSchedule.workflowStatus": query.workflowStatus } });
   }
   if (query.blockingStep !== undefined) {
-    pipeline.push({ $match: { "currentSchedule.blockingStep": query.blockingStep } });
+    // blockingStep is derived from workflowStatus, so filter by the statuses
+    // that wait on the requested party (?blockingStep=STUDENT|ADVISOR|COORDINATOR).
+    assertEnum(query.blockingStep, BLOCKING_PARTIES, "blockingStep");
+    const { statuses, notStarted } = getStatusesBlockedBy(query.blockingStep);
+    const anyOf = [{ "currentSchedule.workflowStatus": { $in: statuses } }];
+    if (notStarted) {
+      anyOf.push({
+        // No schedule yet counts as NOT_STARTED (null also matches a missing field).
+        "currentSchedule.workflowStatus": { $in: [AdvisingWorkflowStatus.NOT_STARTED, null] },
+        currentAdvisorId: notStarted === "withAdvisor" ? { $ne: null } : null,
+      });
+    }
+    pipeline.push({
+      $match: { "studentProfile.studentType": StudentType.ADVISING, $or: anyOf },
+    });
   }
 
   pipeline.push(

@@ -9,6 +9,7 @@ import {
   SCOPE_STYLES,
   ScopeTabs,
   StudentList,
+  StudentSearch,
   formatTerm,
   useAdvisingStudents,
   type AdvisingScope,
@@ -27,34 +28,74 @@ const EMPTY_MESSAGES: Record<AdvisingScope, string> = {
   others: "There are no other advising students.",
 };
 
-/** Reads the view and page from the URL, so refresh and the back button keep them. */
+const OTHER_SCOPE: Record<AdvisingScope, AdvisingScope> = {
+  mine: "others",
+  others: "mine",
+};
+
+interface ListUpdate {
+  scope?: AdvisingScope;
+  page?: number;
+  search?: string;
+}
+
+/**
+ * View, page and search live in the URL (?view=others&page=2&q=ali), so
+ * refresh and the back button keep them. Changing the view or the search
+ * goes back to page 1.
+ */
 function useListParams() {
   const [params, setParams] = useSearchParams();
   const scope: AdvisingScope =
     params.get("view") === "others" ? "others" : "mine";
   const parsedPage = Number(params.get("page"));
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
+  const search = (params.get("q") ?? "").trim();
 
-  const update = (next: { scope?: AdvisingScope; page?: number }) => {
-    const nextScope = next.scope ?? scope;
-    const nextPage = next.page ?? 1;
-    const search: Record<string, string> = {};
-    if (nextScope !== "mine") search.view = nextScope;
-    if (nextPage > 1) search.page = String(nextPage);
-    setParams(search);
-  };
+  const update = React.useCallback(
+    (next: ListUpdate, { replace = false } = {}) => {
+      setParams(
+        (current) => {
+          const nextScope =
+            next.scope ??
+            (current.get("view") === "others" ? "others" : "mine");
+          const nextSearch = next.search ?? (current.get("q") ?? "").trim();
+          const result = new URLSearchParams();
+          if (nextScope !== "mine") result.set("view", nextScope);
+          if (nextSearch) result.set("q", nextSearch);
+          if (next.page && next.page > 1) result.set("page", String(next.page));
+          return result;
+        },
+        { replace },
+      );
+    },
+    [setParams],
+  );
 
-  return { scope, page, update };
+  return { scope, page, search, update };
+}
+
+function pluralize(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? "" : "es"}`;
 }
 
 export function AdvisingStudentsPage() {
-  const { scope, page, update } = useListParams();
+  const { scope, page, search, update } = useListParams();
   const { status, students, meta, errorMessage, retry } = useAdvisingStudents(
     scope,
     page,
+    search,
   );
   const panelRef = React.useRef<HTMLElement>(null);
   const style = SCOPE_STYLES[scope];
+  const otherScope = OTHER_SCOPE[scope];
+  const isSearching = search.length > 0;
+
+  const handleSearch = React.useCallback(
+    // Typing replaces the history entry, so Back doesn't step through every keystroke.
+    (value: string) => update({ search: value, page: 1 }, { replace: true }),
+    [update],
+  );
 
   const goToPage = (nextPage: number) => {
     update({ page: nextPage });
@@ -66,6 +107,8 @@ export function AdvisingStudentsPage() {
       behavior: reduceMotion ? "auto" : "smooth",
     });
   };
+
+  const otherMatches = meta?.counts[otherScope] ?? 0;
 
   return (
     <div className="flex max-w-6xl flex-col gap-5">
@@ -81,6 +124,8 @@ export function AdvisingStudentsPage() {
               : "All advising students for the current term."}
         </p>
       </div>
+
+      <StudentSearch value={search} onSearch={handleSearch} />
 
       <ScopeTabs
         scope={scope}
@@ -102,7 +147,11 @@ export function AdvisingStudentsPage() {
 
         <header className="px-5 pt-4 pb-3">
           <h3 className="font-heading text-xl font-semibold">{style.label}</h3>
-          <p className="text-sm text-muted-foreground">{DESCRIPTIONS[scope]}</p>
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {isSearching && meta
+              ? `${pluralize(meta.total, "match")} for “${search}” in ${style.label.toLowerCase()}.`
+              : DESCRIPTIONS[scope]}
+          </p>
         </header>
 
         {status === "loading" && (
@@ -126,9 +175,33 @@ export function AdvisingStudentsPage() {
         {(status === "ready" || status === "refreshing") && meta && (
           <>
             {students.length === 0 ? (
-              <p className="px-5 pb-6 text-base text-muted-foreground">
-                {EMPTY_MESSAGES[scope]}
-              </p>
+              <div className="flex flex-col items-start gap-3 px-5 pb-6">
+                <p className="text-base text-muted-foreground">
+                  {isSearching
+                    ? `No ${style.label.toLowerCase()} match “${search}”.`
+                    : EMPTY_MESSAGES[scope]}
+                </p>
+                {isSearching && (
+                  <div className="flex flex-wrap gap-2">
+                    {otherMatches > 0 && (
+                      <Button
+                        size="lg"
+                        onClick={() => update({ scope: otherScope, page: 1 })}
+                      >
+                        Show {pluralize(otherMatches, "match")} in{" "}
+                        {SCOPE_STYLES[otherScope].label.toLowerCase()}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      onClick={() => handleSearch("")}
+                    >
+                      Clear search
+                    </Button>
+                  </div>
+                )}
+              </div>
             ) : (
               <div
                 className={cn(
@@ -136,7 +209,11 @@ export function AdvisingStudentsPage() {
                   status === "refreshing" && "opacity-50",
                 )}
               >
-                <StudentList students={students} caption={style.label} />
+                <StudentList
+                  students={students}
+                  caption={style.label}
+                  search={search}
+                />
               </div>
             )}
 

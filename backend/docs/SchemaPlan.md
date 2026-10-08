@@ -329,8 +329,8 @@ COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 
   groupNumber            Number?                             // STANDARD only: denormalised current group number
   entries                [ScheduleEntry]                     // copied (snapshot) from the template / built as the draft
   workflowStatus         String  required                    // NormalWorkflowStatus if STANDARD, AdvisingWorkflowStatus if ADVISING
-  blockingStep           String?                             // what the workflow is waiting for (values TBD, see Q7)
-  statusUpdatedAt        Date    required                    // "last update time" in the student lists
+  statusUpdatedAt        Date    required                    // "last update time" in the student lists; set automatically when the schedule is created or workflowStatus changes
+                                 // The "blocking step" (what the workflow is waiting for) is NOT stored: derived from workflowStatus (see Q7)
   readyForReviewAt       Date?
   readyForReviewBy       ObjectId -> users ?
   processedAt            Date?
@@ -342,7 +342,6 @@ COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 
   INDEXES
     unique  { student, term }
     { term, scheduleType, workflowStatus }
-    { term, blockingStep }
     { term, template }
     { "entries.course" }
 
@@ -464,7 +463,7 @@ COLLECTION walletTransactions (WalletTransaction)     // Req 89 (immutable, crea
 | 4   | NO          | Stateless JWT logout, nothing to store (see Q1).                                                                                                                                                                                                                                               |
 | 5   | YES         | `users` + `studentProfile` (studentId, type, major, semester, standing). Schedule status is read from `schedules`.                                                                                                                                                                             |
 | 6   | YES         | `notifications` (recipient, isRead).                                                                                                                                                                                                                                                           |
-| 7   | YES         | `schedules.workflowStatus` `schedules.blockingStep` `schedules.statusUpdatedAt`. List = students LEFT JOIN schedules for the term. Indexes added.                                                                                                                                              |
+| 7   | YES         | `schedules.workflowStatus` `schedules.statusUpdatedAt`. The blocking step is derived from `workflowStatus` (plus the current advisor for NOT_STARTED), not stored. List = students LEFT JOIN schedules for the term. Indexes added.                                                            |
 | 8   | NO          | Search only. Covered by the text index and studentId / email indexes on `users`.                                                                                                                                                                                                               |
 | 9   | NO          | Filter only. All filter fields already exist (`studentProfile.*`, `schedules.*`, `users.isActive`); indexes added.                                                                                                                                                                             |
 | 10  | NO          | Selection / navigation only.                                                                                                                                                                                                                                                                   |
@@ -522,7 +521,7 @@ _Additional capability, not tied to one numbered requirement (added per Q2 reply
 | Q4  | Resolved | Credit hours                                 | `contactHours` and the `ContactHours` type are removed from the whole schema; `courses.creditHours` is now the only "hours" figure, used everywhere contact hours were used before.                                                                                                                                 |
 | Q5  | Resolved | Advisor add / remove (Req 11, 12)            | An advisor's `users` account already exists (`@guc.edu.eg`, `role = ADVISOR`); "adding" activates `advisorProfile`, "removing" sets it to REMOVED. A removed advisor stays referenced on their old students until reassigned.                                                                                       |
 | Q6  | Resolved | Instructors                                  | The sheet gives no instructor data, so `instructors` is a minimal collection (name, optional email) managed together with offerings.                                                                                                                                                                                |
-| Q7  | Resolved | Unknown value lists                          | `advisingReason` now uses the `AdvisingReason` enum (values from the Req 1 login brief). `blockingStep` has no defined values in the sheet, so it is a free string for now. The "pending-request type" filter needs the requests collection from a later sprint.                                                                                                                     |
+| Q7  | Resolved | Unknown value lists                          | `advisingReason` now uses the `AdvisingReason` enum (values from the Req 1 login brief). `blockingStep` is resolved as derived from `workflowStatus` (plus the current advisor for NOT_STARTED), not stored: see `backend/src/utils/blockingStep.js`. The "pending-request type" filter needs the requests collection from a later sprint.                                                                                                                     |
 | Q8  | **Open** | Normal students with no group                | No `schedules` document exists until a group is assigned; the UI shows "no schedule". Advising students get a `NOT_STARTED` document per term. Please confirm or correct this.                                                                                                                                      |
 | Q9  | Resolved | Grades                                       | `grade` is now the fixed `Grade` enum (`Ap`, `A`, `Am`, ... `F`) instead of a free string, per your instruction. `gradePoints` stays a plain number; the points-per-letter mapping isn't defined yet. Still assuming `IN_PROGRESS` enrollments are created when a schedule is processed or imported with seed data. |
 | Q10 | Resolved | CSV import                                   | Only the resulting course rows are stored, no import-batch history. Approach confirmed — but see Q19: the matching key changes now that `code` alone isn't unique.                                                                                                                                                  |

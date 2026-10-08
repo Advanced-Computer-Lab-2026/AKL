@@ -22,7 +22,11 @@ interface Loaded {
  * Loads one page of one view. While the next page or view loads, the previous
  * result stays on screen ("refreshing") so the layout doesn't jump.
  */
-export function useAdvisingStudents(scope: AdvisingScope, page: number) {
+export function useAdvisingStudents(
+  scope: AdvisingScope,
+  page: number,
+  search: string,
+) {
   const { token } = useAuth();
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [failure, setFailure] = React.useState<{
@@ -30,13 +34,13 @@ export function useAdvisingStudents(scope: AdvisingScope, page: number) {
     message: string;
   } | null>(null);
   const [attempt, setAttempt] = React.useState(0);
-  const key = `${scope}:${page}:${attempt}`;
+  const key = `${scope}:${page}:${search}:${attempt}`;
 
   React.useEffect(() => {
     if (!token) return undefined;
 
     let isCancelled = false;
-    fetchAdvisingStudents(token, { scope, page })
+    fetchAdvisingStudents(token, { scope, page, search })
       .then(({ data, meta }) => {
         if (!isCancelled) setLoaded({ key, students: data, meta });
       })
@@ -50,7 +54,7 @@ export function useAdvisingStudents(scope: AdvisingScope, page: number) {
     return () => {
       isCancelled = true;
     };
-  }, [token, scope, page, key]);
+  }, [token, scope, page, search, key]);
 
   const status: "loading" | "refreshing" | "ready" | "error" =
     failure?.key === key
