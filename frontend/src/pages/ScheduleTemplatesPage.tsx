@@ -4,24 +4,27 @@ import { Link } from "react-router";
 import { Alert } from "@/components/Alert";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
-import { Pagination } from "@/components/Pagination";
+import { PageHeader } from "@/components/PageHeader";
+import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import {
   countActiveTemplateFilters,
   EMPTY_TEMPLATE_FILTERS,
+  fetchOfferingOptions,
   fetchTemplates,
   filterTemplates,
+  SchedulePreview,
   TemplateFilterFields,
   TemplateTable,
   type TemplateFilters,
 } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
-import { useClientPagination } from "@/hooks/useClientPagination";
 
 export function ScheduleTemplatesPage() {
   const { state, reload } = useApiResource(fetchTemplates);
+  const { state: options } = useApiResource(fetchOfferingOptions);
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [searchTerm, setSearchTerm] = React.useState("");
   const [filters, setFilters] = React.useState<TemplateFilters>(
     EMPTY_TEMPLATE_FILTERS,
@@ -29,49 +32,59 @@ export function ScheduleTemplatesPage() {
 
   const templates = state.status === "ready" ? state.data : [];
   const filteredTemplates = filterTemplates(templates, searchTerm, filters);
-  const { pageItems, meta, setPage, resetPage } =
-    useClientPagination(filteredTemplates);
   const activeCount = countActiveTemplateFilters(searchTerm, filters);
   const isFiltering = activeCount > 0;
 
-  // Any change to the search or a filter goes back to the first page.
-  const changeSearch = (value: string) => {
-    setSearchTerm(value);
-    resetPage();
-  };
-  const changeFilters = (changes: Partial<TemplateFilters>) => {
+  const changeFilters = (changes: Partial<TemplateFilters>) =>
     setFilters((current) => ({ ...current, ...changes }));
-    resetPage();
-  };
   const clearAll = () => {
     setSearchTerm("");
     setFilters(EMPTY_TEMPLATE_FILTERS);
-    resetPage();
   };
 
-  return (
-    <div className="flex max-w-[min(100%,88rem)] flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl font-semibold">
-            Schedule templates
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Standard weekly schedules for normal students, by major, semester
-            and study group.
-          </p>
-        </div>
-        <Button render={<Link to="/coordinator/schedules/new" />}>
-          New template
-        </Button>
-      </header>
+  const selected =
+    state.status === "ready"
+      ? state.data.find((template) => template._id === selectedId)
+      : undefined;
+  const parts =
+    selected && options.status === "ready"
+      ? options.data.flatMap((option) => {
+          const entry = selected.entries.find(
+            (e) => e.offering === option.offering,
+          );
+          return entry
+            ? [
+                {
+                  option,
+                  slotIds: [
+                    entry.lectureSlot,
+                    entry.tutorialSlot,
+                    entry.labSlot,
+                  ],
+                },
+              ]
+            : [];
+        })
+      : [];
 
-      {state.status === "ready" && (
+  return (
+    <div className="flex min-h-0 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
+      <PageHeader
+        title="Schedule templates"
+        description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."
+        action={
+          <Button render={<Link to="/coordinator/schedule-templates/new" />}>
+            New template
+          </Button>
+        }
+      />
+
+      {state.status === "ready" && templates.length > 0 && (
         <SearchFilterBar
           searchValue={searchTerm}
-          onSearch={changeSearch}
+          onSearch={setSearchTerm}
           searchLabel="Search templates"
-          placeholder="Search by major, semester or group"
+          placeholder="Search by major, semester, group or template"
           filters={{
             activeCount,
             onClear: clearAll,
@@ -86,62 +99,56 @@ export function ScheduleTemplatesPage() {
         />
       )}
 
-      {state.status === "loading" && (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Spinner label="Loading templates" />
-          Loading templates…
-        </p>
-      )}
-
-      {state.status === "error" && (
-        <div className="flex flex-col items-start gap-3">
-          <Alert>{state.message}</Alert>
-          <Button variant="outline" size="lg" onClick={reload}>
-            Try again
-          </Button>
-        </div>
-      )}
-
-      {state.status === "ready" && (
-        <ListPanel
-          title="Standard schedule templates"
-          isTitleVisible={false}
-          description={
-            isFiltering
-              ? `${filteredTemplates.length} of ${templates.length} templates match`
-              : `${templates.length} ${templates.length === 1 ? "template" : "templates"}`
-          }
-          footer={
-            filteredTemplates.length > 0 ? (
-              <Pagination meta={meta} onPageChange={setPage} />
-            ) : undefined
-          }
-        >
-          {filteredTemplates.length > 0 ? (
-            <TemplateTable
-              templates={pageItems}
-              getEditHref={(id) => `/coordinator/schedules/${id}`}
-            />
-          ) : (
-            <ListEmptyState
-              message={
-                isFiltering
-                  ? "No templates match these filters."
-                  : "No templates yet for the current term. Create the first one."
-              }
-            >
-              {isFiltering && (
-                <Button size="lg" onClick={clearAll}>
-                  Clear filters
-                </Button>
+      <ResourceContent
+        state={state}
+        onRetry={reload}
+        loadingLabel="Loading templates"
+      >
+        {() =>
+          templates.length > 0 ? (
+            <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+              {filteredTemplates.length > 0 ? (
+                <TemplateTable
+                  templates={filteredTemplates}
+                  search={searchTerm}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
+                />
+              ) : (
+                <ListPanel title="Schedule templates" isTitleVisible={false}>
+                  <ListEmptyState
+                    message={
+                      isFiltering
+                        ? "No templates match these filters."
+                        : "No templates to show."
+                    }
+                  >
+                    {isFiltering && (
+                      <Button size="lg" onClick={clearAll}>
+                        Clear filters
+                      </Button>
+                    )}
+                  </ListEmptyState>
+                </ListPanel>
               )}
-            </ListEmptyState>
-          )}
-        </ListPanel>
-      )}
+              <SchedulePreview
+                parts={parts}
+                emptyText={
+                  selected
+                    ? "This template has no sessions yet."
+                    : "Select a template to see its schedule."
+                }
+              />
+            </div>
+          ) : (
+            <Alert variant="info">
+              No templates yet for the current term. Create a group schedule
+              first, then add its templates.
+            </Alert>
+          )
+        }
+      </ResourceContent>
     </div>
   );
 }

@@ -341,8 +341,6 @@ const seed = async () => {
     );
   }
 
-  await seedSchedule(coordinator);
-
   console.log(`Seeded ${results.length} users:`);
   console.table(results);
 
@@ -350,6 +348,10 @@ const seed = async () => {
   console.log(
     `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
+
+  // After the mock term, courses and offerings exist: the catalogue builds on them.
+  await seedSchedule(coordinator);
+
   console.log(
     env.seedPassword
       ? "Password: the value of SEED_PASSWORD."

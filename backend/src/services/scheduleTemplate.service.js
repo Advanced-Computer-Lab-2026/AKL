@@ -1,141 +1,77 @@
 /**
  * @file scheduleTemplate.service.js
- * @description Coordinator CRUD for standard schedule templates (SchemaPlan.md 3.4, Req 28-29).
+ * @description Coordinator CRUD for schedule templates: tutorial/lab variants of a group schedule (SchemaPlan.md 3.4, Req 28-29).
  */
 
 const { mongoose } = require("../models/modelUtils");
 const {
   ScheduleTemplate,
+  GroupSchedule,
   CourseOffering,
   SlotGroup,
   Course,
 } = require("../models");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
-
-const SLOT_FIELDS = [
-  ["lectureSlot", "LECTURE"],
-  ["tutorialSlot", "TUTORIAL"],
-  ["labSlot", "LAB"],
-];
-
-const toMinutes = (hhmm) =>
-  Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const { findGroup } = require("./groupSchedule.service");
+const { resolveEntries } = require("./scheduleEntry.service");
 
 /**
- * Finds the first pair of slots that overlap on the same day.
+ * Builds a template's entries: the group's lecture slots (read-only) plus the picked tutorial
+ * and lab slots, then validates the whole week, so a pick that clashes with a lecture fails here.
  *
- * @param {{ day: string, startTime: string, endTime: string }[]} slots
- * @returns {[any, any] | null} The clashing pair, or null.
+ * @param {import("mongoose").Document} group
+ * @param {{ offering: string, tutorialSlot?: string | null, labSlot?: string | null }[]} picks
+ * @throws {AppError} 400 for duplicate picks, a pick outside the group, an invalid slot or a clash.
  */
-const findClash = (slots) => {
-  for (let i = 0; i < slots.length; i += 1) {
-    for (let j = i + 1; j < slots.length; j += 1) {
-      const [a, b] = [slots[i], slots[j]];
-      if (
-        a.day === b.day &&
-        toMinutes(a.startTime) < toMinutes(b.endTime) &&
-        toMinutes(b.startTime) < toMinutes(a.endTime)
-      ) {
-        return [a, b];
-      }
-    }
-  }
-  return null;
-};
-
-/**
- * Checks the requested entries against the term's offerings and slots and returns them
- * with the denormalised `course` filled in.
- *
- * @throws {AppError} 400 for unknown offerings/slots, a slot of the wrong type, duplicates or a time clash.
- */
-const resolveEntries = async (termId, entries) => {
-  const offeringIds = entries.map((e) => e.offering);
-  if (new Set(offeringIds).size !== offeringIds.length) {
+const buildEntries = async (group, picks) => {
+  const ids = picks.map((p) => p.offering);
+  if (new Set(ids).size !== ids.length) {
     throw new AppError(
       "A course can only appear once in a template.",
       400,
       "DUPLICATE_OFFERING",
     );
   }
-
-  const offerings = await CourseOffering.find({
-    _id: { $in: offeringIds },
-    term: termId,
-  }).select("course");
-  const offeringById = new Map(offerings.map((o) => [String(o._id), o]));
-  const missing = offeringIds.find((id) => !offeringById.has(String(id)));
-  if (missing) {
+  const inGroup = new Set(group.entries.map((e) => String(e.offering)));
+  const stray = ids.find((id) => !inGroup.has(id));
+  if (stray) {
     throw new AppError(
-      `Course offering ${missing} was not found in the current term.`,
+      `Course offering ${stray} is not part of this group schedule.`,
       400,
-      "OFFERING_NOT_FOUND",
+      "OFFERING_NOT_IN_GROUP",
     );
   }
-
-  const slotIds = entries.flatMap((e) =>
-    SLOT_FIELDS.map(([field]) => e[field]).filter(Boolean),
+  const pickByOffering = new Map(picks.map((p) => [p.offering, p]));
+  return resolveEntries(
+    group.term,
+    group.entries.map((entry) => {
+      const pick = pickByOffering.get(String(entry.offering));
+      return {
+        offering: entry.offering,
+        lectureSlot: entry.lectureSlot,
+        tutorialSlot: pick?.tutorialSlot,
+        labSlot: pick?.labSlot,
+      };
+    }),
   );
-  const slots = await SlotGroup.find({ _id: { $in: slotIds } });
-  const slotById = new Map(slots.map((s) => [String(s._id), s]));
-
-  const resolved = entries.map((entry) => {
-    const out = {
-      offering: entry.offering,
-      course: offeringById.get(String(entry.offering)).course,
-    };
-    for (const [field, type] of SLOT_FIELDS) {
-      const id = entry[field];
-      if (!id) continue;
-      const slot = slotById.get(String(id));
-      if (
-        !slot ||
-        String(slot.offering) !== String(entry.offering) ||
-        slot.type !== type
-      ) {
-        throw new AppError(
-          `${field} ${id} is not a ${type.toLowerCase()} slot of offering ${entry.offering}.`,
-          400,
-          "INVALID_SLOT",
-        );
-      }
-      out[field] = slot._id;
-    }
-    return out;
-  });
-
-  const used = resolved.flatMap((e) =>
-    SLOT_FIELDS.map(([f]) => slotById.get(String(e[f]))).filter(Boolean),
-  );
-  const clash = findClash(used);
-  if (clash) {
-    const [a, b] = clash;
-    throw new AppError(
-      `Two slots overlap on ${a.day}: ${a.startTime}-${a.endTime} and ${b.startTime}-${b.endTime}.`,
-      400,
-      "SLOT_CLASH",
-    );
-  }
-
-  return resolved;
 };
 
 const duplicateError = () =>
   new AppError(
-    "A template already exists for this major, semester and group in the current term.",
+    "This group schedule already has a template with that identifier.",
     409,
     "TEMPLATE_EXISTS",
   );
 
 const createTemplate = async (user, body) => {
-  const term = await getCurrentTerm();
-  const entries = await resolveEntries(term._id, body.entries);
+  const group = await findGroup(body.groupSchedule);
+  const entries = await buildEntries(group, body.entries);
   try {
     return await ScheduleTemplate.create({
       ...body,
       entries,
-      term: term._id,
+      term: group.term,
       createdBy: user._id,
     });
   } catch (err) {
@@ -143,7 +79,7 @@ const createTemplate = async (user, body) => {
   }
 };
 
-const getTemplate = async (templateId) => {
+const findTemplate = async (templateId) => {
   if (!mongoose.isValidObjectId(templateId)) {
     throw new AppError("Invalid template ID.", 400, "INVALID_TEMPLATE_ID");
   }
@@ -157,10 +93,44 @@ const getTemplate = async (templateId) => {
   return template;
 };
 
+const GROUP_SUMMARY_FIELDS = "major semester groupNumber";
+
+/** The template with a summary of its group schedule. */
+const getTemplate = async (templateId) => {
+  const template = await findTemplate(templateId);
+  const group = await GroupSchedule.findById(template.groupSchedule)
+    .select(GROUP_SUMMARY_FIELDS)
+    .lean();
+  return { ...template.toObject(), group };
+};
+
+/**
+ * A template can move to another current-term group schedule. Its tutorial and lab picks are kept
+ * for the courses the new group also has, and the whole week is re-validated, so the move fails
+ * with SLOT_CLASH when a kept pick overlaps one of the new group's lectures.
+ */
 const updateTemplate = async (user, templateId, body) => {
-  const template = await getTemplate(templateId);
-  if (body.entries)
-    body.entries = await resolveEntries(template.term, body.entries);
+  const template = await findTemplate(templateId);
+  const isMoving =
+    body.groupSchedule !== undefined &&
+    String(body.groupSchedule) !== String(template.groupSchedule);
+  if (body.entries || isMoving) {
+    const group = isMoving
+      ? await findGroup(body.groupSchedule)
+      : await GroupSchedule.findById(template.groupSchedule);
+    const inGroup = new Set(group.entries.map((e) => String(e.offering)));
+    const picks =
+      body.entries ??
+      template.entries
+        .filter((e) => inGroup.has(String(e.offering)))
+        .map((e) => ({
+          offering: String(e.offering),
+          tutorialSlot: e.tutorialSlot,
+          labSlot: e.labSlot,
+        }));
+    body.entries = await buildEntries(group, picks);
+    body.term = group.term;
+  }
   template.set({ ...body, updatedBy: user._id });
   try {
     return await template.save();
@@ -169,18 +139,40 @@ const updateTemplate = async (user, templateId, body) => {
   }
 };
 
-/** Lists the current term's templates, optionally filtered by major / semester. */
-const listTemplates = async ({ major, semester } = {}) => {
+/** Lists the current term's templates, optionally filtered by group schedule / major / semester. */
+const listTemplates = async ({ groupSchedule, major, semester } = {}) => {
+  if (groupSchedule && !mongoose.isValidObjectId(groupSchedule)) {
+    throw new AppError("Invalid group schedule ID.", 400, "INVALID_GROUP_ID");
+  }
   const term = await getCurrentTerm();
-  const query = { term: term._id };
-  if (major) query.major = major;
-  if (semester) query.semester = Number(semester);
-  return ScheduleTemplate.find(query)
-    .sort({ major: 1, semester: 1, groupNumber: 1 })
+  const groupQuery = { term: term._id };
+  if (groupSchedule) groupQuery._id = groupSchedule;
+  if (major) groupQuery.major = major;
+  if (semester) groupQuery.semester = Number(semester);
+
+  const groups = await GroupSchedule.find(groupQuery)
+    .select(GROUP_SUMMARY_FIELDS)
     .lean();
+  const groupById = new Map(groups.map((g) => [String(g._id), g]));
+  const templates = await ScheduleTemplate.find({
+    term: term._id,
+    groupSchedule: { $in: groups.map((g) => g._id) },
+  }).lean();
+
+  return templates
+    .map((t) => ({ ...t, group: groupById.get(String(t.groupSchedule)) }))
+    .sort(
+      (a, b) =>
+        a.group.major.localeCompare(b.group.major) ||
+        a.group.semester - b.group.semester ||
+        a.group.groupNumber - b.group.groupNumber ||
+        a.templateIdentifier.localeCompare(b.templateIdentifier, undefined, {
+          numeric: true,
+        }),
+    );
 };
 
-/** Current-term offerings with their slots: the choices a template can be built from. */
+/** Current-term offerings with their slots: the choices group schedules and templates are built from. */
 const listOptions = async () => {
   const term = await getCurrentTerm();
   const [offerings, slots] = await Promise.all([
@@ -194,6 +186,7 @@ const listOptions = async () => {
     .lean();
   const courseById = new Map(courses.map((c) => [String(c._id), c]));
   return offerings
+    .filter((o) => courseById.has(String(o.course))) // an offering whose course was deleted cannot be shown
     .map((o) => ({
       offering: o._id,
       courseCode: courseById.get(String(o.course)).code,
@@ -219,5 +212,4 @@ module.exports = {
   updateTemplate,
   listTemplates,
   getTemplate,
-  findClash,
 };

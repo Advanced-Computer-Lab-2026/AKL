@@ -19,10 +19,18 @@ export function TemplateFilterFields({
   onChange,
 }: TemplateFilterFieldsProps) {
   const majors = [
-    ...new Set(templates.map((template) => template.major)),
+    ...new Set(
+      templates.flatMap((template) =>
+        template.group ? [template.group.major] : [],
+      ),
+    ),
   ].sort();
   const semesters = [
-    ...new Set(templates.map((template) => template.semester)),
+    ...new Set(
+      templates.flatMap((template) =>
+        template.group ? [template.group.semester] : [],
+      ),
+    ),
   ].sort((a, b) => a - b);
 
   return (

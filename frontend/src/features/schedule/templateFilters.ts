@@ -14,7 +14,8 @@ export const EMPTY_TEMPLATE_FILTERS: TemplateFilters = {
 
 /**
  * Templates matching the search (every word must appear in e.g. "CS semester 3
- * group 2 published") and the filters (all of them, AND).
+ * group 2 published") and the filters (all of them, AND). A template's major,
+ * semester and group come from its group schedule.
  */
 export function filterTemplates(
   templates: readonly ScheduleTemplate[],
@@ -24,12 +25,13 @@ export function filterTemplates(
   const words = searchTerm.toLocaleLowerCase().split(/\s+/).filter(Boolean);
 
   return templates.filter((template) => {
+    const group = template.group;
     const text =
-      `${template.major} semester ${template.semester} group ${template.groupNumber} ${template.publicationStatus}`.toLocaleLowerCase();
+      `${group?.major ?? ""} semester ${group?.semester ?? ""} group ${group?.groupNumber ?? ""} ${template.templateIdentifier} ${template.publicationStatus}`.toLocaleLowerCase();
     return (
       words.every((word) => text.includes(word)) &&
-      (!filters.major || template.major === filters.major) &&
-      (!filters.semester || template.semester === Number(filters.semester)) &&
+      (!filters.major || group?.major === filters.major) &&
+      (!filters.semester || group?.semester === Number(filters.semester)) &&
       (!filters.status || template.publicationStatus === filters.status)
     );
   });

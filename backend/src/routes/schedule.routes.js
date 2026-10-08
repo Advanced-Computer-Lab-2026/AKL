@@ -1,6 +1,6 @@
 /**
  * @file schedule.routes.js
- * @description Schedule template, group assignment and schedule view endpoints.
+ * @description Group schedule, schedule template, template assignment and schedule view endpoints.
  */
 
 const router = require("express").Router();
@@ -10,15 +10,32 @@ const validate = require("../middleware/validate.middleware");
 const asyncHandler = require("../utils/asyncHandler");
 const { Role } = require("../models/enums");
 const controller = require("../controllers/schedule.controller");
-const { createTemplateSchema, updateTemplateSchema, assignGroupSchema } = require("../validators/schedule.validator");
+const {
+  createGroupSchema,
+  updateGroupSchema,
+  createTemplateSchema,
+  updateTemplateSchema,
+  assignTemplateSchema,
+  listQuerySchema,
+} = require("../validators/schedule.validator");
 
 const coordinator = requireRole(Role.COORDINATOR);
 const staff = requireRole(Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR);
 
 // Scoped to this router's paths so unknown routes still fall through to the 404 handler.
-router.use(["/schedule-templates", "/students", "/schedules"], asyncHandler(authenticate));
+router.use(["/group-schedules", "/schedule-templates", "/students", "/schedules"], asyncHandler(authenticate));
 
-router.get("/schedule-templates", coordinator, asyncHandler(controller.listTemplates));
+router.get("/group-schedules", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listGroups));
+router.post("/group-schedules", coordinator, validate(createGroupSchema), asyncHandler(controller.createGroup));
+router.get("/group-schedules/:groupId", coordinator, asyncHandler(controller.getGroup));
+router.patch(
+  "/group-schedules/:groupId",
+  coordinator,
+  validate(updateGroupSchema),
+  asyncHandler(controller.updateGroup),
+);
+
+router.get("/schedule-templates", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listTemplates));
 router.post("/schedule-templates", coordinator, validate(createTemplateSchema), asyncHandler(controller.createTemplate));
 router.get("/schedule-templates/options", coordinator, asyncHandler(controller.listOptions));
 router.get("/schedule-templates/:templateId", coordinator, asyncHandler(controller.getTemplate));
@@ -32,8 +49,8 @@ router.patch(
 router.put(
   "/students/:studentId/standard-schedule",
   coordinator,
-  validate(assignGroupSchema),
-  asyncHandler(controller.assignGroup),
+  validate(assignTemplateSchema),
+  asyncHandler(controller.assignTemplate),
 );
 
 router.get("/schedules/me", requireRole(Role.STUDENT), asyncHandler(controller.getMySchedule));

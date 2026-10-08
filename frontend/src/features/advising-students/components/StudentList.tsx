@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
@@ -14,6 +16,8 @@ interface StudentListProps {
   caption: string;
   /** Current search, to highlight what matched. */
   search: string;
+  /** When set, each student links to their academic history. */
+  getHistoryHref?: (studentId: string) => string;
 }
 
 /**
@@ -21,7 +25,12 @@ interface StudentListProps {
  * accent bar on the left (and "You" in the advisor column). Each row can later
  * become a link to the student (Req 39).
  */
-export function StudentList({ students, caption, search }: StudentListProps) {
+export function StudentList({
+  students,
+  caption,
+  search,
+  getHistoryHref,
+}: StudentListProps) {
   const columns: DataTableColumn<AdvisingStudent>[] = [
     {
       key: "student",
@@ -77,6 +86,25 @@ export function StudentList({ students, caption, search }: StudentListProps) {
       className: "text-right text-sm",
       cell: (student) => <LastUpdated iso={student.lastUpdatedAt} />,
     },
+    ...(getHistoryHref
+      ? [
+          {
+            key: "history",
+            header: "Academic history",
+            isHeaderHidden: true,
+            className: "text-right text-sm whitespace-nowrap",
+            cell: (student: AdvisingStudent) => (
+              <Link
+                to={getHistoryHref(student.id)}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Academic history
+                <span className="sr-only"> for {student.fullName}</span>
+              </Link>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

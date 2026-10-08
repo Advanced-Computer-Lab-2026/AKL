@@ -20,6 +20,7 @@ import {
   filterDirectoryStudents,
   type DirectoryFilters,
 } from "@/features/student-directory/filters";
+import { studentAcademicHistoryPath } from "@/lib/routes";
 
 export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
@@ -57,7 +58,7 @@ export function StudentDirectoryPage() {
   };
 
   return (
-    <div className="flex max-w-[min(100%,88rem)] flex-col gap-5">
+    <div className="flex h-full min-h-0 flex-col gap-5">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
           Student directory
@@ -128,6 +129,11 @@ export function StudentDirectoryPage() {
               search={searchTerm}
               getDetailsHref={(id) => `${schedulesBase}/${id}`}
               getScheduleHref={(id) => `${schedulesBase}/${id}/schedule`}
+              getHistoryHref={
+                user?.role === "COORDINATOR"
+                  ? (id) => studentAcademicHistoryPath("COORDINATOR", id)
+                  : undefined
+              }
             />
           ) : (
             <ListEmptyState

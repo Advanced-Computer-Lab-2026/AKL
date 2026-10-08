@@ -9,23 +9,32 @@ import {
   ADMIN_TERMS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
+import {
+  MY_ACADEMIC_HISTORY_PATH,
+  isStudentViewerRole,
+  studentAcademicHistoryRoute,
+} from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
 import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
+import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MyAcademicHistoryPage } from "@/pages/MyAcademicHistoryPage";
+import { Profile } from "@/pages/Profile";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
-import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
-import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
-import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
-import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
+import { StudentAcademicHistoryPage } from "@/pages/StudentAcademicHistoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
+import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
+import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -51,6 +60,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.STUDENT}/schedule`}
             element={<MySchedulePage />}
+          />
+          <Route
+            path={MY_ACADEMIC_HISTORY_PATH}
+            element={<MyAcademicHistoryPage />}
           />
         </Route>
       </Route>
@@ -105,15 +118,27 @@ export function App() {
             {role === "COORDINATOR" && (
               <>
                 <Route
-                  path="/coordinator/schedules"
+                  path="/coordinator/group-schedules"
+                  element={<GroupSchedulesPage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules/new"
+                  element={<GroupScheduleEditorPage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules/:groupId"
+                  element={<GroupScheduleEditorPage />}
+                />
+                <Route
+                  path="/coordinator/schedule-templates"
                   element={<ScheduleTemplatesPage />}
                 />
                 <Route
-                  path="/coordinator/schedules/new"
+                  path="/coordinator/schedule-templates/new"
                   element={<ScheduleTemplateEditorPage />}
                 />
                 <Route
-                  path="/coordinator/schedules/:templateId"
+                  path="/coordinator/schedule-templates/:templateId"
                   element={<ScheduleTemplateEditorPage />}
                 />
               </>
@@ -145,6 +170,12 @@ export function App() {
                   element={<CourseEditorPage />}
                 />
               </>
+            )}
+            {isStudentViewerRole(role) && (
+              <Route
+                path={studentAcademicHistoryRoute(role)}
+                element={<StudentAcademicHistoryPage />}
+              />
             )}
           </Route>
         </Route>

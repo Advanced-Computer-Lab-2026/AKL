@@ -14,6 +14,8 @@ interface StudentDirectoryTableProps {
   getScheduleHref?: (studentId: string) => string;
   /** Current search, to highlight what matched. */
   search: string;
+  /** When set, advising students' rows link to their academic history. */
+  getHistoryHref?: (studentId: string) => string;
 }
 
 const LINK_CLASS =
@@ -25,6 +27,7 @@ export function StudentDirectoryTable({
   getDetailsHref,
   getScheduleHref,
   search,
+  getHistoryHref,
 }: StudentDirectoryTableProps) {
   const columns: DataTableColumn<DirectoryStudent>[] = [
     {
@@ -130,6 +133,23 @@ export function StudentDirectoryTable({
                 <span className="sr-only"> for {student.fullName}</span>
               </Link>
             ),
+          },
+        ]
+      : []),
+    ...(getHistoryHref
+      ? [
+          {
+            key: "history",
+            header: "Academic history",
+            isHeaderHidden: true,
+            className: "text-right text-sm whitespace-nowrap",
+            cell: (student: DirectoryStudent) =>
+              student.studentProfile.studentType === "ADVISING" ? (
+                <Link to={getHistoryHref(student.id)} className={LINK_CLASS}>
+                  Academic history
+                  <span className="sr-only"> for {student.fullName}</span>
+                </Link>
+              ) : null,
           },
         ]
       : []),

@@ -25,7 +25,7 @@ export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
   const actions = useCourseActions(list.reload);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <SearchFilterBar
         searchValue={list.filters.search}
         onSearch={(search) => list.changeFilters({ search })}

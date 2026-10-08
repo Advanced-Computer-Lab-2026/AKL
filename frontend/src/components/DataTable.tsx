@@ -53,7 +53,7 @@ export function DataTable<T>({
 
   return (
     <>
-      <div className="hidden overflow-x-auto md:block">
+      <div className="relative hidden min-h-0 overflow-auto md:block">
         <table
           className={cn(
             "w-full border-collapse text-left text-base",
@@ -61,7 +61,7 @@ export function DataTable<T>({
           )}
         >
           <caption className="sr-only">{caption}</caption>
-          <thead className="text-sm text-muted-foreground">
+          <thead className="sticky top-0 z-10 bg-card text-sm text-muted-foreground">
             <tr>
               {columns.map((column, index) => (
                 <th

@@ -49,7 +49,7 @@ export function StudentCoursesPage() {
   };
 
   return (
-    <div className="flex max-w-4xl flex-col gap-5">
+    <div className="flex max-h-full min-h-0 flex-col gap-5">
       {state.status === "ready" && courses.length > 0 && (
         <SearchFilterBar
           searchValue={searchTerm}
