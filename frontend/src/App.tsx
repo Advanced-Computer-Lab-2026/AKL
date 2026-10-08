@@ -13,6 +13,7 @@ import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
@@ -59,6 +60,14 @@ export function App() {
                       : "/admin/users"
                   }
                   element={<StudentDirectoryPage />}
+                />
+                <Route
+                  path={
+                    role === "COORDINATOR"
+                      ? "/coordinator/students/:studentId"
+                      : "/admin/users/:studentId"
+                  }
+                  element={<StudentDetailsPage />}
                 />
                 <Route
                   path={
