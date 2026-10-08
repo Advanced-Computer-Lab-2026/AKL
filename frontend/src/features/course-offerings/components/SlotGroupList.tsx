@@ -4,7 +4,7 @@ import type { SlotGroup } from "../types";
 
 interface SlotGroupListProps {
   slots: readonly SlotGroup[];
-  onEdit: (slot: SlotGroup) => void;
+  onEdit?: (slot: SlotGroup) => void;
   onDelete: (slotId: string) => void;
 }
 
@@ -14,11 +14,6 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       key: "type",
       header: "Type",
       cell: (s) => s.type,
-    },
-    {
-      key: "group",
-      header: "Group",
-      cell: (s) => `Group ${s.groupNumber}`,
     },
     {
       key: "day",
@@ -46,11 +41,13 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       isHeaderHidden: true,
       className: "text-right",
       cell: (s) => {
-        const id = s.id || (s as Record<string, string>)._id;
+        const id = s.id || (s as Record<string, string>)._id || "";
         const hasAssigned = (s.assignedCount || 0) > 0;
         return (
           <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => onEdit(s)}>Edit</Button>
+            {onEdit && (
+              <Button variant="outline" size="sm" onClick={() => onEdit(s)}>Edit</Button>
+            )}
             <Button 
               variant="outline" 
               size="sm" 
@@ -68,10 +65,10 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
 
   return (
     <DataTable
-      caption="Slot Groups"
+      caption="Course Slots"
       columns={columns}
       rows={slots}
-      getRowKey={(s) => s.id || (s as Record<string, string>)._id}
+      getRowKey={(s, i) => s.id || (s as Record<string, string>)._id || String(i)}
     />
   );
 }

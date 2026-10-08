@@ -2,7 +2,8 @@ const catchAsync = require("../utils/asyncHandler");
 const courseOfferingService = require("../services/courseOffering.service");
 
 const createOffering = catchAsync(async (req, res) => {
-  const offering = await courseOfferingService.createOffering(req.body, req.user.id);
+  const userId = req.user?._id || req.user?.id;
+  const offering = await courseOfferingService.createOffering(req.body, userId);
   res.status(201).json({ success: true, data: offering });
 });
 
@@ -25,7 +26,8 @@ const getOfferingById = catchAsync(async (req, res) => {
 });
 
 const updateOffering = catchAsync(async (req, res) => {
-  const offering = await courseOfferingService.updateOffering(req.params.id, req.body, req.user.id);
+  const userId = req.user?._id || req.user?.id;
+  const offering = await courseOfferingService.updateOffering(req.params.id, req.body, userId);
   res.json({ success: true, data: offering });
 });
 
@@ -35,7 +37,8 @@ const deleteOffering = catchAsync(async (req, res) => {
 });
 
 const publishOffering = catchAsync(async (req, res) => {
-  const offering = await courseOfferingService.publishOffering(req.params.id, req.body.publicationStatus, req.user.id);
+  const userId = req.user?._id || req.user?.id;
+  const offering = await courseOfferingService.publishOffering(req.params.id, req.body.publicationStatus, userId);
   res.json({ success: true, data: offering });
 });
 
@@ -54,6 +57,11 @@ const deleteSlot = catchAsync(async (req, res) => {
   res.json({ success: true, data: deleted });
 });
 
+const getInstructors = catchAsync(async (req, res) => {
+  const instructors = await courseOfferingService.getInstructors();
+  res.json({ success: true, data: instructors });
+});
+
 module.exports = {
   createOffering,
   getOfferings,
@@ -64,4 +72,5 @@ module.exports = {
   createSlot,
   updateSlot,
   deleteSlot,
+  getInstructors,
 };

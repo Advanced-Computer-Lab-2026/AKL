@@ -1,6 +1,17 @@
 import { apiRequest } from "@/lib/api";
 import type { CourseOffering, CourseOfferingInput, SlotGroup, SlotGroupInput } from "./types";
 
+export interface InstructorOption {
+  id?: string;
+  _id?: string;
+  fullName: string;
+  email?: string;
+}
+
+export function fetchInstructors(token: string) {
+  return apiRequest<InstructorOption[]>("/course-offerings/instructors", { token });
+}
+
 export function fetchCourseOfferings(token: string, termId?: string) {
   const query = termId ? `?term=${termId}` : "";
   return apiRequest<CourseOffering[]>(`/course-offerings${query}`, { token });

@@ -31,7 +31,19 @@ export function CourseOfferingList({ offerings, getEditHref }: CourseOfferingLis
     {
       key: "groups",
       header: "Eligible Groups",
-      cell: (o) => o.eligibleGroups.map(g => `${g.major} S${g.semester}`).join(", ") || "-",
+      cell: (o) => {
+        if (!o.eligibleGroups || o.eligibleGroups.length === 0) return "-";
+        const labels = new Set<string>();
+        const sorted = [...o.eligibleGroups].sort((a, b) => a.semester - b.semester);
+        for (const g of sorted) {
+          if (g.semester < 5) {
+            labels.add(`Semester ${g.semester}`);
+          } else {
+            labels.add(`${g.major} S${g.semester}`);
+          }
+        }
+        return Array.from(labels).join(", ");
+      },
     },
     {
       key: "status",

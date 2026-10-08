@@ -46,7 +46,7 @@ const createSlot = z.object({
   params: z.object({ id: objectId("id") }),
   body: z.object({
     type: z.enum(Object.values(enums.SlotType)),
-    groupNumber: z.number().int().min(1),
+    groupNumber: z.number().int().min(1).optional(),
     day: z.enum(Object.values(enums.Day)),
     startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),

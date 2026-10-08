@@ -51,7 +51,7 @@ export interface SlotGroup {
 
 export interface SlotGroupInput {
   type: SlotType;
-  groupNumber: number;
+  groupNumber?: number;
   day: Day;
   startTime: string;
   endTime: string;

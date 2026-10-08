@@ -21,6 +21,12 @@ router
     courseOfferingController.getOfferings
   );
 
+router.get(
+  "/instructors",
+  authenticate,
+  courseOfferingController.getInstructors
+);
+
 router
   .route("/:id")
   .get(

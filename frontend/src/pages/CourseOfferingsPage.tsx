@@ -46,7 +46,7 @@ export function CourseOfferingsPage() {
     <div className="space-y-6">
       <PageHeader 
         title="Course Offerings"
-        action={<Button render={<Link to={`${ADMIN_OFFERINGS_ROUTE}/new`} />}>New Offering</Button>}
+        action={<Button nativeButton={false} render={<Link to={`${ADMIN_OFFERINGS_ROUTE}/new`} />}>New Offering</Button>}
       />
 
       <div className="flex items-center gap-4">

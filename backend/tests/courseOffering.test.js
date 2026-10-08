@@ -17,6 +17,9 @@ jest.mock("../src/models", () => ({
     findOne: jest.fn(),
     create: jest.fn(),
     deleteMany: jest.fn(),
+  },
+  Instructor: {
+    find: jest.fn(),
   }
 }));
 
@@ -127,6 +130,18 @@ describe("Course Offerings API", () => {
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBe(1);
       expect(res.body.meta.total).toBe(1);
+    });
+  });
+
+  describe("GET /api/course-offerings/instructors", () => {
+    it("should get active instructors", async () => {
+      models.Instructor.find.mockReturnValue(query([{ fullName: "Dr. Slim" }]));
+      const res = await request(app)
+        .get("/api/course-offerings/instructors")
+        .set(bearer(users.admin));
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data[0].fullName).toBe("Dr. Slim");
     });
   });
 

@@ -171,13 +171,20 @@ const createSlot = async (offeringId, data) => {
 
   await checkSlotConflict(offering.term, data.room, data.day, data.startTime, data.endTime);
 
-  const existingSlot = await SlotGroup.findOne({ offering: offeringId, type: data.type, groupNumber: data.groupNumber });
+  let groupNumber = data.groupNumber;
+  if (!groupNumber) {
+    const lastSlot = await SlotGroup.findOne({ offering: offeringId, type: data.type }).sort({ groupNumber: -1 });
+    groupNumber = lastSlot ? lastSlot.groupNumber + 1 : 1;
+  }
+
+  const existingSlot = await SlotGroup.findOne({ offering: offeringId, type: data.type, groupNumber });
   if (existingSlot) {
     throw new AppError("Slot with this type and groupNumber already exists for this offering", 409);
   }
 
   const slot = await SlotGroup.create({
     ...data,
+    groupNumber,
     offering: offeringId,
     term: offering.term,
   });
@@ -233,6 +240,11 @@ const deleteSlot = async (offeringId, slotId) => {
   return slot;
 };
 
+const getInstructors = async () => {
+  const { Instructor } = require("../models");
+  return Instructor.find({ isActive: true }).sort({ fullName: 1 });
+};
+
 module.exports = {
   createOffering,
   getOfferings,
@@ -243,4 +255,5 @@ module.exports = {
   createSlot,
   updateSlot,
   deleteSlot,
+  getInstructors,
 };
