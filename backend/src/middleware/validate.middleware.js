@@ -20,7 +20,7 @@ const validate = (schema) => (req, res, next) => {
   if (!result.success) {
     const { fieldErrors } = z.flattenError(result.error);
     return next(
-      new AppError("Please check the highlighted fields.", 400, "VALIDATION_ERROR", {
+      new AppError(Object.values(fieldErrors).flat().join(" "), 400, "VALIDATION_ERROR", {
         fieldErrors,
       }),
     );

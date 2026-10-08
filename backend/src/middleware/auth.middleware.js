@@ -24,17 +24,19 @@ const authenticate = async (req, res, next) => {
 
   if (!token) {
     return next(
-      new AppError("Authentication required.", 401, "UNAUTHENTICATED"),
+      new AppError("Sign in to continue.", 401, "UNAUTHENTICATED"),
     );
   }
 
   let payload;
   try {
     payload = jwt.verify(token, env.jwtSecret);
-  } catch {
-    return next(
-      new AppError("Invalid or expired access token.", 401, "INVALID_TOKEN"),
-    );
+  } catch (error) {
+    const message =
+      error.name === "TokenExpiredError"
+        ? "Session expired. Sign in again."
+        : "Invalid session. Sign in again.";
+    return next(new AppError(message, 401, "INVALID_TOKEN"));
   }
 
   if (typeof payload !== "object") {
@@ -75,7 +77,7 @@ const authenticate = async (req, res, next) => {
   }
 
   if (!user.isActive) {
-    return next(new AppError("Account is inactive", 403, "ACCOUNT_INACTIVE"));
+    return next(new AppError("Account is deactivated. Contact the administration.", 403, "ACCOUNT_INACTIVE"));
   }
 
   req.user = user;

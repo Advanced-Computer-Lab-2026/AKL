@@ -104,6 +104,19 @@ const STUDENTS = [
       academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
     },
   },
+  {
+    fullName: "Mariam Abouelnaga",
+    email: "mariam.abouelnaga@student.guc.edu.eg",
+    studentProfile: {
+      studentId: "58-20001",
+      studentType: StudentType.NORMAL,
+      major: Major.CS,
+      currentSemester: 7,
+      studyGroup: "T5",
+      gpa: 1.5,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+    },
+  },
   // ---- More students, to cover every schedule state on the Courses page ----
   // Normal students.
   {

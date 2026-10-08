@@ -26,4 +26,21 @@ const loginSchema = z.object({
     }),
 });
 
-module.exports = { loginSchema };
+const emailField = loginSchema.shape.email;
+
+/** POST /api/auth/forgot-password body. */
+const forgotPasswordSchema = z.object({ email: emailField });
+
+/** POST /api/auth/reset-password body. */
+const resetPasswordSchema = z.object({
+  email: emailField,
+  otp: z.string({ error: "OTP is required" }).regex(/^\d{6}$/, { error: "OTP must be 6 digits" }),
+  newPassword: z
+    .string({ error: "New password is required" })
+    .min(8, { error: "Password must be at least 8 characters" })
+    .max(MAX_PASSWORD_LENGTH, {
+      error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters`,
+    }),
+});
+
+module.exports = { loginSchema, forgotPasswordSchema, resetPasswordSchema };

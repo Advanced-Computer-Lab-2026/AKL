@@ -94,7 +94,7 @@ To protect a new route, use `authenticate` from `middleware/auth.middleware.js` 
 | Route | Who | Page |
 |---|---|---|
 | `/` | Logged out | Login. Logged-in users are redirected to their dashboard. |
-| `/forgot-password` | Anyone | Placeholder (the OTP reset comes later) |
+| `/forgot-password` | Logged out | Email an OTP, then set a new password (`POST /api/auth/forgot-password`, `POST /api/auth/reset-password`; needs `SMTP_*` in `.env`) |
 | `/student` | Students | Profile card, plus advising details for advising students |
 | `/advisor`, `/coordinator`, `/admin` | Matching role only | Placeholder dashboards |
 

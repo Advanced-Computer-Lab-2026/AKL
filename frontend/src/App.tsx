@@ -7,6 +7,7 @@ import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
+import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
@@ -21,8 +22,8 @@ export function App() {
     <Routes>
       <Route element={<PublicOnlyRoute />}>
         <Route index element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
         <Route element={<AppShell />}>
@@ -38,6 +39,16 @@ export function App() {
         <Route key={role} element={<ProtectedRoute roles={[role]} />}>
           <Route element={<AppShell />}>
             <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
+            {(role === "COORDINATOR" || role === "ADMINISTRATOR") && (
+              <Route
+                path={
+                  role === "COORDINATOR"
+                    ? "/coordinator/students"
+                    : "/admin/users"
+                }
+                element={<StudentDirectoryPage />}
+              />
+            )}
           </Route>
         </Route>
       ))}
