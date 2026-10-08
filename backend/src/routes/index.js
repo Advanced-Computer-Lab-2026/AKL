@@ -6,6 +6,7 @@ router.use("/auth", require("./auth.routes"));
 router.use("/profile", require("./profile.routes"));
 router.use("/students", require("./student.routes"));
 router.use("/notifications", require("./notification.routes"));
+router.use("/courses", require("./course.routes"));
 router.use("/", require("./schedule.routes"));
 
 router.use((req, res, next) => {

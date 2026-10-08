@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { apiRequest } from "@/lib/api";
 
 type Role = "STUDENT" | "ADVISOR" | "COORDINATOR" | "ADMINISTRATOR";
 
@@ -27,17 +29,10 @@ interface UserProfile {
   student?: StudentDetails;
 }
 
-type ApiResponse<T> =
-  | { success: true; data: T }
-  | { success: false; error: { message: string; code: string } };
-
 type ProfileState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "success"; profile: UserProfile };
-
-const ACCESS_TOKEN_KEY = "accessToken";
-const PROFILE_ENDPOINT = "/api/profile/me";
 
 const MAJOR_LABELS: Record<StudentDetails["major"], string> = {
   CS: "Computer Science",
@@ -54,32 +49,26 @@ function formatEnum(value: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-async function fetchMyProfile(signal: AbortSignal): Promise<UserProfile> {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
-  const response = await fetch(PROFILE_ENDPOINT, {
-    signal,
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  const body = (await response.json()) as ApiResponse<UserProfile>;
-
-  if (!body.success) {
-    throw new Error(body.error.message);
-  }
-
-  return body.data;
+/** Same token and error handling as the rest of the app (lib/api.ts). */
+function fetchMyProfile(token: string) {
+  return apiRequest<UserProfile>("/profile/me", { token });
 }
 
 function useMyProfile() {
+  const { token } = useAuth();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
+    if (!token) return undefined;
 
-    fetchMyProfile(controller.signal)
-      .then((profile) => setState({ status: "success", profile }))
+    let isCancelled = false;
+    fetchMyProfile(token)
+      .then((profile) => {
+        if (!isCancelled) setState({ status: "success", profile });
+      })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
+        if (isCancelled) return;
         setState({
           status: "error",
           message:
@@ -89,8 +78,10 @@ function useMyProfile() {
         });
       });
 
-    return () => controller.abort();
-  }, [attempt]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [token, attempt]);
 
   const retry = () => {
     setState({ status: "loading" });
@@ -214,7 +205,7 @@ export function Profile() {
   const { state, retry } = useMyProfile();
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h1 className="font-heading text-2xl font-medium">My profile</h1>
 
       {state.status === "loading" && (
@@ -247,6 +238,6 @@ export function Profile() {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }
