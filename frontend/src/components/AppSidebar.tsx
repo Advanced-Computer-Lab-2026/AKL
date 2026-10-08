@@ -2,7 +2,7 @@ import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
 import type { Role } from "@/lib/auth-types";
-import { getNavItems, isHomeRoute } from "@/lib/navigation";
+import { getNavItems, isHomeRoute, PROFILE_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEM_CLASSES =
@@ -55,18 +55,29 @@ export function AppSidebar({ role, name, subtitle }: AppSidebarProps) {
         )}
       </nav>
 
-      <div className="mt-auto flex items-center gap-3 rounded-xl bg-sidebar-muted p-3">
+      <NavLink
+        to={PROFILE_ROUTE}
+        aria-label={`My profile: ${name}, ${subtitle}`}
+        className={({ isActive }) =>
+          cn(
+            "mt-auto flex items-center gap-3 rounded-xl p-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+            isActive
+              ? "bg-sidebar-accent text-sidebar-accent-foreground"
+              : "bg-sidebar-muted hover:brightness-95",
+          )
+        }
+      >
         <span
           aria-hidden="true"
           className="grid size-9 shrink-0 place-items-center rounded-full bg-course-1 text-xs font-semibold text-course-1-foreground"
         >
           {getInitials(name)}
         </span>
-        <span className="min-w-0 text-sm leading-tight">
+        <span aria-hidden="true" className="min-w-0 text-sm leading-tight">
           <span className="block truncate font-semibold">{name}</span>
           <span className="block text-xs opacity-75">{subtitle}</span>
         </span>
-      </div>
+      </NavLink>
     </aside>
   );
 }
