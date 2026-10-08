@@ -23,7 +23,7 @@ module.exports = Object.freeze({
   CourseType: values(['CORE', 'ELECTIVE', 'HUMA']),
   PublicationStatus: values(['PUBLISHED', 'UNPUBLISHED']),
   SlotType: values(['LECTURE', 'TUTORIAL', 'LAB']),
-  Day: values(['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY']),
+  Day: values(['SATURDAY', 'SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']),
   ScheduleType: values(['STANDARD', 'ADVISING']),
   NormalWorkflowStatus: values(['SCHEDULE_ASSIGNED', 'SWAP_REQUEST_OPEN', 'SWAP_COMPLETED', 'SWAP_WITHDRAWN', 'SWAP_EXPIRED']),
   AdvisingWorkflowStatus: values(['NOT_STARTED', 'DRAFT', 'READY_FOR_STUDENT_REVIEW', 'CHANGE_REQUEST_PENDING', 'PENDING_APPROVAL', 'AWAITING_PAYMENT_CHOICE', 'DEFERRED_TO_NEXT_INSTALLMENT', 'READY_TO_PROCESS', 'PROCESSED', 'REOPENED']),

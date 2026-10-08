@@ -22,7 +22,6 @@ export function useDirectoryStudents() {
     if (!token) return undefined;
 
     let isCancelled = false;
-    setState({ status: "loading" });
     fetchDirectoryStudents(token)
       .then((students) => {
         if (!isCancelled) setState({ status: "ready", students });
@@ -40,7 +39,10 @@ export function useDirectoryStudents() {
     };
   }, [token, attempt]);
 
-  const retry = () => setAttempt((current) => current + 1);
+  const retry = () => {
+    setState({ status: "loading" });
+    setAttempt((current) => current + 1);
+  };
 
   return { state, retry };
 }

@@ -134,8 +134,14 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
  * @returns {{ week: Record<string, any[]>, daysOff: string[] }}
  */
 const buildWeek = (sessions) => {
-  const week = Object.fromEntries(Object.values(Day).map((day) => [day, []]));
-  for (const s of sessions) week[s.day].push(s);
+  const week = Object.fromEntries(
+    Object.values(Day)
+      .filter((day) => day !== "FRIDAY")
+      .map((day) => [day, []])
+  );
+  for (const s of sessions) {
+    if (week[s.day]) week[s.day].push(s);
+  }
   for (const day of Object.keys(week)) week[day].sort((a, b) => a.startTime.localeCompare(b.startTime));
   return { week, daysOff: Object.keys(week).filter((day) => week[day].length === 0) };
 };
