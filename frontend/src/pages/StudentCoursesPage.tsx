@@ -31,6 +31,7 @@ export function StudentCoursesPage() {
 
   return (
     <SectionCard
+      className="max-h-full"
       title="Registered courses"
       aside={
         state.status === "ready" && state.data.term ? (
@@ -39,7 +40,6 @@ export function StudentCoursesPage() {
           </span>
         ) : undefined
       }
-      className="max-w-4xl"
     >
       {state.status === "loading" && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export function StudentCoursesPage() {
       )}
 
       {state.status === "ready" && state.data.courses.length > 0 && (
-        <div className="flex flex-col gap-4">
+        <div className="flex min-h-0 flex-col gap-4">
           <TotalCreditsSummary totalCreditHours={state.data.totalCreditHours} />
           <CoursesTable courses={state.data.courses} />
         </div>

@@ -15,9 +15,11 @@ export function SchedulePreview({ parts, emptyText }: SchedulePreviewProps) {
   const hasSessions = Object.values(preview.week).some((s) => s.length > 0);
 
   return (
-    <SectionCard title="Schedule">
+    <SectionCard title="Schedule" className="xl:min-h-0">
       {!hasSessions && (
-        <p className="mb-4 text-sm text-muted-foreground">{emptyText}</p>
+        <p className="mb-4 shrink-0 text-sm text-muted-foreground">
+          {emptyText}
+        </p>
       )}
       <WeekGrid schedule={preview} />
     </SectionCard>

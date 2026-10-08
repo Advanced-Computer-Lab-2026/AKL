@@ -21,12 +21,12 @@ export function CoursesTable({ courses }: CoursesTableProps) {
 
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="relative min-h-0 overflow-auto rounded-xl border border-border">
         <table className="w-full min-w-[28rem] border-collapse text-left text-base">
           <caption className="sr-only">
             Registered courses and credit hours
           </caption>
-          <thead className="bg-muted text-xs tracking-wide text-muted-foreground uppercase">
+          <thead className="sticky top-0 z-10 bg-muted text-xs tracking-wide text-muted-foreground uppercase">
             <tr>
               <th scope="col" className="px-4 py-3 font-semibold">
                 Course code

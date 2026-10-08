@@ -66,6 +66,18 @@ export function fetchOfferingOptions(token: string) {
   });
 }
 
+export function setTemplateStatus(
+  token: string,
+  templateId: string,
+  publicationStatus: ScheduleTemplate["publicationStatus"],
+) {
+  return apiRequest<ScheduleTemplate>(`/schedule-templates/${templateId}`, {
+    method: "PATCH",
+    body: { publicationStatus },
+    token,
+  });
+}
+
 export function saveTemplate(
   token: string,
   templateId: string | undefined,

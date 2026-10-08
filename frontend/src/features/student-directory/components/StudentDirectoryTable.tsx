@@ -34,13 +34,13 @@ export function StudentDirectoryTable({
         </span>
       }
     >
-      <div className="-mx-5 overflow-x-auto sm:-mx-6">
+      <div className="relative -mx-5 min-h-0 overflow-auto sm:-mx-6">
         <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
           <caption className="sr-only">
             GUC students, academic standing, scheduling workflow, blocking step,
             and account status
           </caption>
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr className="border-y border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               <th scope="col" className="px-5 py-3 sm:px-6">
                 Student

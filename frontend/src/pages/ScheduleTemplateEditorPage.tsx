@@ -1,6 +1,7 @@
 import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { PageHeader } from "@/components/PageHeader";
 import { Spinner } from "@/components/Spinner";
 import {
   fetchGroups,
@@ -12,34 +13,70 @@ import {
 import { useApiResource } from "@/hooks/useApiResource";
 
 const LIST_HREF = "/coordinator/schedule-templates";
+const DESCRIPTION =
+  "Choose a group schedule, then pick this template's tutorial and lab for each course. The group's lectures are fixed.";
 
-function NewTemplate({ options }: { options: OfferingOption[] }) {
-  const { state } = useScheduleResource(fetchGroups);
-
-  if (state.status === "loading") return <Spinner label="Loading groups" />;
-  if (state.status === "error") return <Alert>{state.message}</Alert>;
-  return (
-    <TemplateForm options={options} groups={state.data} doneHref={LIST_HREF} />
-  );
+interface NewTemplateProps {
+  options: OfferingOption[];
 }
 
-function EditTemplate({
-  templateId,
-  options,
-}: {
-  templateId: string;
-  options: OfferingOption[];
-}) {
-  const { state } = useApiResource(fetchTemplate, templateId);
+function NewTemplate({ options }: NewTemplateProps) {
+  const { state } = useApiResource(fetchGroups);
+  const title = "New template";
 
-  if (state.status === "loading") return <Spinner label="Loading template" />;
-  if (state.status === "error") return <Alert>{state.message}</Alert>;
+  if (state.status !== "ready") {
+    return (
+      <>
+        <PageHeader title={title} description={DESCRIPTION} />
+        {state.status === "loading" ? (
+          <Spinner label="Loading groups" />
+        ) : (
+          <Alert>{state.message}</Alert>
+        )}
+      </>
+    );
+  }
   return (
     <TemplateForm
       options={options}
-      groups={[]}
+      groups={state.data}
+      doneHref={LIST_HREF}
+      title={title}
+      description={DESCRIPTION}
+    />
+  );
+}
+
+interface EditTemplateProps extends NewTemplateProps {
+  templateId: string;
+}
+
+function EditTemplate({ templateId, options }: EditTemplateProps) {
+  const { state } = useApiResource(fetchTemplate, templateId);
+  const { state: groups } = useApiResource(fetchGroups);
+  const title = "Edit template";
+
+  if (state.status !== "ready" || groups.status !== "ready") {
+    const failed = [state, groups].find((s) => s.status === "error");
+    return (
+      <>
+        <PageHeader title={title} description={DESCRIPTION} />
+        {failed?.status === "error" ? (
+          <Alert>{failed.message}</Alert>
+        ) : (
+          <Spinner label="Loading template" />
+        )}
+      </>
+    );
+  }
+  return (
+    <TemplateForm
+      options={options}
+      groups={groups.data}
       template={state.data}
       doneHref={LIST_HREF}
+      title={title}
+      description={DESCRIPTION}
     />
   );
 }
@@ -49,16 +86,13 @@ export function ScheduleTemplateEditorPage() {
   const { state } = useApiResource(fetchOfferingOptions);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <header>
-        <h1 className="font-heading text-3xl font-semibold">
-          {templateId ? "Edit template" : "New template"}
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          Choose a group schedule, then pick this template&apos;s tutorial and
-          lab for each course. The group&apos;s lectures are fixed.
-        </p>
-      </header>
+    <div className="flex flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
+      {state.status !== "ready" && (
+        <PageHeader
+          title={templateId ? "Edit template" : "New template"}
+          description={DESCRIPTION}
+        />
+      )}
 
       {state.status === "loading" && <Spinner label="Loading courses" />}
       {state.status === "error" && <Alert>{state.message}</Alert>}

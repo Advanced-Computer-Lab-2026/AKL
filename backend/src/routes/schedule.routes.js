@@ -16,6 +16,7 @@ const {
   createTemplateSchema,
   updateTemplateSchema,
   assignTemplateSchema,
+  listQuerySchema,
 } = require("../validators/schedule.validator");
 
 const coordinator = requireRole(Role.COORDINATOR);
@@ -24,7 +25,7 @@ const staff = requireRole(Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR);
 // Scoped to this router's paths so unknown routes still fall through to the 404 handler.
 router.use(["/group-schedules", "/schedule-templates", "/students", "/schedules"], asyncHandler(authenticate));
 
-router.get("/group-schedules", coordinator, asyncHandler(controller.listGroups));
+router.get("/group-schedules", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listGroups));
 router.post("/group-schedules", coordinator, validate(createGroupSchema), asyncHandler(controller.createGroup));
 router.get("/group-schedules/:groupId", coordinator, asyncHandler(controller.getGroup));
 router.patch(
@@ -34,7 +35,7 @@ router.patch(
   asyncHandler(controller.updateGroup),
 );
 
-router.get("/schedule-templates",coordinator, asyncHandler(controller.listTemplates));
+router.get("/schedule-templates", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listTemplates));
 router.post("/schedule-templates", coordinator, validate(createTemplateSchema), asyncHandler(controller.createTemplate));
 router.get("/schedule-templates/options", coordinator, asyncHandler(controller.listOptions));
 router.get("/schedule-templates/:templateId", coordinator, asyncHandler(controller.getTemplate));

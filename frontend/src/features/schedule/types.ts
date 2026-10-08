@@ -68,7 +68,7 @@ export interface ScheduleTemplate {
 }
 
 export interface TemplateInput {
-  /** Only sent when creating; a template cannot change group. */
+  /** Sent when creating, or when moving the template to another group. */
   groupSchedule?: string;
   templateIdentifier: string;
   publicationStatus: ScheduleTemplate["publicationStatus"];

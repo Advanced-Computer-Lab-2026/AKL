@@ -15,7 +15,7 @@ export function MobileNav({ role }: MobileNavProps) {
   return (
     <nav
       aria-label="Main"
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:hidden"
+      className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:hidden"
     >
       {pages.map((item) => (
         <NavLink

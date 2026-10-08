@@ -6,7 +6,7 @@ jest.mock("../src/models", () => ({
   AcademicTerm: { findOne: jest.fn() },
   Schedule: { findOne: jest.fn() },
   GroupSchedule: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn() },
-  ScheduleTemplate: { findOne: jest.fn(), create: jest.fn(), exists: jest.fn() },
+  ScheduleTemplate: { findOne: jest.fn(), findById: jest.fn(), create: jest.fn(), exists: jest.fn() },
   SlotGroup: { find: jest.fn(), updateOne: jest.fn(), updateMany: jest.fn() },
   Course: { find: jest.fn() },
   CourseOffering: { find: jest.fn() },
@@ -157,6 +157,15 @@ describe("group schedules and templates", () => {
     models.CourseOffering.find.mockReturnValue(query([{ _id: OFFERING_ID, course: "c-1" }]));
   });
 
+  test.each(["/api/group-schedules", "/api/schedule-templates"])(
+    "%s rejects a non-numeric semester filter",
+    async (path) => {
+      const res = await request(app).get(`${path}?semester=abc`).set(bearer(users.coordinator));
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    },
+  );
+
   test("a group schedule holds lectures only", async () => {
     const res = await request(app)
       .post("/api/group-schedules")
@@ -186,6 +195,42 @@ describe("group schedules and templates", () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("SLOT_CLASH");
     expect(models.ScheduleTemplate.create).not.toHaveBeenCalled();
+  });
+
+  const moveTemplate = () => {
+    const template = {
+      groupSchedule: "64b000000000000000000a99",
+      entries: [{ offering: OFFERING_ID, tutorialSlot: TUTORIAL_ID }],
+      set: jest.fn(),
+      save: jest.fn(async () => template),
+    };
+    models.ScheduleTemplate.findById.mockReturnValue(Promise.resolve(template));
+    return {
+      template,
+      res: request(app)
+        .patch("/api/schedule-templates/64b000000000000000000c01")
+        .set(bearer(users.coordinator))
+        .send({ groupSchedule: GROUP_ID }),
+    };
+  };
+
+  test("a template moves to another group when its picks do not clash with the new lectures", async () => {
+    models.SlotGroup.find.mockReturnValue(query([lecture, tutorial("10:15", "11:45")]));
+    const { template, res } = moveTemplate();
+    expect((await res).status).toBe(200);
+    expect(template.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        groupSchedule: GROUP_ID,
+        entries: [{ offering: OFFERING_ID, course: "c-1", lectureSlot: LECTURE_ID, tutorialSlot: TUTORIAL_ID }],
+      }),
+    );
+  });
+
+  test("a template cannot move to a group whose lectures clash with its tutorials", async () => {
+    models.SlotGroup.find.mockReturnValue(query([lecture, tutorial("09:00", "10:30")]));
+    const res = await moveTemplate().res;
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("SLOT_CLASH");
   });
 
   test("a course outside the group cannot be added", async () => {

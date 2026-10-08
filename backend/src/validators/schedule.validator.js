@@ -71,8 +71,18 @@ const createTemplateSchema = templateFields.extend({
   publicationStatus: publicationStatus.default("UNPUBLISHED"),
 });
 
-/** PATCH /api/schedule-templates/:templateId body (any subset, at least one field). */
-const updateTemplateSchema = templateFields.partial().refine(hasFields, atLeastOne);
+/** PATCH /api/schedule-templates/:templateId body (any subset, at least one field). Sending a different `groupSchedule` moves the template. */
+const updateTemplateSchema = templateFields
+  .partial()
+  .extend({ groupSchedule: objectId("Group schedule").optional() })
+  .refine(hasFields, atLeastOne);
+
+/** GET /api/group-schedules and /api/schedule-templates query (all optional filters). */
+const listQuerySchema = z.object({
+  major: major.optional(),
+  semester: z.coerce.number().int().min(1).max(10).optional(),
+  groupSchedule: objectId("Group schedule").optional(),
+});
 
 /** PUT /api/students/:studentId/standard-schedule body. */
 const assignTemplateSchema = z.object({ templateId: objectId("Template") });
@@ -83,4 +93,5 @@ module.exports = {
   createTemplateSchema,
   updateTemplateSchema,
   assignTemplateSchema,
+  listQuerySchema,
 };

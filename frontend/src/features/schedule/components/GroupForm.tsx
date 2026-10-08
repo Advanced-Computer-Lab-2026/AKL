@@ -1,7 +1,9 @@
 import * as React from "react";
+import { Search, X } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
@@ -22,6 +24,8 @@ interface GroupFormProps {
   group?: GroupSchedule;
   /** Where to go after a successful save. */
   doneHref: string;
+  title: string;
+  description: string;
 }
 
 /** Offering id -> chosen lecture slot id ("" for none); courses not in the group are absent. */
@@ -33,7 +37,13 @@ function initialLectures(group?: GroupSchedule) {
   return lectures;
 }
 
-export function GroupForm({ options, group, doneHref }: GroupFormProps) {
+export function GroupForm({
+  options,
+  group,
+  doneHref,
+  title,
+  description,
+}: GroupFormProps) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [major, setMajor] = React.useState(group?.major ?? MAJORS[0]);
@@ -43,6 +53,7 @@ export function GroupForm({ options, group, doneHref }: GroupFormProps) {
   );
   const [lectures, setLectures] = React.useState(() => initialLectures(group));
   const [search, setSearch] = React.useState("");
+  const [isSearching, setIsSearching] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -90,12 +101,40 @@ export function GroupForm({ options, group, doneHref }: GroupFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-      <SectionCard title="Group">
-        <div className="grid gap-4 md:grid-cols-3">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4 xl:min-h-0 xl:flex-1"
+    >
+      <PageHeader
+        title={title}
+        description={description}
+        action={
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => void navigate(doneHref)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSaving || clash !== null}
+            >
+              {isSaving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        }
+      />
+
+      <SectionCard className="shrink-0 py-3 sm:py-3">
+        <div className="grid gap-3 md:grid-cols-3">
           <SelectField
             id="group-major"
             label="Major"
+            className="h-9"
             value={major}
             onChange={(event) => setMajor(event.target.value)}
           >
@@ -109,6 +148,7 @@ export function GroupForm({ options, group, doneHref }: GroupFormProps) {
             id="group-semester"
             label="Semester"
             type="number"
+            className="h-9"
             min={1}
             max={10}
             required
@@ -118,6 +158,7 @@ export function GroupForm({ options, group, doneHref }: GroupFormProps) {
           <TextField
             id="group-number"
             label="Study group"
+            className="h-9"
             type="number"
             min={1}
             required
@@ -127,31 +168,50 @@ export function GroupForm({ options, group, doneHref }: GroupFormProps) {
         </div>
       </SectionCard>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
-        <SectionCard title="Courses and lectures">
+      <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+        <SectionCard
+          title="Courses and lectures"
+          className="xl:min-h-0"
+          aside={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={isSearching ? "Close search" : "Search courses"}
+              onClick={() => {
+                setIsSearching((open) => !open);
+                setSearch("");
+              }}
+            >
+              {isSearching ? <X /> : <Search />}
+            </Button>
+          }
+        >
           {options.length === 0 ? (
             <Alert variant="info">
               No course offerings exist for the current term yet.
             </Alert>
           ) : (
-            <div className="flex flex-col gap-3">
-              <TextField
-                id="course-search"
-                label="Search courses"
-                type="search"
-                placeholder="Code or name"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <p className="text-sm text-muted-foreground">
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <p className="-mt-3 text-sm text-muted-foreground">
                 {Object.keys(lectures).length} selected
-                {Number(semester) >= 1 &&
-                  ` · semester ${Number(semester)} courses first`}
               </p>
+              {isSearching && (
+                <TextField
+                  id="course-search"
+                  label="Search courses"
+                  type="search"
+                  autoFocus
+                  placeholder="Code or name"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              )}
               {visibleOptions.length === 0 ? (
                 <Alert variant="info">No courses match your search.</Alert>
               ) : (
-                <ul className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto pr-1">
+                <div className="xl:relative xl:min-h-72 xl:flex-1">
+                <ul className="flex max-h-96 min-h-0 flex-col gap-2 overflow-y-auto pr-1 xl:absolute xl:inset-0 xl:max-h-none">
                   {visibleOptions.map((option) => (
                     <LectureRow
                       key={option.offering}
@@ -164,26 +224,20 @@ export function GroupForm({ options, group, doneHref }: GroupFormProps) {
                     />
                   ))}
                 </ul>
+                </div>
               )}
             </div>
           )}
         </SectionCard>
 
-        <div className="xl:sticky xl:top-4">
-          <SchedulePreview
-            parts={parts}
-            emptyText="Tick a course and pick its lecture to see it here."
-          />
-        </div>
+        <SchedulePreview
+          parts={parts}
+          emptyText="Tick a course and pick its lecture to see it here."
+        />
       </div>
 
-      <div aria-live="polite">
+      <div aria-live="polite" className="shrink-0 empty:hidden">
         {(clash ?? error) && <Alert>{clash ?? error}</Alert>}
-      </div>
-      <div>
-        <Button type="submit" size="lg" disabled={isSaving || clash !== null}>
-          {isSaving ? "Saving…" : "Save group schedule"}
-        </Button>
       </div>
     </form>
   );

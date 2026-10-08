@@ -26,7 +26,7 @@ export function CourseEditorPage() {
   const { courseId } = useParams();
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={courseId ? "Edit course" : "New course"}
         description={

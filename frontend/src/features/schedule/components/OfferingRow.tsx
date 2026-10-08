@@ -47,33 +47,33 @@ export function OfferingRow({
 
       {lecture && (
         <p className="mt-2 text-sm text-muted-foreground">
-          Lecture (from the group schedule): {slotLabel(lecture)}
+          Lecture: {slotLabel(lecture)}
         </p>
       )}
 
-      <div className="mt-3 grid gap-3 md:grid-cols-3">
-          {FIELDS.filter(({ field }) => fields.includes(field)).map(
-            ({ type, field, label }) => {
-              const slots = option.slots.filter((slot) => slot.type === type);
-              if (slots.length === 0) return null;
-              return (
-                <SelectField
-                  key={field}
-                  id={`${id}-${field}`}
-                  label={label}
-                  value={picks[field]}
-                  onChange={(event) => onPick(field, event.target.value)}
-                >
-                  <option value="">None</option>
-                  {slots.map((slot) => (
-                    <option key={slot.id} value={slot.id}>
-                      {slotLabel(slot)}
-                    </option>
-                  ))}
-                </SelectField>
-              );
-            },
-          )}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {FIELDS.filter(({ field }) => fields.includes(field)).map(
+          ({ type, field, label }) => {
+            const slots = option.slots.filter((slot) => slot.type === type);
+            if (slots.length === 0) return null;
+            return (
+              <SelectField
+                key={field}
+                id={`${id}-${field}`}
+                label={label}
+                value={picks[field]}
+                onChange={(event) => onPick(field, event.target.value)}
+              >
+                <option value="">None</option>
+                {slots.map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {slotLabel(slot)}
+                  </option>
+                ))}
+              </SelectField>
+            );
+          },
+        )}
       </div>
     </li>
   );

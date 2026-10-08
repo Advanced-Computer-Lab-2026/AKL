@@ -5,10 +5,10 @@ import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
+import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 
 import { assignStudentToTemplate, fetchTemplates } from "../api";
-import { useScheduleResource } from "../hooks/useScheduleResource";
 import { groupLabel } from "../utils";
 
 interface AssignTemplateFormProps {
@@ -22,7 +22,7 @@ export function AssignTemplateForm({
   onAssigned,
 }: AssignTemplateFormProps) {
   const { token } = useAuth();
-  const { state } = useScheduleResource(fetchTemplates);
+  const { state } = useApiResource(fetchTemplates);
   const [templateId, setTemplateId] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -48,7 +48,7 @@ export function AssignTemplateForm({
       : [];
 
   return (
-    <SectionCard title="Assign to a schedule template">
+    <SectionCard title="Assign to a schedule template" className="shrink-0">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           Gives the student a published template as their schedule, with its

@@ -104,12 +104,32 @@ const getTemplate = async (templateId) => {
   return { ...template.toObject(), group };
 };
 
-/** The group schedule cannot be switched: a template belongs to the group it was created for. */
+/**
+ * A template can move to another current-term group schedule. Its tutorial and lab picks are kept
+ * for the courses the new group also has, and the whole week is re-validated, so the move fails
+ * with SLOT_CLASH when a kept pick overlaps one of the new group's lectures.
+ */
 const updateTemplate = async (user, templateId, body) => {
   const template = await findTemplate(templateId);
-  if (body.entries) {
-    const group = await GroupSchedule.findById(template.groupSchedule);
-    body.entries = await buildEntries(group, body.entries);
+  const isMoving =
+    body.groupSchedule !== undefined &&
+    String(body.groupSchedule) !== String(template.groupSchedule);
+  if (body.entries || isMoving) {
+    const group = isMoving
+      ? await findGroup(body.groupSchedule)
+      : await GroupSchedule.findById(template.groupSchedule);
+    const inGroup = new Set(group.entries.map((e) => String(e.offering)));
+    const picks =
+      body.entries ??
+      template.entries
+        .filter((e) => inGroup.has(String(e.offering)))
+        .map((e) => ({
+          offering: String(e.offering),
+          tutorialSlot: e.tutorialSlot,
+          labSlot: e.labSlot,
+        }));
+    body.entries = await buildEntries(group, picks);
+    body.term = group.term;
   }
   template.set({ ...body, updatedBy: user._id });
   try {
