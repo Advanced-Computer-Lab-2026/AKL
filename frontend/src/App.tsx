@@ -32,9 +32,15 @@ import { MySchedulePage } from "@/pages/MySchedulePage";
 import { StudentAcademicHistoryPage } from "@/pages/StudentAcademicHistoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
+<<<<<<< Updated upstream
 import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
+=======
+import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
+import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
+import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
+>>>>>>> Stashed changes
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -57,6 +63,7 @@ export function App() {
             path={`${ROLE_HOME.STUDENT}/courses`}
             element={<StudentCoursesPage />}
           />
+<<<<<<< Updated upstream
           <Route
             path={`${ROLE_HOME.STUDENT}/schedule`}
             element={<MySchedulePage />}
@@ -80,6 +87,9 @@ export function App() {
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
           />
+=======
+          <Route path="/student/advisor" element={<StudentAdvisorPage />} />
+>>>>>>> Stashed changes
         </Route>
       </Route>
 
@@ -97,6 +107,7 @@ export function App() {
                   }
                   element={<StudentDirectoryPage />}
                 />
+<<<<<<< Updated upstream
                 <Route
                   path={
                     role === "COORDINATOR"
@@ -176,6 +187,15 @@ export function App() {
                 path={studentAcademicHistoryRoute(role)}
                 element={<StudentAcademicHistoryPage />}
               />
+=======
+                {role === "COORDINATOR" && (
+                  <>
+                    <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
+                    <Route path="/coordinator/assignments" element={<StudentAssignmentPage />} />
+                  </>
+                )}
+              </>
+>>>>>>> Stashed changes
             )}
           </Route>
         </Route>

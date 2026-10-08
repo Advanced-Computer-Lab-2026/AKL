@@ -23,12 +23,17 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
     { label: "Dashboard", to: ROLE_HOME.STUDENT },
     { label: "Courses", to: "/student/courses" },
+<<<<<<< Updated upstream
     {
       label: "Academic history",
       to: MY_ACADEMIC_HISTORY_PATH,
       advisingOnly: true,
     },
     { label: "My schedule", to: "/student/schedule" },
+=======
+    { label: "My advisor", to: "/student/advisor" },
+    { label: "My schedule" },
+>>>>>>> Stashed changes
     { label: "Assignments" },
     { label: "Grades" },
     { label: "Messages" },
@@ -41,9 +46,14 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
+<<<<<<< Updated upstream
     { label: "Group schedules", to: "/coordinator/group-schedules" },
     { label: "Templates", to: "/coordinator/schedule-templates" },
     { label: "Advisors" },
+=======
+    { label: "Advisors", to: "/coordinator/advisors" },
+    { label: "Assignments", to: "/coordinator/assignments" },
+>>>>>>> Stashed changes
     { label: "Courses" },
     { label: "Messages" },
   ],
