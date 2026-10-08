@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +15,8 @@ interface CourseTableProps {
   onView: (course: CatalogueCourse) => void;
   onDelete: (course: CatalogueCourse) => void;
   onRestore: (course: CatalogueCourse) => void;
+  /** Current search, to highlight what matched. */
+  search: string;
 }
 
 export function CourseTable({
@@ -22,6 +25,7 @@ export function CourseTable({
   onView,
   onDelete,
   onRestore,
+  search,
 }: CourseTableProps) {
   const columns: DataTableColumn<CatalogueCourse>[] = [
     {
@@ -34,12 +38,16 @@ export function CourseTable({
           onClick={() => onView(course)}
           className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
         >
-          {course.code}
+          <Highlight text={course.code} search={search} />
           <span className="sr-only"> details</span>
         </button>
       ),
     },
-    { key: "name", header: "Name", cell: (course) => course.name },
+    {
+      key: "name",
+      header: "Name",
+      cell: (course) => <Highlight text={course.name} search={search} />,
+    },
     {
       key: "type",
       header: "Type",

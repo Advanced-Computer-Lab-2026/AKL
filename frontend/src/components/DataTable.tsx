@@ -7,10 +7,13 @@ export interface DataTableColumn<T> {
   header: string;
   /** Renders the cell for a row. */
   cell: (row: T) => React.ReactNode;
-  /** Marks the column whose cell names the row (rendered as a row header). */
+  /** Marks the column whose cell names the row (row header; the title of a phone card). */
   isRowHeader?: boolean;
   /** Visually hide the header text (e.g. an actions column). */
   isHeaderHidden?: boolean;
+  /** On phone cards, show this cell at the top right, next to the row header. */
+  isCardAside?: boolean;
+  /** Classes for this column's header and cells in the table (e.g. text-right). */
   className?: string;
 }
 
@@ -20,62 +23,148 @@ interface DataTableProps<T> {
   columns: readonly DataTableColumn<T>[];
   rows: readonly T[];
   getRowKey: (row: T) => string;
+  /** Marks a row with an accent bar on its left (e.g. "this is one of my students"). */
+  isRowAccented?: (row: T) => boolean;
+  /** Tailwind min-width class for the table, so wide tables scroll instead of squeezing. */
+  minWidthClass?: string;
 }
 
-/** Themed, accessible table: scrolls sideways on narrow screens. */
+/**
+ * The shared list: a table from tablet width up, stacked cards on phones, both
+ * built from the same column definitions. Put it inside a ListPanel.
+ */
 export function DataTable<T>({
   caption,
   columns,
   rows,
   getRowKey,
+  isRowAccented,
+  minWidthClass = "min-w-[40rem]",
 }: DataTableProps<T>) {
+  const rowHeader = columns.find((column) => column.isRowHeader);
+  const asideColumns = columns.filter((column) => column.isCardAside);
+  const detailColumns = columns.filter(
+    (column) =>
+      !column.isRowHeader && !column.isCardAside && !column.isHeaderHidden,
+  );
+  const actionColumns = columns.filter(
+    (column) => column.isHeaderHidden && !column.isRowHeader,
+  );
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="bg-muted text-xs tracking-wide text-muted-foreground uppercase">
-          <tr>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                className={cn("px-4 py-3 font-semibold", column.className)}
-              >
-                <span className={cn(column.isHeaderHidden && "sr-only")}>
-                  {column.header}
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={getRowKey(row)}
-              className="border-t border-border first:border-t-0"
-            >
-              {columns.map((column) =>
-                column.isRowHeader ? (
-                  <th
-                    key={column.key}
-                    scope="row"
-                    className={cn("px-4 py-4 font-medium", column.className)}
-                  >
-                    {column.cell(row)}
-                  </th>
-                ) : (
-                  <td
-                    key={column.key}
-                    className={cn("px-4 py-4", column.className)}
-                  >
-                    {column.cell(row)}
-                  </td>
-                ),
-              )}
+    <>
+      <div className="hidden overflow-x-auto md:block">
+        <table
+          className={cn(
+            "w-full border-collapse text-left text-base",
+            minWidthClass,
+          )}
+        >
+          <caption className="sr-only">{caption}</caption>
+          <thead className="text-sm text-muted-foreground">
+            <tr>
+              {columns.map((column, index) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  className={cn(
+                    "px-4 py-2.5 font-semibold",
+                    index === 0 && "pl-5",
+                    index === columns.length - 1 && "pr-5",
+                    column.className,
+                  )}
+                >
+                  <span className={cn(column.isHeaderHidden && "sr-only")}>
+                    {column.header}
+                  </span>
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={getRowKey(row)}
+                className="border-t border-border align-top"
+              >
+                {columns.map((column, index) => {
+                  const classes = cn(
+                    "px-4 py-3.5",
+                    index === 0 &&
+                      (isRowAccented
+                        ? cn(
+                            "border-l-4 pl-4",
+                            isRowAccented(row)
+                              ? "border-l-primary"
+                              : "border-l-transparent",
+                          )
+                        : "pl-5"),
+                    index === columns.length - 1 && "pr-5",
+                    column.className,
+                  );
+                  return column.isRowHeader ? (
+                    <th
+                      key={column.key}
+                      scope="row"
+                      className={cn("text-left font-normal", classes)}
+                    >
+                      {column.cell(row)}
+                    </th>
+                  ) : (
+                    <td key={column.key} className={classes}>
+                      {column.cell(row)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <ul className="md:hidden" aria-label={caption}>
+        {rows.map((row) => (
+          <li
+            key={getRowKey(row)}
+            className={cn(
+              "border-t border-border px-4 py-4 first:border-t-0",
+              isRowAccented &&
+                cn(
+                  "border-l-4",
+                  isRowAccented(row)
+                    ? "border-l-primary"
+                    : "border-l-transparent",
+                ),
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">{rowHeader?.cell(row)}</div>
+              {asideColumns.map((column) => (
+                <div key={column.key} className="shrink-0">
+                  {column.cell(row)}
+                </div>
+              ))}
+            </div>
+            {detailColumns.length > 0 && (
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                {detailColumns.map((column) => (
+                  <div key={column.key} className="contents">
+                    <dt className="text-muted-foreground">{column.header}</dt>
+                    <dd>{column.cell(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {actionColumns.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                {actionColumns.map((column) => (
+                  <div key={column.key}>{column.cell(row)}</div>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

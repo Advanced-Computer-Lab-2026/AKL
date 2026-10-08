@@ -233,11 +233,7 @@ export function StudentDetailsPage() {
                 )}
               </DetailField>
               <DetailField label="Blocking step">
-                {state.student.studentProfile.blockingStep
-                  ? formatDirectoryLabel(
-                      state.student.studentProfile.blockingStep,
-                    )
-                  : "None"}
+                {state.student.studentProfile.blockingStep?.text ?? "None"}
               </DetailField>
               <DetailField label="Last updated">
                 {state.student.studentProfile.lastUpdatedAt

@@ -1,19 +1,55 @@
+import * as React from "react";
 import { Link } from "react-router";
 
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
+import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
-import { SectionCard } from "@/components/SectionCard";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
-import { fetchTerms, TermTable } from "@/features/academic-terms";
+import {
+  countActiveTermFilters,
+  EMPTY_TERM_FILTERS,
+  fetchTerms,
+  filterTerms,
+  TermFilterFields,
+  TermTable,
+  type TermFilters,
+} from "@/features/academic-terms";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { ADMIN_TERMS_ROUTE } from "@/lib/navigation";
 
 export function AcademicTermsPage() {
   const { state, reload } = useApiResource(fetchTerms);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [filters, setFilters] = React.useState<TermFilters>(EMPTY_TERM_FILTERS);
+
+  const terms = state.status === "ready" ? state.data : [];
+  const filteredTerms = filterTerms(terms, searchTerm, filters);
+  const { pageItems, meta, setPage, resetPage } =
+    useClientPagination(filteredTerms);
+  const activeCount = countActiveTermFilters(searchTerm, filters);
+  const isFiltering = activeCount > 0;
+
+  // Any change to the search or a filter goes back to the first page.
+  const changeSearch = (value: string) => {
+    setSearchTerm(value);
+    resetPage();
+  };
+  const changeFilters = (changes: Partial<TermFilters>) => {
+    setFilters((current) => ({ ...current, ...changes }));
+    resetPage();
+  };
+  const clearAll = () => {
+    setSearchTerm("");
+    setFilters(EMPTY_TERM_FILTERS);
+    resetPage();
+  };
 
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex max-w-[min(100%,88rem)] flex-col gap-5">
       <PageHeader
         title="Academic terms"
         description="Each term's dates and the deadlines that block advising and schedule swaps."
@@ -24,25 +60,65 @@ export function AcademicTermsPage() {
         }
       />
 
+      {state.status === "ready" && (
+        <SearchFilterBar
+          searchValue={searchTerm}
+          onSearch={changeSearch}
+          searchLabel="Search terms"
+          placeholder="Search by year, season or status"
+          filters={{
+            activeCount,
+            onClear: clearAll,
+            panel: (
+              <TermFilterFields value={filters} onChange={changeFilters} />
+            ),
+          }}
+        />
+      )}
+
       <ResourceContent
         state={state}
         onRetry={reload}
         loadingLabel="Loading terms"
       >
-        {(terms) =>
-          terms.length > 0 ? (
-            <SectionCard title="All terms">
+        {() => (
+          <ListPanel
+            title="All terms"
+            isTitleVisible={false}
+            description={
+              isFiltering
+                ? `${filteredTerms.length} of ${terms.length} terms match`
+                : `${terms.length} ${terms.length === 1 ? "term" : "terms"}`
+            }
+            footer={
+              filteredTerms.length > 0 ? (
+                <Pagination meta={meta} onPageChange={setPage} />
+              ) : undefined
+            }
+          >
+            {filteredTerms.length > 0 ? (
               <TermTable
-                terms={terms}
+                terms={pageItems}
+                search={searchTerm}
                 getEditHref={(id) => `${ADMIN_TERMS_ROUTE}/${id}`}
               />
-            </SectionCard>
-          ) : (
-            <Alert variant="info">
-              No academic terms yet. Create the first one.
-            </Alert>
-          )
-        }
+            ) : (
+              <ListEmptyState
+                message={
+                  isFiltering
+                    ? "No terms match these filters."
+                    : "No academic terms yet. Create the first one."
+                }
+              >
+                {isFiltering && (
+                  <Button size="lg" onClick={clearAll}>
+                    Clear filters
+                  </Button>
+                )}
+              </ListEmptyState>
+            )}
+          </ListPanel>
+        )}
       </ResourceContent>
     </div>
   );

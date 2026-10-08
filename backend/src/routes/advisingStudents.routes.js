@@ -11,14 +11,20 @@ const { Role } = require("../models/enums");
 const advisingStudentsController = require("../controllers/advisingStudents.controller");
 
 /**
- * GET /api/advising-students?scope=mine|others&page=1&limit=10&q= (Reqs 36, 37):
- * every advising student, one view at a time. "mine" (the default) is the
- * logged-in advisor's own students; "others" is everyone else, including
- * students assigned to other advisors and unassigned students. 10 per page by
- * default. `q` (Req 37) searches ALL advising students by student ID, full
- * name or GUC email; `counts` then reports the matches in each view.
- * Response: { success, data: [...rows], meta: { page, limit, total,
- * totalPages, scope, search, counts: { mine, others }, term } }.
+ * GET /api/advising-students (Reqs 36, 37, 52): ONE list of every advising
+ * student, including other advisors' and unassigned students. The logged-in
+ * advisor's own students come first. Query (all optional, combined with AND):
+ *   q                    search by student ID, full name or GUC email
+ *   advisor              "me", "unassigned" or an advisor id
+ *   major                a Major value (CS, DMET)
+ *   advisingReason       an AdvisingReason value
+ *   scheduleStatus       an AdvisingWorkflowStatus value (no schedule = NOT_STARTED)
+ *   pendingRequestType   a pending request type (none exist until requests do)
+ *   page, limit          10 per page by default
+ * Response: { success, data: [...rows], meta: { page, limit, total, totalPages,
+ * search, filters, activeFilterCount, counts: { all, mine }, options, term } }.
+ * `options` holds everything the filter dropdowns offer, read from the database
+ * and the enums (advisors include removed ones, flagged `isRemoved`).
  *
  * CONTRACT for teammates' features:
  * - Reads `users` (role STUDENT, studentType ADVISING) and the CURRENT term's

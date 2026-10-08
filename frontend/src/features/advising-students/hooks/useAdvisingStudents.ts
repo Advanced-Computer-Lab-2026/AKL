@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api";
 
 import {
   fetchAdvisingStudents,
-  type AdvisingScope,
+  type AdvisingFilterValues,
   type AdvisingStudent,
   type AdvisingStudentsMeta,
 } from "../api";
@@ -19,13 +19,13 @@ interface Loaded {
 }
 
 /**
- * Loads one page of one view. While the next page or view loads, the previous
- * result stays on screen ("refreshing") so the layout doesn't jump.
+ * Loads one page of the list for the given filters and search. While the next
+ * page or filter result loads, the previous result stays on screen
+ * ("refreshing") so the layout doesn't jump.
  */
 export function useAdvisingStudents(
-  scope: AdvisingScope,
+  filters: AdvisingFilterValues,
   page: number,
-  search: string,
 ) {
   const { token } = useAuth();
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
@@ -34,13 +34,40 @@ export function useAdvisingStudents(
     message: string;
   } | null>(null);
   const [attempt, setAttempt] = React.useState(0);
-  const key = `${scope}:${page}:${search}:${attempt}`;
+  const {
+    advisor,
+    major,
+    advisingReason,
+    scheduleStatus,
+    pendingRequestType,
+    search,
+  } = filters;
+  const key = JSON.stringify([
+    advisor,
+    major,
+    advisingReason,
+    scheduleStatus,
+    pendingRequestType,
+    search,
+    page,
+    attempt,
+  ]);
 
   React.useEffect(() => {
     if (!token) return undefined;
 
     let isCancelled = false;
-    fetchAdvisingStudents(token, { scope, page, search })
+    fetchAdvisingStudents(token, {
+      filters: {
+        advisor,
+        major,
+        advisingReason,
+        scheduleStatus,
+        pendingRequestType,
+        search,
+      },
+      page,
+    })
       .then(({ items, meta }) => {
         if (!isCancelled) setLoaded({ key, students: items, meta });
       })
@@ -54,7 +81,17 @@ export function useAdvisingStudents(
     return () => {
       isCancelled = true;
     };
-  }, [token, scope, page, search, key]);
+  }, [
+    token,
+    advisor,
+    major,
+    advisingReason,
+    scheduleStatus,
+    pendingRequestType,
+    search,
+    page,
+    key,
+  ]);
 
   const status: "loading" | "refreshing" | "ready" | "error" =
     failure?.key === key

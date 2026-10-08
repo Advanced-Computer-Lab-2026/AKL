@@ -1,25 +1,37 @@
 /**
  * @file advisingStudents.service.js
- * @description Req 36: ALL advising students for an advisor, one view at a time:
- * "mine" (students whose current advisor is the logged-in advisor) or "others"
- * (everyone else, including unassigned students). Each row has the student's
- * ID, full name, GUC email, assigned advisor, workflow status, blocking step and
- * last update time for the current term. Paginated.
+ * @description Reqs 36, 37, 52: ONE list of ALL advising students for an
+ * advisor. Each row has the student's ID, full name, GUC email, major, advising
+ * reason, assigned advisor, workflow status, blocking step, pending request
+ * types and last update time for the current term. The list can be searched
+ * (Req 37) and filtered (Req 52: advisor, major, advising reason, schedule
+ * status, pending-request type); every filter combines with the others (AND).
+ * Paginated.
  */
 
 const { Schedule, User } = require("../models");
 const {
+  AdvisingReason,
+  AdvisingStatus,
   AdvisingWorkflowStatus,
+  Major,
   Role,
   StudentType,
 } = require("../models/enums");
 const { MAX_LIMIT } = require("../config/constants");
 const AppError = require("../utils/AppError");
 const { getBlockingInfo } = require("../utils/blockingStep");
+const {
+  PENDING_REQUEST_TYPES,
+  getPendingRequestTypesByStudent,
+} = require("../utils/pendingRequests");
 const { getCurrentTerm } = require("./term.service");
 
-/** The two views of the list. */
-const SCOPES = Object.freeze({ MINE: "mine", OTHERS: "others" });
+/** Values of the `advisor` filter besides an advisor's id. */
+const ADVISOR_FILTER = Object.freeze({ ME: "me", UNASSIGNED: "unassigned" });
+
+/** A 24-character hex MongoDB ObjectId. */
+const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 
 /** Students per page unless the client asks for another size (capped at MAX_LIMIT). */
 const DEFAULT_PAGE_SIZE = 10;
@@ -33,28 +45,77 @@ const parsePositiveInteger = (value, fallback) => {
   return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
 };
 
+/** The enum-backed filters: query key, allowed values and the message for a bad value. */
+const ENUM_FILTERS = Object.freeze([
+  { key: "major", allowed: Object.values(Major) },
+  { key: "advisingReason", allowed: Object.values(AdvisingReason) },
+  { key: "scheduleStatus", allowed: Object.values(AdvisingWorkflowStatus) },
+]);
+
 /**
- * Validates `?scope`, `?page` and `?limit`. Invalid values are a 400 rather
- * than a silent fallback, so a broken link is noticed.
+ * Validates the list's query: `page`, `limit`, `q` and the filters (`advisor`,
+ * `major`, `advisingReason`, `scheduleStatus`, `pendingRequestType`). An empty
+ * value means "no filter". Anything invalid is a 400 rather than a silent
+ * fallback, so a broken link is noticed.
  */
-const parseListQuery = ({ scope = SCOPES.MINE, page, limit, q } = {}) => {
+const parseListQuery = (query = {}) => {
+  const { page, limit, q } = query;
   const fieldErrors = {};
+
   const search = typeof q === "string" ? q.trim() : "";
   if (q !== undefined && typeof q !== "string") {
     fieldErrors.q = ["q must be text"];
   } else if (search.length > MAX_SEARCH_LENGTH) {
     fieldErrors.q = [`q must be at most ${MAX_SEARCH_LENGTH} characters`];
   }
+
   const parsedPage = parsePositiveInteger(page, 1);
   const parsedLimit = parsePositiveInteger(limit, DEFAULT_PAGE_SIZE);
-
-  if (!Object.values(SCOPES).includes(scope)) {
-    fieldErrors.scope = ['scope must be "mine" or "others"'];
-  }
   if (parsedPage === null) fieldErrors.page = ["page must be a whole number of at least 1"];
   if (parsedLimit === null || parsedLimit > MAX_LIMIT) {
     fieldErrors.limit = [`limit must be a whole number from 1 to ${MAX_LIMIT}`];
   }
+
+  /** "" / missing -> null (no filter); non-text -> error. */
+  const textValue = (key) => {
+    const value = query[key];
+    if (value === undefined || value === "") return null;
+    if (typeof value !== "string") {
+      fieldErrors[key] = [`${key} must be a single value`];
+      return null;
+    }
+    return value;
+  };
+
+  const filters = {};
+
+  const advisor = textValue("advisor");
+  if (
+    advisor !== null &&
+    !Object.values(ADVISOR_FILTER).includes(advisor) &&
+    !OBJECT_ID_PATTERN.test(advisor)
+  ) {
+    fieldErrors.advisor = ['advisor must be "me", "unassigned" or an advisor id'];
+  }
+  filters.advisor = advisor;
+
+  for (const { key, allowed } of ENUM_FILTERS) {
+    const value = textValue(key);
+    if (value !== null && !allowed.includes(value)) {
+      fieldErrors[key] = [`${key} must be one of: ${allowed.join(", ")}`];
+    }
+    filters[key] = value;
+  }
+
+  const pendingRequestType = textValue("pendingRequestType");
+  if (pendingRequestType !== null && !PENDING_REQUEST_TYPES.includes(pendingRequestType)) {
+    fieldErrors.pendingRequestType = [
+      PENDING_REQUEST_TYPES.length === 0
+        ? "No request types are available yet"
+        : `pendingRequestType must be one of: ${PENDING_REQUEST_TYPES.join(", ")}`,
+    ];
+  }
+  filters.pendingRequestType = pendingRequestType;
 
   if (Object.keys(fieldErrors).length > 0) {
     throw new AppError("Invalid list parameters.", 400, "VALIDATION_ERROR", {
@@ -62,7 +123,7 @@ const parseListQuery = ({ scope = SCOPES.MINE, page, limit, q } = {}) => {
     });
   }
 
-  return { scope, page: parsedPage, limit: parsedLimit, search };
+  return { page: parsedPage, limit: parsedLimit, search, filters };
 };
 
 /** Keeps only the digits, so "64-12345" and "6412345" compare equal. */
@@ -110,8 +171,12 @@ const getCurrentAdvisor = (advisorHistory = []) => {
     : null;
 };
 
-/** Newest update first; students with no update this term last; then by name. */
+/**
+ * The logged-in advisor's own students first; then newest update first;
+ * students with no update this term last; then by name.
+ */
 const compareRows = (a, b) => {
+  if (a.isMine !== b.isMine) return a.isMine ? -1 : 1;
   if (a.lastUpdatedAt !== b.lastUpdatedAt) {
     if (!a.lastUpdatedAt) return 1;
     if (!b.lastUpdatedAt) return -1;
@@ -121,44 +186,104 @@ const compareRows = (a, b) => {
 };
 
 /**
- * Every advising student (active and inactive), left-joined to their schedule
- * for the CURRENT term, optionally narrowed by a search (Req 37: student ID,
- * full name or GUC email; covers ALL advising students, so `counts` reports the
- * matches in both views), split into "mine" and "others", and paged.
+ * Does a row pass every active filter (AND)? A student with no schedule this
+ * term already carries the default status NOT_STARTED, so the schedule-status
+ * filter treats "no schedule" as NOT_STARTED.
  *
- * Paging is done in memory after two batched queries; the advising population
- * is small (the evaluation set is about 10 students). If it grows into the
- * thousands, move the split, sort and slice into an aggregation pipeline; the
- * response contract stays the same.
+ * @param {Object} row - A list row.
+ * @param {Object} filters - From parseListQuery (null = not filtering on it).
+ * @param {string} advisorId - The logged-in advisor.
+ * @returns {boolean}
+ */
+const matchesFilters = (row, filters, advisorId) => {
+  const { advisor, major, advisingReason, scheduleStatus, pendingRequestType } = filters;
+
+  if (advisor === ADVISOR_FILTER.ME && row.assignedAdvisor?.id !== String(advisorId)) {
+    return false;
+  }
+  if (advisor === ADVISOR_FILTER.UNASSIGNED && row.assignedAdvisor !== null) return false;
+  if (
+    advisor !== null &&
+    !Object.values(ADVISOR_FILTER).includes(advisor) &&
+    row.assignedAdvisor?.id !== advisor
+  ) {
+    return false;
+  }
+
+  if (major !== null && row.major !== major) return false;
+  if (advisingReason !== null && row.advisingReason !== advisingReason) return false;
+  if (scheduleStatus !== null && row.workflowStatus !== scheduleStatus) return false;
+  if (pendingRequestType !== null && !row.pendingRequestTypes.includes(pendingRequestType)) {
+    return false;
+  }
+  return true;
+};
+
+/**
+ * Everything the filter dropdowns need, from the database and the enums, so
+ * the frontend hardcodes none of it. Advisors include those removed from the
+ * advising system (flagged), so their students can still be filtered.
+ */
+const buildFilterOptions = (advisors, advisorId) => ({
+  advisors: advisors
+    .map((advisor) => ({
+      id: String(advisor._id),
+      fullName: advisor.fullName,
+      isMe: String(advisor._id) === String(advisorId),
+      isRemoved: advisor.advisorProfile?.advisingStatus === AdvisingStatus.REMOVED,
+    }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName)),
+  majors: Object.values(Major),
+  advisingReasons: Object.values(AdvisingReason),
+  scheduleStatuses: Object.values(AdvisingWorkflowStatus),
+  pendingRequestTypes: [...PENDING_REQUEST_TYPES],
+});
+
+/**
+ * Every advising student (active and inactive), left-joined to their schedule
+ * for the CURRENT term, narrowed by the search (Req 37: student ID, full name
+ * or GUC email) and the filters (Req 52), then sorted (the advisor's own
+ * students first) and paged.
+ *
+ * Paging is done in memory after three batched queries; the advising
+ * population is small (the evaluation set is about 10 students). If it grows
+ * into the thousands, move the filter, sort and slice into an aggregation
+ * pipeline; the response contract stays the same.
  *
  * @param {import("mongoose").Types.ObjectId|string} advisorId - The logged-in advisor, from the JWT.
- * @param {{ scope?: string, page?: string, limit?: string, q?: string }} query - Raw query string values.
+ * @param {Object} query - Raw query string values: page, limit, q, advisor, major,
+ *   advisingReason, scheduleStatus, pendingRequestType.
  * @returns {Promise<{ data: Object[], meta: Object }>}
  */
 const listAdvisingStudents = async (advisorId, query) => {
-  const { scope, page, limit, search } = parseListQuery(query);
+  const { page, limit, search, filters } = parseListQuery(query);
   const term = await getCurrentTerm();
 
-  const students = await User.find({
-    role: Role.STUDENT,
-    "studentProfile.studentType": StudentType.ADVISING,
-  })
-    .select(
-      "fullName email isActive studentProfile.studentId studentProfile.advisorHistory",
-    )
-    .populate({ path: "studentProfile.advisorHistory.advisor", select: "fullName" })
-    .lean();
+  const [students, advisors] = await Promise.all([
+    User.find({
+      role: Role.STUDENT,
+      "studentProfile.studentType": StudentType.ADVISING,
+    })
+      .select(
+        "fullName email isActive studentProfile.studentId studentProfile.major studentProfile.advisingReason studentProfile.advisorHistory",
+      )
+      .populate({ path: "studentProfile.advisorHistory.advisor", select: "fullName" })
+      .lean(),
+    User.find({ role: Role.ADVISOR })
+      .select("fullName advisorProfile.advisingStatus")
+      .lean(),
+  ]);
 
   // Always scoped to the CURRENT term, so an old term's schedule is never shown.
-  const schedules =
+  const studentIds = students.map((student) => student._id);
+  const [schedules, pendingByStudent] = await Promise.all([
     term && students.length > 0
-      ? await Schedule.find({
-          term: term._id,
-          student: { $in: students.map((student) => student._id) },
-        })
+      ? Schedule.find({ term: term._id, student: { $in: studentIds } })
           .select("student scheduleType workflowStatus statusUpdatedAt")
           .lean()
-      : [];
+      : [],
+    getPendingRequestTypesByStudent(studentIds, term),
+  ]);
   const scheduleByStudent = new Map(
     schedules.map((schedule) => [String(schedule.student), schedule]),
   );
@@ -172,47 +297,58 @@ const listAdvisingStudents = async (advisorId, query) => {
       studentId: student.studentProfile?.studentId ?? null,
       fullName: student.fullName,
       email: student.email,
+      major: student.studentProfile?.major ?? null,
+      advisingReason: student.studentProfile?.advisingReason ?? null,
       isActive: student.isActive !== false,
       isMine: assignedAdvisor?.id === String(advisorId),
       assignedAdvisor,
       workflowStatus: schedule?.workflowStatus ?? AdvisingWorkflowStatus.NOT_STARTED,
       // Derived from the workflow status, never stored (utils/blockingStep.js).
       blockingStep: getBlockingInfo(schedule ?? null, student),
+      pendingRequestTypes: pendingByStudent.get(String(student._id)) ?? [],
       lastUpdatedAt: schedule?.statusUpdatedAt
         ? new Date(schedule.statusUpdatedAt).toISOString()
         : null,
     };
   });
 
-  const matching = search ? rows.filter((row) => matchesSearch(row, search)) : rows;
-  const mine = matching.filter((row) => row.isMine);
-  const others = matching.filter((row) => !row.isMine);
-  const inScope = (scope === SCOPES.MINE ? mine : others).sort(compareRows);
+  const matching = rows
+    .filter((row) => matchesFilters(row, filters, advisorId))
+    .filter((row) => !search || matchesSearch(row, search))
+    .sort(compareRows);
 
-  const total = inScope.length;
+  const total = matching.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * limit;
 
+  // A filter counts as active when it's set; the search counts as one too, because "Clear filters" resets it.
+  const activeFilterCount =
+    Object.values(filters).filter((value) => value !== null).length + (search ? 1 : 0);
+
   return {
-    data: inScope.slice(start, start + limit),
+    data: matching.slice(start, start + limit),
     meta: {
       page: currentPage,
       limit,
       total,
       totalPages,
-      scope,
       search,
-      counts: { mine: mine.length, others: others.length },
+      filters,
+      activeFilterCount,
+      // All advising students, and how many are the logged-in advisor's, whatever the filters.
+      counts: { all: rows.length, mine: rows.filter((row) => row.isMine).length },
+      options: buildFilterOptions(advisors, advisorId),
       term: term ? { academicYear: term.academicYear, season: term.season } : null,
     },
   };
 };
 
 module.exports = {
-  SCOPES,
+  ADVISOR_FILTER,
   DEFAULT_PAGE_SIZE,
   MAX_SEARCH_LENGTH,
   listAdvisingStudents,
+  matchesFilters,
   matchesSearch,
 };

@@ -1,14 +1,17 @@
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
-import { SectionCard } from "@/components/SectionCard";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
+import { Button } from "@/components/ui/button";
 
-import { hasActiveFilters } from "../filters";
+import { countActiveFilters, hasActiveFilters } from "../filters";
 import { useCourseActions } from "../hooks/useCourseActions";
 import { useCourseList } from "../hooks/useCourseList";
 import { CourseDetailsDialog } from "./CourseDetailsDialog";
-import { CourseFiltersBar } from "./CourseFiltersBar";
+import { CourseFilterFields } from "./CourseFilterFields";
 import { CourseTable } from "./CourseTable";
 
 interface CourseCatalogueProps {
@@ -23,13 +26,23 @@ export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionCard title="Find courses">
-        <CourseFiltersBar
-          filters={list.filters}
-          onChange={list.changeFilters}
-          onClear={list.clearFilters}
-        />
-      </SectionCard>
+      <SearchFilterBar
+        searchValue={list.filters.search}
+        onSearch={(search) => list.changeFilters({ search })}
+        searchLabel="Search courses"
+        placeholder="Search by course code or name"
+        filters={{
+          // The search counts as one active filter, as on the other lists.
+          activeCount: countActiveFilters(list.filters),
+          onClear: list.clearFilters,
+          panel: (
+            <CourseFilterFields
+              filters={list.filters}
+              onChange={list.changeFilters}
+            />
+          ),
+        }}
+      />
 
       <div aria-live="polite">
         {actions.restoreError && <Alert>{actions.restoreError}</Alert>}
@@ -42,24 +55,37 @@ export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
       >
         {({ items, meta }) =>
           items.length > 0 ? (
-            <SectionCard title="Courses">
-              <div className="flex flex-col gap-4">
-                <CourseTable
-                  courses={items}
-                  getEditHref={getEditHref}
-                  onView={actions.setViewing}
-                  onDelete={actions.askToDelete}
-                  onRestore={(course) => void actions.restore(course)}
-                />
-                <Pagination meta={meta} onPageChange={list.setPage} />
-              </div>
-            </SectionCard>
+            <ListPanel
+              title="Courses"
+              isTitleVisible={false}
+              description={`${meta.total} ${meta.total === 1 ? "course" : "courses"}`}
+              footer={<Pagination meta={meta} onPageChange={list.setPage} />}
+            >
+              <CourseTable
+                courses={items}
+                search={list.filters.search}
+                getEditHref={getEditHref}
+                onView={actions.setViewing}
+                onDelete={actions.askToDelete}
+                onRestore={(course) => void actions.restore(course)}
+              />
+            </ListPanel>
           ) : (
-            <Alert variant="info">
-              {hasActiveFilters(list.filters)
-                ? "No courses match these filters."
-                : "The catalogue is empty. Create the first course."}
-            </Alert>
+            <ListPanel title="Courses" isTitleVisible={false}>
+              <ListEmptyState
+                message={
+                  hasActiveFilters(list.filters)
+                    ? "No courses match these filters."
+                    : "The catalogue is empty. Create the first course."
+                }
+              >
+                {hasActiveFilters(list.filters) && (
+                  <Button size="lg" onClick={list.clearFilters}>
+                    Clear filters
+                  </Button>
+                )}
+              </ListEmptyState>
+            </ListPanel>
           )
         }
       </ResourceContent>
