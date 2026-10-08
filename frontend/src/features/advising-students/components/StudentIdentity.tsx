@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 import type { AdvisingStudent } from "../api";
-import { Highlight } from "./Highlight";
+import { Highlight } from "@/components/Highlight";
 
 interface StudentIdentityProps {
   student: Pick<

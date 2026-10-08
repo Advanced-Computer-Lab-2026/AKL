@@ -2,70 +2,65 @@ import * as React from "react";
 import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import {
-  SCOPE_STYLES,
-  ScopeTabs,
+  AdvisingFilterFields,
+  MyStudentsButton,
   StudentList,
-  StudentSearch,
   formatTerm,
   useAdvisingStudents,
-  type AdvisingScope,
+  type AdvisingFilterValues,
 } from "@/features/advising-students";
 import { studentAcademicHistoryPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-const PANEL_ID = "advising-students";
-
-const DESCRIPTIONS: Record<AdvisingScope, string> = {
-  mine: "Students you advise.",
-  others: "Students with another advisor, and students without one yet.",
+/** Where each filter lives in the URL, so refresh and the back button keep them. */
+const PARAM: Record<keyof AdvisingFilterValues, string> = {
+  advisor: "advisor",
+  major: "major",
+  advisingReason: "reason",
+  scheduleStatus: "status",
+  pendingRequestType: "request",
+  search: "q",
 };
 
-const EMPTY_MESSAGES: Record<AdvisingScope, string> = {
-  mine: "You have no advising students assigned yet.",
-  others: "There are no other advising students.",
-};
+const FILTER_KEYS = Object.keys(PARAM) as Array<keyof AdvisingFilterValues>;
 
-const OTHER_SCOPE: Record<AdvisingScope, AdvisingScope> = {
-  mine: "others",
-  others: "mine",
-};
-
-interface ListUpdate {
-  scope?: AdvisingScope;
+interface ListChanges extends Partial<AdvisingFilterValues> {
   page?: number;
-  search?: string;
 }
 
 /**
- * View, page and search live in the URL (?view=others&page=2&q=ali), so
- * refresh and the back button keep them. Changing the view or the search
- * goes back to page 1.
+ * Filters, search and page live in the URL (?advisor=me&major=CS&q=ali&page=2).
+ * Changing any filter or the search goes back to page 1.
  */
-function useListParams() {
+function useListState() {
   const [params, setParams] = useSearchParams();
-  const scope: AdvisingScope =
-    params.get("view") === "others" ? "others" : "mine";
+
+  const filters = Object.fromEntries(
+    FILTER_KEYS.map((key) => [key, (params.get(PARAM[key]) ?? "").trim()]),
+  ) as unknown as AdvisingFilterValues;
   const parsedPage = Number(params.get("page"));
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
-  const search = (params.get("q") ?? "").trim();
 
   const update = React.useCallback(
-    (next: ListUpdate, { replace = false } = {}) => {
+    (changes: ListChanges, { replace = false } = {}) => {
       setParams(
         (current) => {
-          const nextScope =
-            next.scope ??
-            (current.get("view") === "others" ? "others" : "mine");
-          const nextSearch = next.search ?? (current.get("q") ?? "").trim();
-          const result = new URLSearchParams();
-          if (nextScope !== "mine") result.set("view", nextScope);
-          if (nextSearch) result.set("q", nextSearch);
-          if (next.page && next.page > 1) result.set("page", String(next.page));
-          return result;
+          const next = new URLSearchParams();
+          for (const key of FILTER_KEYS) {
+            const value =
+              (key in changes ? changes[key] : current.get(PARAM[key])) ?? "";
+            if (value.trim()) next.set(PARAM[key], value.trim());
+          }
+          if (changes.page && changes.page > 1)
+            next.set("page", String(changes.page));
+          return next;
         },
         { replace },
       );
@@ -73,28 +68,27 @@ function useListParams() {
     [setParams],
   );
 
-  return { scope, page, search, update };
-}
+  const clear = React.useCallback(
+    () => setParams(new URLSearchParams()),
+    [setParams],
+  );
 
-function pluralize(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? "" : "es"}`;
+  return { filters, page, update, clear };
 }
 
 export function AdvisingStudentsPage() {
-  const { scope, page, search, update } = useListParams();
+  const { filters, page, update, clear } = useListState();
   const { status, students, meta, errorMessage, retry } = useAdvisingStudents(
-    scope,
+    filters,
     page,
-    search,
   );
   const panelRef = React.useRef<HTMLElement>(null);
-  const style = SCOPE_STYLES[scope];
-  const otherScope = OTHER_SCOPE[scope];
-  const isSearching = search.length > 0;
+  const activeCount = Object.values(filters).filter(Boolean).length;
+  const isFiltering = activeCount > 0;
 
   const handleSearch = React.useCallback(
     // Typing replaces the history entry, so Back doesn't step through every keystroke.
-    (value: string) => update({ search: value, page: 1 }, { replace: true }),
+    (value: string) => update({ search: value }, { replace: true }),
     [update],
   );
 
@@ -109,52 +103,68 @@ export function AdvisingStudentsPage() {
     });
   };
 
-  const otherMatches = meta?.counts[otherScope] ?? 0;
-
   return (
-    <div className="flex max-w-6xl flex-col gap-5">
+    <div className="flex max-w-[min(100%,88rem)] flex-col gap-5">
       <div>
         <h2 className="font-heading text-2xl font-semibold">
           Advising students
         </h2>
         <p className="text-sm text-muted-foreground">
           {meta?.term
-            ? `All advising students for ${formatTerm(meta.term)}.`
+            ? `All advising students for ${formatTerm(meta.term)}. Yours are listed first.`
             : meta
               ? "No term is in progress, so no schedules are shown yet."
               : "All advising students for the current term."}
         </p>
       </div>
 
-      <StudentSearch value={search} onSearch={handleSearch} />
-
-      <ScopeTabs
-        scope={scope}
-        counts={meta?.counts ?? null}
-        onChange={(nextScope) => update({ scope: nextScope, page: 1 })}
-        idPrefix={PANEL_ID}
+      <SearchFilterBar
+        searchValue={filters.search}
+        onSearch={handleSearch}
+        searchLabel="Search advising students"
+        placeholder="Search by student ID (64-12345), name or GUC email"
+        debounceMs={300}
+        maxLength={100}
+        actions={
+          <MyStudentsButton
+            isActive={filters.advisor === "me"}
+            count={meta?.counts.mine ?? null}
+            onToggle={() =>
+              update({ advisor: filters.advisor === "me" ? "" : "me" })
+            }
+          />
+        }
+        filters={{
+          activeCount,
+          onClear: clear,
+          panel: (
+            <AdvisingFilterFields
+              values={filters}
+              options={meta?.options ?? null}
+              onChange={(field, value) => update({ [field]: value })}
+            />
+          ),
+        }}
       />
 
-      <section
+      <ListPanel
         ref={panelRef}
-        id={`${PANEL_ID}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${PANEL_ID}-tab-${scope}`}
-        aria-busy={status === "loading" || status === "refreshing"}
-        className="scroll-mt-4 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground"
+        title="Students"
+        isTitleVisible={false}
+        isBusy={status === "loading" || status === "refreshing"}
+        description={
+          meta
+            ? isFiltering
+              ? `${meta.total} of ${meta.counts.all} students match`
+              : `${meta.counts.all} students`
+            : "Loading…"
+        }
+        footer={
+          (status === "ready" || status === "refreshing") && meta ? (
+            <Pagination meta={meta} onPageChange={goToPage} />
+          ) : undefined
+        }
       >
-        {/* The bar repeats the active tab's colour, so the list visibly belongs to it. */}
-        <div aria-hidden="true" className={cn("h-1.5", style.bar)} />
-
-        <header className="px-5 pt-4 pb-3">
-          <h3 className="font-heading text-xl font-semibold">{style.label}</h3>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {isSearching && meta
-              ? `${pluralize(meta.total, "match")} for “${search}” in ${style.label.toLowerCase()}.`
-              : DESCRIPTIONS[scope]}
-          </p>
-        </header>
-
         {status === "loading" && (
           <div className="grid min-h-60 place-items-center">
             <Spinner
@@ -173,60 +183,40 @@ export function AdvisingStudentsPage() {
           </div>
         )}
 
-        {(status === "ready" || status === "refreshing") && meta && (
-          <>
-            {students.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 px-5 pb-6">
-                <p className="text-base text-muted-foreground">
-                  {isSearching
-                    ? `No ${style.label.toLowerCase()} match “${search}”.`
-                    : EMPTY_MESSAGES[scope]}
-                </p>
-                {isSearching && (
-                  <div className="flex flex-wrap gap-2">
-                    {otherMatches > 0 && (
-                      <Button
-                        size="lg"
-                        onClick={() => update({ scope: otherScope, page: 1 })}
-                      >
-                        Show {pluralize(otherMatches, "match")} in{" "}
-                        {SCOPE_STYLES[otherScope].label.toLowerCase()}
-                      </Button>
-                    )}
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={() => handleSearch("")}
-                    >
-                      Clear search
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div
-                className={cn(
-                  "transition-opacity motion-reduce:transition-none",
-                  status === "refreshing" && "opacity-50",
-                )}
-              >
-                <StudentList
-                  students={students}
-                  caption={style.label}
-                  search={search}
-                  getHistoryHref={(id) =>
-                    studentAcademicHistoryPath("ADVISOR", id)
-                  }
-                />
-              </div>
-            )}
-
-            <footer className="border-t border-border px-5 py-3">
-              <Pagination meta={meta} onPageChange={goToPage} />
-            </footer>
-          </>
-        )}
-      </section>
+        {(status === "ready" || status === "refreshing") &&
+          meta &&
+          (students.length === 0 ? (
+            <ListEmptyState
+              message={
+                isFiltering
+                  ? "No students match these filters."
+                  : "There are no advising students yet."
+              }
+            >
+              {isFiltering && (
+                <Button size="lg" onClick={clear}>
+                  Clear filters
+                </Button>
+              )}
+            </ListEmptyState>
+          ) : (
+            <div
+              className={cn(
+                "transition-opacity motion-reduce:transition-none",
+                status === "refreshing" && "opacity-50",
+              )}
+            >
+              <StudentList
+                students={students}
+                caption="Advising students"
+                search={filters.search}
+                getHistoryHref={(id) =>
+                  studentAcademicHistoryPath("ADVISOR", id)
+                }
+              />
+            </div>
+          ))}
+      </ListPanel>
     </div>
   );
 }

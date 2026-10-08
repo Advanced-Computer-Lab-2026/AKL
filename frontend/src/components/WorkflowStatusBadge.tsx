@@ -1,7 +1,5 @@
 import { cn } from "@/lib/utils";
 
-import { formatWorkflowStatus } from "../labels";
-
 /** Statuses where the next move is the student's. */
 const WAITING_ON_STUDENT = new Set([
   "READY_FOR_STUDENT_REVIEW",
@@ -16,11 +14,21 @@ function toneFor(status: string) {
   return "bg-pill text-pill-foreground";
 }
 
+/** "READY_FOR_STUDENT_REVIEW" -> "Ready for student review" */
+function formatStatus(status: string) {
+  const text = status.replaceAll("_", " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 interface WorkflowStatusBadgeProps {
   status: string;
 }
 
-/** The status is always written out; the tint only adds a quick visual cue. */
+/**
+ * A schedule's workflow status, the same on every list. The status is always
+ * written out; the tint only adds a quick visual cue (sage = processed, tan =
+ * waiting on the student).
+ */
 export function WorkflowStatusBadge({ status }: WorkflowStatusBadgeProps) {
   return (
     <span
@@ -29,7 +37,7 @@ export function WorkflowStatusBadge({ status }: WorkflowStatusBadgeProps) {
         toneFor(status),
       )}
     >
-      {formatWorkflowStatus(status)}
+      {formatStatus(status)}
     </span>
   );
 }

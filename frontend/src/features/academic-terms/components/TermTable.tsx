@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
 import { SEASON_LABEL } from "@/lib/academic-enums";
 
@@ -21,15 +22,22 @@ interface TermTableProps {
   terms: readonly AcademicTerm[];
   /** Builds the edit link for a term. */
   getEditHref: (termId: string) => string;
+  /** Current search, to highlight what matched. */
+  search: string;
 }
 
-export function TermTable({ terms, getEditHref }: TermTableProps) {
+export function TermTable({ terms, getEditHref, search }: TermTableProps) {
   const columns: DataTableColumn<AcademicTerm>[] = [
     {
       key: "term",
       header: "Term",
       isRowHeader: true,
-      cell: (term) => `${term.academicYear} ${SEASON_LABEL[term.season]}`,
+      cell: (term) => (
+        <Highlight
+          text={`${term.academicYear} ${SEASON_LABEL[term.season]}`}
+          search={search}
+        />
+      ),
     },
     {
       key: "term-period",
@@ -56,7 +64,12 @@ export function TermTable({ terms, getEditHref }: TermTableProps) {
       header: "Status",
       cell: (term) => (
         <StatusPill tone={STATUS_TONE[term.status]}>
-          {TERM_STATUS_LABEL[term.status]}
+          <Highlight
+            text={TERM_STATUS_LABEL[term.status]}
+            search={search}
+            // Upcoming is the same pale green as the normal highlight, so it needs the stronger one.
+            tone={STATUS_TONE[term.status] === "default" ? "onPill" : "default"}
+          />
         </StatusPill>
       ),
     },

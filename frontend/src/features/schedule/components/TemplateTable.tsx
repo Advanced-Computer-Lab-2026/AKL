@@ -2,6 +2,7 @@ import * as React from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { Link } from "react-router";
 
+import { Highlight } from "@/components/Highlight";
 import { SectionCard } from "@/components/SectionCard";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,9 @@ function sortValue(template: ScheduleTemplate, key: SortKey) {
 }
 
 interface TemplateTableProps {
-  templates: ScheduleTemplate[];
+  templates: readonly ScheduleTemplate[];
+  /** Current search, to highlight what matched. */
+  search: string;
   /** The template whose schedule is shown beside the table. */
   selectedId: string | null;
   onSelect: (templateId: string) => void;
@@ -49,6 +52,7 @@ interface TemplateTableProps {
 
 export function TemplateTable({
   templates,
+  search,
   selectedId,
   onSelect,
   getEditHref,
@@ -151,12 +155,20 @@ export function TemplateTable({
                       aria-pressed={isSelected}
                       className="outline-none focus-visible:underline"
                     >
-                      {template.group?.major ?? "Unknown"}
+                      <Highlight
+                        text={template.group?.major ?? "Unknown"}
+                        search={search}
+                      />
                     </button>
                   </th>
                   <td className="px-4 py-3">{template.group?.semester}</td>
                   <td className="px-4 py-3">{template.group?.groupNumber}</td>
-                  <td className="px-4 py-3">{template.templateIdentifier}</td>
+                  <td className="px-4 py-3">
+                    <Highlight
+                      text={template.templateIdentifier}
+                      search={search}
+                    />
+                  </td>
                   <td className="px-4 py-3">{template.entries.length}</td>
                   <td className="px-4 py-3">
                     <span className="inline-flex rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">

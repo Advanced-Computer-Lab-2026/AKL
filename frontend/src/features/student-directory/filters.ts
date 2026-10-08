@@ -45,7 +45,7 @@ export function filterDirectoryStudents(
       !filters.blockingStep ||
       (filters.blockingStep === "__NONE__"
         ? !profile.blockingStep
-        : profile.blockingStep?.by === filters.blockingStep);
+        : profile.blockingStep?.text === filters.blockingStep);
 
     return (
       matchesSearch &&
@@ -63,4 +63,14 @@ export function filterDirectoryStudents(
         student.isActive === (filters.accountStatus === "ACTIVE"))
     );
   });
+}
+
+/** Filters set plus the search if there is one: the number shown on the filter button. */
+export function countActiveDirectoryFilters(
+  searchTerm: string,
+  filters: DirectoryFilters,
+) {
+  return (
+    Object.values(filters).filter(Boolean).length + (searchTerm.trim() ? 1 : 0)
+  );
 }

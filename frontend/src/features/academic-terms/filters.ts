@@ -1,0 +1,43 @@
+import { SEASON_LABEL, type Season } from "@/lib/academic-enums";
+
+import { TERM_STATUS_LABEL } from "./labels";
+import type { AcademicTerm, TermStatus } from "./types";
+
+export interface TermFilters {
+  season: Season | "";
+  status: TermStatus | "";
+}
+
+export const EMPTY_TERM_FILTERS: TermFilters = { season: "", status: "" };
+
+/**
+ * Terms matching the search (every word must appear in "2026-2027 Winter
+ * Current") and the filters (all of them, AND).
+ */
+export function filterTerms(
+  terms: readonly AcademicTerm[],
+  searchTerm: string,
+  filters: TermFilters,
+) {
+  const words = searchTerm.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+
+  return terms.filter((term) => {
+    const text =
+      `${term.academicYear} ${SEASON_LABEL[term.season]} ${TERM_STATUS_LABEL[term.status]}`.toLocaleLowerCase();
+    return (
+      words.every((word) => text.includes(word)) &&
+      (!filters.season || term.season === filters.season) &&
+      (!filters.status || term.status === filters.status)
+    );
+  });
+}
+
+/** Filters set plus the search if there is one: the number shown on the filter button. */
+export function countActiveTermFilters(
+  searchTerm: string,
+  filters: TermFilters,
+) {
+  return (
+    Object.values(filters).filter(Boolean).length + (searchTerm.trim() ? 1 : 0)
+  );
+}

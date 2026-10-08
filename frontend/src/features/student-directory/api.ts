@@ -47,6 +47,19 @@ export async function fetchDirectoryStudents(token: string) {
   }
 }
 
+/** An advisor offered by the "assigned advisor" filter. */
+export interface AdvisorOption {
+  id: string;
+  fullName: string;
+  /** Removed from the advising system; their students can still be filtered. */
+  isRemoved: boolean;
+}
+
+/** Every advisor, read from the database (not only those who have students). */
+export function fetchAdvisorOptions(token: string) {
+  return apiRequest<AdvisorOption[]>("/students/advisor-options", { token });
+}
+
 export function fetchDirectoryStudent(token: string, studentId: string) {
   return apiRequest<DirectoryStudent>(
     `/students/${encodeURIComponent(studentId)}`,

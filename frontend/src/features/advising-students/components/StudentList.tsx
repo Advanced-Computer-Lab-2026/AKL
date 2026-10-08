@@ -1,6 +1,15 @@
+import { Link } from "react-router";
+
+import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
+
 import type { AdvisingStudent } from "../api";
-import { StudentCard } from "./StudentCard";
-import { StudentRow } from "./StudentRow";
+import { formatEnumLabel, formatMajor } from "../labels";
+import { AssignedAdvisor } from "./AssignedAdvisor";
+import { BlockingStep } from "./BlockingStep";
+import { LastUpdated } from "./LastUpdated";
+import { PendingRequests } from "./PendingRequests";
+import { StudentIdentity } from "./StudentIdentity";
 
 interface StudentListProps {
   students: readonly AdvisingStudent[];
@@ -11,67 +20,101 @@ interface StudentListProps {
   getHistoryHref?: (studentId: string) => string;
 }
 
-const COLUMNS = [
-  { label: "Student", className: "px-5" },
-  { label: "Assigned advisor", className: "px-4" },
-  { label: "Workflow status", className: "px-4" },
-  { label: "Blocking step", className: "px-4" },
-  { label: "Last updated", className: "px-5 text-right" },
-] as const;
-
-/** One page of students: a table on wide screens, a stacked list on phones. */
+/**
+ * One page of advising students. The logged-in advisor's own students get an
+ * accent bar on the left (and "You" in the advisor column). Each row can later
+ * become a link to the student (Req 39).
+ */
 export function StudentList({
   students,
   caption,
   search,
   getHistoryHref,
 }: StudentListProps) {
-  return (
-    <>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[52rem] border-collapse text-left text-base">
-          <caption className="sr-only">{caption}</caption>
-          <thead className="text-sm text-muted-foreground">
-            <tr>
-              {COLUMNS.map((column) => (
-                <th
-                  key={column.label}
-                  scope="col"
-                  className={`${column.className} py-2.5 font-semibold`}
-                >
-                  {column.label}
-                </th>
-              ))}
-              {getHistoryHref && (
-                <th scope="col" className="px-5 py-2.5">
-                  <span className="sr-only">Academic history</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {students.map((student) => (
-              <StudentRow
-                key={student.id}
-                student={student}
-                search={search}
-                historyHref={getHistoryHref?.(student.id)}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
+  const columns: DataTableColumn<AdvisingStudent>[] = [
+    {
+      key: "student",
+      header: "Student",
+      isRowHeader: true,
+      cell: (student) => <StudentIdentity student={student} search={search} />,
+    },
+    {
+      key: "major",
+      header: "Major",
+      className: "max-w-44 text-sm",
+      cell: (student) => (student.major ? formatMajor(student.major) : "—"),
+    },
+    {
+      key: "reason",
+      header: "Advising reason",
+      className: "text-sm",
+      cell: (student) =>
+        student.advisingReason ? formatEnumLabel(student.advisingReason) : "—",
+    },
+    {
+      key: "advisor",
+      header: "Assigned advisor",
+      cell: (student) => <AssignedAdvisor student={student} />,
+    },
+    {
+      key: "status",
+      header: "Schedule status",
+      isCardAside: true,
+      cell: (student) => (
+        <WorkflowStatusBadge status={student.workflowStatus} />
+      ),
+    },
+    {
+      key: "blocking",
+      header: "Blocking step",
+      className: "max-w-56 text-sm",
+      cell: (student) => (
+        <BlockingStep step={student.blockingStep} isMine={student.isMine} />
+      ),
+    },
+    {
+      key: "pending",
+      header: "Pending request",
+      className: "text-sm",
+      cell: (student) => (
+        <PendingRequests types={student.pendingRequestTypes} />
+      ),
+    },
+    {
+      key: "updated",
+      header: "Last updated",
+      className: "text-right text-sm",
+      cell: (student) => <LastUpdated iso={student.lastUpdatedAt} />,
+    },
+    ...(getHistoryHref
+      ? [
+          {
+            key: "history",
+            header: "Academic history",
+            isHeaderHidden: true,
+            className: "text-right text-sm whitespace-nowrap",
+            cell: (student: AdvisingStudent) => (
+              <Link
+                to={getHistoryHref(student.id)}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Academic history
+                <span className="sr-only"> for {student.fullName}</span>
+              </Link>
+            ),
+          },
+        ]
+      : []),
+  ];
 
-      <ul className="md:hidden" aria-label={caption}>
-        {students.map((student) => (
-          <StudentCard
-            key={student.id}
-            student={student}
-            search={search}
-            historyHref={getHistoryHref?.(student.id)}
-          />
-        ))}
-      </ul>
-    </>
+  return (
+    <DataTable
+      caption={caption}
+      columns={columns}
+      rows={students}
+      getRowKey={(student) => student.id}
+      isRowAccented={(student) => student.isMine}
+      minWidthClass="min-w-[78rem]"
+    />
   );
 }
