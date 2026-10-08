@@ -9,9 +9,12 @@ const authenticate = require("../middleware/auth.middleware");
 const requireRole = require("../middleware/role.middleware");
 const validate = require("../middleware/validate.middleware");
 const { accountStatusSchema } = require("../validators/student.validator");
+const { schedulingPreferencesSchema } = require("../validators/schedulingPreference.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
+const schedulingPreferenceController = require("../controllers/schedulingPreference.controller");
+const schedulingPreferenceViewController = require("../controllers/schedulingPreferenceView.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
@@ -58,6 +61,19 @@ router.get(
   academicHistoryController.downloadMyTranscript,
 );
 
+/**
+ * PUT /api/students/me/scheduling-preferences (Req 57): submit or update the
+ * logged-in ADVISING student's scheduling preferences for the current term,
+ * before the term's advising deadline. A normal student gets 403.
+ */
+router.put(
+  "/me/scheduling-preferences",
+  authenticate,
+  requireRole(Role.STUDENT),
+  validate(schedulingPreferencesSchema),
+  schedulingPreferenceController.putMyPreferences,
+);
+
 router.get(
   "/:studentId/academic-history",
   authenticate,
@@ -84,6 +100,20 @@ router.get(
   authenticate,
   requireRole(...advisingStaff),
   academicHistoryController.downloadStudentTranscript,
+);
+
+/**
+ * GET /api/students/:studentId/scheduling-preferences: an advisor or
+ * coordinator viewing an advising student's submitted scheduling preferences
+ * for the current term, while creating or updating that student's draft
+ * schedule. `preferences` is null when the student hasn't submitted any yet
+ * (they can still receive a schedule) or there is no current term.
+ */
+router.get(
+  "/:studentId/scheduling-preferences",
+  authenticate,
+  requireRole(...advisingStaff),
+  schedulingPreferenceViewController.getPreferences,
 );
 
 router.get(
