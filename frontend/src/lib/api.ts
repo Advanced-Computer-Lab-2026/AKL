@@ -9,18 +9,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
   readonly fieldErrors?: FieldErrors;
+  /** The server's `error.details` as sent, e.g. a CSV import's row errors. */
+  readonly details?: unknown;
 
   constructor(
     status: number,
     message: string,
     code?: string,
     fieldErrors?: FieldErrors,
+    details?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.fieldErrors = fieldErrors;
+    this.details = details;
   }
 }
 
@@ -36,14 +40,17 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Sent as JSON, unless `contentType` is set (then it must be a string). */
   body?: unknown;
   token?: string | null;
+  /** Send `body` as-is with this type instead of JSON, e.g. "text/csv". */
+  contentType?: string;
 }
 
 interface ErrorBody {
   message?: string;
   code?: string;
-  details?: { fieldErrors?: FieldErrors };
+  details?: { fieldErrors?: FieldErrors } & Record<string, unknown>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,18 +70,25 @@ function readErrorBody(payload: unknown): ErrorBody {
  */
 async function sendRequest(
   path: string,
-  { method = "GET", body, token }: RequestOptions = {},
+  { method = "GET", body, token, contentType }: RequestOptions = {},
 ): Promise<Record<string, unknown>> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined) {
+    headers["Content-Type"] = contentType ?? "application/json";
+  }
   if (token) headers.Authorization = `Bearer ${token}`;
+
+  let requestBody: string | undefined;
+  if (body !== undefined) {
+    requestBody = contentType ? String(body) : JSON.stringify(body);
+  }
 
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: requestBody,
     });
   } catch {
     throw new ApiError(0, NETWORK_ERROR_MESSAGE, "NETWORK_ERROR");
@@ -86,21 +100,64 @@ async function sendRequest(
     return payload;
   }
 
+  throw toApiError(response.status, payload, token);
+}
+
+/** Turns a failed response into an ApiError, clearing the session on 401. */
+function toApiError(
+  status: number,
+  payload: unknown,
+  token: string | null | undefined,
+) {
   const error = readErrorBody(payload);
   const isSessionInvalid =
-    response.status === 401 ||
-    (response.status === 403 && error.code === "ACCOUNT_INACTIVE");
+    status === 401 || (status === 403 && error.code === "ACCOUNT_INACTIVE");
 
   if (token && isSessionInvalid) {
     unauthorizedHandler?.();
   }
 
-  throw new ApiError(
-    response.status,
+  return new ApiError(
+    status,
     error.message ?? SERVER_DOWN_MESSAGE,
     error.code,
     error.details?.fieldErrors,
+    error.details,
   );
+}
+
+/** Reads the file name from `Content-Disposition: attachment; filename="…"`. */
+function readFileName(header: string | null) {
+  return header?.match(/filename="?([^";]+)"?/)?.[1] ?? null;
+}
+
+/**
+ * Downloads a file endpoint (e.g. a PDF) instead of JSON. Errors still come
+ * back as JSON, so they throw the same ApiError as apiRequest.
+ */
+export async function apiDownload(
+  path: string,
+  { token }: Pick<RequestOptions, "token"> = {},
+): Promise<{ blob: Blob; fileName: string | null }> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, { headers });
+  } catch {
+    throw new ApiError(0, NETWORK_ERROR_MESSAGE, "NETWORK_ERROR");
+  }
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+    throw toApiError(response.status, payload, token);
+  }
+
+  return {
+    blob: await response.blob(),
+    fileName: readFileName(response.headers.get("Content-Disposition")),
+  };
 }
 
 /** Calls the backend and unwraps the `{ success, data }` envelope. */
