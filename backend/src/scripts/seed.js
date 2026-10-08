@@ -16,12 +16,14 @@ const {
   Course,
   CourseOffering,
   Schedule,
+  SlotGroup,
   User,
 } = require("../models");
 const {
   AdvisingStatus,
   PublicationStatus,
   Role,
+  SlotType,
 } = require("../models/enums");
 const {
   SEED_DATE,
@@ -31,7 +33,16 @@ const {
   MOCK_TERM,
   MOCK_COURSES,
   MOCK_SCHEDULES,
+  MOCK_SLOTS,
+  MOCK_SLOT_GROUP_DEFAULTS,
 } = require("./seedData");
+
+/** ScheduleEntry field that holds each slot type. */
+const SLOT_FIELD_BY_TYPE = {
+  [SlotType.LECTURE]: "lectureSlot",
+  [SlotType.TUTORIAL]: "tutorialSlot",
+  [SlotType.LAB]: "labSlot",
+};
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -57,20 +68,24 @@ const upsertUser = async (data, password) => {
 };
 
 /**
- * Mock registered courses (Req 32): a term, courses, one published offering
- * per course, and a schedule per student whose entries point at those
- * offerings. Students are looked up by email; users are never created or
- * changed here. Anything that already exists is left exactly as it is, so the
- * step is idempotent and never overwrites data it didn't create.
+ * Mock registered courses and their slots (Reqs 32, 33): a term, courses, one
+ * published offering per course, slot groups per offering, and a schedule per
+ * student whose entries point at those offerings and slots. Students are looked
+ * up by email; users are never created or changed here. Existing documents are
+ * left as they are, with one exception: on the seed's OWN mock schedules (mock
+ * students, mock term) empty slot fields are filled in. A slot that is already
+ * set is never overwritten, and nothing is deleted. Each mock slot group's
+ * assignedCount is SET (not incremented) to the number of mock schedules that
+ * reference it, so re-running stays idempotent.
  *
  * @param {Object} people
  * @param {import("mongoose").Document} people.coordinator - `createdBy` of the term, courses and schedules.
  * @param {import("mongoose").Document} people.admin - `createdBy` of the offerings.
  * @param {Object<string, import("mongoose").Document>} people.advisorsByEmail
- * @returns {Promise<Object>} Counts of created and already-existing documents.
+ * @returns {Promise<Object>} Counts of created / existing documents and filled slot fields.
  */
 const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
-  const counts = { created: 0, existing: 0 };
+  const counts = { created: 0, existing: 0, slotsFilled: 0 };
   const note = (wasCreated) => {
     counts[wasCreated ? "created" : "existing"] += 1;
   };
@@ -105,7 +120,7 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     course ??= await Course.create({ ...data, createdBy: coordinator._id });
     coursesByCode[data.code] = course;
 
-    // ScheduleEntry requires an offering; no slots are needed for Req 32.
+    // ScheduleEntry requires an offering.
     let offering = await CourseOffering.findOne({
       course: course._id,
       term: term._id,
@@ -120,11 +135,59 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     offeringsByCode[data.code] = offering;
   }
 
+  // Slot groups per mock offering, upserted by { offering, type, groupNumber }.
+  const slotsByCode = {};
+  for (const [code, slotsByType] of Object.entries(MOCK_SLOTS)) {
+    const offering = offeringsByCode[code];
+    if (!offering) throw new Error(`Mock slots use unknown course ${code}.`);
+    slotsByCode[code] = {};
+
+    for (const [type, data] of Object.entries(slotsByType)) {
+      const { groupNumber, maxCapacity } = MOCK_SLOT_GROUP_DEFAULTS[type];
+      const key = { offering: offering._id, type, groupNumber };
+      let slotGroup = await SlotGroup.findOne(key);
+      note(!slotGroup);
+      slotGroup ??= await SlotGroup.create({
+        ...key,
+        ...data,
+        term: term._id,
+        maxCapacity,
+        assignedCount: 0,
+      });
+      slotsByCode[code][type] = slotGroup;
+    }
+  }
+
+  /** Fills ONLY empty slot fields of a mock schedule's entries; returns how many. */
+  const fillEmptySlots = (scheduleDoc) => {
+    let filled = 0;
+    for (const entry of scheduleDoc.entries) {
+      const code = Object.keys(coursesByCode).find(
+        (candidate) => String(coursesByCode[candidate]._id) === String(entry.course),
+      );
+      for (const [type, slotGroup] of Object.entries(slotsByCode[code] ?? {})) {
+        const field = SLOT_FIELD_BY_TYPE[type];
+        if (!entry[field]) {
+          entry[field] = slotGroup._id;
+          filled += 1;
+        }
+      }
+    }
+    return filled;
+  };
+
   for (const [email, plan] of Object.entries(MOCK_SCHEDULES)) {
     const filter = { student: students[email]._id, term: term._id };
     const existing = await Schedule.findOne(filter);
     note(!existing);
-    if (existing) continue;
+    if (existing) {
+      const filled = fillEmptySlots(existing);
+      if (filled > 0) {
+        await existing.save();
+        counts.slotsFilled += filled;
+      }
+      continue;
+    }
 
     const entries = plan.courses.map((code) => {
       if (!coursesByCode[code]) {
@@ -140,7 +203,7 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       ? advisorsByEmail[plan.processedByEmail]
       : null;
 
-    await Schedule.create({
+    const created = new Schedule({
       ...filter,
       scheduleType: plan.scheduleType,
       workflowStatus: plan.workflowStatus,
@@ -149,6 +212,34 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       createdBy: coordinator._id,
       ...(processedBy && { processedAt: SEED_DATE, processedBy: processedBy._id }),
     });
+    counts.slotsFilled += fillEmptySlots(created);
+    await created.save();
+  }
+
+  // assignedCount = number of mock schedules referencing each mock slot (SET, not $inc).
+  const mockSchedules = await Schedule.find({
+    term: term._id,
+    student: { $in: Object.values(students).map((student) => student._id) },
+  }).lean();
+  const references = new Map();
+  for (const mockSchedule of mockSchedules) {
+    for (const entry of mockSchedule.entries) {
+      for (const field of Object.values(SLOT_FIELD_BY_TYPE)) {
+        if (entry[field]) {
+          const id = String(entry[field]);
+          references.set(id, (references.get(id) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  for (const slotsByType of Object.values(slotsByCode)) {
+    for (const slotGroup of Object.values(slotsByType)) {
+      await SlotGroup.updateOne(
+        { _id: slotGroup._id },
+        { $set: { assignedCount: references.get(String(slotGroup._id)) ?? 0 } },
+        { runValidators: true },
+      );
+    }
   }
 
   return counts;
@@ -244,7 +335,7 @@ const seed = async () => {
 
   const mock = await seedMockSchedules({ coordinator, admin, advisorsByEmail });
   console.log(
-    `Mock term, courses, offerings and schedules: ${mock.created} created, ${mock.existing} already existed.`,
+    `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
   console.log(
     env.seedPassword

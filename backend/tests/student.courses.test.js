@@ -144,9 +144,9 @@ describe("GET /api/students/me/courses: visible schedules", () => {
       data: {
         term: EMPTY_TERM,
         courses: [
-          { courseCode: "CSEN 301", name: "Data Structures and Algorithms", creditHours: 6 },
-          { courseCode: "MATH 301", name: "Mathematics III", creditHours: 8 },
-          { courseCode: "PHYSP 301", name: "Physics III (p)", creditHours: 2 },
+          { courseId: "c2", courseCode: "CSEN 301", name: "Data Structures and Algorithms", creditHours: 6 },
+          { courseId: "c1", courseCode: "MATH 301", name: "Mathematics III", creditHours: 8 },
+          { courseId: "c3", courseCode: "PHYSP 301", name: "Physics III (p)", creditHours: 2 },
         ],
         totalCreditHours: 16,
         emptyReason: null,
@@ -179,6 +179,12 @@ describe("GET /api/students/me/courses: visible schedules", () => {
       expect(res.body.data.emptyReason).toBeNull();
     },
   );
+
+  test("every course item carries its Course id (used to open its details)", async () => {
+    const res = await getCourses(youssef);
+
+    expect(res.body.data.courses.map((c) => c.courseId)).toEqual(["c4", "c5"]);
+  });
 
   test("loads all courses with ONE batched query", async () => {
     await getCourses(sara);

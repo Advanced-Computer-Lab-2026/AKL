@@ -33,4 +33,24 @@ router.get(
   studentCoursesController.getMyCourses,
 );
 
+/**
+ * GET /api/students/me/courses/:courseId (Req 33): the lecture, tutorial and lab
+ * ASSIGNED to the student for one registered course (never all of the course's groups).
+ *
+ * CONTRACT for teammates' features:
+ * - Assigned slots come from schedules.entries[].lectureSlot / tutorialSlot /
+ *   labSlot -> slotGroups. Req 30 sets them for normal students (from the
+ *   group's template); Reqs 76-78 set them for advising students.
+ * - A slot is shown only if it is a group of the matching type, of the entry's
+ *   offering, in the schedule's term. Anything else is skipped with a warning.
+ * - Same visibility rule as the course list: REGISTERED_COURSES_VISIBILITY in
+ *   services/studentCourses.service.js. A course the student can't see is a 404.
+ */
+router.get(
+  "/me/courses/:courseId",
+  authenticate,
+  requireRole(Role.STUDENT),
+  studentCoursesController.getMyCourseDetails,
+);
+
 module.exports = router;
