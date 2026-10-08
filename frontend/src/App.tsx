@@ -4,7 +4,9 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
-import { PROFILE_ROUTE } from "@/lib/navigation";
+import { ADMIN_TERMS_ROUTE, PROFILE_ROUTE } from "@/lib/navigation";
+import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
+import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
@@ -92,6 +94,22 @@ export function App() {
                 <Route
                   path="/coordinator/schedules/:templateId"
                   element={<ScheduleTemplateEditorPage />}
+                />
+              </>
+            )}
+            {role === "ADMINISTRATOR" && (
+              <>
+                <Route
+                  path={ADMIN_TERMS_ROUTE}
+                  element={<AcademicTermsPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/new`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/:termId`}
+                  element={<AcademicTermEditorPage />}
                 />
               </>
             )}

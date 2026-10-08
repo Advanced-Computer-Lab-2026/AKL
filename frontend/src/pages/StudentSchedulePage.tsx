@@ -6,17 +6,14 @@ import {
   AssignGroupForm,
   fetchStudentSchedule,
   StudentScheduleView,
-  useScheduleResource,
 } from "@/features/schedule";
+import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 
 export function StudentSchedulePage() {
   const { studentId = "" } = useParams();
   const { user } = useAuth();
-  const { state, reload } = useScheduleResource(
-    fetchStudentSchedule,
-    studentId,
-  );
+  const { state, reload } = useApiResource(fetchStudentSchedule, studentId);
   const canAssign = user?.role === "COORDINATOR";
 
   return (

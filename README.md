@@ -99,3 +99,38 @@ To protect a new route, use `authenticate` from `middleware/auth.middleware.js` 
 | `/advisor`, `/coordinator`, `/admin` | Matching role only | Placeholder dashboards |
 
 Opening another role's dashboard redirects to your own. The session (token and user) is kept in `localStorage` and refreshed from `/api/auth/me` on load. Any 401 logs you out and returns you to `/`. There are no refresh tokens yet, so you log in again when `ACCESS_TOKEN_TTL` expires.
+
+## Academic terms (Req 17-18)
+
+Administrators create and update terms. A term is identified by `academicYear` (`YYYY-YYYY`, e.g. `2026-2027`) and `season` (`WINTER`, `SPRING`, `SUMMER`). Both are fixed after creation; only the dates can change.
+
+### Rules
+
+- Dates are sent and returned as `YYYY-MM-DD`. Start dates are stored at the start of the day (UTC), and end dates and deadlines at the end of the day (UTC), so a deadline is valid for its whole day.
+- Order: `termStart` <= `teachingStart` < `teachingEnd` <= `termEnd`. Both deadlines fall between `termStart` and `termEnd`.
+- Terms can't overlap. Each term has a derived `status`: `UPCOMING`, `CURRENT` or `PAST`.
+
+### API (Administrator only)
+
+| Method and path | Description |
+|---|---|
+| `GET /api/academic-terms` | All terms, newest first |
+| `POST /api/academic-terms` | Create a term. Body: `academicYear`, `season`, `termStart`, `teachingStart`, `teachingEnd`, `termEnd`, `advisingDeadline`, `swapDeadline` |
+| `GET /api/academic-terms/:termId` | One term |
+| `PATCH /api/academic-terms/:termId` | Change any of the dates. At least one date is required, and `academicYear`/`season` are rejected. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Bad body or date order. Field messages are in `error.details.fieldErrors`. |
+| 400 | `INVALID_TERM_ID` | `:termId` is not a valid id |
+| 404 | `TERM_NOT_FOUND` | No term with that id |
+| 409 | `TERM_ALREADY_EXISTS` | That year and season already exists |
+| 409 | `TERM_OVERLAP` | The dates overlap another term |
+
+### Frontend routes (Administrator)
+
+| Route | Page |
+|---|---|
+| `/admin/terms` | Term list |
+| `/admin/terms/new` | Create a term |
+| `/admin/terms/:termId` | Edit a term's dates |

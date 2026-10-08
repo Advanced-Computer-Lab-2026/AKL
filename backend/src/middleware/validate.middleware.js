@@ -18,11 +18,10 @@ const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body ?? {});
 
   if (!result.success) {
-    const { fieldErrors } = z.flattenError(result.error);
+    const { fieldErrors, formErrors } = z.flattenError(result.error);
+    const message = [...formErrors, ...Object.values(fieldErrors).flat()].join(" ");
     return next(
-      new AppError(Object.values(fieldErrors).flat().join(" "), 400, "VALIDATION_ERROR", {
-        fieldErrors,
-      }),
+      new AppError(message, 400, "VALIDATION_ERROR", { fieldErrors, formErrors }),
     );
   }
 

@@ -43,10 +43,7 @@ const SLOT_FIELD_BY_TYPE = {
   [SlotType.TUTORIAL]: "tutorialSlot",
   [SlotType.LAB]: "labSlot",
 };
-const { User } = require("../models");
-const { AdvisingStatus, Role } = require("../models/enums");
 const seedSchedule = require("./seedSchedule");
-const { SEED_DATE, STAFF, ADVISORS, STUDENTS } = require("./seedData");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
