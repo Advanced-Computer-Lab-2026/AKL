@@ -28,8 +28,13 @@ export function SettingsMenu({ onLogout, side, className }: SettingsMenuProps) {
         <Settings />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side={side} align="end" sideOffset={8}>
-          <Popover.Popup className="z-50 w-64 rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-sm outline-none">
+        <Popover.Positioner
+          side={side}
+          align="end"
+          sideOffset={8}
+          className="z-50"
+        >
+          <Popover.Popup className="w-64 rounded-2xl border border-border bg-popover p-3 text-popover-foreground shadow-sm outline-none">
             <Popover.Title className="px-1 pb-2 font-heading text-base font-semibold">
               Palette
             </Popover.Title>

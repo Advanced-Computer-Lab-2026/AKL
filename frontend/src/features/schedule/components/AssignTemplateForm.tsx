@@ -7,6 +7,7 @@ import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
+import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { assignStudentToTemplate, fetchTemplates } from "../api";
 import { groupLabel } from "../utils";
@@ -24,22 +25,15 @@ export function AssignTemplateForm({
   const { token } = useAuth();
   const { state } = useApiResource(fetchTemplates);
   const [templateId, setTemplateId] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
-  const [isSaving, setIsSaving] = React.useState(false);
+  const { isSaving, error, submit } = useFormSubmit();
 
-  const handleSubmit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    setError(null);
-    setIsSaving(true);
-    try {
+    void submit(async () => {
       await assignStudentToTemplate(token, studentId, templateId);
       onAssigned();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not assign.");
-    } finally {
-      setIsSaving(false);
-    }
+    });
   };
 
   const published =
@@ -48,25 +42,25 @@ export function AssignTemplateForm({
       : [];
 
   return (
-    <SectionCard title="Assign to a schedule template" className="shrink-0">
+    <SectionCard title="Assign to a schedule tutorial" className="shrink-0">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Gives the student a published template as their schedule, with its
+          Gives the student a published tutorial as their schedule, with its
           lecture, tutorial and lab fixed. The template must match the
           student&apos;s major and semester. Normal students only.
         </p>
-        {state.status === "loading" && <Spinner label="Loading templates" />}
+        {state.status === "loading" && <Spinner label="Loading tutorials" />}
         {state.status === "error" && <Alert>{state.message}</Alert>}
         {state.status === "ready" && (
           <div className="max-w-md">
             <SelectField
-              id="assign-template"
-              label="Template"
+              id="assign-tutorial"
+              label="Tutorial"
               required
               value={templateId}
               onChange={(event) => setTemplateId(event.target.value)}
             >
-              <option value="">Choose a template…</option>
+              <option value="">Choose a tutorial…</option>
               {published.map((template) => (
                 <option key={template._id} value={template._id}>
                   {template.group ? groupLabel(template.group) : "Group"} ·{" "}

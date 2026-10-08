@@ -18,6 +18,8 @@ interface StudentListProps {
   search: string;
   /** When set, each student links to their academic history. */
   getHistoryHref?: (studentId: string) => string;
+  /** When set, each student links to their schedule. */
+  getScheduleHref?: (studentId: string) => string;
 }
 
 /**
@@ -30,6 +32,7 @@ export function StudentList({
   caption,
   search,
   getHistoryHref,
+  getScheduleHref,
 }: StudentListProps) {
   const columns: DataTableColumn<AdvisingStudent>[] = [
     {
@@ -86,6 +89,25 @@ export function StudentList({
       className: "text-right text-sm",
       cell: (student) => <LastUpdated iso={student.lastUpdatedAt} />,
     },
+    ...(getScheduleHref
+      ? [
+          {
+            key: "schedule",
+            header: "Schedule",
+            isHeaderHidden: true,
+            className: "text-right text-sm whitespace-nowrap",
+            cell: (student: AdvisingStudent) => (
+              <Link
+                to={getScheduleHref(student.id)}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                Schedule
+                <span className="sr-only"> for {student.fullName}</span>
+              </Link>
+            ),
+          },
+        ]
+      : []),
     ...(getHistoryHref
       ? [
           {

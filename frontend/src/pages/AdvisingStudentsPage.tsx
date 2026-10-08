@@ -213,6 +213,7 @@ export function AdvisingStudentsPage() {
                 getHistoryHref={(id) =>
                   studentAcademicHistoryPath("ADVISOR", id)
                 }
+                getScheduleHref={(id) => `/advisor/students/${id}/schedule`}
               />
             </div>
           ))}

@@ -26,7 +26,10 @@ export type SlotType = ScheduleSession["type"];
 export interface ScheduleView {
   id: string;
   student: { id: string; fullName: string };
+  scheduleType: string;
   workflowStatus: string;
+  /** The picked offerings and slots, for editing a draft. */
+  entries: TemplateEntry[];
   groupNumber: number | null;
   courses: { course: { id: string; code: string; name: string } }[];
   week: Record<Day, ScheduleSession[]>;
@@ -94,4 +97,11 @@ export interface OfferingOption {
   courseCode: string;
   courseName: string;
   slots: SlotOption[];
+}
+
+export interface DraftEntryInput {
+  offering: string;
+  lectureSlot: string | null;
+  tutorialSlot: string | null;
+  labSlot: string | null;
 }

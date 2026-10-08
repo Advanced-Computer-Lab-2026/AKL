@@ -28,6 +28,7 @@ import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MyAcademicHistoryPage } from "@/pages/MyAcademicHistoryPage";
 import { Profile } from "@/pages/Profile";
+import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
@@ -83,6 +84,14 @@ export function App() {
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
           />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule`}
+            element={<StudentSchedulePage />}
+          />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
+            element={<DraftSchedulePage />}
+          />
         </Route>
       </Route>
 
@@ -120,6 +129,10 @@ export function App() {
             )}
             {role === "COORDINATOR" && (
               <>
+                <Route
+                  path="/coordinator/students/:studentId/schedule/edit"
+                  element={<DraftSchedulePage />}
+                />
                 <Route
                   path="/coordinator/group-schedules"
                   element={<GroupSchedulesPage />}

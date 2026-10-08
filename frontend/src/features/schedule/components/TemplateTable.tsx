@@ -2,7 +2,6 @@ import * as React from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { Link } from "react-router";
 
-import { Highlight } from "@/components/Highlight";
 import { SectionCard } from "@/components/SectionCard";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +18,9 @@ type SortKey =
 
 const COLUMNS: { key: SortKey; header: string }[] = [
   { key: "major", header: "Major" },
-  { key: "semester", header: "Semester" },
-  { key: "groupNumber", header: "Group" },
-  { key: "templateIdentifier", header: "Template" },
+  { key: "semester", header: "Sem" },
+  { key: "groupNumber", header: "Grp" },
+  { key: "templateIdentifier", header: "Tut" },
   { key: "courses", header: "Courses" },
   { key: "status", header: "Status" },
 ];
@@ -40,9 +39,7 @@ function sortValue(template: ScheduleTemplate, key: SortKey) {
 }
 
 interface TemplateTableProps {
-  templates: readonly ScheduleTemplate[];
-  /** Current search, to highlight what matched. */
-  search: string;
+  templates: ScheduleTemplate[];
   /** The template whose schedule is shown beside the table. */
   selectedId: string | null;
   onSelect: (templateId: string) => void;
@@ -52,7 +49,6 @@ interface TemplateTableProps {
 
 export function TemplateTable({
   templates,
-  search,
   selectedId,
   onSelect,
   getEditHref,
@@ -87,8 +83,8 @@ export function TemplateTable({
     }));
 
   return (
-    <SectionCard title="Schedule templates" className="xl:min-h-0">
-      <div className="relative -mx-5 min-h-0 overflow-auto sm:-mx-6">
+    <SectionCard className="overflow-hidden p-0 sm:p-0 xl:min-h-0">
+      <div className="relative min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">
             Schedule templates for the current term. Select a row to preview its
@@ -155,20 +151,12 @@ export function TemplateTable({
                       aria-pressed={isSelected}
                       className="outline-none focus-visible:underline"
                     >
-                      <Highlight
-                        text={template.group?.major ?? "Unknown"}
-                        search={search}
-                      />
+                      {template.group?.major ?? "Unknown"}
                     </button>
                   </th>
                   <td className="px-4 py-3">{template.group?.semester}</td>
                   <td className="px-4 py-3">{template.group?.groupNumber}</td>
-                  <td className="px-4 py-3">
-                    <Highlight
-                      text={template.templateIdentifier}
-                      search={search}
-                    />
-                  </td>
+                  <td className="px-4 py-3">{template.templateIdentifier}</td>
                   <td className="px-4 py-3">{template.entries.length}</td>
                   <td className="px-4 py-3">
                     <span className="inline-flex rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
