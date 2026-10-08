@@ -4,8 +4,10 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
+import { PROFILE_ROUTE } from "@/lib/navigation";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
@@ -32,6 +34,12 @@ export function App() {
             path={`${ROLE_HOME.STUDENT}/courses`}
             element={<StudentCoursesPage />}
           />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
+        <Route element={<AppShell />}>
+          <Route path={PROFILE_ROUTE} element={<Profile />} />
         </Route>
       </Route>
 

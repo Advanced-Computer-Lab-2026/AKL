@@ -39,6 +39,9 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   ],
 };
 
+/** The logged-in user's own profile page, opened from the sidebar's user card. */
+export const PROFILE_ROUTE = "/profile";
+
 export function getNavItems(role: Role): readonly NavItem[] {
   return NAV_ITEMS[role];
 }
