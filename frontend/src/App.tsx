@@ -4,10 +4,25 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
+import {
+  ADMIN_COURSES_ROUTE,
+  ADMIN_TERMS_ROUTE,
+  PROFILE_ROUTE,
+} from "@/lib/navigation";
+import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
+import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
+import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
+import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
+import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
+import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
+import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
+import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
@@ -22,8 +37,8 @@ export function App() {
     <Routes>
       <Route element={<PublicOnlyRoute />}>
         <Route index element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route element={<ProtectedRoute roles={["STUDENT"]} />}>
         <Route element={<AppShell />}>
@@ -32,6 +47,12 @@ export function App() {
             path={`${ROLE_HOME.STUDENT}/courses`}
             element={<StudentCoursesPage />}
           />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
+        <Route element={<AppShell />}>
+          <Route path={PROFILE_ROUTE} element={<Profile />} />
         </Route>
       </Route>
 
@@ -48,6 +69,78 @@ export function App() {
         <Route key={role} element={<ProtectedRoute roles={[role]} />}>
           <Route element={<AppShell />}>
             <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
+            {(role === "COORDINATOR" || role === "ADMINISTRATOR") && (
+              <>
+                <Route
+                  path={
+                    role === "COORDINATOR"
+                      ? "/coordinator/students"
+                      : "/admin/users"
+                  }
+                  element={<StudentDirectoryPage />}
+                />
+                <Route
+                  path={
+                    role === "COORDINATOR"
+                      ? "/coordinator/students/:studentId"
+                      : "/admin/users/:studentId"
+                  }
+                  element={<StudentDetailsPage />}
+                />
+                <Route
+                  path={
+                    role === "COORDINATOR"
+                      ? "/coordinator/students/:studentId/schedule"
+                      : "/admin/users/:studentId/schedule"
+                  }
+                  element={<StudentSchedulePage />}
+                />
+              </>
+            )}
+            {role === "COORDINATOR" && (
+              <>
+                <Route
+                  path="/coordinator/schedules"
+                  element={<ScheduleTemplatesPage />}
+                />
+                <Route
+                  path="/coordinator/schedules/new"
+                  element={<ScheduleTemplateEditorPage />}
+                />
+                <Route
+                  path="/coordinator/schedules/:templateId"
+                  element={<ScheduleTemplateEditorPage />}
+                />
+              </>
+            )}
+            {role === "ADMINISTRATOR" && (
+              <>
+                <Route
+                  path={ADMIN_TERMS_ROUTE}
+                  element={<AcademicTermsPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/new`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/:termId`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={ADMIN_COURSES_ROUTE}
+                  element={<CourseCataloguePage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/new`}
+                  element={<CourseEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/:courseId`}
+                  element={<CourseEditorPage />}
+                />
+              </>
+            )}
           </Route>
         </Route>
       ))}

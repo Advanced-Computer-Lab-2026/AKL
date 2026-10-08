@@ -108,7 +108,7 @@ describe.each(staff.map((user) => [user.role, user]))("%s login", (role, user) =
     const res = await login({ email: user.email, password: "nope" });
 
     expect(res.status).toBe(401);
-    expect(res.body.error.message).toBe("Invalid email or password");
+    expect(res.body.error.message).toBe("Wrong email or password.");
   });
 });
 
@@ -128,7 +128,7 @@ describe("staff edge cases", () => {
     const res = await login({ email: advisorOnStudentDomain.email, password: PASSWORD });
 
     expect(res.status).toBe(401);
-    expect(res.body.error.message).toBe("Invalid email or password");
+    expect(res.body.error.message).toBe("Wrong email or password.");
     warn.mockRestore();
   });
 });

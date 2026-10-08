@@ -4,13 +4,14 @@
  */
 
 const mongoose = require("mongoose");
-const { AcademicTerm, Schedule, User } = require("../models");
+const { AcademicTerm, User } = require("../models");
 const {
   AcademicStanding,
   AdvisingWorkflowStatus,
   Major,
   NormalWorkflowStatus,
   Role,
+  ScheduleType,
   StudentType,
 } = require("../models/enums");
 const {
@@ -25,7 +26,7 @@ const {
   getStatusesBlockedBy,
 } = require("../utils/blockingStep");
 
-const enumValues = (enumObject) => Object.values(enumObject);
+/* ------------------------------ Helpers ------------------------------ */
 
 const parsePositiveInteger = (value, fallback, maximum) => {
   const parsed = Number.parseInt(value, 10);
@@ -35,11 +36,23 @@ const parsePositiveInteger = (value, fallback, maximum) => {
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const assertEnum = (value, values, field) => {
-  if (value !== undefined && !values.includes(value)) {
-    throw new AppError(`Invalid ${field}.`, 400, "VALIDATION_ERROR");
+const validationError = (message) =>
+  new AppError(message, 400, "VALIDATION_ERROR");
+
+const assertEnum = (value, allowed, field) => {
+  if (value !== undefined && !allowed.includes(value)) {
+    throw validationError(`Invalid ${field}.`);
   }
 };
+
+const assertObjectId = (value, label, code = "VALIDATION_ERROR") => {
+  if (!mongoose.isValidObjectId(value)) {
+    throw new AppError(`Invalid ${label}.`, 400, code);
+  }
+};
+
+const studentNotFound = () =>
+  new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
 
 const getCurrentTerm = async () => {
   const now = new Date();
@@ -52,219 +65,277 @@ const getCurrentTerm = async () => {
     .lean();
 };
 
+/* ------------------------------ Filters ------------------------------ */
+
+const ENUM_FILTERS = {
+  studentType: [StudentType, "studentProfile.studentType"],
+  major: [Major, "studentProfile.major"],
+  academicStanding: [AcademicStanding, "studentProfile.academicStanding"],
+};
+
+const REGEX_FILTERS = {
+  studentId: "studentProfile.studentId",
+  fullName: "fullName",
+  email: "email",
+};
+
+const WORKFLOW_STATUSES = [
+  ...Object.values(NormalWorkflowStatus),
+  ...Object.values(AdvisingWorkflowStatus),
+];
+
 const buildStudentMatch = (query) => {
-  const {
-    search,
-    studentType,
-    advisorId,
-    major,
-    currentSemester,
-    academicStanding,
-    accountStatus,
-  } = query;
-
-  assertEnum(studentType, enumValues(StudentType), "studentType");
-  assertEnum(major, enumValues(Major), "major");
-  assertEnum(
-    academicStanding,
-    enumValues(AcademicStanding),
-    "academicStanding",
-  );
-
   const match = { role: Role.STUDENT };
-  if (search?.trim()) {
-    const pattern = new RegExp(escapeRegex(search.trim()), "i");
-    match.$or = [
-      { fullName: pattern },
-      { email: pattern },
-      { "studentProfile.studentId": pattern },
-    ];
+
+  for (const [param, [enumObject, path]] of Object.entries(ENUM_FILTERS)) {
+    assertEnum(query[param], Object.values(enumObject), param);
+    if (query[param]) match[path] = query[param];
   }
-  if (studentType) match["studentProfile.studentType"] = studentType;
-  if (major) match["studentProfile.major"] = major;
-  if (academicStanding) {
-    match["studentProfile.academicStanding"] = academicStanding;
+
+  for (const [param, path] of Object.entries(REGEX_FILTERS)) {
+    const value = query[param]?.trim();
+    if (value) match[path] = new RegExp(escapeRegex(value), "i");
   }
-  if (currentSemester !== undefined) {
-    const semester = Number.parseInt(currentSemester, 10);
-    if (!Number.isInteger(semester) || semester < 1 || semester > 10) {
-      throw new AppError("Invalid currentSemester.", 400, "VALIDATION_ERROR");
+
+  if (query.currentSemester !== undefined) {
+    const semester = Number.parseInt(query.currentSemester, 10);
+    if (!(semester >= 1 && semester <= 10)) {
+      throw validationError("Invalid currentSemester.");
     }
     match["studentProfile.currentSemester"] = semester;
   }
-  if (accountStatus !== undefined) {
-    if (!["ACTIVE", "INACTIVE"].includes(accountStatus)) {
-      throw new AppError("Invalid accountStatus.", 400, "VALIDATION_ERROR");
-    }
-    match.isActive = accountStatus === "ACTIVE";
-  }
-  if (advisorId !== undefined) {
-    if (!mongoose.isValidObjectId(advisorId)) {
-      throw new AppError("Invalid advisorId.", 400, "VALIDATION_ERROR");
-    }
+
+  assertEnum(query.accountStatus, ["ACTIVE", "INACTIVE"], "accountStatus");
+  if (query.accountStatus) match.isActive = query.accountStatus === "ACTIVE";
+
+  if (query.assignedAdvisor !== undefined) {
+    assertObjectId(query.assignedAdvisor, "assignedAdvisor");
     match["studentProfile.advisorHistory"] = {
-      $elemMatch: { advisor: new mongoose.Types.ObjectId(advisorId), endedAt: null },
+      $elemMatch: {
+        advisor: new mongoose.Types.ObjectId(query.assignedAdvisor),
+        endedAt: null,
+      },
     };
   }
+
   return match;
 };
 
-const scheduleLookup = (termId) => ({
-  $lookup: {
-    from: "schedules",
-    let: { studentId: "$_id" },
-    pipeline: [
-      {
-        $match: termId
-          ? {
-              term: termId,
-              $expr: { $eq: ["$student", "$$studentId"] },
-            }
-          : { _id: null },
-      },
-      { $project: { _id: 0, scheduleType: 1, workflowStatus: 1 } },
-      { $limit: 1 },
-    ],
-    as: "currentSchedule",
-  },
-});
+/* ------------------------- Pipeline & output ------------------------- */
+
+const DEFAULT_WORKFLOW_STATUS = {
+  $cond: [
+    { $eq: ["$studentProfile.studentType", StudentType.ADVISING] },
+    AdvisingWorkflowStatus.NOT_STARTED,
+    NormalWorkflowStatus.SCHEDULE_ASSIGNED,
+  ],
+};
+
+const PROFILE_FIELDS = [
+  "studentId",
+  "studentType",
+  "faculty",
+  "major",
+  "currentSemester",
+  "studyGroup",
+  "gpa",
+  "academicStanding",
+  "advisingReason",
+];
 
 const studentProjection = {
   _id: 1,
   fullName: 1,
   email: 1,
   isActive: 1,
-  "studentProfile.studentId": 1,
-  "studentProfile.studentType": 1,
-  "studentProfile.faculty": 1,
-  "studentProfile.major": 1,
-  "studentProfile.currentSemester": 1,
-  "studentProfile.studyGroup": 1,
-  "studentProfile.gpa": 1,
-  "studentProfile.academicStanding": 1,
-  "studentProfile.advisingReason": 1,
-  "studentProfile.advisorHistory": 1,
-  currentSchedule: 1,
+  ...Object.fromEntries(PROFILE_FIELDS.map((f) => [`studentProfile.${f}`, 1])),
   currentAdvisor: 1,
+  workflowStatus: 1,
+  lastUpdatedAt: 1,
 };
 
-const projectStudent = { $project: studentProjection };
-
-const formatStudent = (student) => {
-  const profile = student.studentProfile;
-  const schedule = Array.isArray(student.currentSchedule)
-    ? student.currentSchedule[0] ?? {}
-    : student.currentSchedule ?? {};
-  const advisor = student.currentAdvisor;
-  return {
-    id: String(student._id),
-    fullName: student.fullName,
-    email: student.email,
-    isActive: student.isActive,
-    studentProfile: {
-      studentId: profile.studentId,
-      studentType: profile.studentType,
-      faculty: profile.faculty,
-      major: profile.major,
-      currentSemester: profile.currentSemester,
-      studyGroup: profile.studyGroup,
-      gpa: profile.gpa ?? null,
-      academicStanding: profile.academicStanding,
-      advisingReason: profile.advisingReason ?? null,
-      assignedAdvisor: advisor
-        ? { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }
-        : null,
-      workflowStatus: schedule.workflowStatus ?? null,
-      // Derived from the workflow status (utils/blockingStep.js), not stored.
-      blockingStep:
-        profile.studentType === StudentType.ADVISING
-          ? getBlockingInfo(schedule.workflowStatus ? schedule : null, student)
-          : null,
+/**
+ * Single source of truth for "a student + current-term schedule + current advisor".
+ * Used by both the list and the detail endpoints.
+ */
+const buildStudentPipeline = (match, termId, postMatch = {}) => [
+  { $match: match },
+  ...(termId
+    ? [
+        {
+          $lookup: {
+            from: "schedules",
+            localField: "_id",
+            foreignField: "student",
+            pipeline: [
+              { $match: { term: termId } },
+              { $limit: 1 },
+              {
+                $project: {
+                  _id: 0,
+                  workflowStatus: 1,
+                  statusUpdatedAt: 1,
+                },
+              },
+            ],
+            as: "currentSchedule",
+          },
+        },
+        {
+          $unwind: {
+            path: "$currentSchedule",
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+      ]
+    : []),
+  {
+    $addFields: {
+      workflowStatus: {
+        $ifNull: ["$currentSchedule.workflowStatus", DEFAULT_WORKFLOW_STATUS],
+      },
+      lastUpdatedAt: "$currentSchedule.statusUpdatedAt",
+      currentAdvisorId: {
+        $arrayElemAt: [
+          {
+            $map: {
+              input: {
+                $filter: {
+                  input: "$studentProfile.advisorHistory",
+                  as: "assignment",
+                  cond: { $eq: ["$$assignment.endedAt", null] },
+                },
+              },
+              as: "assignment",
+              in: "$$assignment.advisor",
+            },
+          },
+          0,
+        ],
+      },
     },
-  };
+  },
+  ...(Object.keys(postMatch).length ? [{ $match: postMatch }] : []),
+  {
+    $lookup: {
+      from: "users",
+      localField: "currentAdvisorId",
+      foreignField: "_id",
+      pipeline: [{ $project: { fullName: 1, email: 1 } }],
+      as: "currentAdvisor",
+    },
+  },
+  { $unwind: { path: "$currentAdvisor", preserveNullAndEmptyArrays: true } },
+  { $project: studentProjection },
+];
+
+/**
+ * What an advising student's schedule is waiting for: { by, text } or null.
+ * Normal students have no blocking step. A student with no schedule yet has
+ * already been given the default NOT_STARTED status by the pipeline.
+ */
+const deriveBlockingStep = (studentProfile, workflowStatus, currentAdvisor) =>
+  studentProfile.studentType === StudentType.ADVISING
+    ? getBlockingInfo(
+        { scheduleType: ScheduleType.ADVISING, workflowStatus },
+        {
+          studentProfile: {
+            advisorHistory: currentAdvisor
+              ? [{ advisor: currentAdvisor._id }]
+              : [],
+          },
+        },
+      )
+    : null;
+
+// Input is always an aggregation result, so the projection already limits `studentProfile`.
+const formatStudent = ({
+  _id,
+  fullName,
+  email,
+  isActive,
+  studentProfile,
+  currentAdvisor,
+  workflowStatus,
+  lastUpdatedAt,
+}) => ({
+  id: String(_id),
+  fullName,
+  email,
+  isActive,
+  studentProfile: {
+    ...studentProfile,
+    gpa: studentProfile.gpa ?? null,
+    advisingReason: studentProfile.advisingReason ?? null,
+    assignedAdvisor: currentAdvisor
+      ? {
+          id: String(currentAdvisor._id),
+          fullName: currentAdvisor.fullName,
+          email: currentAdvisor.email,
+        }
+      : null,
+    workflowStatus,
+    // Derived from the workflow status (utils/blockingStep.js), never stored.
+    blockingStep: deriveBlockingStep(studentProfile, workflowStatus, currentAdvisor),
+    lastUpdatedAt: lastUpdatedAt ?? null,
+  },
+});
+
+/**
+ * Filters applied after the schedule and advisor are joined. The blocking step
+ * is derived from the workflow status, so `?blockingStep=STUDENT|ADVISOR|COORDINATOR`
+ * becomes "the statuses that wait on that party" (utils/blockingStep.js). A
+ * student with no schedule counts as NOT_STARTED (the pipeline defaults it), and
+ * NOT_STARTED waits on the advisor if one is assigned, otherwise on the coordinator.
+ */
+const buildPostMatch = (query) => {
+  const postMatch = {};
+  if (query.workflowStatus !== undefined) {
+    postMatch.workflowStatus = query.workflowStatus;
+  }
+
+  if (query.blockingStep !== undefined) {
+    assertEnum(query.blockingStep, BLOCKING_PARTIES, "blockingStep");
+    const { statuses, notStarted } = getStatusesBlockedBy(query.blockingStep);
+    const anyOf = [{ workflowStatus: { $in: statuses } }];
+    if (notStarted) {
+      anyOf.push({
+        workflowStatus: AdvisingWorkflowStatus.NOT_STARTED,
+        currentAdvisorId: notStarted === "withAdvisor" ? { $ne: null } : null,
+      });
+    }
+    postMatch["studentProfile.studentType"] = StudentType.ADVISING;
+    postMatch.$or = anyOf;
+  }
+
+  return postMatch;
 };
+
+/* ------------------------------ Public API ------------------------------ */
 
 const listStudents = async (query = {}) => {
   const page = parsePositiveInteger(query.page, DEFAULT_PAGE);
   const limit = parsePositiveInteger(query.limit, DEFAULT_LIMIT, MAX_LIMIT);
-  const term = await getCurrentTerm();
+  assertEnum(query.workflowStatus, WORKFLOW_STATUSES, "workflowStatus");
   const match = buildStudentMatch(query);
-  const workflowValues = [
-    ...enumValues(NormalWorkflowStatus),
-    ...enumValues(AdvisingWorkflowStatus),
-  ];
-  assertEnum(query.workflowStatus, workflowValues, "workflowStatus");
 
-  const pipeline = [
-    { $match: match },
-    scheduleLookup(term?._id),
-    {
-      $addFields: {
-        currentSchedule: { $arrayElemAt: ["$currentSchedule", 0] },
-        currentAdvisorId: {
-          $arrayElemAt: [
-            {
-              $map: {
-                input: {
-                  $filter: {
-                    input: "$studentProfile.advisorHistory",
-                    as: "assignment",
-                    cond: { $eq: ["$$assignment.endedAt", null] },
-                  },
-                },
-                as: "assignment",
-                in: "$$assignment.advisor",
-              },
-            },
-            0,
-          ],
-        },
-      },
-    },
-  ];
+  const postMatch = buildPostMatch(query);
 
-  if (query.workflowStatus !== undefined) {
-    pipeline.push({ $match: { "currentSchedule.workflowStatus": query.workflowStatus } });
-  }
-  if (query.blockingStep !== undefined) {
-    // blockingStep is derived from workflowStatus, so filter by the statuses
-    // that wait on the requested party (?blockingStep=STUDENT|ADVISOR|COORDINATOR).
-    assertEnum(query.blockingStep, BLOCKING_PARTIES, "blockingStep");
-    const { statuses, notStarted } = getStatusesBlockedBy(query.blockingStep);
-    const anyOf = [{ "currentSchedule.workflowStatus": { $in: statuses } }];
-    if (notStarted) {
-      anyOf.push({
-        // No schedule yet counts as NOT_STARTED (null also matches a missing field).
-        "currentSchedule.workflowStatus": { $in: [AdvisingWorkflowStatus.NOT_STARTED, null] },
-        currentAdvisorId: notStarted === "withAdvisor" ? { $ne: null } : null,
-      });
-    }
-    pipeline.push({
-      $match: { "studentProfile.studentType": StudentType.ADVISING, $or: anyOf },
-    });
-  }
-
-  pipeline.push(
-    {
-      $lookup: {
-        from: "users",
-        localField: "currentAdvisorId",
-        foreignField: "_id",
-        pipeline: [{ $project: { fullName: 1, email: 1 } }],
-        as: "currentAdvisor",
-      },
-    },
-    { $unwind: { path: "$currentAdvisor", preserveNullAndEmptyArrays: true } },
-    projectStudent,
+  const term = await getCurrentTerm();
+  const [result] = await User.aggregate([
+    ...buildStudentPipeline(match, term?._id, postMatch),
     {
       $facet: {
-        data: [{ $sort: { fullName: 1, _id: 1 } }, { $skip: (page - 1) * limit }, { $limit: limit }],
+        data: [
+          { $sort: { fullName: 1, _id: 1 } },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+        ],
         count: [{ $count: "total" }],
       },
     },
-  );
+  ]);
 
-  const [result] = await User.aggregate(pipeline);
   return {
     data: (result?.data ?? []).map(formatStudent),
     meta: { page, limit, total: result?.count?.[0]?.total ?? 0 },
@@ -272,33 +343,20 @@ const listStudents = async (query = {}) => {
 };
 
 const getStudent = async (studentId) => {
-  if (!mongoose.isValidObjectId(studentId)) {
-    throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
-  }
-  const student = await User.findOne({ _id: studentId, role: Role.STUDENT })
-    .select("fullName email isActive studentProfile")
-    .populate({ path: "studentProfile.advisorHistory.advisor", select: "fullName email" })
-    .lean();
-  if (!student) throw new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
-
+  assertObjectId(studentId, "student ID", "INVALID_STUDENT_ID");
   const term = await getCurrentTerm();
-  const schedule = term
-    ? await Schedule.findOne({ student: student._id, term: term._id })
-        .select("workflowStatus blockingStep")
-        .lean()
-    : null;
-  const activeAdvisor = student.studentProfile.advisorHistory.find((item) => !item.endedAt)?.advisor;
-  return formatStudent({
-    ...student,
-    currentSchedule: schedule ? [schedule] : [],
-    currentAdvisor: activeAdvisor,
-  });
+  const [student] = await User.aggregate(
+    buildStudentPipeline(
+      { _id: new mongoose.Types.ObjectId(studentId), role: Role.STUDENT },
+      term?._id,
+    ),
+  );
+  if (!student) throw studentNotFound();
+  return formatStudent(student);
 };
 
 const setStudentAccountStatus = async (studentId, isActive) => {
-  if (!mongoose.isValidObjectId(studentId)) {
-    throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
-  }
+  assertObjectId(studentId, "student ID", "INVALID_STUDENT_ID");
   const student = await User.findOneAndUpdate(
     { _id: studentId, role: Role.STUDENT },
     { $set: { isActive } },
@@ -306,7 +364,7 @@ const setStudentAccountStatus = async (studentId, isActive) => {
   )
     .select("_id fullName email role isActive")
     .lean();
-  if (!student) throw new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
+  if (!student) throw studentNotFound();
   return student;
 };
 

@@ -24,7 +24,7 @@ const createLoginRateLimiter = () =>
     handler: (req, res, next) =>
       next(
         new AppError(
-          `Too many login attempts. Please try again in ${LOGIN_WINDOW_MINUTES} minutes.`,
+          `Too many attempts. Try again in ${LOGIN_WINDOW_MINUTES} minutes.`,
           429,
           "TOO_MANY_ATTEMPTS",
         ),

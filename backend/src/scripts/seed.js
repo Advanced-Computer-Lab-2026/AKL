@@ -43,6 +43,7 @@ const SLOT_FIELD_BY_TYPE = {
   [SlotType.TUTORIAL]: "tutorialSlot",
   [SlotType.LAB]: "labSlot",
 };
+const seedSchedule = require("./seedSchedule");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -106,7 +107,10 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     season: MOCK_TERM.season,
   });
   note(!term);
-  term ??= await AcademicTerm.create({ ...MOCK_TERM, createdBy: coordinator._id });
+  term ??= await AcademicTerm.create({
+    ...MOCK_TERM,
+    createdBy: coordinator._id,
+  });
 
   const coursesByCode = {};
   const offeringsByCode = {};
@@ -163,7 +167,8 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     let filled = 0;
     for (const entry of scheduleDoc.entries) {
       const code = Object.keys(coursesByCode).find(
-        (candidate) => String(coursesByCode[candidate]._id) === String(entry.course),
+        (candidate) =>
+          String(coursesByCode[candidate]._id) === String(entry.course),
       );
       for (const [type, slotGroup] of Object.entries(slotsByCode[code] ?? {})) {
         const field = SLOT_FIELD_BY_TYPE[type];
@@ -191,7 +196,9 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
 
     const entries = plan.courses.map((code) => {
       if (!coursesByCode[code]) {
-        throw new Error(`Mock schedule for ${email} uses unknown course ${code}.`);
+        throw new Error(
+          `Mock schedule for ${email} uses unknown course ${code}.`,
+        );
       }
       return {
         offering: offeringsByCode[code]._id,
@@ -211,7 +218,10 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       workflowStatus: plan.workflowStatus,
       entries,
       createdBy: coordinator._id,
-      ...(processedBy && { processedAt: new Date(), processedBy: processedBy._id }),
+      ...(processedBy && {
+        processedAt: new Date(),
+        processedBy: processedBy._id,
+      }),
     });
     counts.slotsFilled += fillEmptySlots(created);
     await created.save();
@@ -330,6 +340,8 @@ const seed = async () => {
       ),
     );
   }
+
+  await seedSchedule(coordinator);
 
   console.log(`Seeded ${results.length} users:`);
   console.table(results);

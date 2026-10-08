@@ -7,7 +7,11 @@ const router = require("express").Router();
 const authenticate = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
 const { createLoginRateLimiter } = require("../middleware/rateLimit.middleware");
-const { loginSchema } = require("../validators/auth.validator");
+const {
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} =require("../validators/auth.validator");
 const authController = require("../controllers/auth.controller");
 
 router.post(
@@ -15,6 +19,18 @@ router.post(
   createLoginRateLimiter(),
   validate(loginSchema),
   authController.login,
+);
+router.post(
+  "/forgot-password",
+  createLoginRateLimiter(),
+  validate(forgotPasswordSchema),
+  authController.forgotPassword,
+);
+router.post(
+  "/reset-password",
+  createLoginRateLimiter(),
+  validate(resetPasswordSchema),
+  authController.resetPassword,
 );
 router.get("/me", authenticate, authController.me);
 

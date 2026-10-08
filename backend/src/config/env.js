@@ -40,6 +40,11 @@ const env = Object.freeze({
   accessTokenTtl: required("ACCESS_TOKEN_TTL", process.env.ACCESS_TOKEN_TTL),
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   seedPassword: process.env.SEED_PASSWORD || undefined,
+  smtpHost: process.env.SMTP_HOST || undefined,
+  smtpPort: Number(process.env.SMTP_PORT || 587),
+  smtpUser: process.env.SMTP_USER || undefined,
+  smtpPass: process.env.SMTP_PASS || undefined,
+  smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || undefined,
 });
 
 /** Minimum JWT secret length; shorter secrets are too easy to brute-force. */

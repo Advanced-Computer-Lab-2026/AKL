@@ -227,7 +227,7 @@ COLLECTION activityLogs (ActivityLog)                 // Req 10, 12, 14, 30 (app
 
 ```
 COLLECTION academicTerms (AcademicTerm)               // Req 16, 17
-  academicYear           String  required                    // "2026/2027"
+  academicYear           String  required                    // "2026-2027": two consecutive years joined by a hyphen (used in URL paths, so no slash)
   season                 Season  required
   termStart              Date    required
   termEnd                Date    required

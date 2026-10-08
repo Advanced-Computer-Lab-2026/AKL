@@ -41,8 +41,8 @@ export function useAdvisingStudents(
 
     let isCancelled = false;
     fetchAdvisingStudents(token, { scope, page, search })
-      .then(({ data, meta }) => {
-        if (!isCancelled) setLoaded({ key, students: data, meta });
+      .then(({ items, meta }) => {
+        if (!isCancelled) setLoaded({ key, students: items, meta });
       })
       .catch((error: unknown) => {
         if (isCancelled) return;

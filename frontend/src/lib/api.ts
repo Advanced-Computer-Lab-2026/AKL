@@ -58,10 +58,10 @@ function readErrorBody(payload: unknown): ErrorBody {
 }
 
 /**
- * Calls the backend through the Vite `/api` proxy and returns the whole
- * successful envelope. Throws ApiError with the server's message.
+ * Sends the request through the Vite `/api` proxy and returns the successful
+ * `{ success, data, ... }` envelope. Throws ApiError with the server's message.
  */
-async function requestEnvelope(
+async function sendRequest(
   path: string,
   { method = "GET", body, token }: RequestOptions = {},
 ): Promise<Record<string, unknown>> {
@@ -103,20 +103,36 @@ async function requestEnvelope(
   );
 }
 
-/** Unwraps the `{ success, data }` envelope and returns `data`. */
+/** Calls the backend and unwraps the `{ success, data }` envelope. */
 export async function apiRequest<T>(
   path: string,
-  options: RequestOptions = {},
+  options?: RequestOptions,
 ): Promise<T> {
-  const payload = await requestEnvelope(path, options);
-  return payload.data as T;
+  const envelope = await sendRequest(path, options);
+  return envelope.data as T;
 }
 
-/** For paginated lists: returns `data` and the `meta` block (page, limit, total, ...). */
-export async function apiRequestWithMeta<T, M>(
+/** The `meta` the backend sends with a paginated list. */
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface Page<T> {
+  items: T[];
+  meta: PageMeta;
+}
+
+/**
+ * Calls a paginated list endpoint and keeps the `meta` next to the rows.
+ * A list whose `meta` carries more than PageMeta (e.g. the advising students
+ * list) can name its own meta type with the optional second type argument.
+ */
+export async function apiRequestPage<T, M extends PageMeta = PageMeta>(
   path: string,
-  options: RequestOptions = {},
-): Promise<{ data: T; meta: M }> {
-  const payload = await requestEnvelope(path, options);
-  return { data: payload.data as T, meta: payload.meta as M };
+  options?: RequestOptions,
+): Promise<{ items: T[]; meta: M }> {
+  const envelope = await sendRequest(path, options);
+  return { items: envelope.data as T[], meta: envelope.meta as M };
 }

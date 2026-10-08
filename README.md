@@ -94,8 +94,82 @@ To protect a new route, use `authenticate` from `middleware/auth.middleware.js` 
 | Route | Who | Page |
 |---|---|---|
 | `/` | Logged out | Login. Logged-in users are redirected to their dashboard. |
-| `/forgot-password` | Anyone | Placeholder (the OTP reset comes later) |
+| `/forgot-password` | Logged out | Email an OTP, then set a new password (`POST /api/auth/forgot-password`, `POST /api/auth/reset-password`; needs `SMTP_*` in `.env`) |
 | `/student` | Students | Profile card, plus advising details for advising students |
 | `/advisor`, `/coordinator`, `/admin` | Matching role only | Placeholder dashboards |
 
 Opening another role's dashboard redirects to your own. The session (token and user) is kept in `localStorage` and refreshed from `/api/auth/me` on load. Any 401 logs you out and returns you to `/`. There are no refresh tokens yet, so you log in again when `ACCESS_TOKEN_TTL` expires.
+
+## Academic terms (Req 17-18)
+
+Administrators create and update terms. A term is identified by `academicYear` (`YYYY-YYYY`, e.g. `2026-2027`) and `season` (`WINTER`, `SPRING`, `SUMMER`). Both are fixed after creation; only the dates can change.
+
+### Rules
+
+- Dates are sent and returned as `YYYY-MM-DD`. Start dates are stored at the start of the day (UTC), and end dates and deadlines at the end of the day (UTC), so a deadline is valid for its whole day.
+- Order: `termStart` <= `teachingStart` < `teachingEnd` <= `termEnd`. Both deadlines fall between `termStart` and `termEnd`.
+- Terms can't overlap. Each term has a derived `status`: `UPCOMING`, `CURRENT` or `PAST`.
+
+### API (Administrator only)
+
+| Method and path | Description |
+|---|---|
+| `GET /api/academic-terms` | All terms, newest first |
+| `POST /api/academic-terms` | Create a term. Body: `academicYear`, `season`, `termStart`, `teachingStart`, `teachingEnd`, `termEnd`, `advisingDeadline`, `swapDeadline` |
+| `GET /api/academic-terms/:termId` | One term |
+| `PATCH /api/academic-terms/:termId` | Change any of the dates. At least one date is required, and `academicYear`/`season` are rejected. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Bad body or date order. Field messages are in `error.details.fieldErrors`. |
+| 400 | `INVALID_TERM_ID` | `:termId` is not a valid id |
+| 404 | `TERM_NOT_FOUND` | No term with that id |
+| 409 | `TERM_ALREADY_EXISTS` | That year and season already exists |
+| 409 | `TERM_OVERLAP` | The dates overlap another term |
+
+### Frontend routes (Administrator)
+
+| Route | Page |
+|---|---|
+| `/admin/terms` | Term list |
+| `/admin/terms/new` | Create a term |
+| `/admin/terms/:termId` | Edit a term's dates |
+
+## Course catalogue (Req 19-22)
+
+Administrators create, view, update and delete courses. Courses are identified by code, recommended semester and major: two courses clash when they have the same code and semester and share at least one major (CS+DMET clashes with CS). The CSV import (`POST /api/courses/import`) uses the same rule.
+
+### Rules
+
+- Codes are trimmed, collapsed to single spaces and upper-cased. Credit hours can't be negative, the semester is 1 to 10, and at least one major and one offering season are required. Duplicate majors, seasons and prerequisites are removed.
+- Prerequisites are sent as course ids. Each must exist, be available, share a major with the course, and not be the course itself. A change can't make a course depend on itself through a chain of prerequisites.
+- Deleting is a soft delete (`isAvailable: false`) because schedules and transcripts point at courses. A course can't be deleted while an available course lists it as a prerequisite. Deleting a deleted course does nothing.
+- A deleted course still holds its code, so creating it again returns `COURSE_DELETED_EXISTS`. Restore it with `PATCH { "isAvailable": true }`.
+- Responses use `id` for the course and `prerequisites: [{ id, code, name }]`.
+
+### API (Administrator only)
+
+| Method and path | Description |
+|---|---|
+| `GET /api/courses` | Paginated list, sorted by code. Query: `page`, `limit` (max 100), `search` (code or name), `major`, `semester`, `courseType`, `season`, `availability` (`AVAILABLE` default, `DELETED`, `ALL`). Returns `meta: { page, limit, total }`. |
+| `POST /api/courses` | Create. Body: `code`, `name`, `creditHours`, `courseType`, `majors`, `recommendedSemester`, `offeringSeasons`; optional `faculty`, `prerequisites` |
+| `GET /api/courses/:courseId` | One course with its prerequisites resolved |
+| `PATCH /api/courses/:courseId` | Change any of those fields, or `isAvailable`. At least one field is required. |
+| `DELETE /api/courses/:courseId` | Soft delete. Returns the course. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Bad body or query, or invalid prerequisites. Field messages are in `error.details.fieldErrors`. |
+| 400 | `INVALID_COURSE_ID` | `:courseId` is not a valid id |
+| 404 | `COURSE_NOT_FOUND` | No course with that id |
+| 409 | `COURSE_ALREADY_EXISTS` | Same code and semester with a shared major. `details.courseId` is the existing course. |
+| 409 | `COURSE_DELETED_EXISTS` | The clashing course was deleted; restore it instead |
+| 409 | `COURSE_IN_USE` | An available course needs this one as a prerequisite |
+
+### Frontend routes (Administrator)
+
+| Route | Page |
+|---|---|
+| `/admin/courses` | Catalogue: search and filters, table, details dialog, delete and restore |
+| `/admin/courses/new` | Create a course |
+| `/admin/courses/:courseId` | Edit a course |

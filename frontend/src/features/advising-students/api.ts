@@ -1,4 +1,4 @@
-import { apiRequestWithMeta } from "@/lib/api";
+import { apiRequestPage, type PageMeta } from "@/lib/api";
 
 /** The two views of the list: the advisor's own students, or everyone else. */
 export type AdvisingScope = "mine" | "others";
@@ -31,10 +31,7 @@ export interface AdvisingStudent {
   lastUpdatedAt: string | null;
 }
 
-export interface AdvisingStudentsMeta {
-  page: number;
-  limit: number;
-  total: number;
+export interface AdvisingStudentsMeta extends PageMeta {
   totalPages: number;
   scope: AdvisingScope;
   /** The search text the server applied ("" when not searching). */
@@ -55,7 +52,7 @@ export function fetchAdvisingStudents(
 ) {
   const params = new URLSearchParams({ scope, page: String(page) });
   if (search) params.set("q", search);
-  return apiRequestWithMeta<AdvisingStudent[], AdvisingStudentsMeta>(
+  return apiRequestPage<AdvisingStudent, AdvisingStudentsMeta>(
     `/advising-students?${params}`,
     { token },
   );

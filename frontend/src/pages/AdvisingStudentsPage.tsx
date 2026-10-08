@@ -218,15 +218,7 @@ export function AdvisingStudentsPage() {
             )}
 
             <footer className="border-t border-border px-5 py-3">
-              <Pagination
-                page={meta.page}
-                totalPages={meta.totalPages}
-                total={meta.total}
-                limit={meta.limit}
-                itemLabel="students"
-                onPageChange={goToPage}
-                disabled={status === "refreshing"}
-              />
+              <Pagination meta={meta} onPageChange={goToPage} />
             </footer>
           </>
         )}

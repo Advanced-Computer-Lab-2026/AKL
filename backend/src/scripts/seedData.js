@@ -19,6 +19,7 @@ const {
   SlotType,
   StudentType,
 } = require("../models/enums");
+const { toTermDates } = require("../utils/termDates");
 
 /** Fixed date so re-running the seed produces identical documents. */
 const SEED_DATE = new Date("2026-09-01T00:00:00Z");
@@ -101,6 +102,19 @@ const STUDENTS = [
       currentSemester: 2,
       studyGroup: "T8",
       gpa: 2.1,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+    },
+  },
+  {
+    fullName: "Mariam Abouelnaga",
+    email: "mariam.abouelnaga@student.guc.edu.eg",
+    studentProfile: {
+      studentId: "58-20001",
+      studentType: StudentType.NORMAL,
+      major: Major.CS,
+      currentSemester: 7,
+      studyGroup: "T5",
+      gpa: 1.5,
       academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
     },
   },
@@ -419,18 +433,22 @@ const STUDENTS = [
 // ---------------------------------------------------------------------------
 
 /**
- * Placeholder "current term" until the academic term feature exists. The dates
- * are deliberately wide so the term still contains "today" when the seed is re-run.
+ * The seeded "current" winter term, shared by every seed script so there is
+ * exactly one. Dates go through the same end-of-day rules as the API
+ * (utils/termDates.js). The next term can be created from the Administrator's
+ * Academic terms page once these dates pass.
  */
 const MOCK_TERM = {
   academicYear: "2026-2027",
   season: Season.WINTER,
-  termStart: new Date("2026-09-01T00:00:00Z"),
-  termEnd: new Date("2027-08-31T23:59:59Z"),
-  teachingStart: new Date("2026-09-20T00:00:00Z"),
-  teachingEnd: new Date("2027-01-15T00:00:00Z"),
-  advisingDeadline: new Date("2026-10-15T00:00:00Z"),
-  swapDeadline: new Date("2026-10-31T00:00:00Z"),
+  ...toTermDates({
+    termStart: "2026-09-01",
+    termEnd: "2027-01-31",
+    teachingStart: "2026-09-20",
+    teachingEnd: "2027-01-10",
+    advisingDeadline: "2026-10-15",
+    swapDeadline: "2026-10-31",
+  }),
 };
 
 const BOTH_MAJORS = [Major.CS, Major.DMET];
