@@ -134,3 +134,42 @@ Administrators create and update terms. A term is identified by `academicYear` (
 | `/admin/terms` | Term list |
 | `/admin/terms/new` | Create a term |
 | `/admin/terms/:termId` | Edit a term's dates |
+
+## Course catalogue (Req 19-22)
+
+Administrators create, view, update and delete courses. Courses are identified by code, recommended semester and major: two courses clash when they have the same code and semester and share at least one major (CS+DMET clashes with CS). The CSV import (`POST /api/courses/import`) uses the same rule.
+
+### Rules
+
+- Codes are trimmed, collapsed to single spaces and upper-cased. Credit hours can't be negative, the semester is 1 to 10, and at least one major and one offering season are required. Duplicate majors, seasons and prerequisites are removed.
+- Prerequisites are sent as course ids. Each must exist, be available, share a major with the course, and not be the course itself. A change can't make a course depend on itself through a chain of prerequisites.
+- Deleting is a soft delete (`isAvailable: false`) because schedules and transcripts point at courses. A course can't be deleted while an available course lists it as a prerequisite. Deleting a deleted course does nothing.
+- A deleted course still holds its code, so creating it again returns `COURSE_DELETED_EXISTS`. Restore it with `PATCH { "isAvailable": true }`.
+- Responses use `id` for the course and `prerequisites: [{ id, code, name }]`.
+
+### API (Administrator only)
+
+| Method and path | Description |
+|---|---|
+| `GET /api/courses` | Paginated list, sorted by code. Query: `page`, `limit` (max 100), `search` (code or name), `major`, `semester`, `courseType`, `season`, `availability` (`AVAILABLE` default, `DELETED`, `ALL`). Returns `meta: { page, limit, total }`. |
+| `POST /api/courses` | Create. Body: `code`, `name`, `creditHours`, `courseType`, `majors`, `recommendedSemester`, `offeringSeasons`; optional `faculty`, `prerequisites` |
+| `GET /api/courses/:courseId` | One course with its prerequisites resolved |
+| `PATCH /api/courses/:courseId` | Change any of those fields, or `isAvailable`. At least one field is required. |
+| `DELETE /api/courses/:courseId` | Soft delete. Returns the course. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Bad body or query, or invalid prerequisites. Field messages are in `error.details.fieldErrors`. |
+| 400 | `INVALID_COURSE_ID` | `:courseId` is not a valid id |
+| 404 | `COURSE_NOT_FOUND` | No course with that id |
+| 409 | `COURSE_ALREADY_EXISTS` | Same code and semester with a shared major. `details.courseId` is the existing course. |
+| 409 | `COURSE_DELETED_EXISTS` | The clashing course was deleted; restore it instead |
+| 409 | `COURSE_IN_USE` | An available course needs this one as a prerequisite |
+
+### Frontend routes (Administrator)
+
+| Route | Page |
+|---|---|
+| `/admin/courses` | Catalogue: search and filters, table, details dialog, delete and restore |
+| `/admin/courses/new` | Create a course |
+| `/admin/courses/:courseId` | Edit a course |
