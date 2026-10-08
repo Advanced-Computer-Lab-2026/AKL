@@ -57,6 +57,31 @@ const isScheduleVisible = (schedule) =>
     schedule.workflowStatus,
   ) ?? false;
 
+/**
+ * The student's schedule for the CURRENT term, and whether it counts as
+ * registered under REGISTERED_COURSES_VISIBILITY. Shared by Req 32 (course
+ * list) and Req 33 (course details) so both always agree. Always scoped to the
+ * current term (unique per student and term): a schedule from an earlier term
+ * can never be used.
+ *
+ * @param {import("mongoose").Types.ObjectId|string} studentId - From the JWT.
+ * @returns {Promise<{ term: Object|null, schedule: Object|null, isVisible: boolean }>}
+ */
+const findVisibleCurrentSchedule = async (studentId) => {
+  const term = await getCurrentTerm();
+  if (!term) return { term: null, schedule: null, isVisible: false };
+
+  const schedule = await Schedule.findOne({ student: studentId, term: term._id })
+    .select("term scheduleType workflowStatus entries")
+    .lean();
+
+  return {
+    term,
+    schedule,
+    isVisible: Boolean(schedule) && isScheduleVisible(schedule),
+  };
+};
+
 const toResponse = (term, courses, emptyReason) => ({
   term: term ? { academicYear: term.academicYear, season: term.season } : null,
   courses,
@@ -71,7 +96,7 @@ const toResponse = (term, courses, emptyReason) => ({
  * skipped, and courses marked isAvailable: false (soft delete) are kept.
  *
  * @param {Array<{ course: unknown }>} entries - Schedule entries.
- * @returns {Promise<Array<{ courseCode: string, name: string, creditHours: number }>>}
+ * @returns {Promise<Array<{ courseId: string, courseCode: string, name: string, creditHours: number }>>}
  */
 const loadCourses = async (entries) => {
   const courseIds = [
@@ -92,6 +117,7 @@ const loadCourses = async (entries) => {
       return true;
     })
     .map((course) => ({
+      courseId: String(course._id),
       courseCode: course.code,
       name: course.name,
       creditHours: course.creditHours,
@@ -109,16 +135,11 @@ const loadCourses = async (entries) => {
  * @returns {Promise<{ term: { academicYear: string, season: string } | null, courses: Array<{ courseCode: string, name: string, creditHours: number }>, totalCreditHours: number, emptyReason: string | null }>}
  */
 const getRegisteredCourses = async ({ studentId, studentType }) => {
-  const term = await getCurrentTerm();
+  const { term, schedule, isVisible } =
+    await findVisibleCurrentSchedule(studentId);
   if (!term) return toResponse(null, [], EMPTY_REASON.NO_TERM);
 
-  // Always scoped to the CURRENT term (unique per student and term), so a
-  // schedule from an earlier term can never show up here.
-  const schedule = await Schedule.findOne({ student: studentId, term: term._id })
-    .select("scheduleType workflowStatus entries.course")
-    .lean();
-
-  if (!schedule || !isScheduleVisible(schedule)) {
+  if (!isVisible) {
     const reason =
       studentType === StudentType.ADVISING
         ? EMPTY_REASON.NOT_FINALIZED
@@ -133,5 +154,6 @@ const getRegisteredCourses = async ({ studentId, studentType }) => {
 module.exports = {
   EMPTY_REASON,
   REGISTERED_COURSES_VISIBILITY,
+  findVisibleCurrentSchedule,
   getRegisteredCourses,
 };

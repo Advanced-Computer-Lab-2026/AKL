@@ -1,4 +1,5 @@
 const {
+  SlotGroup,
   AcademicTerm,
   Course,
   CourseOffering,
@@ -12,6 +13,8 @@ const {
   ADVISORS,
   MOCK_COURSES,
   MOCK_SCHEDULES,
+  MOCK_SLOTS,
+  MOCK_SLOT_GROUP_DEFAULTS,
   MOCK_TERM,
   SEED_DATE,
   STAFF,
@@ -221,5 +224,93 @@ describe("mock registered-courses data", () => {
 
   test("no courseEnrollments data is seeded for this feature", () => {
     expect(require("../src/scripts/seedData").MOCK_ENROLLMENTS).toBeUndefined();
+  });
+});
+
+describe("mock slot groups (Req 33)", () => {
+  const fakeId = "64b000000000000000000008";
+  const toMinutes = (time) => {
+    const [hours, minutes] = time.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+
+  test("slot types per course match the curriculum sheet", () => {
+    const typesOf = (code) => Object.keys(MOCK_SLOTS[code]).sort();
+    const ALL = ["LAB", "LECTURE", "TUTORIAL"];
+    const LT = ["LECTURE", "TUTORIAL"];
+
+    for (const code of ["CSEN 301", "CSEN 501", "ELCT 301"]) expect(typesOf(code)).toEqual(ALL);
+    for (const code of ["CSEN 502", "CSEN 503", "CSEN 605", "MATH 301", "MATH 501", "PHYST 301"]) {
+      expect(typesOf(code)).toEqual(LT);
+    }
+    expect(typesOf("PHYSP 301")).toEqual(["LAB"]);
+  });
+
+  test("every course in a mock schedule has mock slots, and every slotted course exists", () => {
+    const courseCodes = MOCK_COURSES.map((course) => course.code);
+    for (const code of Object.keys(MOCK_SLOTS)) expect(courseCodes).toContain(code);
+    for (const plan of Object.values(MOCK_SCHEDULES)) {
+      for (const code of plan.courses) expect(MOCK_SLOTS[code]).toBeDefined();
+    }
+  });
+
+  test("every mock slot group passes the SlotGroup model rules", async () => {
+    for (const slotsByType of Object.values(MOCK_SLOTS)) {
+      for (const [type, data] of Object.entries(slotsByType)) {
+        await expect(
+          new SlotGroup({
+            ...data,
+            ...MOCK_SLOT_GROUP_DEFAULTS[type],
+            type,
+            offering: fakeId,
+            term: fakeId,
+            assignedCount: 0,
+          }).validate(),
+        ).resolves.toBeUndefined();
+      }
+    }
+  });
+
+  test("times are zero-padded HH:mm, end after start, days Saturday to Thursday", () => {
+    const DAYS = ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"];
+    for (const slotsByType of Object.values(MOCK_SLOTS)) {
+      for (const data of Object.values(slotsByType)) {
+        expect(data.startTime).toMatch(/^\d{2}:\d{2}$/);
+        expect(data.endTime).toMatch(/^\d{2}:\d{2}$/);
+        expect(toMinutes(data.endTime)).toBeGreaterThan(toMinutes(data.startTime));
+        expect(DAYS).toContain(data.day);
+        expect(data.room).toBeTruthy();
+      }
+    }
+  });
+
+  test.each(Object.keys(MOCK_SCHEDULES))("%s has no clashing slots", (email) => {
+    const meetings = MOCK_SCHEDULES[email].courses.flatMap((code) =>
+      Object.values(MOCK_SLOTS[code]).map((data) => ({ code, ...data })),
+    );
+
+    for (let i = 0; i < meetings.length; i += 1) {
+      for (let j = i + 1; j < meetings.length; j += 1) {
+        const a = meetings[i];
+        const b = meetings[j];
+        const overlaps =
+          a.day === b.day &&
+          toMinutes(a.startTime) < toMinutes(b.endTime) &&
+          toMinutes(b.startTime) < toMinutes(a.endTime);
+        expect({ a: `${a.code} ${a.day} ${a.startTime}`, b: `${b.code} ${b.day} ${b.startTime}`, overlaps })
+          .toMatchObject({ overlaps: false });
+      }
+    }
+  });
+
+  test("assignedCount (mock schedules per slot) never exceeds maxCapacity", () => {
+    for (const [code, slotsByType] of Object.entries(MOCK_SLOTS)) {
+      const references = Object.values(MOCK_SCHEDULES).filter((plan) =>
+        plan.courses.includes(code),
+      ).length;
+      for (const type of Object.keys(slotsByType)) {
+        expect(references).toBeLessThanOrEqual(MOCK_SLOT_GROUP_DEFAULTS[type].maxCapacity);
+      }
+    }
   });
 });

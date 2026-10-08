@@ -16,6 +16,7 @@ const {
   Role,
   ScheduleType,
   Season,
+  SlotType,
   StudentType,
 } = require("../models/enums");
 
@@ -318,6 +319,75 @@ const SEMESTER_3_COURSES = [
 const SEMESTER_5_COMMON_COURSES = ["MATH 501", "CSEN 501", "CSEN 503", "CSEN 605"];
 
 /**
+ * Mock slot groups (Req 33) for the mock offerings: ONE slot per type per course,
+ * as ScheduleEntry allows (lectureSlot / tutorialSlot / labSlot). Which types a
+ * course has comes from the curriculum sheet:
+ * - lecture + tutorial + lab: CSEN 301, CSEN 501, ELCT 301
+ * - lecture + tutorial only:  CSEN 502, CSEN 503, CSEN 605, MATH 301, MATH 501, PHYST 301
+ * - lab only:                 PHYSP 301
+ * Days, times and rooms are PLACEHOLDERS on GUC-style periods, Saturday to
+ * Thursday. Every student of a semester shares these slots, so within each
+ * semester no two slots overlap (no student ever has a clash).
+ */
+const PERIOD_1 = { startTime: "08:15", endTime: "09:45" };
+const PERIOD_2 = { startTime: "10:00", endTime: "11:30" };
+const PERIOD_3 = { startTime: "11:45", endTime: "13:15" };
+
+const MOCK_SLOTS = {
+  // Semester 3
+  "MATH 301": {
+    [SlotType.LECTURE]: { day: "SATURDAY", ...PERIOD_1, room: "H1" },
+    [SlotType.TUTORIAL]: { day: "SUNDAY", ...PERIOD_2, room: "C3.201" },
+  },
+  "PHYST 301": {
+    [SlotType.LECTURE]: { day: "SATURDAY", ...PERIOD_2, room: "H2" },
+    [SlotType.TUTORIAL]: { day: "MONDAY", ...PERIOD_1, room: "C3.105" },
+  },
+  "PHYSP 301": {
+    [SlotType.LAB]: { day: "TUESDAY", ...PERIOD_3, room: "Physics Lab 1" },
+  },
+  "ELCT 301": {
+    [SlotType.LECTURE]: { day: "SUNDAY", ...PERIOD_1, room: "H13" },
+    [SlotType.TUTORIAL]: { day: "MONDAY", ...PERIOD_2, room: "C5.110" },
+    [SlotType.LAB]: { day: "WEDNESDAY", ...PERIOD_1, room: "Electronics Lab" },
+  },
+  "CSEN 301": {
+    [SlotType.LECTURE]: { day: "SATURDAY", ...PERIOD_3, room: "H5" },
+    [SlotType.TUTORIAL]: { day: "TUESDAY", ...PERIOD_1, room: "C7.201" },
+    [SlotType.LAB]: { day: "THURSDAY", ...PERIOD_2, room: "C7.02" },
+  },
+  // Semester 5
+  "CSEN 501": {
+    [SlotType.LECTURE]: { day: "SATURDAY", ...PERIOD_1, room: "H8" },
+    [SlotType.TUTORIAL]: { day: "SUNDAY", ...PERIOD_2, room: "C7.301" },
+    [SlotType.LAB]: { day: "MONDAY", ...PERIOD_3, room: "C7.03" },
+  },
+  "CSEN 502": {
+    [SlotType.LECTURE]: { day: "SATURDAY", ...PERIOD_2, room: "H8" },
+    [SlotType.TUTORIAL]: { day: "MONDAY", ...PERIOD_1, room: "C7.302" },
+  },
+  "CSEN 503": {
+    [SlotType.LECTURE]: { day: "SUNDAY", ...PERIOD_1, room: "H10" },
+    [SlotType.TUTORIAL]: { day: "TUESDAY", ...PERIOD_2, room: "C7.303" },
+  },
+  "CSEN 605": {
+    [SlotType.LECTURE]: { day: "SUNDAY", ...PERIOD_3, room: "H12" },
+    [SlotType.TUTORIAL]: { day: "WEDNESDAY", ...PERIOD_1, room: "C7.304" },
+  },
+  "MATH 501": {
+    [SlotType.LECTURE]: { day: "TUESDAY", ...PERIOD_1, room: "H1" },
+    [SlotType.TUTORIAL]: { day: "WEDNESDAY", ...PERIOD_2, room: "C3.204" },
+  },
+};
+
+/** Group number and capacity per slot type for the mock slot groups (placeholders). */
+const MOCK_SLOT_GROUP_DEFAULTS = {
+  [SlotType.LECTURE]: { groupNumber: 1, maxCapacity: 250 },
+  [SlotType.TUTORIAL]: { groupNumber: 2, maxCapacity: 25 },
+  [SlotType.LAB]: { groupNumber: 2, maxCapacity: 20 },
+};
+
+/**
  * Mock schedules for the mock term, by student email. The courses a student
  * is "registered" for are the courses in their schedule entries (one entry per
  * course, no slots), and only visible schedules count (see
@@ -405,4 +475,6 @@ module.exports = {
   MOCK_TERM,
   MOCK_COURSES,
   MOCK_SCHEDULES,
+  MOCK_SLOTS,
+  MOCK_SLOT_GROUP_DEFAULTS,
 };
