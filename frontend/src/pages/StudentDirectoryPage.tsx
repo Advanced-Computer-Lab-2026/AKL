@@ -1,33 +1,35 @@
 import * as React from "react";
+import { Popover } from "@base-ui/react/popover";
+import { Filter } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import {
+  StudentDirectoryFilters,
   StudentDirectoryTable,
   useDirectoryStudents,
 } from "@/features/student-directory";
+import {
+  EMPTY_DIRECTORY_FILTERS,
+  filterDirectoryStudents,
+  type DirectoryFilters,
+} from "@/features/student-directory/filters";
 
 export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [filters, setFilters] =
+    React.useState<DirectoryFilters>(EMPTY_DIRECTORY_FILTERS);
 
   const filteredStudents =
     state.status === "ready"
-      ? state.students.filter((student) => {
-          const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
-          if (!normalizedSearch) return true;
-
-          return [
-            student.studentProfile.studentId,
-            student.fullName,
-            student.email,
-          ].some((value) =>
-            value.toLocaleLowerCase().includes(normalizedSearch),
-          );
-        })
+      ? filterDirectoryStudents(state.students, searchTerm, filters)
       : [];
+  const hasFilters =
+    searchTerm.trim() !== "" ||
+    Object.values(filters).some((value) => value !== "");
 
   return (
     <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
@@ -41,15 +43,68 @@ export function StudentDirectoryPage() {
       </header>
 
       {state.status === "ready" && (
-        <TextField
-          id="student-search"
-          label="Search students"
-          type="search"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Search by student ID, full name, or GUC email"
-          autoComplete="off"
-        />
+        <div className="flex flex-wrap items-end gap-3">
+          <TextField
+            id="student-search"
+            label="Search students"
+            type="search"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Search by student ID, full name, or GUC email"
+            autoComplete="off"
+            className="min-w-60 flex-1"
+          />
+          <Popover.Root>
+            <Popover.Trigger
+              render={
+                <Button
+                  variant="outline"
+                  aria-label="Open student filters"
+                  className="relative mb-px"
+                />
+              }
+            >
+              <Filter aria-hidden="true" />
+              <span>Filters</span>
+              {Object.values(filters).filter(Boolean).length > 0 && (
+                <span className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
+                  {Object.values(filters).filter(Boolean).length}
+                </span>
+              )}
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner
+                side="bottom"
+                align="end"
+                sideOffset={8}
+                className="z-50 w-[min(42rem,calc(100vw-2rem))]"
+              >
+                <Popover.Popup className="max-h-[min(80vh,42rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-lg outline-none sm:p-6">
+                  <div className="mb-4 flex items-center justify-between gap-4">
+                    <Popover.Title className="font-heading text-xl font-semibold">
+                      Filter students
+                    </Popover.Title>
+                    {Object.values(filters).some(Boolean) && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setFilters(EMPTY_DIRECTORY_FILTERS)}
+                      >
+                        Clear filters
+                      </Button>
+                    )}
+                  </div>
+                  <StudentDirectoryFilters
+                    students={state.students}
+                    value={filters}
+                    onChange={(field, value) =>
+                      setFilters((current) => ({ ...current, [field]: value }))
+                    }
+                  />
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
+        </div>
       )}
 
       {state.status === "loading" && (
@@ -74,8 +129,8 @@ export function StudentDirectoryPage() {
       {state.status === "ready" &&
         (filteredStudents.length > 0 ? (
           <StudentDirectoryTable students={filteredStudents} />
-        ) : searchTerm.trim() ? (
-          <Alert variant="info">No students match “{searchTerm.trim()}”.</Alert>
+        ) : hasFilters ? (
+          <Alert variant="info">No students match the selected filters.</Alert>
         ) : (
           <Alert variant="info">No GUC students were found.</Alert>
         ))}
