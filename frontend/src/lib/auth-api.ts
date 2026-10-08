@@ -11,3 +11,21 @@ export function loginRequest(email: string, password: string) {
 export function fetchCurrentUser(token: string) {
   return apiRequest<{ user: AuthUser }>("/auth/me", { token });
 }
+
+export function forgotPasswordRequest(email: string) {
+  return apiRequest<{ message: string }>("/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export function resetPasswordRequest(
+  email: string,
+  otp: string,
+  newPassword: string,
+) {
+  return apiRequest<{ message: string }>("/auth/reset-password", {
+    method: "POST",
+    body: { email, otp, newPassword },
+  });
+}

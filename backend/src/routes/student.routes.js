@@ -15,6 +15,8 @@ const studentCoursesController = require("../controllers/studentCourses.controll
 const academicHistoryController = require("../controllers/academicHistory.controller");
 const schedulingPreferenceController = require("../controllers/schedulingPreference.controller");
 const schedulingPreferenceViewController = require("../controllers/schedulingPreferenceView.controller");
+const mandatoryCoursesController = require("../controllers/mandatoryCourses.controller");
+const walletController = require("../controllers/wallet.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
@@ -74,6 +76,26 @@ router.put(
   schedulingPreferenceController.putMyPreferences,
 );
 
+/**
+ * GET /api/students/me/wallet and /me/wallet/transactions (Req 46): the
+ * logged-in ADVISING student's own balance and transaction history. Allowed:
+ * advising students only, own wallet only (no :studentId route). Normal
+ * students, advisors, coordinators and administrators get 403.
+ */
+router.get(
+  "/me/wallet",
+  authenticate,
+  requireRole(Role.STUDENT),
+  walletController.getMyWallet,
+);
+
+router.get(
+  "/me/wallet/transactions",
+  authenticate,
+  requireRole(Role.STUDENT),
+  walletController.getMyWalletTransactions,
+);
+
 router.get(
   "/:studentId/academic-history",
   authenticate,
@@ -114,6 +136,18 @@ router.get(
   authenticate,
   requireRole(...advisingStaff),
   schedulingPreferenceViewController.getPreferences,
+);
+
+/**
+ * GET /api/students/:studentId/mandatory-courses (Req 45): an advising
+ * student's failed and unattended courses as mandatory-course candidates.
+ * Allowed: ADVISOR, COORDINATOR. Not students (no /me route) or administrators.
+ */
+router.get(
+  "/:studentId/mandatory-courses",
+  authenticate,
+  requireRole(...advisingStaff),
+  mandatoryCoursesController.getStudentMandatoryCourses,
 );
 
 router.get(

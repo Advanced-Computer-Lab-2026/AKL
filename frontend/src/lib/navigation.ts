@@ -27,6 +27,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
+    { label: "Schedules", to: "/coordinator/schedules" },
     { label: "Advisors" },
     { label: "Courses" },
     { label: "Messages" },
@@ -38,6 +39,9 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Courses" },
   ],
 };
+
+/** The logged-in user's own profile page, opened from the sidebar's user card. */
+export const PROFILE_ROUTE = "/profile";
 
 export function getNavItems(role: Role): readonly NavItem[] {
   return NAV_ITEMS[role];

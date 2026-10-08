@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { SectionCard } from "@/components/SectionCard";
 
 import type { DirectoryStudent } from "../api";
@@ -5,6 +7,8 @@ import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
 
 interface StudentDirectoryTableProps {
   students: DirectoryStudent[];
+  /** When set, each row links to that student's schedule. */
+  getScheduleHref?: (studentId: string) => string;
 }
 
 function WorkflowBadge({ status }: { status: string }) {
@@ -17,6 +21,7 @@ function WorkflowBadge({ status }: { status: string }) {
 
 export function StudentDirectoryTable({
   students,
+  getScheduleHref,
 }: StudentDirectoryTableProps) {
   return (
     <SectionCard
@@ -62,6 +67,11 @@ export function StudentDirectoryTable({
               <th scope="col" className="px-4 py-3">
                 Account
               </th>
+              {getScheduleHref && (
+                <th scope="col" className="px-4 py-3">
+                  <span className="sr-only">Schedule</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -118,6 +128,17 @@ export function StudentDirectoryTable({
                       {student.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
+                  {getScheduleHref && (
+                    <td className="px-4 py-4 text-right">
+                      <Link
+                        to={getScheduleHref(student.id)}
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
+                      >
+                        Schedule
+                        <span className="sr-only"> for {student.fullName}</span>
+                      </Link>
+                    </td>
+                  )}
                 </tr>
               );
             })}

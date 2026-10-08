@@ -6,6 +6,7 @@ import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 import {
   StudentDirectoryFilters,
   StudentDirectoryTable,
@@ -19,6 +20,9 @@ import {
 
 export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
+  const { user } = useAuth();
+  const schedulesBase =
+    user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/users";
   const [searchTerm, setSearchTerm] = React.useState("");
   const [filters, setFilters] =
     React.useState<DirectoryFilters>(EMPTY_DIRECTORY_FILTERS);
@@ -128,9 +132,12 @@ export function StudentDirectoryPage() {
 
       {state.status === "ready" &&
         (filteredStudents.length > 0 ? (
-          <StudentDirectoryTable students={filteredStudents} />
-        ) : hasFilters ? (
-          <Alert variant="info">No students match the selected filters.</Alert>
+          <StudentDirectoryTable
+            students={filteredStudents}
+            getScheduleHref={(id) => `${schedulesBase}/${id}/schedule`}
+          />
+        ) : searchTerm.trim() ? (
+          <Alert variant="info">No students match “{searchTerm.trim()}”.</Alert>
         ) : (
           <Alert variant="info">No GUC students were found.</Alert>
         ))}
