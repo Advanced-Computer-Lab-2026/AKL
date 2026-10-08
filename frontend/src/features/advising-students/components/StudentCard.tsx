@@ -1,5 +1,3 @@
-import { cn } from "@/lib/utils";
-
 import type { AdvisingStudent } from "../api";
 import { AssignedAdvisor } from "./AssignedAdvisor";
 import { BlockingStep } from "./BlockingStep";
@@ -14,12 +12,7 @@ interface StudentCardProps {
 /** One student in the narrow (phone) layout. Same information as StudentRow. */
 export function StudentCard({ student }: StudentCardProps) {
   return (
-    <li
-      className={cn(
-        "rounded-xl border border-border bg-card p-4",
-        student.isMine && "border-l-4 border-l-primary",
-      )}
-    >
+    <li className="border-t border-border px-4 py-4 first:border-t-0">
       <div className="flex items-start justify-between gap-3">
         <StudentIdentity student={student} />
         <WorkflowStatusBadge status={student.workflowStatus} />

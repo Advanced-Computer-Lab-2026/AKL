@@ -58,13 +58,13 @@ function readErrorBody(payload: unknown): ErrorBody {
 }
 
 /**
- * Calls the backend through the Vite `/api` proxy and unwraps the
- * `{ success, data }` envelope. Throws ApiError with the server's message.
+ * Calls the backend through the Vite `/api` proxy and returns the whole
+ * successful envelope. Throws ApiError with the server's message.
  */
-export async function apiRequest<T>(
+async function requestEnvelope(
   path: string,
   { method = "GET", body, token }: RequestOptions = {},
-): Promise<T> {
+): Promise<Record<string, unknown>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -83,7 +83,7 @@ export async function apiRequest<T>(
   const payload: unknown = await response.json().catch(() => null);
 
   if (response.ok && isRecord(payload) && payload.success === true) {
-    return payload.data as T;
+    return payload;
   }
 
   const error = readErrorBody(payload);
@@ -101,4 +101,22 @@ export async function apiRequest<T>(
     error.code,
     error.details?.fieldErrors,
   );
+}
+
+/** Unwraps the `{ success, data }` envelope and returns `data`. */
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const payload = await requestEnvelope(path, options);
+  return payload.data as T;
+}
+
+/** For paginated lists: returns `data` and the `meta` block (page, limit, total, ...). */
+export async function apiRequestWithMeta<T, M>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ data: T; meta: M }> {
+  const payload = await requestEnvelope(path, options);
+  return { data: payload.data as T, meta: payload.meta as M };
 }

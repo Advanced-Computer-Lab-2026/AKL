@@ -45,7 +45,6 @@ const saraLogin = {
   studentProfile: { studentType: "NORMAL" },
 };
 
-// Populated advisor refs, as Mongoose populate returns them.
 const nadaRef = { _id: nada._id, fullName: "Nada Fawzy" };
 const omarRef = { _id: omar._id, fullName: "Omar Sherif" };
 
@@ -55,12 +54,7 @@ const advising = (id, fullName, studentId, advisorHistory, extra = {}) => ({
   isActive: true,
   email: `${id}@student.guc.edu.eg`,
   passwordHash: "secret-hash",
-  studentProfile: {
-    studentId,
-    studentType: "ADVISING",
-    gpa: 3.2,
-    advisorHistory,
-  },
+  studentProfile: { studentId, studentType: "ADVISING", gpa: 3.2, advisorHistory },
   ...extra,
 });
 
@@ -126,15 +120,16 @@ beforeEach(() => {
 const tokenFor = (user) =>
   jwt.sign({ sub: user._id, role: user.role }, JWT_SECRET, { expiresIn: "15m" });
 
-const list = (user, path = "/api/advising-students") =>
-  request(app).get(path).set("Authorization", `Bearer ${tokenFor(user)}`);
+const list = (user, qs = "") =>
+  request(app)
+    .get(`/api/advising-students${qs}`)
+    .set("Authorization", `Bearer ${tokenFor(user)}`);
 
-const names = (res) => res.body.data.students.map((s) => s.fullName);
+const names = (res) => res.body.data.map((s) => s.fullName);
 
 describe("GET /api/advising-students: access", () => {
   test("401 without a token", async () => {
-    const res = await request(app).get("/api/advising-students");
-    expect(res.status).toBe(401);
+    expect((await request(app).get("/api/advising-students")).status).toBe(401);
   });
 
   test.each([
@@ -158,34 +153,45 @@ describe("GET /api/advising-students: access", () => {
   });
 });
 
-describe("GET /api/advising-students: the list", () => {
-  test("lists every advising student, including other advisors' and unassigned ones", async () => {
+describe("GET /api/advising-students: views", () => {
+  test("defaults to MY students, newest update first", async () => {
     const res = await list(nada);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.students).toHaveLength(6);
-    expect(names(res)).toEqual(
-      expect.arrayContaining(["Farida Samir", "Laila Mahmoud", "Malak Nabil"]),
-    );
-  });
-
-  test("asks only for advising students (normal students never appear)", async () => {
-    await list(nada);
-
-    expect(models.User.find).toHaveBeenCalledWith({
-      role: "STUDENT",
-      "studentProfile.studentType": "ADVISING",
+    expect(names(res)).toEqual(["Tamer Wael", "Youssef Ali"]);
+    expect(res.body.data.every((s) => s.isMine)).toBe(true);
+    expect(res.body.meta).toMatchObject({
+      scope: "mine",
+      page: 1,
+      limit: 10,
+      total: 2,
+      totalPages: 1,
+      counts: { mine: 2, others: 4 },
+      term: { academicYear: "2026-2027", season: "WINTER" },
     });
   });
 
-  test("full row shape for one of my students", async () => {
-    const res = await list(nada);
-    const tamer = res.body.data.students.find((s) => s.fullName === "Tamer Wael");
+  test("scope=others lists everyone else: other advisors' and unassigned students", async () => {
+    const res = await list(nada, "?scope=others");
 
-    expect(tamer).toEqual({
+    expect(names(res)).toEqual([
+      "Laila Mahmoud", // Oct 7
+      "Farida Samir", // Oct 2
+      "Hassan Ibrahim", // no current-term schedule, by name
+      "Malak Nabil", // no schedule, by name
+    ]);
+    expect(res.body.data.some((s) => s.isMine)).toBe(false);
+    expect(res.body.meta).toMatchObject({ scope: "others", total: 4 });
+  });
+
+  test("full row shape: ID, full name, GUC email, advisor, status, blocking step, last update", async () => {
+    const res = await list(nada);
+
+    expect(res.body.data[0]).toEqual({
       id: "s-tamer",
-      fullName: "Tamer Wael",
       studentId: "56-30222",
+      fullName: "Tamer Wael",
+      email: "s-tamer@student.guc.edu.eg",
       isActive: true,
       isMine: true,
       assignedAdvisor: { id: nada._id, fullName: "Nada Fawzy" },
@@ -195,69 +201,111 @@ describe("GET /api/advising-students: the list", () => {
     });
   });
 
-  test("my students come first, each group newest update first, no update last", async () => {
-    const res = await list(nada);
-
-    expect(names(res)).toEqual([
-      "Tamer Wael", // mine, Oct 6
-      "Youssef Ali", // mine, Oct 5
-      "Laila Mahmoud", // other, Oct 7
-      "Farida Samir", // other, Oct 2
-      "Hassan Ibrahim", // other, no current-term schedule
-      "Malak Nabil", // other, no schedule
-    ]);
-    expect(res.body.data.counts).toEqual({ mine: 2, others: 4 });
-  });
-
-  test("isMine is relative to the logged-in advisor", async () => {
+  test("'mine' is relative to the logged-in advisor", async () => {
     const res = await list(omar);
 
-    expect(res.body.data.students.filter((s) => s.isMine).map((s) => s.fullName)).toEqual(
-      expect.arrayContaining(["Farida Samir", "Hassan Ibrahim"]),
-    );
-    expect(res.body.data.counts).toEqual({ mine: 2, others: 4 });
-    expect(names(res).slice(0, 2).sort()).toEqual(["Farida Samir", "Hassan Ibrahim"]);
+    expect(names(res).sort()).toEqual(["Farida Samir", "Hassan Ibrahim"]);
+    expect(res.body.meta.counts).toEqual({ mine: 2, others: 4 });
   });
 
   test("an ENDED past assignment does not count as mine", async () => {
-    const res = await list(nada);
-    const hassan = res.body.data.students.find((s) => s.fullName === "Hassan Ibrahim");
+    const res = await list(nada, "?scope=others");
+    const hassan = res.body.data.find((s) => s.fullName === "Hassan Ibrahim");
 
     expect(hassan.isMine).toBe(false);
     expect(hassan.assignedAdvisor).toEqual({ id: omar._id, fullName: "Omar Sherif" });
   });
 
-  test("an unassigned student has assignedAdvisor null", async () => {
-    const res = await list(nada);
-    const laila = res.body.data.students.find((s) => s.fullName === "Laila Mahmoud");
+  test("unassigned students have assignedAdvisor null; inactive ones are flagged", async () => {
+    const res = await list(nada, "?scope=others");
+    const laila = res.body.data.find((s) => s.fullName === "Laila Mahmoud");
+    const malak = res.body.data.find((s) => s.fullName === "Malak Nabil");
 
     expect(laila.assignedAdvisor).toBeNull();
-    expect(laila.isMine).toBe(false);
+    expect(malak.isActive).toBe(false);
   });
 
-  test("inactive students are included and flagged", async () => {
-    const res = await list(nada);
-    const malak = res.body.data.students.find((s) => s.fullName === "Malak Nabil");
+  test("ignores any ?advisor= parameter: 'mine' comes from the token", async () => {
+    const res = await list(nada, `?advisor=${omar._id}`);
 
-    expect(malak.isActive).toBe(false);
+    expect(names(res)).toEqual(["Tamer Wael", "Youssef Ali"]);
+  });
+});
+
+describe("GET /api/advising-students: pagination", () => {
+  // 12 unassigned students -> "others" needs two pages of 10.
+  const many = Array.from({ length: 12 }, (_, i) =>
+    advising(`s-x${String(i).padStart(2, "0")}`, `Student ${String(i).padStart(2, "0")}`, `60-500${String(i).padStart(2, "0")}`, []),
+  );
+
+  test("10 per page by default, with page 2 holding the rest", async () => {
+    students = many;
+
+    const first = await list(nada, "?scope=others");
+    const second = await list(nada, "?scope=others&page=2");
+
+    expect(first.body.data).toHaveLength(10);
+    expect(first.body.meta).toMatchObject({ page: 1, limit: 10, total: 12, totalPages: 2 });
+    expect(second.body.data).toHaveLength(2);
+    expect(second.body.meta).toMatchObject({ page: 2, total: 12, totalPages: 2 });
+
+    const seen = [...names(first), ...names(second)];
+    expect(new Set(seen).size).toBe(12);
+  });
+
+  test("a page past the end returns the last page", async () => {
+    students = many;
+
+    const res = await list(nada, "?scope=others&page=9");
+
+    expect(res.body.meta.page).toBe(2);
+    expect(res.body.data).toHaveLength(2);
+  });
+
+  test("limit can be changed", async () => {
+    students = many;
+
+    const res = await list(nada, "?scope=others&limit=5");
+
+    expect(res.body.data).toHaveLength(5);
+    expect(res.body.meta).toMatchObject({ limit: 5, totalPages: 3 });
+  });
+
+  test("an empty view is page 1 of 1 with no rows", async () => {
+    students = many; // nobody is Nada's
+
+    const res = await list(nada);
+
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta).toMatchObject({ page: 1, total: 0, totalPages: 1, counts: { mine: 0, others: 12 } });
+  });
+
+  test.each([
+    ["?scope=everyone", "scope"],
+    ["?page=0", "page"],
+    ["?page=abc", "page"],
+    ["?limit=0", "limit"],
+    ["?limit=1000", "limit"],
+  ])("400 with a field error for %s", async (qs, field) => {
+    const res = await list(nada, qs);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details.fieldErrors[field]).toBeDefined();
   });
 });
 
 describe("GET /api/advising-students: schedules", () => {
   test("no schedule this term gives NOT_STARTED with no step and no date", async () => {
-    const res = await list(nada);
-    const malak = res.body.data.students.find((s) => s.fullName === "Malak Nabil");
+    const res = await list(nada, "?scope=others");
+    const malak = res.body.data.find((s) => s.fullName === "Malak Nabil");
 
-    expect(malak).toMatchObject({
-      workflowStatus: "NOT_STARTED",
-      blockingStep: null,
-      lastUpdatedAt: null,
-    });
+    expect(malak).toMatchObject({ workflowStatus: "NOT_STARTED", blockingStep: null, lastUpdatedAt: null });
   });
 
   test("a schedule from an OLD term is never used", async () => {
-    const res = await list(nada);
-    const hassan = res.body.data.students.find((s) => s.fullName === "Hassan Ibrahim");
+    const res = await list(nada, "?scope=others");
+    const hassan = res.body.data.find((s) => s.fullName === "Hassan Ibrahim");
 
     expect(hassan).toMatchObject({ workflowStatus: "NOT_STARTED", blockingStep: null, lastUpdatedAt: null });
     expect(models.Schedule.find.mock.calls[0][0].term).toBe("t-current");
@@ -266,42 +314,31 @@ describe("GET /api/advising-students: schedules", () => {
   test("with no current term every student is NOT_STARTED and schedules aren't queried", async () => {
     currentTerm = null;
 
-    const res = await list(nada);
+    const res = await list(nada, "?scope=others");
 
     expect(res.status).toBe(200);
-    expect(res.body.data.term).toBeNull();
-    expect(res.body.data.students.every((s) => s.workflowStatus === "NOT_STARTED")).toBe(true);
+    expect(res.body.meta.term).toBeNull();
+    expect(res.body.data.every((s) => s.workflowStatus === "NOT_STARTED")).toBe(true);
     expect(models.Schedule.find).not.toHaveBeenCalled();
   });
 
-  test("no advising students at all returns an empty list", async () => {
-    students = [];
-
-    const res = await list(nada);
-
-    expect(res.body.data).toMatchObject({ students: [], counts: { mine: 0, others: 0 } });
-  });
-
-  test("batched: one user query and one schedule query", async () => {
+  test("asks only for advising students, in one user query and one schedule query", async () => {
     await list(nada);
 
     expect(models.User.find).toHaveBeenCalledTimes(1);
+    expect(models.User.find).toHaveBeenCalledWith({
+      role: "STUDENT",
+      "studentProfile.studentType": "ADVISING",
+    });
     expect(models.Schedule.find).toHaveBeenCalledTimes(1);
   });
 
-  test("never returns email, GPA, password hashes or OTP data", async () => {
-    const res = await list(nada);
+  test("never returns GPA, password hashes, OTP data or raw advisor history", async () => {
+    const res = await list(nada, "?scope=others");
     const raw = JSON.stringify(res.body);
 
-    for (const leak of ["email", "gpa", "passwordHash", "secret-hash", "otp", "advisorHistory"]) {
+    for (const leak of ["gpa", "passwordHash", "secret-hash", "otp", "advisorHistory"]) {
       expect(raw).not.toContain(leak);
     }
-  });
-
-  test("ignores any ?advisor= parameter: 'mine' comes from the token", async () => {
-    const res = await list(nada, `/api/advising-students?advisor=${omar._id}`);
-
-    expect(res.body.data.counts.mine).toBe(2);
-    expect(names(res).slice(0, 2)).toEqual(["Tamer Wael", "Youssef Ali"]);
   });
 });

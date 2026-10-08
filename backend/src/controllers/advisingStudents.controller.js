@@ -7,12 +7,13 @@ const asyncHandler = require("../utils/asyncHandler");
 const { listAdvisingStudents } = require("../services/advisingStudents.service");
 
 /**
- * GET /api/advising-students
+ * GET /api/advising-students?scope=mine|others&page=1&limit=10
  * "Mine" is decided from the JWT (req.user); no advisor id is accepted from the client.
+ * Paginated list envelope: { success, data: [...], meta: { page, limit, total, ... } }.
  */
 const getAdvisingStudents = asyncHandler(async (req, res) => {
-  const data = await listAdvisingStudents(req.user._id);
-  res.json({ success: true, data });
+  const { data, meta } = await listAdvisingStudents(req.user._id, req.query);
+  res.json({ success: true, data, meta });
 });
 
 module.exports = { getAdvisingStudents };
