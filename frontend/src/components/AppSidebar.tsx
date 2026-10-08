@@ -1,22 +1,14 @@
+import { NavLink } from "react-router";
+
 import { Logo } from "@/components/Logo";
 import type { Role } from "@/lib/auth-types";
+import { getNavItems, isHomeRoute } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS: Record<Role, readonly string[]> = {
-  STUDENT: [
-    "Dashboard",
-    "My schedule",
-    "Courses",
-    "Assignments",
-    "Grades",
-    "Messages",
-  ],
-  ADVISOR: ["Dashboard", "My students", "Messages"],
-  COORDINATOR: ["Dashboard", "Students", "Advisors", "Courses", "Messages"],
-  ADMINISTRATOR: ["Dashboard", "Users", "Academic terms", "Courses"],
-};
-
-const ACTIVE_ITEM = "Dashboard";
+const ITEM_CLASSES =
+  "rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50";
+const ACTIVE_CLASSES = "bg-sidebar-accent text-sidebar-accent-foreground";
+const IDLE_CLASSES = "hover:bg-sidebar-muted";
 
 interface AppSidebarProps {
   role: Role;
@@ -36,28 +28,31 @@ function getInitials(name: string) {
 export function AppSidebar({ role, name, subtitle }: AppSidebarProps) {
   return (
     <aside className="hidden w-60 shrink-0 flex-col gap-8 bg-sidebar p-4 text-sidebar-foreground md:flex">
-      <Logo className="px-3 pt-2" />
+      <Logo surface="sidebar" className="mx-3 mt-2 h-9" />
 
       <nav aria-label="Main" className="flex flex-col gap-1">
-        {NAV_ITEMS[role].map((item) => {
-          const isActive = item === ACTIVE_ITEM;
-
-          return (
-            <button
-              key={item}
-              type="button"
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "hover:bg-sidebar-muted",
-              )}
+        {getNavItems(role).map((item) =>
+          item.to ? (
+            <NavLink
+              key={item.label}
+              to={item.to}
+              end={isHomeRoute(item.to)}
+              className={({ isActive }) =>
+                cn(ITEM_CLASSES, isActive ? ACTIVE_CLASSES : IDLE_CLASSES)
+              }
             >
-              {item}
+              {item.label}
+            </NavLink>
+          ) : (
+            <button
+              key={item.label}
+              type="button"
+              className={cn(ITEM_CLASSES, IDLE_CLASSES)}
+            >
+              {item.label}
             </button>
-          );
-        })}
+          ),
+        )}
       </nav>
 
       <div className="mt-auto flex items-center gap-3 rounded-xl bg-sidebar-muted p-3">

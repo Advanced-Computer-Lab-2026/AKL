@@ -50,6 +50,26 @@ const advisingStudent = {
   },
 };
 
+const normalStudent = {
+  _id: "64b000000000000000000004",
+  fullName: "Sara Ahmed",
+  email: "sara.ahmed@student.guc.edu.eg",
+  role: "STUDENT",
+  isActive: true,
+  passwordHash: PASSWORD_HASH,
+  studentProfile: {
+    studentId: "58-12345",
+    studentType: "NORMAL",
+    faculty: "MET",
+    major: "CS",
+    currentSemester: 5,
+    studyGroup: "T5",
+    gpa: 1.84,
+    academicStanding: "GOOD_ACADEMIC_STANDING",
+    advisorHistory: [],
+  },
+};
+
 const inactiveStudent = {
   ...advisingStudent,
   _id: "64b000000000000000000002",
@@ -73,7 +93,12 @@ beforeEach(() => {
     app = require("../src/app");
   });
 
-  const users = [advisingStudent, inactiveStudent, studentOnStaffDomain];
+  const users = [
+    advisingStudent,
+    normalStudent,
+    inactiveStudent,
+    studentOnStaffDomain,
+  ];
   models.User.findOne.mockImplementation(({ email }) =>
     query(users.find((user) => user.email === email) ?? null),
   );
@@ -201,6 +226,42 @@ describe("POST /api/auth/login", () => {
       code: "TOO_MANY_ATTEMPTS",
       message: expect.stringMatching(/too many attempts/i),
     });
+  });
+});
+
+describe("schedule status in the profile", () => {
+  const scheduleStatusAfterLogin = async (student) => {
+    const res = await login({ email: student.email, password: PASSWORD });
+    return res.body.data.user.studentProfile.scheduleStatus;
+  };
+
+  test("a normal student with no current term gets NOT_ASSIGNED", async () => {
+    expect(await scheduleStatusAfterLogin(normalStudent)).toBe("NOT_ASSIGNED");
+  });
+
+  test("a normal student whose term has started but has no schedule gets NOT_ASSIGNED", async () => {
+    models.AcademicTerm.findOne.mockImplementation(() => query({ _id: "t1" }));
+
+    expect(await scheduleStatusAfterLogin(normalStudent)).toBe("NOT_ASSIGNED");
+  });
+
+  test("a normal student with a schedule gets its own status", async () => {
+    models.AcademicTerm.findOne.mockImplementation(() => query({ _id: "t1" }));
+    models.Schedule.findOne.mockImplementation(() =>
+      query({ workflowStatus: "SWAP_COMPLETED" }),
+    );
+
+    expect(await scheduleStatusAfterLogin(normalStudent)).toBe("SWAP_COMPLETED");
+  });
+
+  test("an advising student with no schedule still gets NOT_STARTED", async () => {
+    expect(await scheduleStatusAfterLogin(advisingStudent)).toBe("NOT_STARTED");
+  });
+
+  test("NOT_ASSIGNED is derived: it is not a stored workflow status", () => {
+    const { NormalWorkflowStatus } = require("../src/models/enums");
+
+    expect(Object.values(NormalWorkflowStatus)).not.toContain("NOT_ASSIGNED");
   });
 });
 

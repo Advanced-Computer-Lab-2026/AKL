@@ -4,6 +4,7 @@ const AppError = require("../utils/AppError");
 router.get("/health", (req, res) => res.json({ ok: true }));
 router.use("/auth", require("./auth.routes"));
 router.use("/profile", require("./profile.routes"));
+router.use("/students", require("./student.routes"));
 router.use("/notifications", require("./notification.routes"));
 router.use("/", require("./schedule.routes"));
 
