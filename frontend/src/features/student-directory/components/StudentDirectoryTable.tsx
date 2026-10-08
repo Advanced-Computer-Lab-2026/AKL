@@ -7,6 +7,7 @@ import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
 
 interface StudentDirectoryTableProps {
   students: DirectoryStudent[];
+  getDetailsHref: (studentId: string) => string;
   /** When set, each row links to that student's schedule. */
   getScheduleHref?: (studentId: string) => string;
 }
@@ -21,6 +22,7 @@ function WorkflowBadge({ status }: { status: string }) {
 
 export function StudentDirectoryTable({
   students,
+  getDetailsHref,
   getScheduleHref,
 }: StudentDirectoryTableProps) {
   return (
@@ -72,6 +74,9 @@ export function StudentDirectoryTable({
                   <span className="sr-only">Schedule</span>
                 </th>
               )}
+              <th scope="col" className="px-4 py-3">
+                <span className="sr-only">Details</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -83,7 +88,12 @@ export function StudentDirectoryTable({
                   className="border-b border-border last:border-b-0"
                 >
                   <th scope="row" className="px-5 py-4 font-medium sm:px-6">
-                    <div>{student.fullName}</div>
+                    <Link
+                      to={getDetailsHref(student.id)}
+                      className="text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {student.fullName}
+                    </Link>
                     <div className="text-xs font-normal text-muted-foreground">
                       {profile.studentId} · {student.email}
                     </div>
@@ -139,6 +149,15 @@ export function StudentDirectoryTable({
                       </Link>
                     </td>
                   )}
+                  <td className="px-4 py-4 text-right">
+                    <Link
+                      to={getDetailsHref(student.id)}
+                      className="font-semibold text-primary underline-offset-4 hover:underline"
+                    >
+                      View details
+                      <span className="sr-only"> for {student.fullName}</span>
+                    </Link>
+                  </td>
                 </tr>
               );
             })}

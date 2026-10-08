@@ -134,10 +134,11 @@ export function StudentDirectoryPage() {
         (filteredStudents.length > 0 ? (
           <StudentDirectoryTable
             students={filteredStudents}
+            getDetailsHref={(id) => `${schedulesBase}/${id}`}
             getScheduleHref={(id) => `${schedulesBase}/${id}/schedule`}
           />
-        ) : searchTerm.trim() ? (
-          <Alert variant="info">No students match “{searchTerm.trim()}”.</Alert>
+        ) : hasFilters ? (
+          <Alert variant="info">No students match the current search and filters.</Alert>
         ) : (
           <Alert variant="info">No GUC students were found.</Alert>
         ))}
