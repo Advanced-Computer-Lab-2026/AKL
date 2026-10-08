@@ -95,8 +95,28 @@ const requestPasswordReset = async (email) => {
   });
   await sendMail({
     user,
-    subject: "Your password reset code",
-    text: `Your one-time password is ${otp}. It expires in ${OTP_TTL_MINUTES} minutes.`,
+    subject: "Your Jadwal password reset code", // no OTP here: subject is stored in EmailLog
+    text: [
+      "Hello,",
+      "",
+      "We received a request to reset your Jadwal password. Enter this code to continue:",
+      "",
+      `    ${otp}`,
+      "",
+      `The code expires in ${OTP_TTL_MINUTES} minutes and can only be used once.`,
+      "",
+      "Didn't request this? You can safely ignore this email; your password won't change.",
+      "Never share this code with anyone. Jadwal staff will never ask for it.",
+      "",
+      "- The Jadwal team",
+    ].join("\n"),
+    html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937">
+  <h2 style="margin:0 0 16px">Reset your Jadwal password</h2>
+  <p>We received a request to reset your password. Enter this code to continue:</p>
+  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;background:#f3f4f6;border-radius:8px;padding:16px;margin:24px 0">${otp}</p>
+  <p>The code expires in <b>${OTP_TTL_MINUTES} minutes</b> and can only be used once.</p>
+  <p style="color:#6b7280;font-size:13px">Didn't request this? You can safely ignore this email; your password won't change. Never share this code with anyone. Jadwal staff will never ask for it.</p>
+</div>`,
     template: "PASSWORD_RESET_OTP",
   });
 };

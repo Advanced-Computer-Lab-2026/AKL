@@ -20,10 +20,10 @@ const transporter = nodemailer.createTransport({
  * @param {{ user: { _id: any, email: string }, subject: string, text: string, template: string }} mail
  * @returns {Promise<void>}
  */
-const sendMail = async ({ user, subject, text, template }) => {
+const sendMail = async ({ user, subject, text, html, template }) => {
   let status = "SENT";
   try {
-    await transporter.sendMail({ from: env.smtpFrom, to: user.email, subject, text });
+    await transporter.sendMail({ from: env.smtpFrom, to: user.email, subject, text, html });
   } catch (err) {
     status = "FAILED";
     console.error(`[email] ${template} to user ${user._id} failed: ${err.message}`);
