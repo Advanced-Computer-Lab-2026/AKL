@@ -5,7 +5,7 @@ const listStudents = asyncHandler(async (req, res) => {
   res.json({ success: true, ...(await studentService.listStudents(req.query)) });
 });
 
-const listAdvisorOptions = asyncHandler(async (req, res) => {
+const listAdvisorOptions = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: await studentService.listAdvisorOptions() });
 });
 

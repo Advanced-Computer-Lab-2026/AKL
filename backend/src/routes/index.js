@@ -7,6 +7,7 @@ router.use("/profile", require("./profile.routes"));
 router.use("/students", require("./student.routes"));
 router.use("/advisors", require("./advisor.routes"));
 router.use("/advising-students", require("./advisingStudents.routes"));
+router.use("/advisors", require("./advisor.routes"));
 router.use("/notifications", require("./notification.routes"));
 router.use("/courses", require("./course.routes"));
 router.use("/academic-terms", require("./academicTerm.routes"));
