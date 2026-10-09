@@ -1,6 +1,7 @@
 import { SectionCard } from "@/components/SectionCard";
 
 import type { ScheduleView } from "../types";
+import { DAY_LABEL } from "../utils";
 import { TodayCard } from "./TodayCard";
 import { WeekGrid } from "./WeekGrid";
 
@@ -23,6 +24,12 @@ export function WeekScheduleCard({ schedule }: WeekScheduleCardProps) {
         }
       >
         <WeekGrid schedule={schedule} />
+        <p className="mt-4 text-sm text-muted-foreground">
+          Days off:{" "}
+          {schedule.daysOff.length > 0
+            ? schedule.daysOff.map((day) => DAY_LABEL[day]).join(", ")
+            : "none"}
+        </p>
       </SectionCard>
       {/* "Today" doesn't belong on paper. */}
       <div className="print:hidden">

@@ -8,19 +8,25 @@ export function isStudentViewerRole(role: Role): role is StudentViewerRole {
   return (STUDENT_VIEWER_ROLES as readonly Role[]).includes(role);
 }
 
-export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
+/** A student's records page, as seen by staff: /advisor/students/:studentId/<page> */
+export type StudentRecordPage =
+  "academic-history" | "transcript" | "preferences" | "mandatory-courses";
 
 /** Route pattern, for <Route path>. */
-export function studentAcademicHistoryRoute(role: StudentViewerRole) {
-  return `${ROLE_HOME[role]}/students/:studentId/academic-history`;
+export function studentRecordRoute(
+  role: StudentViewerRole,
+  page: StudentRecordPage,
+) {
+  return `${ROLE_HOME[role]}/students/:studentId/${page}`;
 }
 
-/** Link to one student's history. */
-export function studentAcademicHistoryPath(
+/** Link to one student's records page. */
+export function studentRecordPath(
   role: StudentViewerRole,
+  page: StudentRecordPage,
   studentId: string,
 ) {
-  return studentAcademicHistoryRoute(role).replace(
+  return studentRecordRoute(role, page).replace(
     ":studentId",
     encodeURIComponent(studentId),
   );
@@ -36,3 +42,18 @@ export function advisingStudentDetailsPath(studentId: string) {
     encodeURIComponent(studentId),
   );
 }
+
+/** Link to one student's academic history, the first records tab (#54). */
+export function studentAcademicHistoryPath(
+  role: StudentViewerRole,
+  studentId: string,
+) {
+  return studentRecordPath(role, "academic-history", studentId);
+}
+
+/* The advising student's own pages */
+
+export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
+export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
+export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
+export const MY_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;

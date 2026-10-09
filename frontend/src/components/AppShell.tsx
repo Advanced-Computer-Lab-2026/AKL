@@ -43,6 +43,7 @@ export function AppShell() {
         <AppSidebar
           onCollapse={() => setIsCollapsed(true)}
           role={user.role}
+          studentType={user.studentProfile?.studentType}
           name={user.fullName}
           subtitle={subtitle}
           onLogout={logout}
@@ -60,7 +61,10 @@ export function AppShell() {
           isDashboard={pathname === ROLE_HOME[user.role]}
           onLogout={logout}
         />
-        <MobileNav role={user.role} />
+        <MobileNav
+          role={user.role}
+          studentType={user.studentProfile?.studentType}
+        />
         <main className="min-w-0 flex-1">
           <Outlet />
         </main>

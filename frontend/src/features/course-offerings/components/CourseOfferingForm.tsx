@@ -47,10 +47,10 @@ export function CourseOfferingForm({
 
   // Safely extract IDs handling both 'id' and mongoose '_id'
   const initialCourseId = offering?.course
-    ? offering.course.id || (offering.course as Record<string, string>)._id
+    ? offering.course.id || (offering.course as unknown as Record<string, string>)._id
     : "";
   const initialTermId = offering?.term
-    ? offering.term.id || (offering.term as Record<string, string>)._id
+    ? offering.term.id || (offering.term as unknown as Record<string, string>)._id
     : "";
 
   const [course, setCourse] = useState(initialCourseId);
@@ -68,7 +68,7 @@ export function CourseOfferingForm({
   const instructorDropdownRef = React.useRef<HTMLDivElement>(null);
 
   const initialInstructorIds = (offering?.instructors || [])
-    .map((i) => i.id || (i as Record<string, string>)._id)
+    .map((i) => i.id || (i as unknown as Record<string, string>)._id)
     .filter(Boolean);
   const [selectedInstructorIds, setSelectedInstructorIds] =
     useState<string[]>(initialInstructorIds);
@@ -157,13 +157,13 @@ export function CourseOfferingForm({
 
   const selectedCourse = React.useMemo(() => {
     return availableCourses.find(
-      (c) => (c.id || (c as Record<string, string>)._id) === course
+      (c) => (c.id || (c as unknown as Record<string, string>)._id) === course
     );
   }, [availableCourses, course]);
 
   const selectedTerm = React.useMemo(() => {
     return availableTerms.find(
-      (t) => (t.id || (t as Record<string, string>)._id) === term
+      (t) => (t.id || (t as unknown as Record<string, string>)._id) === term
     );
   }, [availableTerms, term]);
 
@@ -243,13 +243,13 @@ export function CourseOfferingForm({
       if (isEditing) {
         await updateCourseOffering(
           token,
-          offering.id || (offering as Record<string, string>)._id,
+          offering.id || (offering as unknown as Record<string, string>)._id,
           input
         );
         navigate(doneHref);
       } else {
         const created = await createCourseOffering(token, input);
-        const newId = created.id || (created as Record<string, string>)._id;
+        const newId = created.id || (created as unknown as Record<string, string>)._id;
         // Save any draft slots configured before saving offering
         if (draftSlots && draftSlots.length > 0) {
           for (const s of draftSlots) {
@@ -322,7 +322,7 @@ export function CourseOfferingForm({
                   {filteredCourses.length > 0 ? (
                     <ul className="divide-y divide-border">
                       {filteredCourses.map((c) => {
-                        const cId = c.id || (c as Record<string, string>)._id;
+                        const cId = c.id || (c as unknown as Record<string, string>)._id;
                         const isSelected = cId === course;
                         return (
                           <li
@@ -417,8 +417,8 @@ export function CourseOfferingForm({
                 </option>
                 {availableTerms.map((t) => (
                   <option
-                    key={t.id || (t as Record<string, string>)._id}
-                    value={t.id || (t as Record<string, string>)._id}
+                    key={t.id || (t as unknown as Record<string, string>)._id}
+                    value={t.id || (t as unknown as Record<string, string>)._id}
                   >
                     {t.academicYear} {t.season}
                   </option>

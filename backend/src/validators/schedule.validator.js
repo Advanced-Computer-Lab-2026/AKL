@@ -20,6 +20,13 @@ const templateEntrySchema = z.strictObject({
   labSlot: objectId("Lab slot").nullish(),
 });
 
+const draftEntrySchema = z.strictObject({
+  offering: objectId("Offering"),
+  lectureSlot: objectId("Lecture slot").nullish(),
+  tutorialSlot: objectId("Tutorial slot").nullish(),
+  labSlot: objectId("Lab slot").nullish(),
+});
+
 const major = z.enum(Object.values(Major), { error: `Major must be one of ${Object.values(Major).join(", ")}` });
 const semester = z
   .number({ error: "Semester is required" })
@@ -87,7 +94,13 @@ const listQuerySchema = z.object({
 /** PUT /api/students/:studentId/standard-schedule body. */
 const assignTemplateSchema = z.object({ templateId: objectId("Template") });
 
+/** PUT /api/students/:studentId/draft-schedule body. An empty list clears the draft. */
+const saveDraftSchema = z.object({
+  entries: z.array(draftEntrySchema, { error: "Entries must be a list of courses" }),
+});
+
 module.exports = {
+  saveDraftSchema,
   createGroupSchema,
   updateGroupSchema,
   createTemplateSchema,

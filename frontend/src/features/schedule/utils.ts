@@ -1,9 +1,11 @@
 import {
   DAYS,
   type Day,
+  type GroupSchedule,
   type GroupSummary,
   type OfferingOption,
   type ScheduleSession,
+  type ScheduleTemplate,
   type ScheduleView,
   type SlotOption,
 } from "./types";
@@ -106,10 +108,9 @@ export interface PreviewPart {
 export function buildPreview(
   parts: PreviewPart[],
 ): Pick<ScheduleView, "week" | "courses"> {
-  const week = Object.fromEntries(DAYS.map((day) => [day, []])) as unknown as Record<
-    Day,
-    ScheduleSession[]
-  >;
+  const week = Object.fromEntries(
+    DAYS.map((day) => [day, []]),
+  ) as unknown as Record<Day, ScheduleSession[]>;
   for (const { option, slotIds } of parts) {
     for (const slot of option.slots.filter((s) => slotIds.includes(s.id))) {
       week[slot.day].push({
@@ -154,9 +155,8 @@ export function searchOfferings(
   semester: number,
 ) {
   const text = search.trim().toLowerCase();
-  const matches = options.filter(
-    ({ courseCode, courseName }) =>
-      `${courseCode} ${courseName}`.toLowerCase().includes(text),
+  const matches = options.filter(({ courseCode, courseName }) =>
+    `${courseCode} ${courseName}`.toLowerCase().includes(text),
   );
   const isInSemester = (option: OfferingOption) =>
     semesterOfCode(option.courseCode) === semester;
@@ -164,4 +164,53 @@ export function searchOfferings(
     ...matches.filter(isInSemester),
     ...matches.filter((option) => !isInSemester(option)),
   ];
+}
+
+/** The overlap message for the slots chosen across all parts, or null. */
+export function partsClash(parts: PreviewPart[]) {
+  return findSlotClash(
+    parts.flatMap(({ option, slotIds }) =>
+      option.slots.filter((slot) => slotIds.includes(slot.id)),
+    ),
+  );
+}
+
+/** The parts of a group schedule: each of its courses with the group's lecture. */
+export function groupParts(
+  group: GroupSchedule,
+  options: OfferingOption[],
+): PreviewPart[] {
+  return options.flatMap((option) => {
+    const entry = group.entries.find((e) => e.offering === option.offering);
+    return entry ? [{ option, slotIds: [entry.lectureSlot] }] : [];
+  });
+}
+
+/** The same parts plus every tutorial and lab offered for them, which may overlap. */
+export function withAllTutorialsAndLabs(parts: PreviewPart[]): PreviewPart[] {
+  return parts.map(({ option, slotIds }) => ({
+    option,
+    slotIds: [
+      ...slotIds,
+      ...option.slots.filter((s) => s.type !== "LECTURE").map((s) => s.id),
+    ],
+  }));
+}
+
+/** The parts of a template: each of its courses with lecture, tutorial and lab. */
+export function templateParts(
+  template: ScheduleTemplate,
+  options: OfferingOption[],
+): PreviewPart[] {
+  return options.flatMap((option) => {
+    const entry = template.entries.find((e) => e.offering === option.offering);
+    return entry
+      ? [
+          {
+            option,
+            slotIds: [entry.lectureSlot, entry.tutorialSlot, entry.labSlot],
+          },
+        ]
+      : [];
+  });
 }

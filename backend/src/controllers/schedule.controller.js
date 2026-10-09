@@ -56,7 +56,19 @@ const getStudentSchedule = async (req, res) => {
   res.json({ success: true, data: await schedules.getStudentScheduleView(req.user, req.params.studentId) });
 };
 
+const markReady = async (req, res) => {
+  await schedules.markReadyForStudentReview(req.user, req.params.studentId);
+  res.json({ success: true, data: { workflowStatus: "READY_FOR_STUDENT_REVIEW" } });
+};
+
+const saveDraft = async (req, res) => {
+  const { workflowStatus } = await schedules.saveDraftSchedule(req.user, req.params.studentId, req.body.entries);
+  res.json({ success: true, data: { workflowStatus } });
+};
+
 module.exports = {
+  saveDraft,
+  markReady,
   createGroup,
   updateGroup,
   listGroups,

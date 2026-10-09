@@ -25,25 +25,32 @@ const parsePositiveInteger = (value, fallback, maximum) => {
 const toMoney = (value) => (value === undefined || value === null ? null : value.toString());
 
 /**
- * The student's balance. A student who has never had a refund or payment has
- * no wallet document yet; that reads as a zero balance, not an error.
+ * The student's balance: the "balance after" of their latest transaction, so
+ * the balance always matches the history shown below it (same order as
+ * getWalletTransactions: newest createdAt first). With no transactions it is
+ * the wallet's stored balance, and a student with no wallet at all has a zero
+ * balance, not an error. `updatedAt` is when the balance last changed.
  *
  * @param {import("mongoose").Types.ObjectId|string} studentId - From the JWT, never from the request.
  * @returns {Promise<{ balance: string, currency: string, updatedAt: Date|null }>}
  */
 const getWalletBalance = async (studentId) => {
-  const wallet = await Wallet.findOne({ student: studentId })
-    .select("balance currency updatedAt")
-    .lean();
+  const [wallet, latest] = await Promise.all([
+    Wallet.findOne({ student: studentId }).select("balance currency updatedAt").lean(),
+    WalletTransaction.findOne({ student: studentId })
+      .sort({ createdAt: -1, _id: -1 })
+      .select("balanceAfter createdAt")
+      .lean(),
+  ]);
 
-  if (!wallet) {
+  if (!wallet && !latest) {
     return { balance: "0", currency: DEFAULT_CURRENCY, updatedAt: null };
   }
 
   return {
-    balance: toMoney(wallet.balance),
-    currency: wallet.currency ?? DEFAULT_CURRENCY,
-    updatedAt: wallet.updatedAt ?? null,
+    balance: latest ? toMoney(latest.balanceAfter) : toMoney(wallet.balance),
+    currency: wallet?.currency ?? DEFAULT_CURRENCY,
+    updatedAt: latest ? latest.createdAt : (wallet.updatedAt ?? null),
   };
 };
 

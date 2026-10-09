@@ -61,7 +61,7 @@ export function CourseOfferingList({ offerings, getEditHref }: CourseOfferingLis
       className: "text-right",
       cell: (o) => (
         <Link
-          to={getEditHref(o.id || (o as Record<string, string>)._id)}
+          to={getEditHref(o.id || (o as unknown as Record<string, string>)._id)}
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           Edit

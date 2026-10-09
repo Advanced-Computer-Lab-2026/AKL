@@ -79,7 +79,7 @@ export function SlotGroupForm({
       endTime: selectedTime.end,
     };
 
-    const slotId = slot?.id || (slot as Record<string, string>)?._id;
+    const slotId = slot?.id || (slot as unknown as Record<string, string>)?._id;
 
     void submit(async () => {
       if (offeringId) {

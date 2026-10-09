@@ -41,7 +41,7 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       isHeaderHidden: true,
       className: "text-right",
       cell: (s) => {
-        const id = s.id || (s as Record<string, string>)._id || "";
+        const id = s.id || (s as unknown as Record<string, string>)._id || "";
         const hasAssigned = (s.assignedCount || 0) > 0;
         return (
           <div className="flex justify-end gap-2">
@@ -68,7 +68,7 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       caption="Course Slots"
       columns={columns}
       rows={slots}
-      getRowKey={(s, i) => s.id || (s as Record<string, string>)._id || String(i)}
+      getRowKey={(s) => s.id}
     />
   );
 }

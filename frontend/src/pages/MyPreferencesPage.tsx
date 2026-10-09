@@ -1,17 +1,17 @@
 import { Alert } from "@/components/Alert";
-import { AcademicHistoryView } from "@/features/academic-history";
+import { MyPreferencesView } from "@/features/scheduling-preferences";
 import { useAuth } from "@/hooks/useAuth";
 
-export function MyAcademicHistoryPage() {
+export function MyPreferencesPage() {
   const { user } = useAuth();
 
   if (user?.studentProfile?.studentType !== "ADVISING") {
     return (
       <Alert variant="info" className="max-w-xl">
-        Academic history is available to advising students.
+        Scheduling preferences are available to advising students.
       </Alert>
     );
   }
 
-  return <AcademicHistoryView target={{ kind: "self" }} />;
+  return <MyPreferencesView />;
 }

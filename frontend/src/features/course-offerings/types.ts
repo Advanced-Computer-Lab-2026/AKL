@@ -25,6 +25,7 @@ export interface CourseOffering {
   instructors: InstructorRef[];
   eligibleGroups: EligibleGroup[];
   publicationStatus: PublicationStatus;
+  slots?: SlotGroup[];
 }
 
 export interface CourseOfferingInput {

@@ -146,6 +146,28 @@ describe("PUT /api/students/me/scheduling-preferences: validation", () => {
     const res = await as(youssef).send({ items: [], note: "x".repeat(1001) });
     expect(res.status).toBe(400);
   });
+
+  test.each([
+    ["starts before 8:00 AM", "07:45", "10:00"],
+    ["ends after 6:00 PM", "16:00", "18:15"],
+    ["is entirely outside the teaching day", "19:00", "21:00"],
+  ])("rejects a time range that %s", async (_label, startTime, endTime) => {
+    const res = await as(youssef).send({
+      items: [{ kind: "PREFERRED_TIME_RANGE", priority: 1, startTime, endTime }],
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(models.SchedulingPreference.updateOne).not.toHaveBeenCalled();
+  });
+
+  test("accepts the 8:00 AM and 6:00 PM boundaries", async () => {
+    const res = await as(youssef).send({
+      items: [{ kind: "AVOIDED_TIME_RANGE", priority: 1, startTime: "08:00", endTime: "18:00" }],
+    });
+
+    expect(res.status).toBe(200);
+  });
 });
 
 describe("PUT /api/students/me/scheduling-preferences: deadline", () => {

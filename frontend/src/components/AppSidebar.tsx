@@ -3,7 +3,7 @@ import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import type { Role } from "@/lib/auth-types";
+import type { Role, StudentProfile } from "@/lib/auth-types";
 import { getNavItems, isHomeRoute, PROFILE_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -22,17 +22,9 @@ interface AppSidebarProps {
   onCollapse: () => void;
 }
 
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
-
 export function AppSidebar({
   role,
+  studentType,
   name,
   subtitle,
   onLogout,
@@ -56,7 +48,7 @@ export function AppSidebar({
         aria-label="Main"
         className="flex min-h-0 flex-col gap-1 overflow-y-auto"
       >
-        {getNavItems(role).map((item) =>
+        {getNavItems(role, studentType).map((item) =>
           item.to ? (
             <NavLink
               key={item.label}
@@ -80,31 +72,31 @@ export function AppSidebar({
         )}
       </nav>
 
-      <div className="mt-auto flex items-center gap-2">
+      <div className="mt-auto flex items-center gap-1 rounded-lg bg-sidebar-muted p-1">
         <NavLink
           to={PROFILE_ROUTE}
           aria-label={`My profile: ${name}, ${subtitle}`}
           className={({ isActive }) =>
             cn(
-              "flex min-w-0 flex-1 items-center gap-3 rounded-xl p-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+              "min-w-0 flex-1 rounded-md p-2 text-sm leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
               isActive
                 ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "bg-sidebar-muted hover:brightness-95",
+                : "hover:bg-sidebar-accent/50",
             )
           }
         >
-          <span
-            aria-hidden="true"
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-course-1 text-sm font-semibold text-course-1-foreground"
-          >
-            {getInitials(name)}
+          <span aria-hidden="true" className="block truncate font-semibold">
+            {name}
           </span>
-          <span aria-hidden="true" className="min-w-0 text-sm leading-tight">
-            <span className="block truncate font-semibold">{name}</span>
-            <span className="block text-xs opacity-75">{subtitle}</span>
+          <span aria-hidden="true" className="block text-xs opacity-75">
+            {subtitle}
           </span>
         </NavLink>
-        <SettingsMenu side="right" onLogout={onLogout} />
+        <SettingsMenu
+          side="right"
+          onLogout={onLogout}
+          className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
+        />
       </div>
     </aside>
   );

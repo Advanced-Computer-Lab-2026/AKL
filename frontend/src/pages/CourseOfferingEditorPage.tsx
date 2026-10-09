@@ -59,7 +59,7 @@ export function CourseOfferingEditorPage() {
     setPublishing(true);
     setActionError(null);
     setSuccessMessage(null);
-    const id = offering.id || (offering as Record<string, string>)._id;
+    const id = offering.id || (offering as unknown as Record<string, string>)._id;
     const isCurrentlyPublished = offering.publicationStatus === "PUBLISHED";
     try {
       if (isCurrentlyPublished) {
@@ -95,7 +95,7 @@ export function CourseOfferingEditorPage() {
     if (!token || !offering) return;
     setActionError(null);
     setSuccessMessage(null);
-    const id = offering.id || (offering as Record<string, string>)._id;
+    const id = offering.id || (offering as unknown as Record<string, string>)._id;
     if (
       confirm(
         "Are you sure you want to delete this offering? It will fail if there are any slots with assigned students."
@@ -139,7 +139,7 @@ export function CourseOfferingEditorPage() {
   }
 
   const formKey = offering
-    ? offering.id || (offering as Record<string, string>)._id
+    ? offering.id || (offering as unknown as Record<string, string>)._id
     : "new";
 
   const displaySlots: readonly SlotGroup[] = isEditing

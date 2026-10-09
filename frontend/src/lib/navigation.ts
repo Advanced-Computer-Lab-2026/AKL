@@ -1,5 +1,10 @@
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
-import { MY_ACADEMIC_HISTORY_PATH } from "@/lib/routes";
+import {
+  MY_ACADEMIC_HISTORY_PATH,
+  MY_TRANSCRIPT_PATH,
+  MY_PREFERENCES_PATH,
+  MY_WALLET_PATH,
+} from "@/lib/routes";
 
 export interface NavItem {
   label: string;
@@ -31,7 +36,10 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       to: MY_ACADEMIC_HISTORY_PATH,
       advisingOnly: true,
     },
+    { label: "Transcript", to: MY_TRANSCRIPT_PATH, advisingOnly: true },
     { label: "My schedule", to: "/student/schedule" },
+    { label: "Preferences", to: MY_PREFERENCES_PATH, advisingOnly: true },
+    { label: "Wallet", to: MY_WALLET_PATH, advisingOnly: true },
     { label: "Assignments" },
     { label: "Grades" },
     { label: "Messages" },

@@ -37,6 +37,9 @@ const toTermSummary = (term) =>
   term ? { academicYear: term.academicYear, season: term.season } : null;
 
 /**
+ * Also used by schedulingPreference.service.js, so the student's own view
+ * (GET /me/scheduling-preferences) formats items exactly like this one.
+ *
  * @param {Object} item - One embedded PreferenceItem (lean; items.course populated).
  * @returns {Object} Only the fields that item's `kind` uses.
  */
@@ -105,4 +108,4 @@ const getStudentPreferences = async (studentId) => {
   return { student, term: toTermSummary(term), preferences };
 };
 
-module.exports = { getStudentPreferences };
+module.exports = { getStudentPreferences, formatItem };
