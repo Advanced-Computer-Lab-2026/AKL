@@ -85,6 +85,13 @@ export function toDraft(item: PreferenceItem): DraftItem {
   }
 }
 
+/** Time ranges must fall within the teaching day; the backend enforces the same limits. */
+export const EARLIEST_TIME = "08:00";
+export const LATEST_TIME = "18:00";
+
+const isWithinDay = (time: string) =>
+  time >= EARLIEST_TIME && time <= LATEST_TIME;
+
 /** Why a draft can't be saved, or null when it's fine. */
 export function validateDraft(draft: DraftItem): string | null {
   if (isDayKind(draft.kind)) {
@@ -93,6 +100,8 @@ export function validateDraft(draft: DraftItem): string | null {
   if (isTimeKind(draft.kind)) {
     if (!draft.startTime || !draft.endTime)
       return "Enter a start and end time.";
+    if (!isWithinDay(draft.startTime) || !isWithinDay(draft.endTime))
+      return "Times must be between 8:00 AM and 6:00 PM.";
     return draft.startTime < draft.endTime
       ? null
       : "The start time must be before the end time.";

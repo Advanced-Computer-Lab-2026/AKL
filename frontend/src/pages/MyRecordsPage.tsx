@@ -1,22 +1,24 @@
 import { Alert } from "@/components/Alert";
-import { RecordTabs } from "@/components/RecordTabs";
+import { PageHeader } from "@/components/PageHeader";
 import {
   AcademicHistoryView,
   TranscriptView,
 } from "@/features/academic-history";
 import { useAuth } from "@/hooks/useAuth";
-import { MY_ACADEMIC_HISTORY_PATH, MY_TRANSCRIPT_PATH } from "@/lib/routes";
 
-const TABS = [
-  { label: "Academic history", to: MY_ACADEMIC_HISTORY_PATH },
-  { label: "Transcript", to: MY_TRANSCRIPT_PATH },
-] as const;
+const TITLES = {
+  "academic-history": "Academic history",
+  transcript: "Transcript",
+} as const;
 
 interface MyRecordsPageProps {
   page: "academic-history" | "transcript";
 }
 
-/** An advising student's own academic history and transcript. */
+/**
+ * An advising student's own academic history or transcript. Each is its own
+ * page, opened from the sidebar; there are no tabs between them.
+ */
 export function MyRecordsPage({ page }: MyRecordsPageProps) {
   const { user } = useAuth();
 
@@ -30,7 +32,7 @@ export function MyRecordsPage({ page }: MyRecordsPageProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <RecordTabs label="My records" tabs={TABS} />
+      <PageHeader title={TITLES[page]} />
       {page === "academic-history" ? (
         <AcademicHistoryView target={{ kind: "self" }} />
       ) : (

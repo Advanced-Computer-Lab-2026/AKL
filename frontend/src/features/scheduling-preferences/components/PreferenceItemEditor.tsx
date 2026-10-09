@@ -5,9 +5,16 @@ import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { isDayKind, isTimeKind, type DraftItem } from "../draft";
+import {
+  EARLIEST_TIME,
+  LATEST_TIME,
+  isDayKind,
+  isTimeKind,
+  type DraftItem,
+} from "../draft";
 import { DAY_LABEL, KIND_LABEL, SLOT_TYPE_LABEL } from "../labels";
 import type { CourseRef, Day, PreferenceKind, SlotType } from "../types";
+import { TimeField } from "./TimeField";
 
 const DAYS = Object.keys(DAY_LABEL) as Day[];
 const KINDS = Object.keys(KIND_LABEL) as PreferenceKind[];
@@ -122,19 +129,21 @@ export function PreferenceItemEditor({
 
         {isTimeKind(draft.kind) && (
           <>
-            <TextField
+            <TimeField
               id={id("start")}
               label="From"
-              type="time"
               value={draft.startTime}
-              onChange={(event) => onChange({ startTime: event.target.value })}
+              min={EARLIEST_TIME}
+              max={LATEST_TIME}
+              onChange={(startTime) => onChange({ startTime })}
             />
-            <TextField
+            <TimeField
               id={id("end")}
               label="To"
-              type="time"
               value={draft.endTime}
-              onChange={(event) => onChange({ endTime: event.target.value })}
+              min={EARLIEST_TIME}
+              max={LATEST_TIME}
+              onChange={(endTime) => onChange({ endTime })}
             />
           </>
         )}

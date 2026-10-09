@@ -4,29 +4,31 @@
  * completed courses (with grades), current courses and remaining courses.
  *
  * Sources (SchemaPlan.md section 3.5, decision log row 40):
- * - completed / current courses: `courseEnrollments` for the student.
+ * - completed courses: PASSED / FAILED `courseEnrollments` for the student.
+ * - current courses: the courses the student is enrolled in this term, i.e.
+ *   their registered courses (Req 32's schedule rule, shared via
+ *   studentCourses.service.js). IN_PROGRESS enrollments are not used.
  * - GPA and completed hours: stored on `studentProfile` (gpa, completedCreditHours).
- * - remaining courses: derived, never stored. Curriculum courses for the
- *   student's major minus every course with a PASSED or IN_PROGRESS enrollment.
- *   FAILED and UNATTENDED courses therefore stay in the remaining list.
+ * - remaining courses: derived, never stored. The curriculum (every available
+ *   course in the student's faculty and major) minus every PASSED course and
+ *   every enrolled course. So courses not taken yet, FAILED and UNATTENDED
+ *   courses are all remaining.
  */
 
 const mongoose = require("mongoose");
 const { Course, CourseEnrollment, User } = require("../models");
-const { EnrollmentStatus, Role, StudentType } = require("../models/enums");
+const { EnrollmentStatus, Faculty, Role, StudentType } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const { findVisibleCurrentSchedule } = require("./studentCourses.service");
 
-/** Enrollments in these statuses take a course off the remaining list. */
-const TAKEN_STATUSES = Object.freeze([
-  EnrollmentStatus.PASSED,
-  EnrollmentStatus.IN_PROGRESS,
-]);
-
-/** Enrollments in these statuses are finished attempts shown with a grade. */
+/**
+ * Enrollments in these statuses are finished attempts shown with a grade.
+ * UNATTENDED is not one: the student never completed the course, so it only
+ * appears under remaining courses.
+ */
 const COMPLETED_STATUSES = Object.freeze([
   EnrollmentStatus.PASSED,
   EnrollmentStatus.FAILED,
-  EnrollmentStatus.UNATTENDED,
 ]);
 
 const studentNotFound = () =>
@@ -130,7 +132,13 @@ const getAcademicHistory = async (studentId) => {
       .populate({ path: "course", select: "code name" })
       .populate({ path: "term", select: "academicYear season termStart" })
       .lean(),
-    Course.find({ majors: profile.major, isAvailable: true })
+    // The student's curriculum: their faculty and major, still in the catalogue.
+    // Both fields default to MET, so a missing faculty is MET (same as the models).
+    Course.find({
+      faculty: profile.faculty ?? Faculty.MET,
+      majors: profile.major,
+      isAvailable: true,
+    })
       .select("code name creditHours courseType recommendedSemester offeringSeasons prerequisites")
       .populate({ path: "prerequisites", select: "code name" })
       .lean(),
@@ -147,16 +155,33 @@ const getAcademicHistory = async (studentId) => {
       result: finalResult(enrollment.results),
     }));
 
-  const currentCourses = valid
-    .filter((enrollment) => enrollment.status === EnrollmentStatus.IN_PROGRESS)
-    .map(toEnrollment);
+  // Enrolled (registered) courses, Req 32: the current-term schedule, under
+  // the same visibility rule as the student's own "My courses" page.
+  const { term: currentTerm, schedule, isVisible } = await findVisibleCurrentSchedule(user._id);
+  const enrolledIds = isVisible
+    ? [...new Set((schedule.entries ?? []).map((entry) => String(entry.course)))]
+    : [];
+  const enrolled = enrolledIds.length
+    ? await Course.find({ _id: { $in: enrolledIds } }).select("code name creditHours").lean()
+    : [];
 
-  const takenCourseIds = new Set(
-    valid
-      .filter((enrollment) => TAKEN_STATUSES.includes(enrollment.status))
+  const currentCourses = enrolled
+    .map((course) => ({
+      ...toCourseSummary(course),
+      creditHours: course.creditHours,
+      term: toTerm(currentTerm),
+    }))
+    .sort((a, b) => a.courseCode.localeCompare(b.courseCode));
+
+  // Passed and enrolled courses are not remaining.
+  const takenCourseIds = new Set([
+    ...valid
+      .filter((enrollment) => enrollment.status === EnrollmentStatus.PASSED)
       .map((enrollment) => String(enrollment.course._id)),
-  );
+    ...currentCourses.map((course) => course.courseId),
+  ]);
 
+  // Not yet taken, failed or unattended: everything not passed and not in progress.
   const remainingCourses = curriculum
     .filter((course) => !takenCourseIds.has(String(course._id)))
     .sort(
