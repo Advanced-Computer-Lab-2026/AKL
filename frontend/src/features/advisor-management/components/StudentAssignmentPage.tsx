@@ -31,10 +31,10 @@ export function StudentAssignmentPage() {
   const fetchStudents = useCallback(async () => {
     if (!token) return;
     try {
-      const data = await apiRequest<{ data: Student[] }>("/students", {
+            const data = await apiRequest<Student[]>("/students", {
         token,
       });
-      setStudents(data.data);
+      setStudents(data);
     } catch (err) {
       const message = err instanceof ApiError ? err.message : "An unexpected error occurred.";
       setStatus({ type: "error", message });

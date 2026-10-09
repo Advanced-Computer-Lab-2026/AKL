@@ -200,8 +200,7 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
                 $filter: {
                   input: "$studentProfile.advisorHistory",
                   as: "assignment",
-                  cond: { $eq: ["$$assignment.endedAt", null] },
-                },
+                     cond: { $eq: [{ $ifNull: ["$$assignment.endedAt", null] }, null] },                },
               },
               as: "assignment",
               in: "$$assignment.advisor",
