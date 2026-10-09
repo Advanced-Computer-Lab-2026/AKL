@@ -1,8 +1,6 @@
-import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 import type { CourseFilters } from "./types";
-
-export const PAGE_SIZE = LIST_PAGE_SIZE;
 
 export const DEFAULT_FILTERS: CourseFilters = {
   search: "",
@@ -32,10 +30,14 @@ export function countActiveFilters(filters: CourseFilters) {
 }
 
 /** The `GET /courses` query string for these filters and page; empty filters are left out. */
-export function toCourseQuery(filters: CourseFilters, page: number) {
+export function toCourseQuery(
+  filters: CourseFilters,
+  page: number,
+  pageSize = DEFAULT_LIST_PAGE_SIZE,
+) {
   const params = new URLSearchParams({
     page: String(page),
-    limit: String(PAGE_SIZE),
+    limit: String(pageSize),
   });
   for (const [key, value] of Object.entries(filters)) {
     if (value.trim() !== "") params.set(key, value.trim());

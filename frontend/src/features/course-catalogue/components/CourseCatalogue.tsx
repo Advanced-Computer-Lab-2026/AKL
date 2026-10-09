@@ -17,11 +17,16 @@ import { CourseTable } from "./CourseTable";
 interface CourseCatalogueProps {
   /** Builds the edit link for a course. */
   getEditHref: (courseId: string) => string;
+  /** Number of courses requested per page. */
+  pageSize?: number;
 }
 
 /** The administrator's catalogue: search, filters, the course table and its dialogs. */
-export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
-  const list = useCourseList();
+export function CourseCatalogue({
+  getEditHref,
+  pageSize,
+}: CourseCatalogueProps) {
+  const list = useCourseList(pageSize);
   const actions = useCourseActions(list.reload);
 
   return (

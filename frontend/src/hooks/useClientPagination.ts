@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { LIST_PAGE_SIZE } from "@/lib/pagination";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 /**
  * Pages a list that is already fully loaded in the browser. Call `resetPage`
@@ -9,7 +9,7 @@ import { LIST_PAGE_SIZE } from "@/lib/pagination";
  */
 export function useClientPagination<T>(
   items: readonly T[],
-  pageSize = LIST_PAGE_SIZE,
+  pageSize = DEFAULT_LIST_PAGE_SIZE,
 ) {
   const [page, setPage] = React.useState(1);
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
