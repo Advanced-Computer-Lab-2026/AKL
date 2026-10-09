@@ -24,7 +24,8 @@ export function AppShell() {
 
   if (!user) return null;
 
-  const subtitle = getSubtitle(user);
+  const subtitle = ROLE_LABEL[user.role];
+  const isDashboard = pathname === ROLE_HOME[user.role];
 
   return (
     <div className="min-h-svh bg-background text-foreground">
