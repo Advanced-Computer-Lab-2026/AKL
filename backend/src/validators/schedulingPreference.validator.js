@@ -13,6 +13,18 @@ const { Day, PreferenceKind, SlotType } = require("../models/enums");
 const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 /** Matches SlotGroup's own startTime/endTime pattern (models/SlotGroup.model.js). */
 const TIME_PATTERN = /^\d{2}:\d{2}$/;
+/** Preferred / avoided time ranges must fall within the teaching day, 8:00 AM to 6:00 PM. */
+const EARLIEST_TIME = "08:00";
+const LATEST_TIME = "18:00";
+
+/** An "HH:mm" time within the teaching day. Zero-padded HH:mm strings compare in time order. */
+const dayTime = (field) =>
+  z
+    .string({ error: `${field} is required` })
+    .regex(TIME_PATTERN, { error: `${field} must be HH:mm` })
+    .refine((time) => time >= EARLIEST_TIME && time <= LATEST_TIME, {
+      error: `${field} must be between ${EARLIEST_TIME} and ${LATEST_TIME}`,
+    });
 
 const MAX_ITEMS = 40;
 const MAX_NOTE_LENGTH = 1000;
@@ -39,12 +51,8 @@ const timeRangeItem = (kind) =>
       kind: z.literal(kind),
       priority,
       day: z.enum(Object.values(Day)).optional(),
-      startTime: z
-        .string({ error: "startTime is required" })
-        .regex(TIME_PATTERN, { error: "startTime must be HH:mm" }),
-      endTime: z
-        .string({ error: "endTime is required" })
-        .regex(TIME_PATTERN, { error: "endTime must be HH:mm" }),
+      startTime: dayTime("startTime"),
+      endTime: dayTime("endTime"),
     })
     .strict()
     .refine((item) => item.startTime < item.endTime, {

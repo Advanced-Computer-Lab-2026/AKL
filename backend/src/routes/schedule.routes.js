@@ -16,6 +16,7 @@ const {
   createTemplateSchema,
   updateTemplateSchema,
   assignTemplateSchema,
+  saveDraftSchema,
   listQuerySchema,
 } = require("../validators/schedule.validator");
 
@@ -53,6 +54,19 @@ router.put(
   asyncHandler(controller.assignTemplate),
 );
 
+router.get("/schedules/options", requireRole(Role.ADVISOR, Role.COORDINATOR), asyncHandler(controller.listOptions));
+router.put(
+  "/students/:studentId/draft-schedule",
+  requireRole(Role.ADVISOR, Role.COORDINATOR),
+  validate(saveDraftSchema),
+  asyncHandler(controller.saveDraft),
+);
+
+router.post(
+  "/students/:studentId/schedule/ready",
+  requireRole(Role.ADVISOR, Role.COORDINATOR),
+  asyncHandler(controller.markReady),
+);
 router.get("/schedules/me", requireRole(Role.STUDENT), asyncHandler(controller.getMySchedule));
 router.get("/students/:studentId/schedule", staff, asyncHandler(controller.getStudentSchedule));
 

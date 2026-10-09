@@ -1,7 +1,9 @@
-export type { AdvisingScope } from "./api";
-export { ScopeTabs } from "./components/ScopeTabs";
+export { AcademicProfileCard } from "./components/AcademicProfileCard";
+export { AdvisingFilterFields } from "./components/AdvisingFilterFields";
+export { AdvisingInfoCard } from "./components/AdvisingInfoCard";
+export { MyStudentsButton } from "./components/MyStudentsButton";
 export { StudentList } from "./components/StudentList";
-export { StudentSearch } from "./components/StudentSearch";
+export { useAdvisingStudent } from "./hooks/useAdvisingStudent";
 export { useAdvisingStudents } from "./hooks/useAdvisingStudents";
+export type { AdvisingFilterValues } from "./api";
 export { formatTerm } from "./labels";
-export { SCOPE_STYLES } from "./scopeStyles";

@@ -6,41 +6,59 @@ import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import {
   ADMIN_COURSES_ROUTE,
+  ADMIN_OFFERINGS_ROUTE,
   ADMIN_TERMS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
+  ADVISING_STUDENT_DETAILS_ROUTE,
   MY_ACADEMIC_HISTORY_PATH,
+  MY_TRANSCRIPT_PATH,
+  MY_PREFERENCES_PATH,
+  MY_WALLET_PATH,
   isStudentViewerRole,
-  studentAcademicHistoryRoute,
+  studentRecordRoute,
+  type StudentRecordPage,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdvisingStudentDetailsPage } from "@/pages/AdvisingStudentDetailsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
 import { CourseEditorPage } from "@/pages/CourseEditorPage";
+import { CourseImportPage } from "@/pages/CourseImportPage";
+import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
+import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { MyAcademicHistoryPage } from "@/pages/MyAcademicHistoryPage";
+import { MyPreferencesPage } from "@/pages/MyPreferencesPage";
+import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { Profile } from "@/pages/Profile";
+import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
-import { StudentAcademicHistoryPage } from "@/pages/StudentAcademicHistoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
-<<<<<<< Updated upstream
 import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
+import { WalletPage } from "@/pages/WalletPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
-=======
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
->>>>>>> Stashed changes
+
+/** The tabs of an advising student's records, for advisors and coordinators. */
+const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
+  "academic-history",
+  "transcript",
+  "mandatory-courses",
+  "preferences",
+];
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -63,15 +81,21 @@ export function App() {
             path={`${ROLE_HOME.STUDENT}/courses`}
             element={<StudentCoursesPage />}
           />
-<<<<<<< Updated upstream
           <Route
             path={`${ROLE_HOME.STUDENT}/schedule`}
             element={<MySchedulePage />}
           />
           <Route
             path={MY_ACADEMIC_HISTORY_PATH}
-            element={<MyAcademicHistoryPage />}
+            element={<MyRecordsPage page="academic-history" />}
           />
+          <Route
+            path={MY_TRANSCRIPT_PATH}
+            element={<MyRecordsPage page="transcript" />}
+          />
+          <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
+          <Route path={MY_WALLET_PATH} element={<WalletPage />} />
+          <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
       </Route>
 
@@ -87,9 +111,18 @@ export function App() {
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
           />
-=======
-          <Route path="/student/advisor" element={<StudentAdvisorPage />} />
->>>>>>> Stashed changes
+          <Route
+            path={ADVISING_STUDENT_DETAILS_ROUTE}
+            element={<AdvisingStudentDetailsPage />}
+          />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule`}
+            element={<StudentSchedulePage />}
+          />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
+            element={<DraftSchedulePage />}
+          />
         </Route>
       </Route>
 
@@ -107,7 +140,6 @@ export function App() {
                   }
                   element={<StudentDirectoryPage />}
                 />
-<<<<<<< Updated upstream
                 <Route
                   path={
                     role === "COORDINATOR"
@@ -128,6 +160,10 @@ export function App() {
             )}
             {role === "COORDINATOR" && (
               <>
+                <Route
+                  path="/coordinator/students/:studentId/schedule/edit"
+                  element={<DraftSchedulePage />}
+                />
                 <Route
                   path="/coordinator/group-schedules"
                   element={<GroupSchedulesPage />}
@@ -151,6 +187,14 @@ export function App() {
                 <Route
                   path="/coordinator/schedule-templates/:templateId"
                   element={<ScheduleTemplateEditorPage />}
+                />
+                <Route
+                  path="/coordinator/advisors"
+                  element={<AdvisorManagementPage />}
+                />
+                <Route
+                  path="/coordinator/assignments"
+                  element={<StudentAssignmentPage />}
                 />
               </>
             )}
@@ -177,26 +221,35 @@ export function App() {
                   element={<CourseEditorPage />}
                 />
                 <Route
+                  path={`${ADMIN_COURSES_ROUTE}/import`}
+                  element={<CourseImportPage />}
+                />
+                <Route
                   path={`${ADMIN_COURSES_ROUTE}/:courseId`}
                   element={<CourseEditorPage />}
                 />
+                <Route
+                  path={ADMIN_OFFERINGS_ROUTE}
+                  element={<CourseOfferingsPage />}
+                />
+                <Route
+                  path={`${ADMIN_OFFERINGS_ROUTE}/new`}
+                  element={<CourseOfferingEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_OFFERINGS_ROUTE}/:offeringId`}
+                  element={<CourseOfferingEditorPage />}
+                />
               </>
             )}
-            {isStudentViewerRole(role) && (
-              <Route
-                path={studentAcademicHistoryRoute(role)}
-                element={<StudentAcademicHistoryPage />}
-              />
-=======
-                {role === "COORDINATOR" && (
-                  <>
-                    <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
-                    <Route path="/coordinator/assignments" element={<StudentAssignmentPage />} />
-                  </>
-                )}
-              </>
->>>>>>> Stashed changes
-            )}
+            {isStudentViewerRole(role) &&
+              STUDENT_RECORD_PAGES.map((page) => (
+                <Route
+                  key={page}
+                  path={studentRecordRoute(role, page)}
+                  element={<StudentRecordsPage page={page} />}
+                />
+              ))}
           </Route>
         </Route>
       ))}

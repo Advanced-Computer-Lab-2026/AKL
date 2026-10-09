@@ -18,9 +18,9 @@ type SortKey =
 
 const COLUMNS: { key: SortKey; header: string }[] = [
   { key: "major", header: "Major" },
-  { key: "semester", header: "Semester" },
-  { key: "groupNumber", header: "Group" },
-  { key: "templateIdentifier", header: "Template" },
+  { key: "semester", header: "Sem" },
+  { key: "groupNumber", header: "Grp" },
+  { key: "templateIdentifier", header: "Tut" },
   { key: "courses", header: "Courses" },
   { key: "status", header: "Status" },
 ];
@@ -83,8 +83,8 @@ export function TemplateTable({
     }));
 
   return (
-    <SectionCard title="Schedule templates" className="xl:min-h-0">
-      <div className="relative -mx-5 min-h-0 overflow-auto sm:-mx-6">
+    <SectionCard className="overflow-hidden p-0 sm:p-0 xl:min-h-0">
+      <div className="relative min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">
             Schedule templates for the current term. Select a row to preview its

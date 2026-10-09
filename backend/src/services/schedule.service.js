@@ -9,10 +9,15 @@ const { User, Schedule, ScheduleTemplate, GroupSchedule, SlotGroup, Course, Acti
 const { Day, Role, StudentType, ScheduleType, AdvisingWorkflowStatus } = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
+const { findClash, resolveEntries } = require("./scheduleEntry.service");
 
 const SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
 /** Advising drafts a student must not see yet. READY_FOR_STUDENT_REVIEW and later are visible. */
-const HIDDEN_FROM_STUDENT = new Set([AdvisingWorkflowStatus.NOT_STARTED, AdvisingWorkflowStatus.DRAFT]);
+const HIDDEN_FROM_STUDENT = new Set([
+  AdvisingWorkflowStatus.NOT_STARTED,
+  AdvisingWorkflowStatus.DRAFT,
+  AdvisingWorkflowStatus.REOPENED,
+]);
 const VIEW_ROLES = new Set([Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR]);
 
 const slotIdsOf = (entries) =>
@@ -23,6 +28,21 @@ const notFound = () => new AppError("No schedule is available for this student y
 const releaseSlots = async (slotIds) => {
   if (slotIds.length === 0) return;
   await SlotGroup.updateMany({ _id: { $in: slotIds }, assignedCount: { $gt: 0 } }, { $inc: { assignedCount: -1 } });
+};
+
+/** Duplicate key or stale version: someone else changed the same schedule first. */
+const isConflict = (err) => err?.code === 11000 || err?.name === "VersionError";
+
+const conflict = () =>
+  new AppError("This student's schedule was changed by someone else. Reload and try again.", 409, "SCHEDULE_CONFLICT");
+
+/** The change is already saved, so a failed audit entry is logged but never turns it into an error. */
+const audit = async (entry) => {
+  try {
+    await ActivityLog.create(entry);
+  } catch (err) {
+    console.error("ActivityLog write failed", err); // ponytail: no retry queue, add one if audit gaps matter
+  }
 };
 
 /** Takes one seat in each slot; undoes everything and throws 409 if any slot is full. */
@@ -84,6 +104,7 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
     throw new AppError("This schedule template is not published yet.", 409, "TEMPLATE_NOT_PUBLISHED");
   }
   const group = await GroupSchedule.findById(template.groupSchedule);
+  if (!group) throw new AppError("The template's group schedule no longer exists.", 404, "GROUP_NOT_FOUND");
   if (group.major !== major || group.semester !== currentSemester) {
     throw new AppError(
       `This template is for ${group.major} semester ${group.semester}, but the student is in ${major} semester ${currentSemester}.`,
@@ -98,8 +119,8 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
 
   const oldSlots = existing ? slotIdsOf(existing.entries) : [];
   const newSlots = slotIdsOf(template.entries);
-  await takeSlots(newSlots.filter((id) => !oldSlots.includes(id)));
-  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
+  const taken = newSlots.filter((id) => !oldSlots.includes(id));
+  await takeSlots(taken);
 
   const schedule = existing ?? new Schedule({ student: student._id, term: term._id, createdBy: actor._id });
   schedule.set({
@@ -111,9 +132,15 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
     statusUpdatedAt: new Date(),
     updatedBy: actor._id,
   });
-  await schedule.save();
+  try {
+    await schedule.save();
+  } catch (err) {
+    await releaseSlots(taken); // the seats were taken for a schedule that was never saved
+    throw isConflict(err) ? conflict() : err;
+  }
+  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
 
-  await ActivityLog.create({
+  await audit({
     actor: actor._id,
     actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
     action: "TEMPLATE_ASSIGNED",
@@ -134,8 +161,14 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
  * @returns {{ week: Record<string, any[]>, daysOff: string[] }}
  */
 const buildWeek = (sessions) => {
-  const week = Object.fromEntries(Object.values(Day).map((day) => [day, []]));
-  for (const s of sessions) week[s.day].push(s);
+  const week = Object.fromEntries(
+    Object.values(Day)
+      .filter((day) => day !== "FRIDAY")
+      .map((day) => [day, []])
+  );
+  for (const s of sessions) {
+    if (week[s.day]) week[s.day].push(s);
+  }
   for (const day of Object.keys(week)) week[day].sort((a, b) => a.startTime.localeCompare(b.startTime));
   return { week, daysOff: Object.keys(week).filter((day) => week[day].length === 0) };
 };
@@ -183,6 +216,13 @@ const toView = async (schedule, student) => {
     workflowStatus: schedule.workflowStatus,
     groupNumber: schedule.groupNumber ?? null,
     courses: courseViews,
+    // Raw picks, so an advisor can edit the draft; entries carry no secrets.
+    entries: schedule.entries.map((e) => ({
+      offering: e.offering,
+      lectureSlot: e.lectureSlot ?? null,
+      tutorialSlot: e.tutorialSlot ?? null,
+      labSlot: e.labSlot ?? null,
+    })),
     ...buildWeek(sessions),
   };
 };
@@ -219,4 +259,153 @@ const getStudentScheduleView = async (viewer, studentId) => {
   return getScheduleView(viewer, student);
 };
 
-module.exports = { assignStudentToTemplate, getScheduleView, getStudentScheduleView, buildWeek };
+const DRAFT_EDITABLE = new Set([AdvisingWorkflowStatus.DRAFT, AdvisingWorkflowStatus.REOPENED]);
+
+/**
+ * Finds what stops a draft from being completed: no courses, a required lecture/tutorial/lab
+ * slot left unassigned (a course requires every slot type its offering has), or a time clash.
+ *
+ * @returns {Promise<string | null>} The first problem found, or null when the draft is complete.
+ */
+const findDraftProblem = async (schedule) => {
+  if (schedule.entries.length === 0) return "The draft has no courses.";
+
+  const offered = await SlotGroup.find({ offering: { $in: schedule.entries.map((e) => e.offering) } })
+    .select("offering type day startTime endTime")
+    .lean();
+  const assigned = new Set(slotIdsOf(schedule.entries));
+
+  for (const entry of schedule.entries) {
+    const types = new Set(offered.filter((s) => String(s.offering) === String(entry.offering)).map((s) => s.type));
+    for (const field of SLOT_FIELDS) {
+      const type = field.replace("Slot", "").toUpperCase();
+      if (types.has(type) && !entry[field]) return `A course is missing its ${type.toLowerCase()} slot.`;
+    }
+  }
+
+  const clash = findClash(offered.filter((s) => assigned.has(String(s._id))));
+  return clash ? `Two slots overlap on ${clash[0].day}.` : null;
+};
+
+/**
+ * Marks a student's advising draft Ready for Student Review, which makes it visible to the student.
+ * Only a complete, clash-free draft can be marked.
+ *
+ * @param {Object} actor - The advisor or coordinator marking it.
+ * @param {string} studentId
+ */
+const markReadyForStudentReview = async (actor, studentId) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
+  }
+  const term = await getCurrentTerm();
+  const schedule = await Schedule.findOne({ student: studentId, term: term._id });
+  if (!schedule || schedule.scheduleType !== ScheduleType.ADVISING) throw notFound();
+  if (!DRAFT_EDITABLE.has(schedule.workflowStatus)) {
+    throw new AppError("Only a draft can be marked ready for student review.", 409, "INVALID_WORKFLOW_STATE");
+  }
+
+  const problem = await findDraftProblem(schedule);
+  if (problem) throw new AppError(problem, 400, "DRAFT_INCOMPLETE");
+
+  const changes = {
+    workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
+    // updateOne skips the model's pre-validate hook, so the status timestamp is set here.
+    statusUpdatedAt: new Date(),
+    readyForReviewAt: new Date(),
+    readyForReviewBy: actor._id,
+    updatedBy: actor._id,
+  };
+  // Only moves the status we validated, so a concurrent change makes this a 409 instead of an overwrite.
+  const res = await Schedule.updateOne({ _id: schedule._id, workflowStatus: schedule.workflowStatus }, { $set: changes });
+  if (res.modifiedCount !== 1) throw conflict();
+  schedule.set(changes);
+
+  await audit({
+    actor: actor._id,
+    actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
+    action: "WORKFLOW_STATUS_CHANGED",
+    entityType: "schedules",
+    entityId: schedule._id,
+    student: schedule.student,
+    term: term._id,
+    details: { to: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW },
+  });
+
+  return schedule;
+};
+
+/**
+ * Creates or replaces an advising student's draft for the current term with the given courses and
+ * slots. Only a missing, not-started, draft or reopened schedule can be edited. A draft takes no seats;
+ * they are only taken when it is processed.
+ *
+ * @param {{ _id: any, fullName: string, email: string, role: string }} actor - The advisor or coordinator.
+ * @param {string} studentId
+ * @param {{ offering: string, lectureSlot?: string|null, tutorialSlot?: string|null, labSlot?: string|null }[]} entries
+ * @returns {Promise<import("mongoose").Document>} The saved schedule.
+ */
+const saveDraftSchedule = async (actor, studentId, entries) => {
+  if (!mongoose.isValidObjectId(studentId)) {
+    throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
+  }
+  const student = await User.findById(studentId);
+  if (!student || student.role !== Role.STUDENT) {
+    throw new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
+  }
+  if (!student.isActive) throw new AppError("This student's account is inactive.", 409, "STUDENT_INACTIVE");
+  if (student.studentProfile.studentType !== StudentType.ADVISING) {
+    throw new AppError("Only advising students have a draft schedule.", 400, "NOT_AN_ADVISING_STUDENT");
+  }
+
+  const term = await getCurrentTerm();
+  const existing = await Schedule.findOne({ student: student._id, term: term._id });
+  if (
+    existing &&
+    !(
+      existing.scheduleType === ScheduleType.ADVISING &&
+      (DRAFT_EDITABLE.has(existing.workflowStatus) || existing.workflowStatus === AdvisingWorkflowStatus.NOT_STARTED)
+    )
+  ) {
+    throw new AppError("This schedule can no longer be edited as a draft.", 409, "INVALID_WORKFLOW_STATE");
+  }
+  const schedule = existing ?? new Schedule({ student: student._id, term: term._id, createdBy: actor._id });
+
+  const resolved = await resolveEntries(term._id, entries);
+  schedule.set({
+    scheduleType: ScheduleType.ADVISING,
+    entries: resolved,
+    workflowStatus:
+      schedule.workflowStatus === AdvisingWorkflowStatus.REOPENED
+        ? AdvisingWorkflowStatus.REOPENED
+        : AdvisingWorkflowStatus.DRAFT,
+    updatedBy: actor._id,
+  });
+  try {
+    await schedule.save();
+  } catch (err) {
+    throw isConflict(err) ? conflict() : err;
+  }
+
+  await audit({
+    actor: actor._id,
+    actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
+    action: "DRAFT_SCHEDULE_SAVED",
+    entityType: "schedules",
+    entityId: schedule._id,
+    student: student._id,
+    term: term._id,
+    details: { courses: resolved.length },
+  });
+
+  return schedule;
+};
+
+module.exports = {
+  saveDraftSchedule,
+  assignStudentToTemplate,
+  getScheduleView,
+  getStudentScheduleView,
+  markReadyForStudentReview,
+  buildWeek,
+};

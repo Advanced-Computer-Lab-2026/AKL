@@ -686,6 +686,19 @@ const MOCK_SCHEDULES = {
   // Rana (advising, inactive) deliberately has NO schedule.
 };
 
+const INSTRUCTORS = [
+  { fullName: "Dr. Slim Abdennadher", email: "slim.abdennadher@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Haythem Ismail", email: "haythem.ismail@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Tamer El-Batt", email: "tamer.elbatt@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Milad Ghantous", email: "milad.ghantous@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Amr El-Mougy", email: "amr.elmougy@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Maggie Mashaly", email: "maggie.mashaly@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Mervat Abu-Elkheir", email: "mervat.abuelkheir@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Mohamed Mostafa", email: "mohamed.mostafa@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Nourhan Ehab", email: "nourhan.ehab@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Ahmed Hassan", email: "ahmed.hassan@guc.edu.eg", isActive: true },
+];
+
 module.exports = {
   SEED_DATE,
   STAFF,
@@ -696,4 +709,5 @@ module.exports = {
   MOCK_SCHEDULES,
   MOCK_SLOTS,
   MOCK_SLOT_GROUP_DEFAULTS,
+  INSTRUCTORS,
 };

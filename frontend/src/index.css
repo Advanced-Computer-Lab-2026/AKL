@@ -77,7 +77,7 @@
     --brand-espresso: #45362D;
     --brand-card-brown: #52423A;
     --brand-deep-brown: #2F241E;
-    --radius: 0.875rem;
+    --radius: 0.5rem;
     --destructive: oklch(0.577 0.245 27.325);
 }
 

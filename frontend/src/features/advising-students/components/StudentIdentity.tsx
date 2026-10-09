@@ -1,7 +1,9 @@
+import { Link } from "react-router";
+
+import { Highlight } from "@/components/Highlight";
 import { cn } from "@/lib/utils";
 
 import type { AdvisingStudent } from "../api";
-import { Highlight } from "./Highlight";
 
 interface StudentIdentityProps {
   student: Pick<
@@ -10,10 +12,18 @@ interface StudentIdentityProps {
   >;
   /** Current search, to highlight what matched. */
   search: string;
+  /** When set, the name links to the student's advising details (Req 39). */
+  detailsHref?: string;
 }
 
 /** Full name (with an "Inactive" tag when needed), student ID and GUC email. */
-export function StudentIdentity({ student, search }: StudentIdentityProps) {
+export function StudentIdentity({
+  student,
+  search,
+  detailsHref,
+}: StudentIdentityProps) {
+  const name = <Highlight text={student.fullName} search={search} />;
+
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -23,7 +33,16 @@ export function StudentIdentity({ student, search }: StudentIdentityProps) {
             !student.isActive && "text-muted-foreground",
           )}
         >
-          <Highlight text={student.fullName} search={search} />
+          {detailsHref ? (
+            <Link
+              to={detailsHref}
+              className="rounded-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
         </span>
         {!student.isActive && (
           <span className="rounded-full border border-border px-2 py-px text-xs font-semibold text-muted-foreground">

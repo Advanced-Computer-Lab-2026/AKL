@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api";
 
 import type {
+  DraftEntryInput,
   GroupSchedule,
   GroupScheduleInput,
   OfferingOption,
@@ -27,6 +28,30 @@ export function assignStudentToTemplate(
   return apiRequest<unknown>(`/students/${studentId}/standard-schedule`, {
     method: "PUT",
     body: { templateId },
+    token,
+  });
+}
+
+export function markScheduleReady(token: string, studentId: string) {
+  return apiRequest<unknown>(`/students/${studentId}/schedule/ready`, {
+    method: "POST",
+    token,
+  });
+}
+
+/** The term's offerings and slots, for advisors and coordinators building a draft. */
+export function fetchScheduleOptions(token: string) {
+  return apiRequest<OfferingOption[]>("/schedules/options", { token });
+}
+
+export function saveDraftSchedule(
+  token: string,
+  studentId: string,
+  entries: DraftEntryInput[],
+) {
+  return apiRequest<unknown>(`/students/${studentId}/draft-schedule`, {
+    method: "PUT",
+    body: { entries },
     token,
   });
 }

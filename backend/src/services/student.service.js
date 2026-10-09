@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const { AcademicTerm, User } = require("../models");
 const {
   AcademicStanding,
+  AdvisingStatus,
   AdvisingWorkflowStatus,
   Major,
   NormalWorkflowStatus,
@@ -203,7 +204,11 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
                 $filter: {
                   input: "$studentProfile.advisorHistory",
                   as: "assignment",
-                  cond: { $eq: ["$$assignment.endedAt", null] },
+                  // An assignment with no endedAt field at all is still current;
+                  // inside an aggregation a missing field is not equal to null.
+                  cond: {
+                    $eq: [{ $ifNull: ["$$assignment.endedAt", null] }, null],
+                  },
                 },
               },
               as: "assignment",
@@ -368,4 +373,30 @@ const setStudentAccountStatus = async (studentId, isActive) => {
   return student;
 };
 
-module.exports = { listStudents, getStudent, setStudentAccountStatus };
+/**
+ * Every advisor, for the "assigned advisor" filter of the student list. Read
+ * from the database, so advisors who have no students yet (and advisors who
+ * were removed from the advising system, flagged) are included.
+ *
+ * @returns {Promise<Array<{ id: string, fullName: string, isRemoved: boolean }>>}
+ */
+const listAdvisorOptions = async () => {
+  const advisors = await User.find({ role: Role.ADVISOR })
+    .select("fullName advisorProfile.advisingStatus")
+    .lean();
+
+  return advisors
+    .map((advisor) => ({
+      id: String(advisor._id),
+      fullName: advisor.fullName,
+      isRemoved: advisor.advisorProfile?.advisingStatus === AdvisingStatus.REMOVED,
+    }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+};
+
+module.exports = {
+  listStudents,
+  getStudent,
+  setStudentAccountStatus,
+  listAdvisorOptions,
+};

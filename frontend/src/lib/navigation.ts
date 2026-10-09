@@ -1,5 +1,10 @@
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
-import { MY_ACADEMIC_HISTORY_PATH } from "@/lib/routes";
+import {
+  MY_ACADEMIC_HISTORY_PATH,
+  MY_TRANSCRIPT_PATH,
+  MY_PREFERENCES_PATH,
+  MY_WALLET_PATH,
+} from "@/lib/routes";
 
 export interface NavItem {
   label: string;
@@ -15,6 +20,9 @@ export const ADMIN_TERMS_ROUTE = "/admin/terms";
 /** The Administrator's course catalogue; new/edit pages live under it. */
 export const ADMIN_COURSES_ROUTE = "/admin/courses";
 
+/** The Administrator's course offerings; new/edit pages live under it. */
+export const ADMIN_OFFERINGS_ROUTE = "/admin/offerings";
+
 /**
  * Navigation per role, shared by the sidebar and the mobile nav.
  * To add a section: add one entry here and one <Route> in App.tsx.
@@ -23,17 +31,16 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
     { label: "Dashboard", to: ROLE_HOME.STUDENT },
     { label: "Courses", to: "/student/courses" },
-<<<<<<< Updated upstream
     {
       label: "Academic history",
       to: MY_ACADEMIC_HISTORY_PATH,
       advisingOnly: true,
     },
+    { label: "Transcript", to: MY_TRANSCRIPT_PATH, advisingOnly: true },
+    { label: "Preferences", to: MY_PREFERENCES_PATH, advisingOnly: true },
+    { label: "Wallet", to: MY_WALLET_PATH, advisingOnly: true },
     { label: "My schedule", to: "/student/schedule" },
-=======
     { label: "My advisor", to: "/student/advisor" },
-    { label: "My schedule" },
->>>>>>> Stashed changes
     { label: "Assignments" },
     { label: "Grades" },
     { label: "Messages" },
@@ -46,14 +53,10 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
-<<<<<<< Updated upstream
     { label: "Group schedules", to: "/coordinator/group-schedules" },
     { label: "Templates", to: "/coordinator/schedule-templates" },
-    { label: "Advisors" },
-=======
     { label: "Advisors", to: "/coordinator/advisors" },
     { label: "Assignments", to: "/coordinator/assignments" },
->>>>>>> Stashed changes
     { label: "Courses" },
     { label: "Messages" },
   ],
@@ -62,6 +65,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Users", to: "/admin/users" },
     { label: "Academic terms", to: ADMIN_TERMS_ROUTE },
     { label: "Courses", to: ADMIN_COURSES_ROUTE },
+    { label: "Course offerings", to: ADMIN_OFFERINGS_ROUTE },
   ],
 };
 

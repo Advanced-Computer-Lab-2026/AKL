@@ -1,4 +1,10 @@
-import type { AcademicTerm, CompletedCourse, Grade, Season } from "./types";
+import type {
+  AcademicTerm,
+  CompletedCourse,
+  ExamSitting,
+  Grade,
+  Season,
+} from "./types";
 
 export const GRADE_LABEL: Record<Grade, string> = {
   Ap: "A+",
@@ -22,6 +28,17 @@ export const SEASON_LABEL: Record<Season, string> = {
   SUMMER: "Summer",
 };
 
+export const SITTING_LABEL: Record<ExamSitting, string> = {
+  REGULAR: "Regular exams",
+  FIRST_MAKEUP: "First makeup",
+  SECOND_MAKEUP: "Second makeup",
+};
+
+/** "2025-2026" -> "2025–2026" */
+export function formatAcademicYear(academicYear: string) {
+  return academicYear.replace("-", "–");
+}
+
 export const STATUS_LABEL: Record<CompletedCourse["status"], string> = {
   PASSED: "Passed",
   FAILED: "Failed",
@@ -36,7 +53,7 @@ const MAJOR_LABEL: Record<string, string> = {
 /** "2025-2026" + WINTER -> "Winter 2025–2026" */
 export function formatTerm(term: AcademicTerm | null) {
   if (!term) return "Not recorded";
-  return `${SEASON_LABEL[term.season]} ${term.academicYear.replace("-", "–")}`;
+  return `${SEASON_LABEL[term.season]} ${formatAcademicYear(term.academicYear)}`;
 }
 
 export function formatMajor(major: string) {

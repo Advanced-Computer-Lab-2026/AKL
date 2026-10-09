@@ -83,7 +83,6 @@ export function StudentDetailsPage() {
     if (!token) return undefined;
 
     let isCurrent = true;
-    setState({ status: "loading" });
     fetchDirectoryStudent(token, studentId)
       .then((student) => {
         if (isCurrent) setState({ status: "ready", student });
@@ -137,7 +136,10 @@ export function StudentDetailsPage() {
           <Alert>{state.message}</Alert>
           <Button
             variant="outline"
-            onClick={() => setAttempt((current) => current + 1)}
+            onClick={() => {
+              setState({ status: "loading" });
+              setAttempt((current) => current + 1);
+            }}
           >
             Try again
           </Button>
@@ -233,11 +235,7 @@ export function StudentDetailsPage() {
                 )}
               </DetailField>
               <DetailField label="Blocking step">
-                {state.student.studentProfile.blockingStep
-                  ? formatDirectoryLabel(
-                      state.student.studentProfile.blockingStep,
-                    )
-                  : "None"}
+                {state.student.studentProfile.blockingStep?.text ?? "None"}
               </DetailField>
               <DetailField label="Last updated">
                 {state.student.studentProfile.lastUpdatedAt
