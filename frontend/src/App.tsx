@@ -11,36 +11,53 @@ import {
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
+  ADVISING_STUDENT_DETAILS_ROUTE,
   MY_ACADEMIC_HISTORY_PATH,
+  MY_TRANSCRIPT_PATH,
+  MY_PREFERENCES_PATH,
+  MY_WALLET_PATH,
   isStudentViewerRole,
-  studentAcademicHistoryRoute,
+  studentRecordRoute,
+  type StudentRecordPage,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdvisingStudentDetailsPage } from "@/pages/AdvisingStudentDetailsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
 import { CourseEditorPage } from "@/pages/CourseEditorPage";
+import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { MyAcademicHistoryPage } from "@/pages/MyAcademicHistoryPage";
+import { MyPreferencesPage } from "@/pages/MyPreferencesPage";
+import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { Profile } from "@/pages/Profile";
 import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
-import { StudentAcademicHistoryPage } from "@/pages/StudentAcademicHistoryPage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
+import { WalletPage } from "@/pages/WalletPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/features/advisor-management/components/AdvisorManagementPage";
 import { StudentAssignmentPage } from "@/features/advisor-management/components/StudentAssignmentPage";
+
+/** The tabs of an advising student's records, for advisors and coordinators. */
+const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
+  "academic-history",
+  "transcript",
+  "mandatory-courses",
+  "preferences",
+];
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -69,8 +86,17 @@ export function App() {
           />
           <Route
             path={MY_ACADEMIC_HISTORY_PATH}
-            element={<MyAcademicHistoryPage />}
+            element={<MyRecordsPage page="academic-history" />}
           />
+          <Route
+            path={MY_TRANSCRIPT_PATH}
+            element={<MyRecordsPage page="transcript" />}
+          />
+          <Route
+            path={MY_PREFERENCES_PATH}
+            element={<MyPreferencesPage />}
+          />
+          <Route path={MY_WALLET_PATH} element={<WalletPage />} />
         </Route>
       </Route>
 
@@ -85,6 +111,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
+          />
+          <Route
+            path={ADVISING_STUDENT_DETAILS_ROUTE}
+            element={<AdvisingStudentDetailsPage />}
           />
           <Route
             path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule`}
@@ -182,6 +212,10 @@ export function App() {
                 <Route
                   path={`${ADMIN_COURSES_ROUTE}/new`}
                   element={<CourseEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/import`}
+                  element={<CourseImportPage />}
                 />
                 <Route
                   path={`${ADMIN_COURSES_ROUTE}/:courseId`}

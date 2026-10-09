@@ -24,6 +24,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({
   role,
+  studentType,
   name,
   subtitle,
   onLogout,
@@ -47,7 +48,7 @@ export function AppSidebar({
         aria-label="Main"
         className="flex min-h-0 flex-col gap-1 overflow-y-auto"
       >
-        {getNavItems(role).map((item) =>
+        {getNavItems(role, studentType).map((item) =>
           item.to ? (
             <NavLink
               key={item.label}

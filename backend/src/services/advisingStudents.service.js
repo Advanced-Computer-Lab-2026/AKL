@@ -25,6 +25,7 @@ const {
   PENDING_REQUEST_TYPES,
   getPendingRequestTypesByStudent,
 } = require("../utils/pendingRequests");
+const { findAdvisingStudent } = require("./academicHistory.service");
 const { getCurrentTerm } = require("./term.service");
 
 /** Values of the `advisor` filter besides an advisor's id. */
@@ -344,10 +345,68 @@ const listAdvisingStudents = async (advisorId, query) => {
   };
 };
 
+/**
+ * Req 39: one advising student's advising details, for ANY active advisor
+ * (the student may be another advisor's or unassigned). Read-only. Everything
+ * comes from the database: the student's profile, the CURRENT term's schedule
+ * (status and last update) and the blocking step derived from that status.
+ *
+ * @param {import("mongoose").Types.ObjectId|string} advisorId - The logged-in advisor (from the JWT).
+ * @param {string} studentId - The student's user id.
+ * @returns {Promise<Object>}
+ * @throws {AppError} 400 for a malformed id, 404 when no advising student has this id.
+ */
+const getAdvisingStudent = async (advisorId, studentId) => {
+  const student = await findAdvisingStudent(studentId);
+  const profile = student.studentProfile ?? {};
+  const term = await getCurrentTerm();
+
+  const schedule = term
+    ? await Schedule.findOne({ student: student._id, term: term._id })
+        .select("scheduleType workflowStatus statusUpdatedAt")
+        .lean()
+    : null;
+
+  const currentAdvisor = (profile.advisorHistory ?? []).find((entry) => !entry.endedAt)
+    ?.advisor;
+  const assignedAdvisor = currentAdvisor?._id
+    ? {
+        id: String(currentAdvisor._id),
+        fullName: currentAdvisor.fullName,
+        email: currentAdvisor.email ?? null,
+      }
+    : null;
+
+  return {
+    id: String(student._id),
+    studentId: profile.studentId ?? null,
+    fullName: student.fullName,
+    email: student.email,
+    isActive: student.isActive !== false,
+    major: profile.major ?? null,
+    currentSemester: profile.currentSemester ?? null,
+    gpa: profile.gpa ?? null,
+    completedCreditHours: profile.completedCreditHours ?? 0,
+    academicStanding: profile.academicStanding ?? null,
+    advisingReason: profile.advisingReason ?? null,
+    isMine: assignedAdvisor?.id === String(advisorId),
+    assignedAdvisor,
+    // No schedule this term means the advising workflow hasn't started.
+    workflowStatus: schedule?.workflowStatus ?? AdvisingWorkflowStatus.NOT_STARTED,
+    // Derived from the workflow status, never stored (utils/blockingStep.js).
+    blockingStep: getBlockingInfo(schedule ?? null, student),
+    lastUpdatedAt: schedule?.statusUpdatedAt
+      ? new Date(schedule.statusUpdatedAt).toISOString()
+      : null,
+    term: term ? { academicYear: term.academicYear, season: term.season } : null,
+  };
+};
+
 module.exports = {
   ADVISOR_FILTER,
   DEFAULT_PAGE_SIZE,
   MAX_SEARCH_LENGTH,
+  getAdvisingStudent,
   listAdvisingStudents,
   matchesFilters,
   matchesSearch,

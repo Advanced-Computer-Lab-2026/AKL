@@ -5,6 +5,7 @@ import type { RemainingCourse } from "../types";
 import { CourseCount } from "./CourseCount";
 import { CourseName } from "./CourseName";
 import { CourseTable, type CourseColumn } from "./CourseTable";
+import { PrerequisiteList } from "./PrerequisiteList";
 
 const COLUMNS: CourseColumn<RemainingCourse>[] = [
   { header: "Course", cell: (course) => <CourseName {...course} /> },
@@ -15,22 +16,9 @@ const COLUMNS: CourseColumn<RemainingCourse>[] = [
   },
   {
     header: "Prerequisites",
-    cell: ({ prerequisites }) =>
-      prerequisites.length === 0 ? (
-        <span className="text-muted-foreground">None</span>
-      ) : (
-        <ul className="flex flex-wrap gap-1">
-          {prerequisites.map(({ courseId, courseCode, name }) => (
-            <li
-              key={courseId}
-              title={name}
-              className="rounded-full bg-pill px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-pill-foreground"
-            >
-              {courseCode}
-            </li>
-          ))}
-        </ul>
-      ),
+    cell: ({ prerequisites }) => (
+      <PrerequisiteList prerequisites={prerequisites} />
+    ),
   },
   {
     header: "Offered in",

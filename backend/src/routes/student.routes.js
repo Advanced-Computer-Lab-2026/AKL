@@ -64,6 +64,19 @@ router.get(
 );
 
 /**
+ * GET /api/students/me/scheduling-preferences (Req 57): the logged-in ADVISING
+ * student's saved preferences for the current term, the term's advising
+ * deadline and whether submitting is still open, so the form can load them.
+ * A normal student gets 403.
+ */
+router.get(
+  "/me/scheduling-preferences",
+  authenticate,
+  requireRole(Role.STUDENT),
+  schedulingPreferenceController.getMyPreferences,
+);
+
+/**
  * PUT /api/students/me/scheduling-preferences (Req 57): submit or update the
  * logged-in ADVISING student's scheduling preferences for the current term,
  * before the term's advising deadline. A normal student gets 403.

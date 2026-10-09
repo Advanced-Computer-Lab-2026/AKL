@@ -42,4 +42,21 @@ router.get(
   advisingStudentsController.getAdvisingStudents,
 );
 
+/**
+ * GET /api/advising-students/:studentId (Req 39): open one advising student's
+ * advising details from the list. ANY active advisor may open ANY advising
+ * student (their own, another advisor's or an unassigned one); it is view-only.
+ * A normal student, or an unknown id, is a 404; a malformed id is a 400.
+ * Response: { success, data } with the profile, advising reason, standing,
+ * assigned advisor (`isMine`), this term's schedule status, derived blocking
+ * step and last update. Reads `users` and the CURRENT term's `schedules` only.
+ */
+router.get(
+  "/:studentId",
+  authenticate,
+  requireRole(Role.ADVISOR),
+  requireActiveAdvisor,
+  advisingStudentsController.getAdvisingStudent,
+);
+
 module.exports = router;

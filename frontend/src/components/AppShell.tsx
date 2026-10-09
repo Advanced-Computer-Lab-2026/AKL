@@ -24,7 +24,8 @@ export function AppShell() {
 
   if (!user) return null;
 
-  const subtitle = getSubtitle(user);
+  const subtitle = ROLE_LABEL[user.role];
+  const isDashboard = pathname === ROLE_HOME[user.role];
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -43,6 +44,7 @@ export function AppShell() {
         <AppSidebar
           onCollapse={() => setIsCollapsed(true)}
           role={user.role}
+          studentType={user.studentProfile?.studentType}
           name={user.fullName}
           subtitle={subtitle}
           onLogout={logout}
@@ -60,7 +62,10 @@ export function AppShell() {
           isDashboard={pathname === ROLE_HOME[user.role]}
           onLogout={logout}
         />
-        <MobileNav role={user.role} />
+        <MobileNav
+          role={user.role}
+          studentType={user.studentProfile?.studentType}
+        />
         <main className="min-w-0 flex-1">
           <Outlet />
         </main>
