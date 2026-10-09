@@ -453,6 +453,73 @@ const assignAdvisor = async (studentId, advisorEmail, coordinatorId) => {
   
 };
 
+/**
+ * Assigns or reassigns an advisor to an advising student.
+ *
+ * @param {string} studentId - The student's ID.
+ * @param {string} advisorEmail - The advisor's GUC email.
+ * @param {import("mongoose").Types.ObjectId} coordinatorId - The coordinator performing the action.
+ * @returns {Promise<void>}
+ * @throws {AppError} 404 if student or advisor not found.
+ */
+const assignAdvisor = async (studentId, advisorEmail, coordinatorId) => {
+  assertObjectId(studentId, "student ID", "INVALID_STUDENT_ID");
+
+  const advisor = await User.findOne({
+    email: advisorEmail,
+    role: Role.ADVISOR,
+    "advisorProfile.advisingStatus": "ACTIVE",
+  });
+
+  if (!advisor) {
+    throw new AppError("Active advisor not found with the provided email.", 404, "ADVISOR_NOT_FOUND");
+  }
+
+  const student = await User.findById(studentId);
+  if (!student || student.role !== Role.STUDENT) {
+    throw studentNotFound();
+  }
+
+  const now = new Date();
+
+  // Close current assignment
+  const currentAssignment = student.studentProfile.advisorHistory.find(
+    (entry) => !entry.endedAt,
+  );
+
+  if (currentAssignment) {
+    currentAssignment.endedAt = now;
+    currentAssignment.endedBy = coordinatorId;
+  }
+
+  // Create new assignment
+  student.studentProfile.advisorHistory.push({
+    advisor: advisor._id,
+    assignedAt: now,
+    assignedBy: coordinatorId,
+  });
+
+  await student.save();
+
+  // Log the action
+  await ActivityLog.create({
+    actor: coordinatorId,
+    actorSnapshot: {
+      fullName: "Coordinator",
+      email: "coordinator@guc.edu.eg",
+      role: Role.COORDINATOR,
+    },
+    action: "ADVISOR_ASSIGNED",
+    entityType: "User",
+    entityId: student._id,
+    student: student._id,
+    details: {
+      advisorEmail: advisor.email,
+      studentEmail: student.email,
+    },
+  });
+};
+
 module.exports = {
   listStudents,
   getStudent,

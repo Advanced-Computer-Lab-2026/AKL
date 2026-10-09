@@ -48,8 +48,9 @@ import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
 import { WalletPage } from "@/pages/WalletPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
-import { AdvisorManagementPage } from "@/features/advisor-management/components/AdvisorManagementPage";
-import { StudentAssignmentPage } from "@/features/advisor-management/components/StudentAssignmentPage";
+import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
+import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
+import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 
 /** The tabs of an advising student's records, for advisors and coordinators. */
 const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
@@ -92,11 +93,9 @@ export function App() {
             path={MY_TRANSCRIPT_PATH}
             element={<MyRecordsPage page="transcript" />}
           />
-          <Route
-            path={MY_PREFERENCES_PATH}
-            element={<MyPreferencesPage />}
-          />
+          <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
           <Route path={MY_WALLET_PATH} element={<WalletPage />} />
+          <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
       </Route>
 
@@ -188,6 +187,14 @@ export function App() {
                 <Route
                   path="/coordinator/schedule-templates/:templateId"
                   element={<ScheduleTemplateEditorPage />}
+                />
+                <Route
+                  path="/coordinator/advisors"
+                  element={<AdvisorManagementPage />}
+                />
+                <Route
+                  path="/coordinator/assignments"
+                  element={<StudentAssignmentPage />}
                 />
               </>
             )}
