@@ -49,4 +49,40 @@ const getMyProfile = async (req, res) => {
   return res.json({ success: true, data: profile });
 };
 
-module.exports = { getMyProfile };
+const getMyAdvisor = async (req, res) => {
+  const { role, studentProfile } = req.user;
+
+  if (role !== Role.STUDENT) {
+    return res.status(403).json({
+      success: false,
+      error: { message: "Only students can view an assigned advisor.", code: "FORBIDDEN" },
+    });
+  }
+
+  const currentAssignment = studentProfile.advisorHistory.find(
+    (assignment) => !assignment.endedAt,
+  );
+
+  if (!currentAssignment) {
+    return res.json({
+      success: true,
+      data: { advisor: null },
+    });
+  }
+
+  const advisor = await User.findById(currentAssignment.advisor)
+    .select("fullName email")
+    .lean();
+
+  return res.json({
+    success: true,
+    data: {
+      advisor: {
+        fullName: advisor.fullName,
+        email: advisor.email,
+      },
+    },
+  });
+};
+
+module.exports = { getMyProfile, getMyAdvisor };

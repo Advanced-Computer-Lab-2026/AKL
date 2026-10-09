@@ -4,4 +4,8 @@ const accountStatusSchema = z.object({
   isActive: z.boolean(),
 });
 
-module.exports = { accountStatusSchema };
+const assignAdvisorSchema = z.object({
+  advisorEmail: z.string().trim().toLowerCase().email("Invalid email format"),
+});
+
+module.exports = { accountStatusSchema, assignAdvisorSchema };

@@ -8,7 +8,7 @@ const { Role } = require("../models/enums");
 const authenticate = require("../middleware/auth.middleware");
 const requireRole = require("../middleware/role.middleware");
 const validate = require("../middleware/validate.middleware");
-const { accountStatusSchema } = require("../validators/student.validator");
+const { accountStatusSchema, assignAdvisorSchema } = require("../validators/student.validator");
 const { schedulingPreferencesSchema } = require("../validators/schedulingPreference.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
@@ -190,6 +190,14 @@ router.patch(
   requireRole(Role.ADMINISTRATOR),
   validate(accountStatusSchema),
   studentController.setAccountStatus,
+);
+
+router.patch(
+  "/:studentId/advisor",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  validate(assignAdvisorSchema),
+  studentController.assignAdvisor,
 );
 
 module.exports = router;

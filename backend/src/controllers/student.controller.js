@@ -21,9 +21,23 @@ const setAccountStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, data: student });
 });
 
+const assignAdvisor = asyncHandler(async (req, res) => {
+  const { studentId } = req.params;
+  const { advisorEmail } = req.body;
+  const coordinatorId = req.user._id;
+
+  await studentService.assignAdvisor(studentId, advisorEmail, coordinatorId);
+
+  return res.json({
+    success: true,
+    data: null,
+  });
+});
+
 module.exports = {
   listStudents,
   listAdvisorOptions,
   getStudent,
   setAccountStatus,
+  assignAdvisor,
 };
