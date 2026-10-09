@@ -1,10 +1,15 @@
-import { PanelLeftClose } from "lucide-react";
+import { Bell, PanelLeftClose } from "lucide-react";
 import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import type { Role, StudentProfile } from "@/lib/auth-types";
-import { getNavItems, isHomeRoute, PROFILE_ROUTE } from "@/lib/navigation";
+import {
+  getNavItems,
+  isHomeRoute,
+  NOTIFICATIONS_ROUTE,
+  PROFILE_ROUTE,
+} from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEM_CLASSES =
@@ -91,6 +96,21 @@ export function AppSidebar({
           <span aria-hidden="true" className="block text-xs opacity-75">
             {subtitle}
           </span>
+        </NavLink>
+        <NavLink
+          to={NOTIFICATIONS_ROUTE}
+          aria-label="Notifications"
+          title="Notifications"
+          className={({ isActive }) =>
+            cn(
+              "rounded-md p-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+              isActive
+                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                : "hover:bg-sidebar-accent/50",
+            )
+          }
+        >
+          <Bell aria-hidden="true" className="size-5" />
         </NavLink>
         <SettingsMenu
           side="right"
