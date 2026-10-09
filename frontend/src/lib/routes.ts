@@ -25,3 +25,14 @@ export function studentAcademicHistoryPath(
     encodeURIComponent(studentId),
   );
 }
+
+/** Route pattern for an advising student's details (Req 39), for <Route path>. */
+export const ADVISING_STUDENT_DETAILS_ROUTE = `${ROLE_HOME.ADVISOR}/students/:studentId`;
+
+/** Link to one advising student's details. */
+export function advisingStudentDetailsPath(studentId: string) {
+  return ADVISING_STUDENT_DETAILS_ROUTE.replace(
+    ":studentId",
+    encodeURIComponent(studentId),
+  );
+}

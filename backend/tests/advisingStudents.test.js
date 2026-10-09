@@ -467,3 +467,195 @@ describe("GET /api/advising-students: search (Req 37)", () => {
     expect(res.body.error.details.fieldErrors.q).toBeDefined();
   });
 });
+
+describe("GET /api/advising-students/:studentId (Req 39)", () => {
+  const MINE_ID = "64b0000000000000000000e1";
+  const OTHERS_ID = "64b0000000000000000000e2";
+  const UNASSIGNED_ID = "64b0000000000000000000e3";
+  const NORMAL_ID = "64b0000000000000000000e4";
+
+  const advisorWithEmail = (ref, email) => ({ ...ref, email });
+  const profile = (extra) => ({
+    studentId: "55-4321",
+    studentType: "ADVISING",
+    major: "CS",
+    currentSemester: 5,
+    gpa: 2.1,
+    completedCreditHours: 84,
+    academicStanding: "PROBATION",
+    advisingReason: "PROBATION",
+    advisorHistory: [],
+    ...extra,
+  });
+
+  let detailStudents;
+  let scheduleByStudent;
+
+  beforeEach(() => {
+    detailStudents = [
+      {
+        _id: MINE_ID,
+        fullName: "Youssef Ali",
+        email: "youssef@student.guc.edu.eg",
+        isActive: true,
+        studentProfile: profile({
+          advisorHistory: [
+            { advisor: advisorWithEmail(nadaRef, "nada@guc.edu.eg"), endedAt: null },
+          ],
+        }),
+      },
+      {
+        _id: OTHERS_ID,
+        fullName: "Farida Samir",
+        email: "farida@student.guc.edu.eg",
+        isActive: true,
+        studentProfile: profile({
+          studentId: "59-30111",
+          advisorHistory: [
+            // Nada's earlier, ENDED assignment must not make the student hers.
+            { advisor: advisorWithEmail(nadaRef, "nada@guc.edu.eg"), endedAt: new Date("2026-09-01") },
+            { advisor: advisorWithEmail(omarRef, "omar@guc.edu.eg"), endedAt: null },
+          ],
+        }),
+      },
+      {
+        _id: UNASSIGNED_ID,
+        fullName: "Laila Mahmoud",
+        email: "laila@student.guc.edu.eg",
+        isActive: true,
+        studentProfile: profile({ studentId: "61-23456", gpa: undefined }),
+      },
+      {
+        _id: NORMAL_ID,
+        fullName: "Sara Ahmed",
+        email: "sara@student.guc.edu.eg",
+        isActive: true,
+        studentProfile: profile({ studentType: "NORMAL" }),
+      },
+    ];
+    scheduleByStudent = {
+      [MINE_ID]: {
+        student: MINE_ID,
+        scheduleType: "ADVISING",
+        workflowStatus: "READY_FOR_STUDENT_REVIEW",
+        statusUpdatedAt: new Date("2026-10-06T09:00:00Z"),
+      },
+    };
+
+    // findAdvisingStudent only matches ADVISING students, like the real query.
+    models.User.findOne.mockImplementation((filter) =>
+      query(
+        detailStudents.find(
+          (s) =>
+            s._id === String(filter._id) &&
+            s.studentProfile.studentType === filter["studentProfile.studentType"],
+        ) ?? null,
+      ),
+    );
+    models.Schedule.findOne.mockImplementation((filter) =>
+      query(
+        filter.term === CURRENT._id ? (scheduleByStudent[String(filter.student)] ?? null) : null,
+      ),
+    );
+  });
+
+  const detail = (user, id) =>
+    request(app)
+      .get(`/api/advising-students/${id}`)
+      .set("Authorization", `Bearer ${tokenFor(user)}`);
+
+  test("401 without a token", async () => {
+    expect((await request(app).get(`/api/advising-students/${MINE_ID}`)).status).toBe(401);
+  });
+
+  test.each([
+    ["a student", saraLogin],
+    ["a coordinator", mona],
+    ["an administrator", karim],
+  ])("403 for %s", async (_label, user) => {
+    expect((await detail(user, MINE_ID)).status).toBe(403);
+  });
+
+  test("403 ADVISOR_NOT_ACTIVE for an advisor removed from the advising system", async () => {
+    const res = await detail(removed, MINE_ID);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("ADVISOR_NOT_ACTIVE");
+  });
+
+  test("an advisor opens their own student: profile, advising info, status and derived blocking step", async () => {
+    const res = await detail(nada, MINE_ID);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({
+      id: MINE_ID,
+      studentId: "55-4321",
+      fullName: "Youssef Ali",
+      email: "youssef@student.guc.edu.eg",
+      isActive: true,
+      major: "CS",
+      currentSemester: 5,
+      gpa: 2.1,
+      completedCreditHours: 84,
+      academicStanding: "PROBATION",
+      advisingReason: "PROBATION",
+      isMine: true,
+      assignedAdvisor: { id: nada._id, fullName: "Nada Fawzy", email: "nada@guc.edu.eg" },
+      workflowStatus: "READY_FOR_STUDENT_REVIEW",
+      blockingStep: { by: "STUDENT", text: "Waiting for the student to review the schedule" },
+      lastUpdatedAt: "2026-10-06T09:00:00.000Z",
+      term: { academicYear: "2026-2027", season: "WINTER" },
+    });
+  });
+
+  test("ANY advisor may open another advisor's student (view only, isMine false)", async () => {
+    const res = await detail(nada, OTHERS_ID);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.fullName).toBe("Farida Samir");
+    expect(res.body.data.isMine).toBe(false);
+    expect(res.body.data.assignedAdvisor.fullName).toBe("Omar Sherif");
+  });
+
+  test("an unassigned student opens too: no advisor, NOT_STARTED, no update time, no GPA", async () => {
+    const res = await detail(nada, UNASSIGNED_ID);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      isMine: false,
+      assignedAdvisor: null,
+      workflowStatus: "NOT_STARTED",
+      lastUpdatedAt: null,
+      gpa: null,
+      blockingStep: { by: "COORDINATOR", text: "Waiting for an advisor to be assigned" },
+    });
+  });
+
+  test("with no current term the student still opens, with no schedule", async () => {
+    currentTerm = null;
+    const res = await detail(nada, MINE_ID);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ workflowStatus: "NOT_STARTED", term: null });
+    expect(models.Schedule.findOne).not.toHaveBeenCalled();
+  });
+
+  test("404 for a NORMAL student and for an unknown id", async () => {
+    expect((await detail(nada, NORMAL_ID)).status).toBe(404);
+    expect((await detail(nada, "64b0000000000000000000ff")).status).toBe(404);
+  });
+
+  test("400 for a malformed id", async () => {
+    const res = await detail(nada, "not-an-id");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("INVALID_STUDENT_ID");
+  });
+
+  test("never returns password hashes or the raw advisor history", async () => {
+    const text = JSON.stringify((await detail(nada, MINE_ID)).body);
+
+    expect(text).not.toContain("secret-hash");
+    expect(text).not.toContain("advisorHistory");
+  });
+});

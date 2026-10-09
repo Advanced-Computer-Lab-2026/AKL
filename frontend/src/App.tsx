@@ -11,12 +11,14 @@ import {
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
+  ADVISING_STUDENT_DETAILS_ROUTE,
   MY_ACADEMIC_HISTORY_PATH,
   isStudentViewerRole,
   studentAcademicHistoryRoute,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdvisingStudentDetailsPage } from "@/pages/AdvisingStudentDetailsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
 import { CourseEditorPage } from "@/pages/CourseEditorPage";
@@ -82,6 +84,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
+          />
+          <Route
+            path={ADVISING_STUDENT_DETAILS_ROUTE}
+            element={<AdvisingStudentDetailsPage />}
           />
         </Route>
       </Route>

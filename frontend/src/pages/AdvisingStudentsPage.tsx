@@ -16,7 +16,7 @@ import {
   useAdvisingStudents,
   type AdvisingFilterValues,
 } from "@/features/advising-students";
-import { studentAcademicHistoryPath } from "@/lib/routes";
+import { advisingStudentDetailsPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 /** Where each filter lives in the URL, so refresh and the back button keep them. */
@@ -210,9 +210,7 @@ export function AdvisingStudentsPage() {
                 students={students}
                 caption="Advising students"
                 search={filters.search}
-                getHistoryHref={(id) =>
-                  studentAcademicHistoryPath("ADVISOR", id)
-                }
+                getDetailsHref={advisingStudentDetailsPath}
               />
             </div>
           ))}
