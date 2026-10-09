@@ -22,6 +22,8 @@ interface DraftScheduleFormProps {
   entries: TemplateEntry[];
   /** Where to go after saving, and where Cancel goes. */
   doneHref: string;
+  /** Shown between the header and the course picker, e.g. the student's preferences. */
+  context?: React.ReactNode;
 }
 
 /** Offering id -> picked slot ids; courses not in the draft are absent. */
@@ -43,6 +45,7 @@ export function DraftScheduleForm({
   studentId,
   entries,
   doneHref,
+  context,
 }: DraftScheduleFormProps) {
   const { token } = useAuth();
   const navigate = useNavigate();
@@ -106,6 +109,8 @@ export function DraftScheduleForm({
         isSaveDisabled={isSaving || clash !== null}
         isSaving={isSaving}
       />
+
+      {context}
 
       <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
         <CoursePicker

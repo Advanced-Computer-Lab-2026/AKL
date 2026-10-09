@@ -3,11 +3,14 @@ import { useParams } from "react-router";
 import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
 import { Spinner } from "@/components/Spinner";
+import { MandatoryCoursesView } from "@/features/academic-history";
 import {
+  DraftContextPanel,
   DraftScheduleForm,
   fetchScheduleOptions,
   fetchStudentSchedule,
 } from "@/features/schedule";
+import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -39,6 +42,24 @@ export function DraftSchedulePage() {
           studentId={studentId}
           entries={schedule?.entries ?? []}
           doneHref={doneHref}
+          context={
+            // #58 and #61: what the advisor must see while building the draft.
+            <DraftContextPanel
+              label="About this student"
+              tabs={[
+                {
+                  id: "preferences",
+                  label: "Scheduling preferences",
+                  content: <StudentPreferencesView studentId={studentId} />,
+                },
+                {
+                  id: "mandatory",
+                  label: "Mandatory courses",
+                  content: <MandatoryCoursesView studentId={studentId} />,
+                },
+              ]}
+            />
+          }
         />
       </div>
     );
