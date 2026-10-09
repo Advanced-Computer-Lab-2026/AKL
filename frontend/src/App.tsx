@@ -8,6 +8,7 @@ import {
   ADMIN_COURSES_ROUTE,
   ADMIN_OFFERINGS_ROUTE,
   ADMIN_TERMS_ROUTE,
+  NOTIFICATIONS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
@@ -51,6 +52,7 @@ import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
+import { NotificationsPage } from "@/pages/NotificationsPage";
 
 /** The tabs of an advising student's records, for advisors and coordinators. */
 const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
@@ -102,6 +104,7 @@ export function App() {
       <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
         <Route element={<AppShell />}>
           <Route path={PROFILE_ROUTE} element={<Profile />} />
+          <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
         </Route>
       </Route>
 
