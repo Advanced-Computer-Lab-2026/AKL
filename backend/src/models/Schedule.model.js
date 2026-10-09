@@ -52,12 +52,10 @@ const scheduleSchema = new mongoose.Schema(
      */
     workflowStatus: { type: String, required: true },
     /**
-     * The step in the workflow currently blocking further progress.
-     * @type {String}
-     */
-    blockingStep: String,
-    /**
-     * The timestamp when the workflow status was last updated.
+     * The timestamp when the workflow status was last updated. Set
+     * automatically by the pre("validate") hook below. What the workflow is
+     * waiting for ("blocking step") is NOT stored: it is derived from
+     * workflowStatus by utils/blockingStep.js.
      * @type {Date}
      */
     statusUpdatedAt: { type: Date, required: true },
@@ -95,9 +93,24 @@ const scheduleSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+/**
+ * statusUpdatedAt follows workflowStatus automatically: set to now when the
+ * schedule is created or its workflowStatus changes. Runs on "validate" (which
+ * every save() runs first) because statusUpdatedAt is required. If the same
+ * save explicitly sets statusUpdatedAt, that value is kept.
+ * Status changes must go through document.save() (see
+ * services/scheduleWorkflow.service.js), never updateOne/findOneAndUpdate,
+ * or this hook is skipped.
+ */
+scheduleSchema.pre("validate", function setStatusUpdatedAt() {
+  const statusChanged = this.isNew || this.isModified("workflowStatus");
+  if (statusChanged && !this.isModified("statusUpdatedAt")) {
+    this.statusUpdatedAt = new Date();
+  }
+});
+
 scheduleSchema.index({ student: 1, term: 1 }, { unique: true });
 scheduleSchema.index({ term: 1, scheduleType: 1, workflowStatus: 1 });
-scheduleSchema.index({ term: 1, blockingStep: 1 });
 scheduleSchema.index({ term: 1, template: 1 });
 scheduleSchema.index({ "entries.course": 1 });
 

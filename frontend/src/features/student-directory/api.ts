@@ -11,7 +11,11 @@ export interface DirectoryStudentProfile {
   academicStanding: "PROBATION" | "GOOD_ACADEMIC_STANDING";
   advisingReason: string | null;
   workflowStatus: string;
-  blockingStep: string | null;
+  /** Who the workflow is waiting on, and a sentence describing why. */
+  blockingStep: {
+    by: "STUDENT" | "ADVISOR" | "COORDINATOR";
+    text: string;
+  } | null;
   lastUpdatedAt: string | null;
   assignedAdvisor: {
     id: string;
@@ -41,6 +45,19 @@ export async function fetchDirectoryStudents(token: string) {
     if (pageStudents.length < 100) return students;
     page += 1;
   }
+}
+
+/** An advisor offered by the "assigned advisor" filter. */
+export interface AdvisorOption {
+  id: string;
+  fullName: string;
+  /** Removed from the advising system; their students can still be filtered. */
+  isRemoved: boolean;
+}
+
+/** Every advisor, read from the database (not only those who have students). */
+export function fetchAdvisorOptions(token: string) {
+  return apiRequest<AdvisorOption[]>("/students/advisor-options", { token });
 }
 
 export function fetchDirectoryStudent(token: string, studentId: string) {

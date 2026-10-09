@@ -4,28 +4,27 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
 import { fetchMySchedule } from "../api";
-import { MOCK_SCHEDULE } from "../mock";
 import type { ScheduleView } from "../types";
 
-const USE_MOCK = import.meta.env.VITE_MOCK_SCHEDULE === "true";
-
-type State =
+export type MyScheduleState =
   | { status: "loading" }
   | { status: "empty" }
   | { status: "error"; message: string }
   | { status: "ready"; schedule: ScheduleView };
 
-/** Loads the signed-in student's schedule. A 404 means none is assigned yet. */
-export function useMySchedule(): State {
+/**
+ * Loads the signed-in student's schedule. A 404 means none is assigned yet.
+ * `reload` tries again after an error.
+ */
+export function useMySchedule() {
   const { token } = useAuth();
-  const [state, setState] = React.useState<State>(
-    USE_MOCK
-      ? { status: "ready", schedule: MOCK_SCHEDULE }
-      : { status: "loading" },
-  );
+  const [state, setState] = React.useState<MyScheduleState>({
+    status: "loading",
+  });
+  const [attempt, setAttempt] = React.useState(0);
 
   React.useEffect(() => {
-    if (!token || USE_MOCK) return;
+    if (!token) return;
     let isCurrent = true;
     fetchMySchedule(token)
       .then((schedule) => {
@@ -46,7 +45,12 @@ export function useMySchedule(): State {
     return () => {
       isCurrent = false;
     };
-  }, [token]);
+  }, [token, attempt]);
 
-  return state;
+  const reload = () => {
+    setState({ status: "loading" });
+    setAttempt((current) => current + 1);
+  };
+
+  return { state, reload };
 }

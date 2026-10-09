@@ -4,18 +4,58 @@ import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
-import { PROFILE_ROUTE } from "@/lib/navigation";
+import {
+  ADMIN_COURSES_ROUTE,
+  ADMIN_OFFERINGS_ROUTE,
+  ADMIN_TERMS_ROUTE,
+  PROFILE_ROUTE,
+} from "@/lib/navigation";
+import {
+  ADVISING_STUDENT_DETAILS_ROUTE,
+  MY_ACADEMIC_HISTORY_PATH,
+  MY_TRANSCRIPT_PATH,
+  MY_PREFERENCES_PATH,
+  MY_WALLET_PATH,
+  isStudentViewerRole,
+  studentRecordRoute,
+  type StudentRecordPage,
+} from "@/lib/routes";
+import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
+import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdvisingStudentDetailsPage } from "@/pages/AdvisingStudentDetailsPage";
+import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
+import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
+import { CourseEditorPage } from "@/pages/CourseEditorPage";
+import { CourseImportPage } from "@/pages/CourseImportPage";
+import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
+import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
+import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MyPreferencesPage } from "@/pages/MyPreferencesPage";
+import { MyRecordsPage } from "@/pages/MyRecordsPage";
+import { Profile } from "@/pages/Profile";
+import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
-import { Profile } from "@/pages/Profile";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
-import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
-import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
-import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
+import { MySchedulePage } from "@/pages/MySchedulePage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
 import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
+import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
+import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
+import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
+import { WalletPage } from "@/pages/WalletPage";
+import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
+
+/** The tabs of an advising student's records, for advisors and coordinators. */
+const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
+  "academic-history",
+  "transcript",
+  "mandatory-courses",
+  "preferences",
+];
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -38,12 +78,50 @@ export function App() {
             path={`${ROLE_HOME.STUDENT}/courses`}
             element={<StudentCoursesPage />}
           />
+          <Route
+            path={`${ROLE_HOME.STUDENT}/schedule`}
+            element={<MySchedulePage />}
+          />
+          <Route
+            path={MY_ACADEMIC_HISTORY_PATH}
+            element={<MyRecordsPage page="academic-history" />}
+          />
+          <Route
+            path={MY_TRANSCRIPT_PATH}
+            element={<MyRecordsPage page="transcript" />}
+          />
+          <Route
+            path={MY_PREFERENCES_PATH}
+            element={<MyPreferencesPage />}
+          />
+          <Route path={MY_WALLET_PATH} element={<WalletPage />} />
         </Route>
       </Route>
 
       <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
         <Route element={<AppShell />}>
           <Route path={PROFILE_ROUTE} element={<Profile />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["ADVISOR"]} />}>
+        <Route element={<AppShell />}>
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students`}
+            element={<AdvisingStudentsPage />}
+          />
+          <Route
+            path={ADVISING_STUDENT_DETAILS_ROUTE}
+            element={<AdvisingStudentDetailsPage />}
+          />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule`}
+            element={<StudentSchedulePage />}
+          />
+          <Route
+            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
+            element={<DraftSchedulePage />}
+          />
         </Route>
       </Route>
 
@@ -82,19 +160,87 @@ export function App() {
             {role === "COORDINATOR" && (
               <>
                 <Route
-                  path="/coordinator/schedules"
+                  path="/coordinator/students/:studentId/schedule/edit"
+                  element={<DraftSchedulePage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules"
+                  element={<GroupSchedulesPage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules/new"
+                  element={<GroupScheduleEditorPage />}
+                />
+                <Route
+                  path="/coordinator/group-schedules/:groupId"
+                  element={<GroupScheduleEditorPage />}
+                />
+                <Route
+                  path="/coordinator/schedule-templates"
                   element={<ScheduleTemplatesPage />}
                 />
                 <Route
-                  path="/coordinator/schedules/new"
+                  path="/coordinator/schedule-templates/new"
                   element={<ScheduleTemplateEditorPage />}
                 />
                 <Route
-                  path="/coordinator/schedules/:templateId"
+                  path="/coordinator/schedule-templates/:templateId"
                   element={<ScheduleTemplateEditorPage />}
                 />
               </>
             )}
+            {role === "ADMINISTRATOR" && (
+              <>
+                <Route
+                  path={ADMIN_TERMS_ROUTE}
+                  element={<AcademicTermsPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/new`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_TERMS_ROUTE}/:termId`}
+                  element={<AcademicTermEditorPage />}
+                />
+                <Route
+                  path={ADMIN_COURSES_ROUTE}
+                  element={<CourseCataloguePage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/new`}
+                  element={<CourseEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/import`}
+                  element={<CourseImportPage />}
+                />
+                <Route
+                  path={`${ADMIN_COURSES_ROUTE}/:courseId`}
+                  element={<CourseEditorPage />}
+                />
+                <Route
+                  path={ADMIN_OFFERINGS_ROUTE}
+                  element={<CourseOfferingsPage />}
+                />
+                <Route
+                  path={`${ADMIN_OFFERINGS_ROUTE}/new`}
+                  element={<CourseOfferingEditorPage />}
+                />
+                <Route
+                  path={`${ADMIN_OFFERINGS_ROUTE}/:offeringId`}
+                  element={<CourseOfferingEditorPage />}
+                />
+              </>
+            )}
+            {isStudentViewerRole(role) &&
+              STUDENT_RECORD_PAGES.map((page) => (
+                <Route
+                  key={page}
+                  path={studentRecordRoute(role, page)}
+                  element={<StudentRecordsPage page={page} />}
+                />
+              ))}
           </Route>
         </Route>
       ))}

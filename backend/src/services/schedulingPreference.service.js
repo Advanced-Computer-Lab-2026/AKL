@@ -15,6 +15,7 @@
 const { AcademicTerm, Course, SchedulingPreference } = require("../models");
 const { PreferenceKind } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const { formatItem } = require("./schedulingPreferenceView.service");
 
 /**
  * The term in progress right now (SchemaPlan.md: termStart <= now <= termEnd),
@@ -138,4 +139,48 @@ const submitPreferences = async (studentId, { items, note }) => {
   return toResponse(saved);
 };
 
-module.exports = { submitPreferences };
+/**
+ * The logged-in advising student's own preferences for the current term, so
+ * the form can show what they saved and whether they can still change it.
+ * Items are formatted like the staff view (schedulingPreferenceView.service.js):
+ * ranked by priority, with PREFERRED_GROUP courses as { courseId, courseCode, name }.
+ *
+ * @param {string} studentId - The student's User _id.
+ * @returns {Promise<Object>} `{ term, isOpen, preferences }`:
+ *   - `term`: `{ academicYear, season, advisingDeadline }`, or null when no term is in progress;
+ *   - `isOpen`: true while the advising deadline hasn't passed (submitting is allowed);
+ *   - `preferences`: `{ items, note, submittedAt, updatedAt }`, or null before the first submission.
+ */
+const getMyPreferences = async (studentId) => {
+  const term = await getCurrentTerm();
+  if (!term) return { term: null, isOpen: false, preferences: null };
+
+  const doc = await SchedulingPreference.findOne({
+    student: studentId,
+    term: term._id,
+  })
+    .select("items note submittedAt updatedAt")
+    .populate({ path: "items.course", select: "code name" })
+    .lean();
+
+  return {
+    term: {
+      academicYear: term.academicYear,
+      season: term.season,
+      advisingDeadline: term.advisingDeadline,
+    },
+    isOpen: new Date() <= new Date(term.advisingDeadline),
+    preferences: doc
+      ? {
+          items: [...doc.items]
+            .sort((a, b) => a.priority - b.priority)
+            .map(formatItem),
+          note: doc.note ?? null,
+          submittedAt: doc.submittedAt,
+          updatedAt: doc.updatedAt,
+        }
+      : null,
+  };
+};
+
+module.exports = { submitPreferences, getMyPreferences };

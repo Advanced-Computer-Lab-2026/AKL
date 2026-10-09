@@ -1,0 +1,129 @@
+import { Info } from "lucide-react";
+
+import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { ListPanel } from "@/components/ListPanel";
+import { ResourceContent } from "@/components/ResourceContent";
+import { useApiResource } from "@/hooks/useApiResource";
+
+import { fetchMandatoryCourses, mandatoryCoursesPath } from "../api";
+import { GRADE_LABEL, SEASON_LABEL, STATUS_LABEL, formatTerm } from "../labels";
+import type { CourseAttempt, MandatoryCourse } from "../types";
+import { CourseName } from "./CourseName";
+import { PrerequisiteList } from "./PrerequisiteList";
+
+function StatusTag({ status }: { status: MandatoryCourse["latestStatus"] }) {
+  return (
+    <span className="inline-flex rounded-full bg-pill-urgent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-pill-urgent-foreground">
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+/** "Winter 2025–2026: Failed (F)" for each attempt, oldest first. */
+function AttemptList({ attempts }: { attempts: CourseAttempt[] }) {
+  return (
+    <ul className="flex flex-col gap-0.5 text-sm">
+      {attempts.map((attempt, index) => (
+        // Attempts never reorder, so the index is a stable key here.
+        <li key={index} className="whitespace-nowrap">
+          {formatTerm(attempt.term)}:{" "}
+          <span className="font-semibold">{STATUS_LABEL[attempt.status]}</span>
+          {attempt.result && (
+            <span className="text-muted-foreground">
+              {" "}
+              ({GRADE_LABEL[attempt.result.grade]})
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
+  {
+    key: "course",
+    header: "Course",
+    isRowHeader: true,
+    cell: (course) => <CourseName {...course} />,
+  },
+  {
+    key: "status",
+    header: "Latest result",
+    isCardAside: true,
+    cell: (course) => <StatusTag status={course.latestStatus} />,
+  },
+  {
+    key: "credits",
+    header: "Credit hours",
+    className: "text-right tabular-nums",
+    cell: (course) => course.creditHours,
+  },
+  {
+    key: "attempts",
+    header: "Attempts",
+    cell: (course) => <AttemptList attempts={course.attempts} />,
+  },
+  {
+    key: "prerequisites",
+    header: "Prerequisites",
+    cell: (course) => <PrerequisiteList prerequisites={course.prerequisites} />,
+  },
+  {
+    key: "seasons",
+    header: "Offered in",
+    cell: (course) =>
+      course.offeringSeasons.map((season) => SEASON_LABEL[season]).join(", "),
+  },
+];
+
+interface MandatoryCoursesViewProps {
+  /** Database id of the advising student */
+  studentId: string;
+}
+
+/** #61: a student's failed and unattended courses, as mandatory candidates. */
+export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
+  const { state, reload } = useApiResource(
+    fetchMandatoryCourses,
+    mandatoryCoursesPath(studentId),
+  );
+
+  return (
+    <ResourceContent
+      state={state}
+      onRetry={reload}
+      loadingLabel="Loading mandatory courses"
+    >
+      {({ mandatoryCourses, totalCreditHours }) => (
+        <div className="flex max-w-5xl flex-col gap-4">
+          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            Failed and unattended courses are mandatory unless an approved
+            removal applies.
+          </p>
+          <ListPanel
+            title="Mandatory course candidates"
+            description={`${mandatoryCourses.length} ${
+              mandatoryCourses.length === 1 ? "course" : "courses"
+            } · ${totalCreditHours} credit hours`}
+          >
+            {mandatoryCourses.length === 0 ? (
+              <p className="px-5 pb-5 text-muted-foreground">
+                No failed or unattended courses.
+              </p>
+            ) : (
+              <DataTable
+                caption="Failed and unattended courses"
+                columns={COLUMNS}
+                rows={mandatoryCourses}
+                getRowKey={(course) => course.courseId}
+                minWidthClass="min-w-[56rem]"
+              />
+            )}
+          </ListPanel>
+        </div>
+      )}
+    </ResourceContent>
+  );
+}

@@ -18,6 +18,7 @@ const {
   Schedule,
   SlotGroup,
   User,
+  Instructor,
 } = require("../models");
 const {
   AdvisingStatus,
@@ -35,6 +36,7 @@ const {
   MOCK_SCHEDULES,
   MOCK_SLOTS,
   MOCK_SLOT_GROUP_DEFAULTS,
+  INSTRUCTORS,
 } = require("./seedData");
 
 /** ScheduleEntry field that holds each slot type. */
@@ -43,10 +45,7 @@ const SLOT_FIELD_BY_TYPE = {
   [SlotType.TUTORIAL]: "tutorialSlot",
   [SlotType.LAB]: "labSlot",
 };
-const { User } = require("../models");
-const { AdvisingStatus, Role } = require("../models/enums");
 const seedSchedule = require("./seedSchedule");
-const { SEED_DATE, STAFF, ADVISORS, STUDENTS } = require("./seedData");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -213,15 +212,16 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       ? advisorsByEmail[plan.processedByEmail]
       : null;
 
+    // statusUpdatedAt is set by the Schedule model when the schedule is saved,
+    // and the blocking step is derived from workflowStatus: neither is set here.
     const created = new Schedule({
       ...filter,
       scheduleType: plan.scheduleType,
       workflowStatus: plan.workflowStatus,
-      statusUpdatedAt: SEED_DATE,
       entries,
       createdBy: coordinator._id,
       ...(processedBy && {
-        processedAt: SEED_DATE,
+        processedAt: new Date(),
         processedBy: processedBy._id,
       }),
     });
@@ -343,7 +343,13 @@ const seed = async () => {
     );
   }
 
-  await seedSchedule(coordinator);
+  for (const inst of INSTRUCTORS) {
+    await Instructor.updateOne(
+      { fullName: inst.fullName },
+      { $set: inst },
+      { upsert: true }
+    );
+  }
 
   console.log(`Seeded ${results.length} users:`);
   console.table(results);
@@ -352,6 +358,10 @@ const seed = async () => {
   console.log(
     `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
+
+  // After the mock term, courses and offerings exist: the catalogue builds on them.
+  await seedSchedule(coordinator);
+
   console.log(
     env.seedPassword
       ? "Password: the value of SEED_PASSWORD."

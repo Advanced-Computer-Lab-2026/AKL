@@ -1,0 +1,137 @@
+/** Shapes returned by GET /api/students/{me|:id}/academic-history. */
+
+export type Season = "WINTER" | "SPRING" | "SUMMER";
+
+export type Grade =
+  | "Ap"
+  | "A"
+  | "Am"
+  | "Bp"
+  | "B"
+  | "Bm"
+  | "Cp"
+  | "C"
+  | "Cm"
+  | "Dp"
+  | "D"
+  | "Dm"
+  | "F";
+
+export type ExamSitting = "REGULAR" | "FIRST_MAKEUP" | "SECOND_MAKEUP";
+
+export interface AcademicTerm {
+  /** e.g. "2025-2026" */
+  academicYear: string;
+  season: Season;
+}
+
+export interface CourseSummary {
+  courseId: string;
+  courseCode: string;
+  name: string;
+}
+
+export interface CompletedCourse extends CourseSummary {
+  creditHours: number;
+  term: AcademicTerm | null;
+  status: "PASSED" | "FAILED" | "UNATTENDED";
+  /** Latest exam result; null when none was recorded */
+  result: { grade: Grade; gradePoints: number; sitting: ExamSitting } | null;
+}
+
+export interface CurrentCourse extends CourseSummary {
+  creditHours: number;
+  term: AcademicTerm | null;
+}
+
+export interface RemainingCourse extends CourseSummary {
+  creditHours: number;
+  courseType: "CORE" | "ELECTIVE" | "HUMA";
+  recommendedSemester: number;
+  offeringSeasons: Season[];
+  prerequisites: CourseSummary[];
+}
+
+export interface AcademicHistoryStudent {
+  /** Database id, used in staff URLs */
+  id: string;
+  fullName: string;
+  email: string;
+  /** GUC student ID, e.g. "55-4321" */
+  studentId: string;
+  major: string;
+  currentSemester: number;
+  gpa: number | null;
+  completedCreditHours: number;
+  advisor: { id: string; fullName: string; email: string } | null;
+}
+
+/* Transcripts: GET /api/students/{me|:id}/transcripts[/:academicYear] */
+
+export interface TranscriptStudent {
+  id: string;
+  fullName: string;
+  studentId: string;
+  major: string;
+}
+
+export interface TranscriptYears {
+  student: TranscriptStudent;
+  /** Oldest first, e.g. ["2024-2025", "2025-2026"] */
+  academicYears: string[];
+}
+
+export interface TranscriptCourse extends CourseSummary {
+  creditHours: number;
+  grade: Grade;
+  gradePoints: number;
+  passed: boolean;
+}
+
+export interface TranscriptSitting {
+  sitting: ExamSitting;
+  courses: TranscriptCourse[];
+}
+
+export interface TranscriptTerm {
+  season: Season;
+  /** Only sittings that have results, in order: regular, first, second makeup */
+  sittings: TranscriptSitting[];
+}
+
+export interface Transcript {
+  student: TranscriptStudent;
+  academicYear: string;
+  /** Only terms the student attended, in order: winter, spring, summer */
+  terms: TranscriptTerm[];
+}
+
+/* Mandatory-course candidates: GET /api/students/:id/mandatory-courses (#61) */
+
+export interface CourseAttempt {
+  term: AcademicTerm | null;
+  status: "FAILED" | "UNATTENDED";
+  result: { grade: Grade; gradePoints: number; sitting: ExamSitting } | null;
+}
+
+export interface MandatoryCourse extends CourseSummary {
+  creditHours: number;
+  offeringSeasons: Season[];
+  prerequisites: CourseSummary[];
+  latestStatus: "FAILED" | "UNATTENDED";
+  /** Oldest first */
+  attempts: CourseAttempt[];
+}
+
+export interface MandatoryCourses {
+  student: TranscriptStudent;
+  mandatoryCourses: MandatoryCourse[];
+  totalCreditHours: number;
+}
+
+export interface AcademicHistory {
+  student: AcademicHistoryStudent;
+  completedCourses: CompletedCourse[];
+  currentCourses: CurrentCourse[];
+  remainingCourses: RemainingCourse[];
+}

@@ -5,9 +5,12 @@ router.get("/health", (req, res) => res.json({ ok: true }));
 router.use("/auth", require("./auth.routes"));
 router.use("/profile", require("./profile.routes"));
 router.use("/students", require("./student.routes"));
+router.use("/advising-students", require("./advisingStudents.routes"));
 router.use("/notifications", require("./notification.routes"));
 router.use("/courses", require("./course.routes"));
+router.use("/academic-terms", require("./academicTerm.routes"));
 router.use("/", require("./schedule.routes"));
+router.use("/course-offerings", require("./courseOffering.routes"));
 
 router.use((req, res, next) => {
   next(new AppError("Route not found.", 404, "NOT_FOUND"));
