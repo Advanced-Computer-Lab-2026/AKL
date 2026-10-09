@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router";
 import "./index.css";
 import App from "./App.tsx";
 import { AuthProvider } from "@/components/AuthProvider.tsx";
+import { Toaster } from "@/components/ui/sonner.tsx";
 import { PaletteProvider } from "@/components/palette-provider.tsx";
 
 createRoot(document.getElementById("root")!).render(
@@ -13,6 +14,7 @@ createRoot(document.getElementById("root")!).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
+          <Toaster />
         </AuthProvider>
       </BrowserRouter>
     </PaletteProvider>

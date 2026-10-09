@@ -5,7 +5,7 @@ import { SectionCard } from "@/components/SectionCard";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/Alert";
-import { Dialog } from "@/components/Dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 interface Advisor {
   fullName: string;
@@ -102,23 +102,14 @@ export function AdvisorManagementPage() {
           </Button>
         </div>
 
-        <Dialog
+        <ConfirmDialog
           open={isRemoveDialogOpen}
           onOpenChange={setIsRemoveDialogOpen}
-          title="Remove Advisor"
-          subtitle="Are you sure you want to remove this advisor from the system?"
-        >
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
-              Removing an advisor will prevent them from performing further actions in the advising system.
-              Previous actions and history will be preserved for audit purposes.
-            </p>
-            <div className="flex justify-end gap-3 mt-4">
-              <Button variant="ghost" onClick={() => setIsRemoveDialogOpen(false)}>Cancel</Button>
-              <Button variant="destructive" onClick={handleRemoveAdvisor}>Confirm Removal</Button>
-            </div>
-          </div>
-        </Dialog>
+          title="Remove advisor?"
+          description="Removing an advisor will prevent them from performing further actions in the advising system. Previous actions and history will be preserved for audit purposes."
+          confirmLabel="Remove advisor"
+          onConfirm={handleRemoveAdvisor}
+        />
       </SectionCard>
 
       {status && (

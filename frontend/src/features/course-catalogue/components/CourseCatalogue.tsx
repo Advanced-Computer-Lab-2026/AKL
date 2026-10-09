@@ -99,7 +99,7 @@ export function CourseCatalogue({ getEditHref }: CourseCatalogueProps) {
         open={actions.deleting !== null}
         onOpenChange={(open) => !open && actions.cancelDelete()}
         title={`Delete ${actions.deleting?.code ?? "course"}?`}
-        description="The course is removed from the catalogue and can't be added to new schedules. You can restore it later."
+        description="The course is removed from the catalogue and can't be added to new schedules."
         confirmLabel="Delete course"
         isBusy={actions.isDeleting}
         error={actions.deleteError}

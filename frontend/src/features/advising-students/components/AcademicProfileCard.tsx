@@ -11,7 +11,7 @@ interface AcademicProfileCardProps {
 /** The student's programme and results so far. */
 export function AcademicProfileCard({ student }: AcademicProfileCardProps) {
   return (
-    <SectionCard title="Academic profile">
+    <SectionCard title="Academic Profile">
       <dl className="grid sm:grid-cols-2 sm:gap-x-8">
         <AdvisingDetailField label="Major">
           {student.major ? (

@@ -51,7 +51,7 @@ export function AcademicTermsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-5">
       <PageHeader
-        title="Academic terms"
+        title="Academic Terms"
         description="Each term's dates and the deadlines that block advising and schedule swaps."
         action={
           <Button render={<Link to={`${ADMIN_TERMS_ROUTE}/new`} />}>

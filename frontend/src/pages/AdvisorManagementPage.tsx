@@ -6,7 +6,9 @@ export function AdvisorManagementPage() {
   return (
     <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
       <header>
-        <h1 className="font-heading text-3xl font-semibold">Advisor management</h1>
+        <h1 className="font-heading text-3xl font-semibold">
+          Advisor Management
+        </h1>
         <p className="mt-1 text-muted-foreground">
           Add or remove advisors from the advising system.
         </p>

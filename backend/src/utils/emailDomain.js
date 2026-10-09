@@ -9,6 +9,11 @@ const {
   STAFF_EMAIL_DOMAIN,
 } = require("../config/constants");
 
+const normalizeEmail = (email) => String(email ?? "").trim().toLowerCase();
+
+/** Exact addresses allowed to be advisors despite not using the staff domain. */
+const ADVISOR_EMAIL_EXCEPTIONS = new Set(["tala.gado@student.guc.edu.eg"]);
+
 /**
  * Returns the domain after the last "@", trimmed and lowercased.
  *
@@ -48,6 +53,9 @@ const requiredDomainForRole = (role) => {
  * @returns {boolean} True when the domain is exactly the one the role requires.
  */
 const isEmailAllowedForRole = (email, role) => {
+  if (role === Role.ADVISOR && ADVISOR_EMAIL_EXCEPTIONS.has(normalizeEmail(email))) {
+    return true;
+  }
   const required = requiredDomainForRole(role);
   return required !== null && getEmailDomain(email) === required;
 };

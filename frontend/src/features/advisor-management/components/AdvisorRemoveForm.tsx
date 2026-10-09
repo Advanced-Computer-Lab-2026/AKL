@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/TextField";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
-import { Dialog } from "@/components/Dialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { removeAdvisor } from "../api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -70,32 +70,16 @@ export function AdvisorRemoveForm() {
         </Button>
       </form>
 
-      <Dialog
+      <ConfirmDialog
         open={isConfirming}
         onOpenChange={setIsConfirming}
-        title="Remove advisor"
-        subtitle="Are you sure you want to remove this advisor from the system?"
-        overline="Warning"
-      >
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            Removing an advisor does not delete their previous actions from the schedule activity history.
-          </p>
-          <div className="flex justify-end gap-3 mt-2">
-            <Button variant="outline" onClick={() => setIsConfirming(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleRemove}
-              disabled={isSubmitting}
-            >
-              {isSubmitting && <Spinner />}
-              Confirm removal
-            </Button>
-          </div>
-        </div>
-      </Dialog>
+        title="Remove advisor?"
+        description="Removing an advisor does not delete their previous actions from the schedule activity history."
+        confirmLabel="Remove advisor"
+        isBusy={isSubmitting}
+        error={error}
+        onConfirm={handleRemove}
+      />
     </div>
   );
 }

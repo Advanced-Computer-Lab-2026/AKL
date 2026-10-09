@@ -15,10 +15,16 @@ interface StudentRow {
 export function StudentAssignmentPage() {
   const { token } = useAuth();
   const [students, setStudents] = React.useState<StudentRow[]>([]);
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = React.useState<"loading" | "ready" | "error">(
+    "loading",
+  );
   const [error, setError] = React.useState<string | null>(null);
-  const [selectedStudentId, setSelectedStudentId] = React.useState<string | null>(null);
-  const [currentAdvisorEmail, setCurrentAdvisorEmail] = React.useState<string | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = React.useState<
+    string | null
+  >(null);
+  const [currentAdvisorEmail, setCurrentAdvisorEmail] = React.useState<
+    string | null
+  >(null);
 
   async function fetchStudents() {
     // setStatus("loading"); // Remove sync setState in effect
@@ -40,8 +46,12 @@ export function StudentAssignmentPage() {
     setSelectedStudentId(studentId);
     setCurrentAdvisorEmail(null);
     try {
-      const student = await apiRequest<any>(`/students/${studentId}`, { token });
-      setCurrentAdvisorEmail(student.studentProfile?.assignedAdvisor?.email ?? null);
+      const student = await apiRequest<any>(`/students/${studentId}`, {
+        token,
+      });
+      setCurrentAdvisorEmail(
+        student.studentProfile?.assignedAdvisor?.email ?? null,
+      );
     } catch (e: unknown) {
       setCurrentAdvisorEmail(null);
     }
@@ -50,7 +60,9 @@ export function StudentAssignmentPage() {
   return (
     <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
       <header>
-        <h1 className="font-heading text-3xl font-semibold">Advisor assignments</h1>
+        <h1 className="font-heading text-3xl font-semibold">
+          Advisor Assignments
+        </h1>
         <p className="mt-1 text-muted-foreground">
           Assign or reassign advisors to advising students.
         </p>
@@ -83,7 +95,10 @@ export function StudentAssignmentPage() {
                   </thead>
                   <tbody>
                     {students.map((student) => (
-                      <tr key={student.id} className="border-b border-border last:border-b-0 hover:bg-muted/50">
+                      <tr
+                        key={student.id}
+                        className="border-b border-border last:border-b-0 hover:bg-muted/50"
+                      >
                         <td className="px-3 py-2">{student.fullName}</td>
                         <td className="px-3 py-2">{student.email}</td>
                         <td className="px-3 py-2 text-right">

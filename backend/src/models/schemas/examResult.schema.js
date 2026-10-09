@@ -10,7 +10,14 @@ const { Schema, values } = require("./schemaUtils");
  * Mongoose schema for ExamResult.
  * @type {mongoose.Schema}
  */
-module.exports = new Schema(
+const GRADE_POINTS = {
+  Ap: 0.7, A: 1.0, Am: 1.3,
+  Bp: 1.7, B: 2.0, Bm: 2.3,
+  Cp: 2.7, C: 3.0, Cm: 3.3,
+  Dp: 3.7, D: 4.0, F: 5.0,
+};
+
+const examResultSchema = new Schema(
   {
     /**
      * The exam sitting type (e.g., REGULAR, FIRST_MAKEUP).
@@ -26,7 +33,7 @@ module.exports = new Schema(
      * The numeric points associated with the grade.
      * @type {Number}
      */
-    gradePoints: { type: Number, required: true },
+    gradePoints: { type: Number },
     /**
      * Whether the student passed the exam.
      * @type {Boolean}
@@ -40,3 +47,11 @@ module.exports = new Schema(
   },
   { _id: false },
 );
+
+// gradePoints always follows grade, so the two can't disagree.
+examResultSchema.pre("validate", function () {
+  this.gradePoints = GRADE_POINTS[this.grade];
+});
+
+module.exports = examResultSchema;
+module.exports.GRADE_POINTS = GRADE_POINTS;

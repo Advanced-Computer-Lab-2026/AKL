@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SectionCard } from "@/components/SectionCard";
 import { Spinner } from "@/components/Spinner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,6 +49,7 @@ export function StudentDetailsPage() {
   const [isUpdatingAccountStatus, setIsUpdatingAccountStatus] =
     React.useState(false);
   const [accountStatusError, setAccountStatusError] = React.useState("");
+  const [confirmingDeactivate, setConfirmingDeactivate] = React.useState(false);
   const directoryHref =
     user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/users";
 
@@ -76,6 +78,7 @@ export function StudentDetailsPage() {
       );
     } finally {
       setIsUpdatingAccountStatus(false);
+      setConfirmingDeactivate(false);
     }
   };
 
@@ -108,7 +111,7 @@ export function StudentDetailsPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-heading text-3xl font-semibold">
-            Student details
+            Student Details
           </h1>
           {state.status === "ready" && (
             <p className="mt-1 text-muted-foreground">
@@ -149,7 +152,7 @@ export function StudentDetailsPage() {
       {state.status === "ready" && (
         <>
           <SectionCard
-            title="Academic profile"
+            title="Academic Profile"
             aside={
               <div className="flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
@@ -161,7 +164,11 @@ export function StudentDetailsPage() {
                   <Button
                     variant={state.student.isActive ? "destructive" : "outline"}
                     disabled={isUpdatingAccountStatus}
-                    onClick={updateAccountStatus}
+                    onClick={() =>
+                      state.student.isActive
+                        ? setConfirmingDeactivate(true)
+                        : void updateAccountStatus()
+                    }
                   >
                     {isUpdatingAccountStatus
                       ? "Updating…"
@@ -177,7 +184,9 @@ export function StudentDetailsPage() {
               <Alert className="mb-4">{accountStatusError}</Alert>
             )}
             <dl className="grid gap-x-8 sm:grid-cols-2">
-              <DetailField label="Full name">{state.student.fullName}</DetailField>
+              <DetailField label="Full name">
+                {state.student.fullName}
+              </DetailField>
               <DetailField label="GUC email">{state.student.email}</DetailField>
               <DetailField label="Student ID">
                 {state.student.studentProfile.studentId}
@@ -198,7 +207,8 @@ export function StudentDetailsPage() {
                 {state.student.studentProfile.studyGroup}
               </DetailField>
               <DetailField label="GPA">
-                {state.student.studentProfile.gpa?.toFixed(2) ?? "Not available"}
+                {state.student.studentProfile.gpa?.toFixed(2) ??
+                  "Not available"}
               </DetailField>
               <DetailField label="Academic standing">
                 {formatDirectoryLabel(
@@ -227,7 +237,7 @@ export function StudentDetailsPage() {
             </dl>
           </SectionCard>
 
-          <SectionCard title="Scheduling workflow">
+          <SectionCard title="Scheduling Workflow">
             <dl className="grid gap-x-8 sm:grid-cols-2">
               <DetailField label="Workflow status">
                 {formatDirectoryLabel(
@@ -246,6 +256,17 @@ export function StudentDetailsPage() {
               </DetailField>
             </dl>
           </SectionCard>
+
+          <ConfirmDialog
+            open={confirmingDeactivate}
+            onOpenChange={setConfirmingDeactivate}
+            title="Deactivate account?"
+            description={`${state.student.fullName} will no longer be able to log in, and any active session ends.`}
+            confirmLabel="Deactivate account"
+            isBusy={isUpdatingAccountStatus}
+            error={accountStatusError}
+            onConfirm={() => void updateAccountStatus()}
+          />
         </>
       )}
     </div>

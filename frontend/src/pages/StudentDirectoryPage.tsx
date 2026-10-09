@@ -61,7 +61,7 @@ export function StudentDirectoryPage() {
     <div className="flex h-full min-h-0 flex-col gap-5">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
-          Student directory
+          Student Directory
         </h1>
         <p className="mt-1 text-muted-foreground">
           View every GUC student and their current scheduling workflow.

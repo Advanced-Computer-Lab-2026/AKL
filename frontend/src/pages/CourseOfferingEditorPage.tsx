@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FloatingAlert } from "@/components/FloatingAlert";
 import { SectionCard } from "@/components/SectionCard";
 import { useAuth } from "@/hooks/useAuth";
@@ -37,6 +38,10 @@ export function CourseOfferingEditorPage() {
   const [publishing, setPublishing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  /** What the open confirm dialog will delete: the offering or one slot id. */
+  const [pendingDelete, setPendingDelete] = useState<
+    { kind: "offering" } | { kind: "slot"; slotId: string } | null
+  >(null);
 
   const loadData = React.useCallback(async () => {
     if (!token || !offeringId) return;
@@ -96,19 +101,14 @@ export function CourseOfferingEditorPage() {
     setActionError(null);
     setSuccessMessage(null);
     const id = offering.id || (offering as unknown as Record<string, string>)._id;
-    if (
-      confirm(
-        "Are you sure you want to delete this offering? It will fail if there are any slots with assigned students."
-      )
-    ) {
-      try {
-        await deleteCourseOffering(token, id);
-        navigate(ADMIN_OFFERINGS_ROUTE);
-      } catch (e: unknown) {
-        const msg =
-          e instanceof Error ? e.message : "Failed to delete offering";
-        setActionError(msg);
-      }
+    try {
+      await deleteCourseOffering(token, id);
+      navigate(ADMIN_OFFERINGS_ROUTE);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to delete offering";
+      setActionError(msg);
+    } finally {
+      setPendingDelete(null);
     }
   };
 
@@ -116,15 +116,15 @@ export function CourseOfferingEditorPage() {
     if (!token || !offeringId) return;
     setActionError(null);
     setSuccessMessage(null);
-    if (confirm("Are you sure you want to delete this slot?")) {
-      try {
-        await deleteSlotGroup(token, offeringId, slotId);
-        setSuccessMessage("Slot deleted successfully.");
-        await loadData();
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : "Failed to delete slot";
-        setActionError(msg);
-      }
+    try {
+      await deleteSlotGroup(token, offeringId, slotId);
+      setSuccessMessage("Slot deleted successfully.");
+      await loadData();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to delete slot";
+      setActionError(msg);
+    } finally {
+      setPendingDelete(null);
     }
   };
 
@@ -179,7 +179,10 @@ export function CourseOfferingEditorPage() {
                     ? "Unpublish Offering"
                     : "Publish Offering"}
               </Button>
-              <Button variant="destructive" onClick={handleDeleteOffering}>
+              <Button
+                variant="destructive"
+                onClick={() => setPendingDelete({ kind: "offering" })}
+              >
                 Delete Offering
               </Button>
             </div>
@@ -282,7 +285,11 @@ export function CourseOfferingEditorPage() {
                 setEditingSlot(s);
                 setShowSlotForm(true);
               }}
-              onDelete={isEditing ? handleDeleteSlot : handleDraftDeleteSlot}
+              onDelete={
+                isEditing
+                  ? (slotId) => setPendingDelete({ kind: "slot", slotId })
+                  : handleDraftDeleteSlot
+              }
             />
           )}
 
@@ -294,6 +301,27 @@ export function CourseOfferingEditorPage() {
           )}
         </div>
       </SectionCard>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title={
+          pendingDelete?.kind === "slot" ? "Delete slot?" : "Delete offering?"
+        }
+        description={
+          pendingDelete?.kind === "slot"
+            ? "This slot will be removed from the offering."
+            : "This offering will be deleted. It will fail if any slot has assigned students."
+        }
+        confirmLabel={
+          pendingDelete?.kind === "slot" ? "Delete slot" : "Delete offering"
+        }
+        onConfirm={() =>
+          pendingDelete?.kind === "slot"
+            ? void handleDeleteSlot(pendingDelete.slotId)
+            : void handleDeleteOffering()
+        }
+      />
     </div>
   );
 }
