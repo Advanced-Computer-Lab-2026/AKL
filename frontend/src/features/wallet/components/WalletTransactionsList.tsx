@@ -5,6 +5,7 @@ import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 import { fetchWalletTransactions, type WalletTransaction } from "../api";
@@ -80,7 +81,12 @@ export function WalletTransactionsList({
   currency,
 }: WalletTransactionsListProps) {
   const [page, setPage] = React.useState(1);
-  const { state, reload } = useApiResource(fetchWalletTransactions, page);
+  const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
+  const { state, reload } = useApiResource(
+    fetchWalletTransactions,
+    page,
+    pageSize,
+  );
 
   return (
     <ResourceContent
@@ -94,7 +100,14 @@ export function WalletTransactionsList({
           description={`${meta.total} ${meta.total === 1 ? "transaction" : "transactions"}`}
           footer={
             meta.total > meta.limit && (
-              <Pagination meta={meta} onPageChange={setPage} />
+              <Pagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={(nextPageSize) => {
+                  setPageSize(nextPageSize);
+                  setPage(1);
+                }}
+              />
             )
           }
         >

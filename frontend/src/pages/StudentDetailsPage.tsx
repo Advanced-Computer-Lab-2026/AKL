@@ -48,8 +48,9 @@ export function StudentDetailsPage() {
   const [attempt, setAttempt] = React.useState(0);
   const [isUpdatingAccountStatus, setIsUpdatingAccountStatus] =
     React.useState(false);
+  const [isConfirmingAccountStatus, setIsConfirmingAccountStatus] =
+    React.useState(false);
   const [accountStatusError, setAccountStatusError] = React.useState("");
-  const [confirmingDeactivate, setConfirmingDeactivate] = React.useState(false);
   const directoryHref =
     user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/users";
 
@@ -70,6 +71,7 @@ export function StudentDetailsPage() {
         status: "ready",
         student: { ...state.student, isActive: updated.isActive },
       });
+      setIsConfirmingAccountStatus(false);
     } catch (error: unknown) {
       setAccountStatusError(
         error instanceof Error
@@ -78,7 +80,6 @@ export function StudentDetailsPage() {
       );
     } finally {
       setIsUpdatingAccountStatus(false);
-      setConfirmingDeactivate(false);
     }
   };
 
@@ -154,35 +155,11 @@ export function StudentDetailsPage() {
           <SectionCard
             title="Academic Profile"
             aside={
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
-                  {state.student.isActive
-                    ? "Active account"
-                    : "Inactive account"}
-                </span>
-                {user?.role === "ADMINISTRATOR" && (
-                  <Button
-                    variant={state.student.isActive ? "destructive" : "outline"}
-                    disabled={isUpdatingAccountStatus}
-                    onClick={() =>
-                      state.student.isActive
-                        ? setConfirmingDeactivate(true)
-                        : void updateAccountStatus()
-                    }
-                  >
-                    {isUpdatingAccountStatus
-                      ? "Updating…"
-                      : state.student.isActive
-                        ? "Deactivate account"
-                        : "Activate account"}
-                  </Button>
-                )}
-              </div>
+              <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
+                {state.student.isActive ? "Active account" : "Inactive account"}
+              </span>
             }
           >
-            {accountStatusError && (
-              <Alert className="mb-4">{accountStatusError}</Alert>
-            )}
             <dl className="grid gap-x-8 sm:grid-cols-2">
               <DetailField label="Full name">
                 {state.student.fullName}
@@ -257,17 +234,52 @@ export function StudentDetailsPage() {
             </dl>
           </SectionCard>
 
-          <ConfirmDialog
-            open={confirmingDeactivate}
-            onOpenChange={setConfirmingDeactivate}
-            title="Deactivate account?"
-            description={`${state.student.fullName} will no longer be able to log in, and any active session ends.`}
-            confirmLabel="Deactivate account"
-            isBusy={isUpdatingAccountStatus}
-            error={accountStatusError}
-            onConfirm={() => void updateAccountStatus()}
-          />
+          {user?.role === "ADMINISTRATOR" && (
+            <SectionCard title="Account actions">
+              <div className="flex justify-start">
+                <Button
+                  variant={state.student.isActive ? "destructive" : "outline"}
+                  disabled={isUpdatingAccountStatus}
+                  onClick={() => {
+                    setAccountStatusError("");
+                    setIsConfirmingAccountStatus(true);
+                  }}
+                >
+                  {state.student.isActive
+                    ? "Deactivate account"
+                    : "Activate account"}
+                </Button>
+              </div>
+            </SectionCard>
+          )}
         </>
+      )}
+
+      {state.status === "ready" && user?.role === "ADMINISTRATOR" && (
+        <ConfirmDialog
+          open={isConfirmingAccountStatus}
+          onOpenChange={(open) => {
+            if (!open && !isUpdatingAccountStatus) {
+              setIsConfirmingAccountStatus(false);
+              setAccountStatusError("");
+            }
+          }}
+          title={`${
+            state.student.isActive ? "Deactivate" : "Activate"
+          } ${state.student.fullName}'s account?`}
+          description={
+            state.student.isActive
+              ? "Are you sure you want to deactivate this account? The student will no longer be able to sign in."
+              : "Are you sure you want to activate this account? The student will be able to sign in."
+          }
+          confirmLabel={
+            state.student.isActive ? "Deactivate account" : "Activate account"
+          }
+          confirmVariant={state.student.isActive ? "destructive" : "default"}
+          isBusy={isUpdatingAccountStatus}
+          error={accountStatusError || null}
+          onConfirm={() => void updateAccountStatus()}
+        />
       )}
     </div>
   );

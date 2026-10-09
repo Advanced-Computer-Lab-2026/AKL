@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router";
 import { Alert } from "@/components/Alert";
+import { Pagination } from "@/components/Pagination";
 import { PageHeader } from "@/components/PageHeader";
 import { ResourceContent } from "@/components/ResourceContent";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import {
   templateParts,
 } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useClientPagination } from "@/hooks/useClientPagination";
 
 export function ScheduleTemplatesPage() {
   const { state, reload } = useApiResource(fetchTemplates);
@@ -19,6 +21,8 @@ export function ScheduleTemplatesPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
   const templates = state.status === "ready" ? state.data : [];
+  const { pageItems: visibleTemplates, meta, setPage, setPageSize } =
+    useClientPagination(templates);
   const selected = templates.find((template) => template._id === selectedId);
   const parts =
     selected && options.status === "ready"
@@ -45,12 +49,19 @@ export function ScheduleTemplatesPage() {
         {(templates) =>
           templates.length > 0 ? (
             <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-              <TemplateTable
-                templates={templates}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
-              />
+              <div className="flex min-h-0 flex-col gap-3">
+                <TemplateTable
+                  templates={visibleTemplates}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
+                />
+                <Pagination
+                  meta={meta}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                />
+              </div>
               <SchedulePreview
                 untitled
                 parts={parts}

@@ -36,7 +36,7 @@ export function StudentDirectoryPage() {
     state.status === "ready"
       ? filterDirectoryStudents(state.students, searchTerm, filters)
       : [];
-  const { pageItems, meta, setPage, resetPage } =
+  const { pageItems, meta, setPage, setPageSize, resetPage } =
     useClientPagination(filteredStudents);
   const activeCount = countActiveDirectoryFilters(searchTerm, filters);
   const isFiltering = activeCount > 0;
@@ -119,7 +119,11 @@ export function StudentDirectoryPage() {
           }
           footer={
             total > 0 ? (
-              <Pagination meta={meta} onPageChange={setPage} />
+              <Pagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             ) : undefined
           }
         >

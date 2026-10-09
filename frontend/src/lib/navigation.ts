@@ -72,6 +72,9 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
 /** The logged-in user's own profile page, opened from the sidebar's user card. */
 export const PROFILE_ROUTE = "/profile";
 
+/** The logged-in user's notification inbox. */
+export const NOTIFICATIONS_ROUTE = "/notifications";
+
 export function getNavItems(
   role: Role,
   studentType?: StudentProfile["studentType"],

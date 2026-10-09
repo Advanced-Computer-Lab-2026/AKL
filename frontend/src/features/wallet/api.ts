@@ -1,4 +1,5 @@
 import { apiRequest, apiRequestPage } from "@/lib/api";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 /** GET /api/students/me/wallet. Money comes as strings ("1250.50"). */
 export interface WalletBalance {
@@ -23,9 +24,13 @@ export function fetchWallet(token: string) {
 }
 
 /** GET /api/students/me/wallet/transactions?page=n, newest first. */
-export function fetchWalletTransactions(token: string, page: number) {
+export function fetchWalletTransactions(
+  token: string,
+  page: number,
+  pageSize = DEFAULT_LIST_PAGE_SIZE,
+) {
   return apiRequestPage<WalletTransaction>(
-    `/students/me/wallet/transactions?page=${page}`,
+    `/students/me/wallet/transactions?page=${page}&limit=${pageSize}`,
     { token },
   );
 }

@@ -1,4 +1,5 @@
 import { apiRequest, apiRequestPage, type PageMeta } from "@/lib/api";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 /** Who a schedule is waiting on, and what for. */
 export interface BlockingStep {
@@ -82,9 +83,16 @@ export interface AdvisingStudentsMeta extends PageMeta {
 /** "Mine" is decided by the server from the token; no advisor id is sent for it. */
 export function fetchAdvisingStudents(
   token: string,
-  { filters, page }: { filters: AdvisingFilterValues; page: number },
+  {
+    filters,
+    page,
+    pageSize = DEFAULT_LIST_PAGE_SIZE,
+  }: { filters: AdvisingFilterValues; page: number; pageSize?: number },
 ) {
-  const params = new URLSearchParams({ page: String(page) });
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(pageSize),
+  });
   const { search, ...dropdowns } = filters;
   for (const [key, value] of Object.entries(dropdowns)) {
     if (value) params.set(key, value);
