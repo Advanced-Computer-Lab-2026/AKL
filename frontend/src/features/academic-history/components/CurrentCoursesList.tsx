@@ -1,5 +1,3 @@
-import { SectionCard } from "@/components/SectionCard";
-
 import type { CurrentCourse } from "../types";
 import { CourseCount } from "./CourseCount";
 import { CourseName } from "./CourseName";
@@ -14,16 +12,14 @@ const COLUMNS: CourseColumn<CurrentCourse>[] = [
   },
 ];
 
-interface CurrentCoursesSectionProps {
+interface CurrentCoursesListProps {
   courses: CurrentCourse[];
 }
 
-export function CurrentCoursesSection({ courses }: CurrentCoursesSectionProps) {
+export function CurrentCoursesList({ courses }: CurrentCoursesListProps) {
   return (
-    <SectionCard
-      title="Current courses"
-      aside={<CourseCount courses={courses} />}
-    >
+    <div className="flex flex-col gap-3">
+      <CourseCount courses={courses} />
       {courses.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Not registered in any courses this term.
@@ -36,6 +32,6 @@ export function CurrentCoursesSection({ courses }: CurrentCoursesSectionProps) {
           getKey={(course) => course.courseId}
         />
       )}
-    </SectionCard>
+    </div>
   );
 }
