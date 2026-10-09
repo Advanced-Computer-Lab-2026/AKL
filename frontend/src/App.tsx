@@ -242,12 +242,14 @@ export function App() {
                 />
               </>
             )}
-            {isStudentViewerRole(role) && (
-              <Route
-                path={studentAcademicHistoryRoute(role)}
-                element={<StudentAcademicHistoryPage />}
-              />
-            )}
+            {isStudentViewerRole(role) &&
+              STUDENT_RECORD_PAGES.map((page) => (
+                <Route
+                  key={page}
+                  path={studentRecordRoute(role, page)}
+                  element={<StudentRecordsPage page={page} />}
+                />
+              ))}
             {role === "COORDINATOR" && (
               <>
                 <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
