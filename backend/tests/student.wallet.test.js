@@ -5,7 +5,7 @@ const { Types } = require("mongoose");
 jest.mock("../src/models", () => ({
   User: { findById: jest.fn() },
   Wallet: { findOne: jest.fn() },
-  WalletTransaction: { find: jest.fn(), countDocuments: jest.fn() },
+  WalletTransaction: { find: jest.fn(), findOne: jest.fn(), countDocuments: jest.fn() },
 }));
 
 /** Chainable stand-in for a Mongoose query that resolves to `result`. */
@@ -83,6 +83,13 @@ beforeEach(() => {
   models.WalletTransaction.find.mockImplementation((filter) =>
     query(TRANSACTIONS.filter((t) => t.student === String(filter.student)), findCalls),
   );
+  // Behaves like findOne(...).sort({ createdAt: -1 }): the student's latest transaction.
+  models.WalletTransaction.findOne.mockImplementation((filter) =>
+    query(
+      TRANSACTIONS.filter((t) => t.student === String(filter.student))
+        .sort((a, b) => b.createdAt - a.createdAt)[0] ?? null,
+    ),
+  );
 });
 
 const as = (who, path) =>
@@ -140,6 +147,44 @@ describe("GET /api/students/me/wallet", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({ balance: "0", currency: "EGP", updatedAt: null });
+  });
+
+  test("the balance is the latest transaction's balance after, even if the stored balance is stale", async () => {
+    models.Wallet.findOne.mockImplementation(() =>
+      query({ balance: money("999.00"), currency: "EGP", updatedAt: new Date("2026-08-01T00:00:00Z") }),
+    );
+
+    const res = await as(youssef, "/api/students/me/wallet");
+
+    // tx2 (2026-09-10) is newer than tx1 (2026-09-01), so its balanceAfter wins.
+    expect(res.body.data).toEqual({ balance: "150.50", currency: "EGP", updatedAt: "2026-09-10T00:00:00.000Z" });
+  });
+
+  test("a wallet with no transactions shows its stored balance", async () => {
+    models.Wallet.findOne.mockImplementation(() =>
+      query({ balance: money("80.00"), currency: "EGP", updatedAt: new Date("2026-09-20T00:00:00Z") }),
+    );
+
+    const res = await as(laila, "/api/students/me/wallet");
+
+    expect(res.body.data).toEqual({ balance: "80.00", currency: "EGP", updatedAt: "2026-09-20T00:00:00.000Z" });
+  });
+
+  test("transactions without a wallet document still give the right balance", async () => {
+    models.Wallet.findOne.mockImplementation(() => query(null));
+
+    const res = await as(youssef, "/api/students/me/wallet");
+
+    expect(res.body.data).toEqual({ balance: "150.50", currency: "EGP", updatedAt: "2026-09-10T00:00:00.000Z" });
+  });
+
+  test("the balance matches the newest entry of the transaction history", async () => {
+    const [balance, history] = await Promise.all([
+      as(youssef, "/api/students/me/wallet"),
+      as(youssef, "/api/students/me/wallet/transactions"),
+    ]);
+
+    expect(balance.body.data.balance).toBe(history.body.data[0].balanceAfter);
   });
 });
 

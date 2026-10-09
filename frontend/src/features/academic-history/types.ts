@@ -66,6 +66,69 @@ export interface AcademicHistoryStudent {
   advisor: { id: string; fullName: string; email: string } | null;
 }
 
+/* Transcripts: GET /api/students/{me|:id}/transcripts[/:academicYear] */
+
+export interface TranscriptStudent {
+  id: string;
+  fullName: string;
+  studentId: string;
+  major: string;
+}
+
+export interface TranscriptYears {
+  student: TranscriptStudent;
+  /** Oldest first, e.g. ["2024-2025", "2025-2026"] */
+  academicYears: string[];
+}
+
+export interface TranscriptCourse extends CourseSummary {
+  creditHours: number;
+  grade: Grade;
+  gradePoints: number;
+  passed: boolean;
+}
+
+export interface TranscriptSitting {
+  sitting: ExamSitting;
+  courses: TranscriptCourse[];
+}
+
+export interface TranscriptTerm {
+  season: Season;
+  /** Only sittings that have results, in order: regular, first, second makeup */
+  sittings: TranscriptSitting[];
+}
+
+export interface Transcript {
+  student: TranscriptStudent;
+  academicYear: string;
+  /** Only terms the student attended, in order: winter, spring, summer */
+  terms: TranscriptTerm[];
+}
+
+/* Mandatory-course candidates: GET /api/students/:id/mandatory-courses (#61) */
+
+export interface CourseAttempt {
+  term: AcademicTerm | null;
+  status: "FAILED" | "UNATTENDED";
+  result: { grade: Grade; gradePoints: number; sitting: ExamSitting } | null;
+}
+
+export interface MandatoryCourse extends CourseSummary {
+  creditHours: number;
+  offeringSeasons: Season[];
+  prerequisites: CourseSummary[];
+  latestStatus: "FAILED" | "UNATTENDED";
+  /** Oldest first */
+  attempts: CourseAttempt[];
+}
+
+export interface MandatoryCourses {
+  student: TranscriptStudent;
+  mandatoryCourses: MandatoryCourse[];
+  totalCreditHours: number;
+}
+
 export interface AcademicHistory {
   student: AcademicHistoryStudent;
   completedCourses: CompletedCourse[];

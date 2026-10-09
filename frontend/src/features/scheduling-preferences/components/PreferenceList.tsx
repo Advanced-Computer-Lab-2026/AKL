@@ -1,0 +1,64 @@
+import { KIND_LABEL, describePreference, formatDateTime } from "../labels";
+import type { SubmittedPreferences } from "../types";
+
+interface PreferenceListProps {
+  preferences: SubmittedPreferences;
+  /** Heading above the note, e.g. "Student's note" or "Your note". */
+  noteLabel: string;
+}
+
+/** Submitted preferences, read-only, in priority order. */
+export function PreferenceList({
+  preferences,
+  noteLabel,
+}: PreferenceListProps) {
+  const { items, note, submittedAt } = preferences;
+
+  return (
+    <div className="flex flex-col gap-5">
+      {items.length === 0 ? (
+        <p className="text-muted-foreground">
+          Submitted with no preferences listed.
+        </p>
+      ) : (
+        <ol
+          className="flex flex-col gap-2"
+          aria-label="Preferences by priority"
+        >
+          {items.map((item) => (
+            <li
+              key={item.priority}
+              className="flex items-start gap-3 rounded-xl bg-muted px-4 py-3"
+            >
+              <span
+                aria-label={`Priority ${item.priority}`}
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+              >
+                {item.priority}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  {KIND_LABEL[item.kind]}
+                </span>
+                <span className="block">{describePreference(item)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {note && (
+        <div>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {noteLabel}
+          </h3>
+          <p className="mt-1 whitespace-pre-line">{note}</p>
+        </div>
+      )}
+
+      <p className="text-sm text-muted-foreground">
+        First submitted {formatDateTime(submittedAt)}
+      </p>
+    </div>
+  );
+}
