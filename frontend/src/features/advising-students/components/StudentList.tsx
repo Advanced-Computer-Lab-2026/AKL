@@ -16,6 +16,8 @@ interface StudentListProps {
   caption: string;
   /** Current search, to highlight what matched. */
   search: string;
+  /** When set, each student's name and a "View details" link open their advising details (Req 39). */
+  getDetailsHref?: (studentId: string) => string;
   /** When set, each student links to their academic history. */
   getHistoryHref?: (studentId: string) => string;
   /** When set, each student links to their schedule. */
@@ -24,13 +26,14 @@ interface StudentListProps {
 
 /**
  * One page of advising students. The logged-in advisor's own students get an
- * accent bar on the left (and "You" in the advisor column). Each row can later
- * become a link to the student (Req 39).
+ * accent bar on the left (and "You" in the advisor column). A student's name
+ * and "View details" open their advising details (Req 39).
  */
 export function StudentList({
   students,
   caption,
   search,
+  getDetailsHref,
   getHistoryHref,
   getScheduleHref,
 }: StudentListProps) {
@@ -39,7 +42,13 @@ export function StudentList({
       key: "student",
       header: "Student",
       isRowHeader: true,
-      cell: (student) => <StudentIdentity student={student} search={search} />,
+      cell: (student) => (
+        <StudentIdentity
+          student={student}
+          search={search}
+          detailsHref={getDetailsHref?.(student.id)}
+        />
+      ),
     },
     {
       key: "major",
@@ -89,6 +98,25 @@ export function StudentList({
       className: "text-right text-sm",
       cell: (student) => <LastUpdated iso={student.lastUpdatedAt} />,
     },
+    ...(getDetailsHref
+      ? [
+          {
+            key: "details",
+            header: "Details",
+            isHeaderHidden: true,
+            className: "text-right text-sm whitespace-nowrap",
+            cell: (student: AdvisingStudent) => (
+              <Link
+                to={getDetailsHref(student.id)}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                View details
+                <span className="sr-only"> for {student.fullName}</span>
+              </Link>
+            ),
+          },
+        ]
+      : []),
     ...(getScheduleHref
       ? [
           {
