@@ -10,6 +10,7 @@ import {
   useAdvisingStudent,
 } from "@/features/advising-students";
 import { ROLE_HOME } from "@/lib/auth-types";
+import { studentAcademicHistoryPath } from "@/lib/routes";
 
 const LINK_BUTTON = buttonVariants({ variant: "outline", size: "lg" });
 
@@ -86,6 +87,12 @@ export function AdvisingStudentDetailsPage() {
                 </a>
               </p>
             </div>
+            <Link
+              to={studentAcademicHistoryPath("ADVISOR", student.id)}
+              className={LINK_BUTTON}
+            >
+              Academic history
+            </Link>
           </header>
 
           <AdvisingInfoCard student={student} />
