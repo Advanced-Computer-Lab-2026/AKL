@@ -1,4 +1,5 @@
 import * as React from "react";
+
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
@@ -40,22 +41,12 @@ export function useDirectoryStudents() {
         if (!isCancelled) setState({ status: "ready", students, advisors });
       })
       .catch((error: unknown) => {
-
-    async function load() {
-      setState({ status: "loading" });
-      try {
-        const students = await fetchDirectoryStudents(token!);
-        if (!isCancelled) setState({ status: "ready", students });
-      } catch (error: unknown) {
         if (isCancelled) return;
         setState({
           status: "error",
           message: error instanceof ApiError ? error.message : FALLBACK_MESSAGE,
         });
-      }
-    }
-
-    load();
+      });
 
     return () => {
       isCancelled = true;

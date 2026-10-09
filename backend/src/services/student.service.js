@@ -210,7 +210,6 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
                     $eq: [{ $ifNull: ["$$assignment.endedAt", null] }, null],
                   },
                 },
-                     cond: { $eq: [{ $ifNull: ["$$assignment.endedAt", null] }, null] },                },
               },
               as: "assignment",
               in: "$$assignment.advisor",
@@ -394,22 +393,6 @@ const listAdvisorOptions = async () => {
     }))
     .sort((a, b) => a.fullName.localeCompare(b.fullName));
 };
-
-module.exports = {
-  listStudents,
-  getStudent,
-  setStudentAccountStatus,
-  listAdvisorOptions,
-};
-/**
- * Assigns or reassigns an advisor to an advising student.
- *
- * @param {string} studentId - The student's ID.
- * @param {string} advisorEmail - The advisor's GUC email.
- * @param {import("mongoose").Types.ObjectId} coordinatorId - The coordinator performing the action.
- * @returns {Promise<void>}
- * @throws {AppError} 404 if student or advisor not found.
- */
 const assignAdvisor = async (studentId, advisorEmail, coordinatorId) => {
   assertObjectId(studentId, "student ID", "INVALID_STUDENT_ID");
 
@@ -445,6 +428,7 @@ const assignAdvisor = async (studentId, advisorEmail, coordinatorId) => {
     advisor: advisor._id,
     assignedAt: now,
     assignedBy: coordinatorId,
+    endedAt: null,
   });
 
   await student.save();
@@ -466,11 +450,13 @@ const assignAdvisor = async (studentId, advisorEmail, coordinatorId) => {
       studentEmail: student.email,
     },
   });
+  
 };
 
 module.exports = {
   listStudents,
   getStudent,
   setStudentAccountStatus,
+  listAdvisorOptions,
   assignAdvisor,
 };

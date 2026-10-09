@@ -5,7 +5,7 @@ const listStudents = asyncHandler(async (req, res) => {
   res.json({ success: true, ...(await studentService.listStudents(req.query)) });
 });
 
-const listAdvisorOptions = asyncHandler(async (req, res) => {
+const listAdvisorOptions = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: await studentService.listAdvisorOptions() });
 });
 
@@ -21,12 +21,6 @@ const setAccountStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, data: student });
 });
 
-module.exports = {
-  listStudents,
-  listAdvisorOptions,
-  getStudent,
-  setAccountStatus,
-};
 const assignAdvisor = asyncHandler(async (req, res) => {
   const { studentId } = req.params;
   const { advisorEmail } = req.body;
@@ -40,4 +34,10 @@ const assignAdvisor = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listStudents, getStudent, setAccountStatus, assignAdvisor };
+module.exports = {
+  listStudents,
+  listAdvisorOptions,
+  getStudent,
+  setAccountStatus,
+  assignAdvisor,
+};
