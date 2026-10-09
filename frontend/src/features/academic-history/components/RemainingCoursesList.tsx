@@ -29,7 +29,7 @@ const COLUMNS: CourseColumn<RemainingCourse>[] = [
   },
 ];
 
-interface RemainingCoursesSectionProps {
+interface RemainingCoursesListProps {
   courses: RemainingCourse[];
 }
 
@@ -40,10 +40,8 @@ export function RemainingCoursesSection({
     useClientPagination(courses);
 
   return (
-    <SectionCard
-      title="Remaining courses"
-      aside={<CourseCount courses={courses} />}
-    >
+    <div className="flex flex-col gap-3">
+      <CourseCount courses={courses} />
       {courses.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No remaining courses. Every course in the plan is completed or in
@@ -66,6 +64,6 @@ export function RemainingCoursesSection({
           </div>
         </>
       )}
-    </SectionCard>
+    </div>
   );
 }
