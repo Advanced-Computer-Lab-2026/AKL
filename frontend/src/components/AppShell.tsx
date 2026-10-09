@@ -7,14 +7,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
-import { ROLE_HOME, ROLE_LABEL, type AuthUser } from "@/lib/auth-types";
-
-function getSubtitle(user: AuthUser) {
-  const profile = user.studentProfile;
-  return profile
-    ? `Semester ${profile.currentSemester} · ${profile.major}`
-    : ROLE_LABEL[user.role];
-}
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth-types";
 
 /** Sidebar + header layout for every logged-in page. */
 export function AppShell() {
@@ -25,7 +18,6 @@ export function AppShell() {
   if (!user) return null;
 
   const subtitle = ROLE_LABEL[user.role];
-  const isDashboard = pathname === ROLE_HOME[user.role];
 
   return (
     <div className="min-h-svh bg-background text-foreground">

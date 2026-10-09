@@ -15,13 +15,15 @@ import {
   markNotificationAsRead,
 } from "@/features/notifications/api";
 import type { Notification } from "@/features/notifications/api";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 export function NotificationsPage() {
   const { token } = useAuth();
   const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const [busyAction, setBusyAction] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState("");
-  const resource = useApiResource(fetchNotifications, page);
+  const resource = useApiResource(fetchNotifications, page, pageSize);
 
   const runAction = async (
     actionId: string,
@@ -80,8 +82,15 @@ export function NotificationsPage() {
             }`}
             isBusy={busyAction !== null}
             footer={
-              meta.total > meta.limit ? (
-                <Pagination meta={meta} onPageChange={setPage} />
+              meta.total > 0 ? (
+                <Pagination
+                  meta={meta}
+                  onPageChange={setPage}
+                  onPageSizeChange={(nextPageSize) => {
+                    setPageSize(nextPageSize);
+                    setPage(1);
+                  }}
+                />
               ) : undefined
             }
           >

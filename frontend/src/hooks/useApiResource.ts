@@ -12,9 +12,10 @@ export type ResourceState<T> =
  * Loads one resource with the signed-in token. `load` must be a stable
  * (module-level) function; `arg` is passed through and re-triggers the load.
  */
-export function useApiResource<T, A = undefined>(
-  load: (token: string, arg: A) => Promise<T>,
+export function useApiResource<T, A = undefined, B = undefined>(
+  load: (token: string, arg: A, arg2: B) => Promise<T>,
   arg?: A,
+  arg2?: B,
 ) {
   const { token } = useAuth();
   const [state, setState] = React.useState<ResourceState<T>>({
@@ -25,7 +26,7 @@ export function useApiResource<T, A = undefined>(
   React.useEffect(() => {
     if (!token) return;
     let isCurrent = true;
-    load(token, arg as A)
+    load(token, arg as A, arg2 as B)
       .then((data) => {
         if (isCurrent) setState({ status: "ready", data });
       })
@@ -41,7 +42,7 @@ export function useApiResource<T, A = undefined>(
     return () => {
       isCurrent = false;
     };
-  }, [token, load, arg, attempt]);
+  }, [token, load, arg, arg2, attempt]);
 
   const reload = () => {
     setState({ status: "loading" });

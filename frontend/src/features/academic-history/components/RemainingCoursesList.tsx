@@ -1,4 +1,3 @@
-import { SectionCard } from "@/components/SectionCard";
 import { Pagination } from "@/components/Pagination";
 import { useClientPagination } from "@/hooks/useClientPagination";
 
@@ -33,9 +32,7 @@ interface RemainingCoursesListProps {
   courses: RemainingCourse[];
 }
 
-export function RemainingCoursesSection({
-  courses,
-}: RemainingCoursesSectionProps) {
+export function RemainingCoursesList({ courses }: RemainingCoursesListProps) {
   const { pageItems, meta, setPage, setPageSize } =
     useClientPagination(courses);
 

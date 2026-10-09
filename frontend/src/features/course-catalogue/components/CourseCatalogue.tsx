@@ -14,6 +14,7 @@ import { useCourseList } from "../hooks/useCourseList";
 import { CourseDetailsDialog } from "./CourseDetailsDialog";
 import { CourseFilterFields } from "./CourseFilterFields";
 import { CourseTable } from "./CourseTable";
+import React from "react";
 
 interface CourseCatalogueProps {
   /** Builds the edit link for a course. */

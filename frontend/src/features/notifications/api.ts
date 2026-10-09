@@ -13,9 +13,13 @@ export interface NotificationPageMeta extends PageMeta {
   unreadOnly: boolean;
 }
 
-export function fetchNotifications(token: string, page: number) {
+export function fetchNotifications(
+  token: string,
+  page: number,
+  pageSize = 20,
+) {
   return apiRequestPage<Notification, NotificationPageMeta>(
-    `/notifications?page=${page}&limit=20`,
+    `/notifications?page=${page}&limit=${pageSize}`,
     { token },
   );
 }
