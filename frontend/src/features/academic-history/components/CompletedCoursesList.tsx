@@ -1,4 +1,3 @@
-import { SectionCard } from "@/components/SectionCard";
 import { cn } from "@/lib/utils";
 
 import {
@@ -56,25 +55,19 @@ const COLUMNS: CourseColumn<CompletedCourse>[] = [
   },
 ];
 
-interface CompletedCoursesSectionProps {
+interface CompletedCoursesListProps {
   courses: CompletedCourse[];
 }
 
 /** Every finished attempt, in term order (the server sorts them). */
-export function CompletedCoursesSection({
-  courses,
-}: CompletedCoursesSectionProps) {
+export function CompletedCoursesList({ courses }: CompletedCoursesListProps) {
   const passed = courses.filter((course) => course.status === "PASSED");
 
   return (
-    <SectionCard
-      title="Completed courses"
-      aside={
-        <span className="text-sm text-muted-foreground">
-          {passed.length} passed · {sumCreditHours(passed)} credit hours
-        </span>
-      }
-    >
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        {passed.length} passed · {sumCreditHours(passed)} credit hours
+      </p>
       {courses.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No completed courses yet.
@@ -89,6 +82,6 @@ export function CompletedCoursesSection({
           }
         />
       )}
-    </SectionCard>
+    </div>
   );
 }
