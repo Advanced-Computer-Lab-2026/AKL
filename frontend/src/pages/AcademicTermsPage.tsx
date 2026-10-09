@@ -28,7 +28,7 @@ export function AcademicTermsPage() {
 
   const terms = state.status === "ready" ? state.data : [];
   const filteredTerms = filterTerms(terms, searchTerm, filters);
-  const { pageItems, meta, setPage, resetPage } =
+  const { pageItems, meta, setPage, setPageSize, resetPage } =
     useClientPagination(filteredTerms);
   const activeCount = countActiveTermFilters(searchTerm, filters);
   const isFiltering = activeCount > 0;
@@ -92,7 +92,11 @@ export function AcademicTermsPage() {
             }
             footer={
               filteredTerms.length > 0 ? (
-                <Pagination meta={meta} onPageChange={setPage} />
+                <Pagination
+                  meta={meta}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                />
               ) : undefined
             }
           >

@@ -21,6 +21,7 @@ import {
   studentAcademicHistoryPath,
 } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 /** Where each filter lives in the URL, so refresh and the back button keep them. */
 const PARAM: Record<keyof AdvisingFilterValues, string> = {
@@ -81,9 +82,11 @@ function useListState() {
 
 export function AdvisingStudentsPage() {
   const { filters, page, update, clear } = useListState();
+  const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const { status, students, meta, errorMessage, retry } = useAdvisingStudents(
     filters,
     page,
+    pageSize,
   );
   const panelRef = React.useRef<HTMLElement>(null);
   const activeCount = Object.values(filters).filter(Boolean).length;
@@ -164,7 +167,14 @@ export function AdvisingStudentsPage() {
         }
         footer={
           (status === "ready" || status === "refreshing") && meta ? (
-            <Pagination meta={meta} onPageChange={goToPage} />
+            <Pagination
+              meta={meta}
+              onPageChange={goToPage}
+              onPageSizeChange={(nextPageSize) => {
+                setPageSize(nextPageSize);
+                update({ page: 1 });
+              }}
+            />
           ) : undefined
         }
       >

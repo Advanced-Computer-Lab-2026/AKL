@@ -26,6 +26,7 @@ interface Loaded {
 export function useAdvisingStudents(
   filters: AdvisingFilterValues,
   page: number,
+  pageSize: number,
 ) {
   const { token } = useAuth();
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
@@ -50,6 +51,7 @@ export function useAdvisingStudents(
     pendingRequestType,
     search,
     page,
+    pageSize,
     attempt,
   ]);
 
@@ -67,6 +69,7 @@ export function useAdvisingStudents(
         search,
       },
       page,
+      pageSize,
     })
       .then(({ items, meta }) => {
         if (!isCancelled) setLoaded({ key, students: items, meta });
@@ -90,6 +93,7 @@ export function useAdvisingStudents(
     pendingRequestType,
     search,
     page,
+    pageSize,
     key,
   ]);
 

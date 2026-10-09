@@ -1,10 +1,12 @@
 import * as React from "react";
 import { Alert } from "@/components/Alert";
+import { Pagination } from "@/components/Pagination";
 import { Spinner } from "@/components/Spinner";
 import { SectionCard } from "@/components/SectionCard";
 import { AdvisorAssignmentForm } from "@/features/advisor-management";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { Button } from "@/components/ui/button";
 interface StudentRow {
   id: string;
@@ -19,6 +21,8 @@ export function StudentAssignmentPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [selectedStudentId, setSelectedStudentId] = React.useState<string | null>(null);
   const [currentAdvisorEmail, setCurrentAdvisorEmail] = React.useState<string | null>(null);
+  const { pageItems: visibleStudents, meta, setPage, setPageSize } =
+    useClientPagination(students);
 
   async function fetchStudents() {
     // setStatus("loading"); // Remove sync setState in effect
@@ -82,7 +86,7 @@ export function StudentAssignmentPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {students.map((student) => (
+                    {visibleStudents.map((student) => (
                       <tr key={student.id} className="border-b border-border last:border-b-0 hover:bg-muted/50">
                         <td className="px-3 py-2">{student.fullName}</td>
                         <td className="px-3 py-2">{student.email}</td>
@@ -100,6 +104,13 @@ export function StudentAssignmentPage() {
                   </tbody>
                 </table>
               </div>
+              {students.length > 0 && (
+                <Pagination
+                  meta={meta}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                />
+              )}
             </SectionCard>
           </div>
 

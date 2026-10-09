@@ -6,6 +6,7 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 import { countActiveFilters, hasActiveFilters } from "../filters";
 import { useCourseActions } from "../hooks/useCourseActions";
@@ -24,8 +25,11 @@ interface CourseCatalogueProps {
 /** The administrator's catalogue: search, filters, the course table and its dialogs. */
 export function CourseCatalogue({
   getEditHref,
-  pageSize,
+  pageSize: initialPageSize,
 }: CourseCatalogueProps) {
+  const [pageSize, setPageSize] = React.useState(
+    initialPageSize ?? DEFAULT_LIST_PAGE_SIZE,
+  );
   const list = useCourseList(pageSize);
   const actions = useCourseActions(list.reload);
 
@@ -64,7 +68,16 @@ export function CourseCatalogue({
               title="Courses"
               isTitleVisible={false}
               description={`${meta.total} ${meta.total === 1 ? "course" : "courses"}`}
-              footer={<Pagination meta={meta} onPageChange={list.setPage} />}
+              footer={
+                <Pagination
+                  meta={meta}
+                  onPageChange={list.setPage}
+                  onPageSizeChange={(nextPageSize) => {
+                    setPageSize(nextPageSize);
+                    list.setPage(1);
+                  }}
+                />
+              }
             >
               <CourseTable
                 courses={items}

@@ -2,14 +2,20 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { PageMeta } from "@/lib/api";
+import { PAGE_SIZE_OPTIONS } from "@/lib/pagination";
 
 interface PaginationProps {
   meta: PageMeta;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
 }
 
 /** Previous/next controls with a "Showing x–y of z" summary. */
-export function Pagination({ meta, onPageChange }: PaginationProps) {
+export function Pagination({
+  meta,
+  onPageChange,
+  onPageSizeChange,
+}: PaginationProps) {
   const { page, limit, total } = meta;
   const pageCount = Math.max(1, Math.ceil(total / limit));
   const first = total === 0 ? 0 : (page - 1) * limit + 1;
@@ -20,9 +26,26 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
       aria-label="Pagination"
       className="flex flex-wrap items-center justify-between gap-3 text-sm"
     >
-      <p aria-live="polite" className="text-muted-foreground">
-        Showing {first}–{last} of {total}
-      </p>
+      <div className="flex items-center gap-3 text-muted-foreground">
+        <p aria-live="polite">
+          Showing {first}–{last} of {total}
+        </p>
+        <label className="flex items-center gap-2">
+          <span className="sr-only">Rows per page</span>
+          <select
+            aria-label="Rows per page"
+            value={limit}
+            onChange={(event) => onPageSizeChange(Number(event.target.value))}
+            className="h-9 rounded-md border border-input bg-card px-2 text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+          >
+            {PAGE_SIZE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option} per page
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="flex items-center gap-2">
         <Button
           variant="outline"

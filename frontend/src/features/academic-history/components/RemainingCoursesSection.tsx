@@ -1,4 +1,6 @@
 import { SectionCard } from "@/components/SectionCard";
+import { Pagination } from "@/components/Pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 
 import { SEASON_LABEL } from "../labels";
 import type { RemainingCourse } from "../types";
@@ -34,6 +36,9 @@ interface RemainingCoursesSectionProps {
 export function RemainingCoursesSection({
   courses,
 }: RemainingCoursesSectionProps) {
+  const { pageItems, meta, setPage, setPageSize } =
+    useClientPagination(courses);
+
   return (
     <SectionCard
       title="Remaining courses"
@@ -45,12 +50,21 @@ export function RemainingCoursesSection({
           progress.
         </p>
       ) : (
-        <CourseTable
-          caption="Remaining courses with prerequisites and offering season"
-          columns={COLUMNS}
-          courses={courses}
-          getKey={(course) => course.courseId}
-        />
+        <>
+          <CourseTable
+            caption="Remaining courses with prerequisites and offering season"
+            columns={COLUMNS}
+            courses={pageItems}
+            getKey={(course) => course.courseId}
+          />
+          <div className="mt-4">
+            <Pagination
+              meta={meta}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </div>
+        </>
       )}
     </SectionCard>
   );

@@ -39,7 +39,7 @@ export function StudentCoursesPage() {
 
   const courses = state.status === "ready" ? state.data.courses : [];
   const filteredCourses = filterRegisteredCourses(courses, searchTerm);
-  const { pageItems, meta, setPage, resetPage } =
+  const { pageItems, meta, setPage, setPageSize, resetPage } =
     useClientPagination(filteredCourses);
   const isSearching = searchTerm.trim() !== "";
 
@@ -69,7 +69,11 @@ export function StudentCoursesPage() {
         }
         footer={
           state.status === "ready" && filteredCourses.length > 0 ? (
-            <Pagination meta={meta} onPageChange={setPage} />
+            <Pagination
+              meta={meta}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
           ) : undefined
         }
       >
