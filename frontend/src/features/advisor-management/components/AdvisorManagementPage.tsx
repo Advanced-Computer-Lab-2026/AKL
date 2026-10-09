@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { SectionCard } from "@/components/SectionCard";
 import { TextField } from "@/components/TextField";
@@ -38,8 +38,9 @@ export function AdvisorManagementPage() {
       setAddedAdvisor({ fullName: data.fullName, email });
       setStatus({ type: "success", message: `Advisor ${data.fullName} has been added to the system.` });
       setEmail("");
-    } catch (err: any) {
-      setStatus({ type: "error", message: err.message });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "An unexpected error occurred.";
+      setStatus({ type: "error", message });
     }
   }
 
@@ -52,8 +53,9 @@ export function AdvisorManagementPage() {
       setStatus({ type: "success", message: "Advisor has been removed from the system." });
       setRemoveEmail("");
       setIsRemoveDialogOpen(false);
-    } catch (err: any) {
-      setStatus({ type: "error", message: err.message });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "An unexpected error occurred.";
+      setStatus({ type: "error", message });
       setIsRemoveDialogOpen(false);
     }
   }

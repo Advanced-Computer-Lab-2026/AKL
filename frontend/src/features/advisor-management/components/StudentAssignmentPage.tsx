@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { apiRequest } from "@/lib/api";
+import { useState, useEffect, useCallback } from "react";
+import { apiRequest, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { SectionCard } from "@/components/SectionCard";
 import { TextField } from "@/components/TextField";
@@ -28,22 +28,28 @@ export function StudentAssignmentPage() {
   const [status, setStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
 
-  if (!user) return null;
-
-  async function fetchStudents() {
+  const fetchStudents = useCallback(async () => {
+    if (!token) return;
     try {
       const data = await apiRequest<{ data: Student[] }>("/students", {
         token,
       });
       setStudents(data.data);
-    } catch (err: any) {
-      setStatus({ type: "error", message: err.message });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "An unexpected error occurred.";
+      setStatus({ type: "error", message });
     }
-  }
+  }, [token]);
 
   useEffect(() => {
-    fetchStudents();
-  }, []);
+    async function load() {
+      if (!token) return;
+      await fetchStudents();
+    }
+    load();
+  }, [fetchStudents, token]);
+
+  if (!user) return null;
 
   async function handleAssignAdvisor() {
     if (!selectedStudentId) return;
@@ -59,8 +65,9 @@ export function StudentAssignmentPage() {
       setAdvisorEmail("");
       setIsAssignDialogOpen(false);
       await fetchStudents(); // Refresh list
-    } catch (err: any) {
-      setStatus({ type: "error", message: err.message });
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "An unexpected error occurred.";
+      setStatus({ type: "error", message });
     }
   }
 
