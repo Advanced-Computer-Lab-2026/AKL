@@ -1,0 +1,84 @@
+/**
+ * @file schedule.controller.js
+ * @description HTTP handlers for group schedules, schedule templates, template assignment and schedule views.
+ */
+
+const groups = require("../services/groupSchedule.service");
+const templates = require("../services/scheduleTemplate.service");
+const schedules = require("../services/schedule.service");
+
+const createGroup = async (req, res) => {
+  res.status(201).json({ success: true, data: await groups.createGroup(req.user, req.body) });
+};
+
+const updateGroup = async (req, res) => {
+  res.json({ success: true, data: await groups.updateGroup(req.user, req.params.groupId, req.body) });
+};
+
+const listGroups = async (req, res) => {
+  res.json({ success: true, data: await groups.listGroups(req.query) });
+};
+
+const getGroup = async (req, res) => {
+  res.json({ success: true, data: await groups.getGroup(req.params.groupId) });
+};
+
+const createTemplate = async (req, res) => {
+  res.status(201).json({ success: true, data: await templates.createTemplate(req.user, req.body) });
+};
+
+const updateTemplate = async (req, res) => {
+  res.json({ success: true, data: await templates.updateTemplate(req.user, req.params.templateId, req.body) });
+};
+
+const listTemplates = async (req, res) => {
+  res.json({ success: true, data: await templates.listTemplates(req.query) });
+};
+
+const listOptions = async (req, res) => {
+  res.json({ success: true, data: await templates.listOptions() });
+};
+
+const getTemplate = async (req, res) => {
+  res.json({ success: true, data: await templates.getTemplate(req.params.templateId) });
+};
+
+const assignTemplate = async (req, res) => {
+  const data = await schedules.assignStudentToTemplate(req.user, req.params.studentId, req.body.templateId);
+  res.json({ success: true, data });
+};
+
+const getMySchedule = async (req, res) => {
+  res.json({ success: true, data: await schedules.getScheduleView(req.user, req.user) });
+};
+
+const getStudentSchedule = async (req, res) => {
+  res.json({ success: true, data: await schedules.getStudentScheduleView(req.user, req.params.studentId) });
+};
+
+const markReady = async (req, res) => {
+  await schedules.markReadyForStudentReview(req.user, req.params.studentId);
+  res.json({ success: true, data: { workflowStatus: "READY_FOR_STUDENT_REVIEW" } });
+};
+
+const saveDraft = async (req, res) => {
+  const { workflowStatus } = await schedules.saveDraftSchedule(req.user, req.params.studentId, req.body.entries);
+  res.json({ success: true, data: { workflowStatus } });
+};
+
+module.exports = {
+  saveDraft,
+  markReady,
+  createGroup,
+  updateGroup,
+  listGroups,
+  getGroup,
+  createTemplate,
+  updateTemplate,
+  listTemplates,
+  listOptions,
+  getTemplate,
+  assignTemplate,
+  getMySchedule,
+  getStudentSchedule,
+};

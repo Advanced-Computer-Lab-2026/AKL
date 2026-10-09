@@ -1,0 +1,110 @@
+/**
+ * @file schedule.validator.js
+ * @description Request body schemas for group schedules, schedule templates and template assignment.
+ */
+
+const { z } = require("zod");
+const { Major, PublicationStatus } = require("../models/enums");
+
+const objectId = (label) =>
+  z.string({ error: `${label} is required` }).regex(/^[a-f\d]{24}$/i, { error: `${label} is not a valid ID` });
+
+// Strict: a group entry cannot carry tutorial/lab slots and a template entry cannot override the lecture.
+const groupEntrySchema = z.strictObject({
+  offering: objectId("Offering"),
+  lectureSlot: objectId("Lecture slot").nullish(),
+});
+const templateEntrySchema = z.strictObject({
+  offering: objectId("Offering"),
+  tutorialSlot: objectId("Tutorial slot").nullish(),
+  labSlot: objectId("Lab slot").nullish(),
+});
+
+const draftEntrySchema = z.strictObject({
+  offering: objectId("Offering"),
+  lectureSlot: objectId("Lecture slot").nullish(),
+  tutorialSlot: objectId("Tutorial slot").nullish(),
+  labSlot: objectId("Lab slot").nullish(),
+});
+
+const major = z.enum(Object.values(Major), { error: `Major must be one of ${Object.values(Major).join(", ")}` });
+const semester = z
+  .number({ error: "Semester is required" })
+  .int({ error: "Semester must be a whole number" })
+  .min(1, { error: "Semester must be between 1 and 10" })
+  .max(10, { error: "Semester must be between 1 and 10" });
+const groupNumber = z
+  .number({ error: "Group number is required" })
+  .int({ error: "Group number must be a whole number" })
+  .min(1, { error: "Group number must be at least 1" });
+const templateIdentifier = z
+  .string({ error: "Template identifier is required" })
+  .trim()
+  .min(1, { error: "Template identifier is required" })
+  .max(30, { error: "Template identifier must be at most 30 characters" });
+const publicationStatus = z.enum(Object.values(PublicationStatus), {
+  error: "Publication status must be PUBLISHED or UNPUBLISHED",
+});
+
+const atLeastOne = { error: "Provide at least one field to update" };
+const hasFields = (body) => Object.keys(body).length > 0;
+
+const groupFields = z.object({
+  major,
+  semester,
+  groupNumber,
+  entries: z
+    .array(groupEntrySchema, { error: "Entries must be a list of courses" })
+    .min(1, { error: "A group schedule needs at least one course" }),
+});
+
+/** POST /api/group-schedules body. */
+const createGroupSchema = groupFields;
+
+/** PATCH /api/group-schedules/:groupId body (any subset, at least one field). */
+const updateGroupSchema = groupFields.partial().refine(hasFields, atLeastOne);
+
+const templateFields = z.object({
+  templateIdentifier,
+  // Courses without a tutorial or lab can be left out, so an empty list is valid.
+  entries: z.array(templateEntrySchema, { error: "Entries must be a list of courses" }),
+  publicationStatus,
+});
+
+/** POST /api/schedule-templates body. New templates start unpublished. */
+const createTemplateSchema = templateFields.extend({
+  groupSchedule: objectId("Group schedule"),
+  entries: templateFields.shape.entries.default([]),
+  publicationStatus: publicationStatus.default("UNPUBLISHED"),
+});
+
+/** PATCH /api/schedule-templates/:templateId body (any subset, at least one field). Sending a different `groupSchedule` moves the template. */
+const updateTemplateSchema = templateFields
+  .partial()
+  .extend({ groupSchedule: objectId("Group schedule").optional() })
+  .refine(hasFields, atLeastOne);
+
+/** GET /api/group-schedules and /api/schedule-templates query (all optional filters). */
+const listQuerySchema = z.object({
+  major: major.optional(),
+  semester: z.coerce.number().int().min(1).max(10).optional(),
+  groupSchedule: objectId("Group schedule").optional(),
+});
+
+/** PUT /api/students/:studentId/standard-schedule body. */
+const assignTemplateSchema = z.object({ templateId: objectId("Template") });
+
+/** PUT /api/students/:studentId/draft-schedule body. An empty list clears the draft. */
+const saveDraftSchema = z.object({
+  entries: z.array(draftEntrySchema, { error: "Entries must be a list of courses" }),
+});
+
+module.exports = {
+  saveDraftSchema,
+  createGroupSchema,
+  updateGroupSchema,
+  createTemplateSchema,
+  updateTemplateSchema,
+  assignTemplateSchema,
+  listQuerySchema,
+};

@@ -15,6 +15,7 @@ module.exports = {
   Instructor: require("./Instructor.model"),
   CourseOffering: require("./CourseOffering.model"),
   SlotGroup: require("./SlotGroup.model"),
+  GroupSchedule: require("./GroupSchedule.model"),
   ScheduleTemplate: require("./ScheduleTemplate.model"),
   Schedule: require("./Schedule.model"),
   SchedulingPreference: require("./SchedulingPreference.model"),

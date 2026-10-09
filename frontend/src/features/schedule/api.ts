@@ -1,0 +1,115 @@
+import { apiRequest } from "@/lib/api";
+
+import type {
+  DraftEntryInput,
+  GroupSchedule,
+  GroupScheduleInput,
+  OfferingOption,
+  ScheduleTemplate,
+  ScheduleView,
+  TemplateInput,
+} from "./types";
+
+export function fetchMySchedule(token: string) {
+  return apiRequest<ScheduleView>("/schedules/me", { token });
+}
+
+export function fetchStudentSchedule(token: string, studentId: string) {
+  return apiRequest<ScheduleView>(`/students/${studentId}/schedule`, {
+    token,
+  });
+}
+
+export function assignStudentToTemplate(
+  token: string,
+  studentId: string,
+  templateId: string,
+) {
+  return apiRequest<unknown>(`/students/${studentId}/standard-schedule`, {
+    method: "PUT",
+    body: { templateId },
+    token,
+  });
+}
+
+export function markScheduleReady(token: string, studentId: string) {
+  return apiRequest<unknown>(`/students/${studentId}/schedule/ready`, {
+    method: "POST",
+    token,
+  });
+}
+
+/** The term's offerings and slots, for advisors and coordinators building a draft. */
+export function fetchScheduleOptions(token: string) {
+  return apiRequest<OfferingOption[]>("/schedules/options", { token });
+}
+
+export function saveDraftSchedule(
+  token: string,
+  studentId: string,
+  entries: DraftEntryInput[],
+) {
+  return apiRequest<unknown>(`/students/${studentId}/draft-schedule`, {
+    method: "PUT",
+    body: { entries },
+    token,
+  });
+}
+
+export function fetchGroups(token: string) {
+  return apiRequest<GroupSchedule[]>("/group-schedules", { token });
+}
+
+export function fetchGroup(token: string, groupId: string) {
+  return apiRequest<GroupSchedule>(`/group-schedules/${groupId}`, { token });
+}
+
+export function saveGroup(
+  token: string,
+  groupId: string | undefined,
+  body: GroupScheduleInput,
+) {
+  return apiRequest<GroupSchedule>(
+    groupId ? `/group-schedules/${groupId}` : "/group-schedules",
+    { method: groupId ? "PATCH" : "POST", body, token },
+  );
+}
+
+export function fetchTemplates(token: string) {
+  return apiRequest<ScheduleTemplate[]>("/schedule-templates", { token });
+}
+
+export function fetchTemplate(token: string, templateId: string) {
+  return apiRequest<ScheduleTemplate>(`/schedule-templates/${templateId}`, {
+    token,
+  });
+}
+
+export function fetchOfferingOptions(token: string) {
+  return apiRequest<OfferingOption[]>("/schedule-templates/options", {
+    token,
+  });
+}
+
+export function setTemplateStatus(
+  token: string,
+  templateId: string,
+  publicationStatus: ScheduleTemplate["publicationStatus"],
+) {
+  return apiRequest<ScheduleTemplate>(`/schedule-templates/${templateId}`, {
+    method: "PATCH",
+    body: { publicationStatus },
+    token,
+  });
+}
+
+export function saveTemplate(
+  token: string,
+  templateId: string | undefined,
+  body: TemplateInput,
+) {
+  return apiRequest<ScheduleTemplate>(
+    templateId ? `/schedule-templates/${templateId}` : "/schedule-templates",
+    { method: templateId ? "PATCH" : "POST", body, token },
+  );
+}

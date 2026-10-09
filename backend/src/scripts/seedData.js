@@ -19,6 +19,7 @@ const {
   SlotType,
   StudentType,
 } = require("../models/enums");
+const { toTermDates } = require("../utils/termDates");
 
 /** Fixed date so re-running the seed produces identical documents. */
 const SEED_DATE = new Date("2026-09-01T00:00:00Z");
@@ -272,6 +273,157 @@ const STUDENTS = [
       advisingReason: AdvisingReason.PROBATION,
     },
   },
+  // ---- More advising students (Req 36): every advising status, and enough
+  // students that a 10-per-page list needs a second page. ----
+  {
+    fullName: "Salma Adel",
+    email: "salma.adel@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
+    studentProfile: {
+      studentId: "58-40111",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 5,
+      studyGroup: "T17",
+      gpa: 3.3,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.FAILED_COURSES,
+    },
+  },
+  {
+    fullName: "Mostafa Hany",
+    email: "mostafa.hany@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "57-40222",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 5,
+      studyGroup: "T18",
+      gpa: 3.6,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.UNATTENDED_COURSES,
+    },
+  },
+  {
+    fullName: "Nadine Kamal",
+    email: "nadine.kamal@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
+    studentProfile: {
+      studentId: "59-40333",
+      studentType: StudentType.ADVISING,
+      major: Major.DMET,
+      currentSemester: 5,
+      studyGroup: "D5",
+      gpa: 4.0,
+      academicStanding: AcademicStanding.PROBATION,
+      advisingReason: AdvisingReason.PROBATION,
+    },
+  },
+  {
+    fullName: "Seif Hamdy",
+    email: "seif.hamdy@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "56-40444",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 5,
+      studyGroup: "T19",
+      gpa: 2.8,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.TRANSFER,
+    },
+  },
+  {
+    fullName: "Habiba Ashraf",
+    email: "habiba.ashraf@student.guc.edu.eg",
+    studentProfile: {
+      studentId: "60-40555",
+      studentType: StudentType.ADVISING,
+      major: Major.DMET,
+      currentSemester: 5,
+      studyGroup: "D6",
+      gpa: 3.0,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.UNDECLARED_MAJOR,
+    },
+  },
+  {
+    fullName: "Ali Mansour",
+    email: "ali.mansour@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
+    studentProfile: {
+      studentId: "58-40666",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 5,
+      studyGroup: "T20",
+      gpa: 3.7,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.FAILED_COURSES,
+    },
+  },
+  {
+    fullName: "Jana Wagdy",
+    email: "jana.wagdy@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "61-40777",
+      studentType: StudentType.ADVISING,
+      major: Major.DMET,
+      currentSemester: 5,
+      studyGroup: "D10",
+      gpa: 2.6,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.TRANSFER,
+    },
+  },
+  {
+    fullName: "Khaled Fouad",
+    email: "khaled.fouad@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "55-40888",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 5,
+      studyGroup: "T21",
+      gpa: 3.9,
+      academicStanding: AcademicStanding.PROBATION,
+      advisingReason: AdvisingReason.PROBATION,
+    },
+  },
+  {
+    fullName: "Rana Said",
+    email: "rana.said@student.guc.edu.eg",
+    isActive: false,
+    studentProfile: {
+      studentId: "62-40999",
+      studentType: StudentType.ADVISING,
+      major: Major.DMET,
+      currentSemester: 5,
+      studyGroup: "D11",
+      gpa: 3.2,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.UNATTENDED_COURSES,
+    },
+  },
+  {
+    fullName: "Hoda Samy",
+    email: "hoda.samy@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "59-41000",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 5,
+      studyGroup: "T22",
+      gpa: 3.4,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.FAILED_COURSES,
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -281,18 +433,22 @@ const STUDENTS = [
 // ---------------------------------------------------------------------------
 
 /**
- * Placeholder "current term" until the academic term feature exists. The dates
- * are deliberately wide so the term still contains "today" when the seed is re-run.
+ * The seeded "current" winter term, shared by every seed script so there is
+ * exactly one. Dates go through the same end-of-day rules as the API
+ * (utils/termDates.js). The next term can be created from the Administrator's
+ * Academic terms page once these dates pass.
  */
 const MOCK_TERM = {
   academicYear: "2026-2027",
   season: Season.WINTER,
-  termStart: new Date("2026-09-01T00:00:00Z"),
-  termEnd: new Date("2027-08-31T23:59:59Z"),
-  teachingStart: new Date("2026-09-20T00:00:00Z"),
-  teachingEnd: new Date("2027-01-15T00:00:00Z"),
-  advisingDeadline: new Date("2026-10-15T00:00:00Z"),
-  swapDeadline: new Date("2026-10-31T00:00:00Z"),
+  ...toTermDates({
+    termStart: "2026-09-01",
+    termEnd: "2027-01-31",
+    teachingStart: "2026-09-20",
+    teachingEnd: "2027-01-10",
+    advisingDeadline: "2026-10-15",
+    swapDeadline: "2026-10-31",
+  }),
 };
 
 const BOTH_MAJORS = [Major.CS, Major.DMET];
@@ -478,7 +634,70 @@ const MOCK_SCHEDULES = {
     courses: ["CSEN 501", "CSEN 503", "MATH 501", "CSEN 605"],
   },
   // Malak (advising) deliberately has NO schedule: not finalized yet.
+  // ---- Schedules for the extra advising students (Req 36). Only the workflow
+  // status is set here: the blocking step is derived from it in code
+  // (utils/blockingStep.js) and statusUpdatedAt is set by the Schedule model.
+  "salma.adel@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PENDING_APPROVAL,
+    courses: ["CSEN 501", "CSEN 502", "MATH 501"],
+  },
+  "mostafa.hany@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE,
+    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
+  },
+  "nadine.kamal@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT,
+    courses: SEMESTER_5_COMMON_COURSES,
+  },
+  "seif.hamdy@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.READY_TO_PROCESS,
+    courses: ["CSEN 501", "CSEN 503", "MATH 501"],
+  },
+  "habiba.ashraf@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.NOT_STARTED,
+    courses: [],
+  },
+  "ali.mansour@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT,
+    courses: ["CSEN 501", "CSEN 605"],
+  },
+  "jana.wagdy@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PROCESSED,
+    processedByEmail: "omar.sherif@guc.edu.eg",
+    courses: ["MATH 501", "CSEN 503", "CSEN 605"],
+  },
+  "khaled.fouad@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING,
+    courses: ["CSEN 501", "CSEN 502", "CSEN 503"],
+  },
+  "hoda.samy@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
+    courses: ["CSEN 501", "CSEN 502", "MATH 501", "CSEN 605"],
+  },
+  // Rana (advising, inactive) deliberately has NO schedule.
 };
+
+const INSTRUCTORS = [
+  { fullName: "Dr. Slim Abdennadher", email: "slim.abdennadher@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Haythem Ismail", email: "haythem.ismail@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Tamer El-Batt", email: "tamer.elbatt@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Milad Ghantous", email: "milad.ghantous@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Amr El-Mougy", email: "amr.elmougy@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Maggie Mashaly", email: "maggie.mashaly@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Mervat Abu-Elkheir", email: "mervat.abuelkheir@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Mohamed Mostafa", email: "mohamed.mostafa@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Nourhan Ehab", email: "nourhan.ehab@guc.edu.eg", isActive: true },
+  { fullName: "Dr. Ahmed Hassan", email: "ahmed.hassan@guc.edu.eg", isActive: true },
+];
 
 module.exports = {
   SEED_DATE,
@@ -490,4 +709,5 @@ module.exports = {
   MOCK_SCHEDULES,
   MOCK_SLOTS,
   MOCK_SLOT_GROUP_DEFAULTS,
+  INSTRUCTORS,
 };

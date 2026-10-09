@@ -1,6 +1,11 @@
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router";
+
 import { Alert } from "@/components/Alert";
+import { buttonVariants } from "@/components/ui/button";
 import { AdvisingCard, StudentProfileCard } from "@/features/student-profile";
 import { useAuth } from "@/hooks/useAuth";
+import { MY_ACADEMIC_HISTORY_PATH } from "@/lib/routes";
 
 export function StudentDashboardPage() {
   const { user } = useAuth();
@@ -15,17 +20,30 @@ export function StudentDashboardPage() {
   }
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <StudentProfileCard
         fullName={user.fullName}
         email={user.email}
         profile={profile}
       />
       {profile.studentType === "ADVISING" && (
-        <AdvisingCard
-          reason={profile.advisingReason}
-          advisor={profile.assignedAdvisor}
-        />
+        <>
+          <AdvisingCard
+            reason={profile.advisingReason}
+            advisor={profile.assignedAdvisor}
+          />
+          <Link
+            to={MY_ACADEMIC_HISTORY_PATH}
+            className={buttonVariants({
+              variant: "outline",
+              size: "lg",
+              className: "self-start",
+            })}
+          >
+            View my academic history
+            <ArrowRight />
+          </Link>
+        </>
       )}
     </div>
   );

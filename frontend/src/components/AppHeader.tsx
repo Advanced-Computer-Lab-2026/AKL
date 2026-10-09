@@ -1,33 +1,40 @@
-import { LogOut } from "lucide-react";
-
 import { Logo } from "@/components/Logo";
-import { PaletteSwitcher } from "@/components/PaletteSwitcher";
-import { Button } from "@/components/ui/button";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
   firstName: string;
-  subtitle: string;
+  /** The greeting is only for the dashboard; other pages have their own heading. */
+  isDashboard: boolean;
   onLogout: () => void;
 }
 
-export function AppHeader({ firstName, subtitle, onLogout }: AppHeaderProps) {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <Logo className="mb-3 h-8 md:hidden" />
-        <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-3xl">
-          Welcome back, {firstName}
-        </h1>
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      </div>
+function greeting(hour = new Date().getHours()) {
+  if (hour < 12) return "Good morning";
+  return hour < 18 ? "Good afternoon" : "Good evening";
+}
 
-      <div className="flex items-center gap-2">
-        <PaletteSwitcher />
-        <Button variant="outline" size="lg" onClick={onLogout}>
-          <LogOut />
-          Log out
-        </Button>
+/**
+ * The dashboard greeting. On small screens the sidebar is hidden, so the header
+ * also carries the logo and the settings menu there.
+ */
+export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) {
+  return (
+    <header
+      className={cn(
+        "flex shrink-0 items-center justify-between gap-4",
+        !isDashboard && "md:hidden",
+      )}
+    >
+      <div className="min-w-0">
+        <Logo className={cn("text-2xl md:hidden", isDashboard && "mb-3 block")} />
+        {isDashboard && (
+          <h1 className="font-heading text-2xl leading-tight font-semibold sm:text-[30px]">
+            {greeting()}, {firstName}
+          </h1>
+        )}
       </div>
+      <SettingsMenu side="bottom" onLogout={onLogout} className="md:hidden" />
     </header>
   );
 }

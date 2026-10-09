@@ -1,36 +1,64 @@
 import * as React from "react";
 
 import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
+import { Pagination } from "@/components/Pagination";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Spinner } from "@/components/Spinner";
-import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import {
+  StudentDirectoryFilters,
   StudentDirectoryTable,
   useDirectoryStudents,
 } from "@/features/student-directory";
+import {
+  countActiveDirectoryFilters,
+  EMPTY_DIRECTORY_FILTERS,
+  filterDirectoryStudents,
+  type DirectoryFilters,
+} from "@/features/student-directory/filters";
+import { studentAcademicHistoryPath } from "@/lib/routes";
 
 export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
+  const { user } = useAuth();
+  const schedulesBase =
+    user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/users";
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [filters, setFilters] = React.useState<DirectoryFilters>(
+    EMPTY_DIRECTORY_FILTERS,
+  );
 
   const filteredStudents =
     state.status === "ready"
-      ? state.students.filter((student) => {
-          const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
-          if (!normalizedSearch) return true;
-
-          return [
-            student.studentProfile.studentId,
-            student.fullName,
-            student.email,
-          ].some((value) =>
-            value.toLocaleLowerCase().includes(normalizedSearch),
-          );
-        })
+      ? filterDirectoryStudents(state.students, searchTerm, filters)
       : [];
+  const { pageItems, meta, setPage, resetPage } =
+    useClientPagination(filteredStudents);
+  const activeCount = countActiveDirectoryFilters(searchTerm, filters);
+  const isFiltering = activeCount > 0;
+  const total = filteredStudents.length;
+
+  // Any change to the search or a filter goes back to the first page.
+  const changeSearch = (value: string) => {
+    setSearchTerm(value);
+    resetPage();
+  };
+  const changeFilter = (field: keyof DirectoryFilters, value: string) => {
+    setFilters((current) => ({ ...current, [field]: value }));
+    resetPage();
+  };
+  const clearAll = () => {
+    setSearchTerm("");
+    setFilters(EMPTY_DIRECTORY_FILTERS);
+    resetPage();
+  };
 
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex h-full min-h-0 flex-col gap-5">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
           Student directory
@@ -41,14 +69,23 @@ export function StudentDirectoryPage() {
       </header>
 
       {state.status === "ready" && (
-        <TextField
-          id="student-search"
-          label="Search students"
-          type="search"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Search by student ID, full name, or GUC email"
-          autoComplete="off"
+        <SearchFilterBar
+          searchValue={searchTerm}
+          onSearch={changeSearch}
+          searchLabel="Search students"
+          placeholder="Search by student ID, full name or GUC email"
+          filters={{
+            activeCount,
+            onClear: clearAll,
+            panel: (
+              <StudentDirectoryFilters
+                students={state.students}
+                advisors={state.advisors}
+                value={filters}
+                onChange={changeFilter}
+              />
+            ),
+          }}
         />
       )}
 
@@ -65,20 +102,56 @@ export function StudentDirectoryPage() {
       {state.status === "error" && (
         <div className="flex flex-col items-start gap-3">
           <Alert>{state.message}</Alert>
-          <Button variant="outline" onClick={retry}>
+          <Button variant="outline" size="lg" onClick={retry}>
             Try again
           </Button>
         </div>
       )}
 
-      {state.status === "ready" &&
-        (filteredStudents.length > 0 ? (
-          <StudentDirectoryTable students={filteredStudents} />
-        ) : searchTerm.trim() ? (
-          <Alert variant="info">No students match “{searchTerm.trim()}”.</Alert>
-        ) : (
-          <Alert variant="info">No GUC students were found.</Alert>
-        ))}
+      {state.status === "ready" && (
+        <ListPanel
+          title="GUC students"
+          isTitleVisible={false}
+          description={
+            isFiltering
+              ? `${total} of ${state.students.length} students match`
+              : `${state.students.length} students`
+          }
+          footer={
+            total > 0 ? (
+              <Pagination meta={meta} onPageChange={setPage} />
+            ) : undefined
+          }
+        >
+          {total > 0 ? (
+            <StudentDirectoryTable
+              students={pageItems}
+              search={searchTerm}
+              getDetailsHref={(id) => `${schedulesBase}/${id}`}
+              getScheduleHref={(id) => `${schedulesBase}/${id}/schedule`}
+              getHistoryHref={
+                user?.role === "COORDINATOR"
+                  ? (id) => studentAcademicHistoryPath("COORDINATOR", id)
+                  : undefined
+              }
+            />
+          ) : (
+            <ListEmptyState
+              message={
+                isFiltering
+                  ? "No students match these filters."
+                  : "No GUC students were found."
+              }
+            >
+              {isFiltering && (
+                <Button size="lg" onClick={clearAll}>
+                  Clear filters
+                </Button>
+              )}
+            </ListEmptyState>
+          )}
+        </ListPanel>
+      )}
     </div>
   );
 }

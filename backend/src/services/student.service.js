@@ -7,10 +7,12 @@ const mongoose = require("mongoose");
 const { AcademicTerm, User, ActivityLog } = require("../models");
 const {
   AcademicStanding,
+  AdvisingStatus,
   AdvisingWorkflowStatus,
   Major,
   NormalWorkflowStatus,
   Role,
+  ScheduleType,
   StudentType,
 } = require("../models/enums");
 const {
@@ -19,6 +21,11 @@ const {
   MAX_LIMIT,
 } = require("../config/constants");
 const AppError = require("../utils/AppError");
+const {
+  BLOCKING_PARTIES,
+  getBlockingInfo,
+  getStatusesBlockedBy,
+} = require("../utils/blockingStep");
 
 /* ------------------------------ Helpers ------------------------------ */
 
@@ -145,7 +152,6 @@ const studentProjection = {
   ...Object.fromEntries(PROFILE_FIELDS.map((f) => [`studentProfile.${f}`, 1])),
   currentAdvisor: 1,
   workflowStatus: 1,
-  blockingStep: 1,
   lastUpdatedAt: 1,
 };
 
@@ -169,7 +175,6 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
                 $project: {
                   _id: 0,
                   workflowStatus: 1,
-                  blockingStep: 1,
                   statusUpdatedAt: 1,
                 },
               },
@@ -190,7 +195,6 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
       workflowStatus: {
         $ifNull: ["$currentSchedule.workflowStatus", DEFAULT_WORKFLOW_STATUS],
       },
-      blockingStep: "$currentSchedule.blockingStep",
       lastUpdatedAt: "$currentSchedule.statusUpdatedAt",
       currentAdvisorId: {
         $arrayElemAt: [
@@ -200,6 +204,12 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
                 $filter: {
                   input: "$studentProfile.advisorHistory",
                   as: "assignment",
+                  // An assignment with no endedAt field at all is still current;
+                  // inside an aggregation a missing field is not equal to null.
+                  cond: {
+                    $eq: [{ $ifNull: ["$$assignment.endedAt", null] }, null],
+                  },
+                },
                      cond: { $eq: [{ $ifNull: ["$$assignment.endedAt", null] }, null] },                },
               },
               as: "assignment",
@@ -225,6 +235,25 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
   { $project: studentProjection },
 ];
 
+/**
+ * What an advising student's schedule is waiting for: { by, text } or null.
+ * Normal students have no blocking step. A student with no schedule yet has
+ * already been given the default NOT_STARTED status by the pipeline.
+ */
+const deriveBlockingStep = (studentProfile, workflowStatus, currentAdvisor) =>
+  studentProfile.studentType === StudentType.ADVISING
+    ? getBlockingInfo(
+        { scheduleType: ScheduleType.ADVISING, workflowStatus },
+        {
+          studentProfile: {
+            advisorHistory: currentAdvisor
+              ? [{ advisor: currentAdvisor._id }]
+              : [],
+          },
+        },
+      )
+    : null;
+
 // Input is always an aggregation result, so the projection already limits `studentProfile`.
 const formatStudent = ({
   _id,
@@ -234,7 +263,6 @@ const formatStudent = ({
   studentProfile,
   currentAdvisor,
   workflowStatus,
-  blockingStep,
   lastUpdatedAt,
 }) => ({
   id: String(_id),
@@ -253,10 +281,41 @@ const formatStudent = ({
         }
       : null,
     workflowStatus,
-    blockingStep: blockingStep ?? null,
+    // Derived from the workflow status (utils/blockingStep.js), never stored.
+    blockingStep: deriveBlockingStep(studentProfile, workflowStatus, currentAdvisor),
     lastUpdatedAt: lastUpdatedAt ?? null,
   },
 });
+
+/**
+ * Filters applied after the schedule and advisor are joined. The blocking step
+ * is derived from the workflow status, so `?blockingStep=STUDENT|ADVISOR|COORDINATOR`
+ * becomes "the statuses that wait on that party" (utils/blockingStep.js). A
+ * student with no schedule counts as NOT_STARTED (the pipeline defaults it), and
+ * NOT_STARTED waits on the advisor if one is assigned, otherwise on the coordinator.
+ */
+const buildPostMatch = (query) => {
+  const postMatch = {};
+  if (query.workflowStatus !== undefined) {
+    postMatch.workflowStatus = query.workflowStatus;
+  }
+
+  if (query.blockingStep !== undefined) {
+    assertEnum(query.blockingStep, BLOCKING_PARTIES, "blockingStep");
+    const { statuses, notStarted } = getStatusesBlockedBy(query.blockingStep);
+    const anyOf = [{ workflowStatus: { $in: statuses } }];
+    if (notStarted) {
+      anyOf.push({
+        workflowStatus: AdvisingWorkflowStatus.NOT_STARTED,
+        currentAdvisorId: notStarted === "withAdvisor" ? { $ne: null } : null,
+      });
+    }
+    postMatch["studentProfile.studentType"] = StudentType.ADVISING;
+    postMatch.$or = anyOf;
+  }
+
+  return postMatch;
+};
 
 /* ------------------------------ Public API ------------------------------ */
 
@@ -266,11 +325,7 @@ const listStudents = async (query = {}) => {
   assertEnum(query.workflowStatus, WORKFLOW_STATUSES, "workflowStatus");
   const match = buildStudentMatch(query);
 
-  const postMatch = Object.fromEntries(
-    ["workflowStatus", "blockingStep"]
-      .filter((key) => query[key] !== undefined)
-      .map((key) => [key, query[key]]),
-  );
+  const postMatch = buildPostMatch(query);
 
   const term = await getCurrentTerm();
   const [result] = await User.aggregate([
@@ -319,6 +374,33 @@ const setStudentAccountStatus = async (studentId, isActive) => {
   return student;
 };
 
+/**
+ * Every advisor, for the "assigned advisor" filter of the student list. Read
+ * from the database, so advisors who have no students yet (and advisors who
+ * were removed from the advising system, flagged) are included.
+ *
+ * @returns {Promise<Array<{ id: string, fullName: string, isRemoved: boolean }>>}
+ */
+const listAdvisorOptions = async () => {
+  const advisors = await User.find({ role: Role.ADVISOR })
+    .select("fullName advisorProfile.advisingStatus")
+    .lean();
+
+  return advisors
+    .map((advisor) => ({
+      id: String(advisor._id),
+      fullName: advisor.fullName,
+      isRemoved: advisor.advisorProfile?.advisingStatus === AdvisingStatus.REMOVED,
+    }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+};
+
+module.exports = {
+  listStudents,
+  getStudent,
+  setStudentAccountStatus,
+  listAdvisorOptions,
+};
 /**
  * Assigns or reassigns an advisor to an advising student.
  *

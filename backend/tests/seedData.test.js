@@ -314,3 +314,41 @@ describe("mock slot groups (Req 33)", () => {
     }
   });
 });
+
+describe("mock advising-list data (Req 36)", () => {
+  const advisingStudents = STUDENTS.filter(
+    (student) => student.studentProfile.studentType === "ADVISING",
+  );
+  const advisingPlans = Object.entries(MOCK_SCHEDULES).filter(
+    ([, plan]) => plan.scheduleType === "ADVISING",
+  );
+
+  test("every advising workflow status appears in at least one mock schedule", () => {
+    const seeded = new Set(advisingPlans.map(([, plan]) => plan.workflowStatus));
+    const { AdvisingWorkflowStatus } = require("../src/models/enums");
+
+    expect(seeded).toEqual(new Set(Object.values(AdvisingWorkflowStatus)));
+  });
+
+  test("the seed stores no blocking step and no fixed update times (both come from code)", () => {
+    for (const [, plan] of Object.entries(MOCK_SCHEDULES)) {
+      expect(plan.blockingStep).toBeUndefined();
+      expect(plan.statusUpdatedAt).toBeUndefined();
+    }
+  });
+
+  test("an advisor's 'Other students' view needs a second page of 10", () => {
+    const nadasOwn = advisingStudents.filter(
+      (student) => student.advisorEmail === "nada.fawzy@guc.edu.eg",
+    ).length;
+
+    expect(advisingStudents.length - nadasOwn).toBeGreaterThan(10);
+  });
+
+  test("every advisor referenced by a mock advising student exists", () => {
+    const advisorEmails = ADVISORS.map((advisor) => advisor.email);
+    for (const student of advisingStudents) {
+      if (student.advisorEmail) expect(advisorEmails).toContain(student.advisorEmail);
+    }
+  });
+});

@@ -18,6 +18,7 @@ const {
   Schedule,
   SlotGroup,
   User,
+  Instructor,
 } = require("../models");
 const {
   AdvisingStatus,
@@ -35,6 +36,7 @@ const {
   MOCK_SCHEDULES,
   MOCK_SLOTS,
   MOCK_SLOT_GROUP_DEFAULTS,
+  INSTRUCTORS,
 } = require("./seedData");
 
 /** ScheduleEntry field that holds each slot type. */
@@ -43,6 +45,7 @@ const SLOT_FIELD_BY_TYPE = {
   [SlotType.TUTORIAL]: "tutorialSlot",
   [SlotType.LAB]: "labSlot",
 };
+const seedSchedule = require("./seedSchedule");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -106,7 +109,10 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     season: MOCK_TERM.season,
   });
   note(!term);
-  term ??= await AcademicTerm.create({ ...MOCK_TERM, createdBy: coordinator._id });
+  term ??= await AcademicTerm.create({
+    ...MOCK_TERM,
+    createdBy: coordinator._id,
+  });
 
   const coursesByCode = {};
   const offeringsByCode = {};
@@ -163,7 +169,8 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
     let filled = 0;
     for (const entry of scheduleDoc.entries) {
       const code = Object.keys(coursesByCode).find(
-        (candidate) => String(coursesByCode[candidate]._id) === String(entry.course),
+        (candidate) =>
+          String(coursesByCode[candidate]._id) === String(entry.course),
       );
       for (const [type, slotGroup] of Object.entries(slotsByCode[code] ?? {})) {
         const field = SLOT_FIELD_BY_TYPE[type];
@@ -191,7 +198,9 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
 
     const entries = plan.courses.map((code) => {
       if (!coursesByCode[code]) {
-        throw new Error(`Mock schedule for ${email} uses unknown course ${code}.`);
+        throw new Error(
+          `Mock schedule for ${email} uses unknown course ${code}.`,
+        );
       }
       return {
         offering: offeringsByCode[code]._id,
@@ -203,14 +212,18 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       ? advisorsByEmail[plan.processedByEmail]
       : null;
 
+    // statusUpdatedAt is set by the Schedule model when the schedule is saved,
+    // and the blocking step is derived from workflowStatus: neither is set here.
     const created = new Schedule({
       ...filter,
       scheduleType: plan.scheduleType,
       workflowStatus: plan.workflowStatus,
-      statusUpdatedAt: SEED_DATE,
       entries,
       createdBy: coordinator._id,
-      ...(processedBy && { processedAt: SEED_DATE, processedBy: processedBy._id }),
+      ...(processedBy && {
+        processedAt: new Date(),
+        processedBy: processedBy._id,
+      }),
     });
     counts.slotsFilled += fillEmptySlots(created);
     await created.save();
@@ -330,6 +343,14 @@ const seed = async () => {
     );
   }
 
+  for (const inst of INSTRUCTORS) {
+    await Instructor.updateOne(
+      { fullName: inst.fullName },
+      { $set: inst },
+      { upsert: true }
+    );
+  }
+
   console.log(`Seeded ${results.length} users:`);
   console.table(results);
 
@@ -337,6 +358,10 @@ const seed = async () => {
   console.log(
     `Mock term, courses, offerings, slot groups and schedules: ${mock.created} created, ${mock.existing} already existed; ${mock.slotsFilled} empty slot fields filled.`,
   );
+
+  // After the mock term, courses and offerings exist: the catalogue builds on them.
+  await seedSchedule(coordinator);
+
   console.log(
     env.seedPassword
       ? "Password: the value of SEED_PASSWORD."

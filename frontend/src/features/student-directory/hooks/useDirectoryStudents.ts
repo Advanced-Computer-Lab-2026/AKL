@@ -2,16 +2,26 @@ import * as React from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
-import { fetchDirectoryStudents, type DirectoryStudent } from "../api";
+import {
+  fetchAdvisorOptions,
+  fetchDirectoryStudents,
+  type AdvisorOption,
+  type DirectoryStudent,
+} from "../api";
 
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; students: DirectoryStudent[] };
+  | {
+      status: "ready";
+      students: DirectoryStudent[];
+      advisors: AdvisorOption[];
+    };
 
 const FALLBACK_MESSAGE =
   "Couldn't load the student directory. Please try again.";
 
+/** Loads every student and every advisor (for the advisor filter). */
 export function useDirectoryStudents() {
   const { token } = useAuth();
   const [state, setState] = React.useState<State>({ status: "loading" });
@@ -21,6 +31,15 @@ export function useDirectoryStudents() {
     if (!token) return undefined;
 
     let isCancelled = false;
+    Promise.all([
+      fetchDirectoryStudents(token),
+      // If only this fails, the filter still offers the advisors seen in the list.
+      fetchAdvisorOptions(token).catch((): AdvisorOption[] => []),
+    ])
+      .then(([students, advisors]) => {
+        if (!isCancelled) setState({ status: "ready", students, advisors });
+      })
+      .catch((error: unknown) => {
 
     async function load() {
       setState({ status: "loading" });
@@ -43,7 +62,10 @@ export function useDirectoryStudents() {
     };
   }, [token, attempt]);
 
-  const retry = () => setAttempt((current) => current + 1);
+  const retry = () => {
+    setState({ status: "loading" });
+    setAttempt((current) => current + 1);
+  };
 
   return { state, retry };
 }

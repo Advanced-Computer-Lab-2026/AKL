@@ -156,6 +156,14 @@ router.get(
   requireRole(...staff),
   studentController.listStudents,
 );
+// Every advisor, for the list's "assigned advisor" filter. Declared before
+// "/:studentId" so "advisor-options" isn't read as a student id.
+router.get(
+  "/advisor-options",
+  authenticate,
+  requireRole(...staff),
+  studentController.listAdvisorOptions,
+);
 router.get(
   "/:studentId",
   authenticate,

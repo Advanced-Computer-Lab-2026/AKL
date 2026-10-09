@@ -1,0 +1,115 @@
+import { SelectField } from "@/components/SelectField";
+
+import type { OfferingOption, SlotOption } from "../types";
+import { DAY_LABEL } from "../utils";
+
+function lectureLabel(slot: SlotOption) {
+  return `G${slot.groupNumber} · ${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+}
+
+/** Tutorial and lab picks shown under the lecture, for schedules that choose all three. */
+export interface ExtraSlots {
+  tutorialSlot: string;
+  labSlot: string;
+  onPick: (field: "tutorialSlot" | "labSlot", slotId: string) => void;
+}
+
+interface LectureRowProps {
+  option: OfferingOption;
+  /** The chosen lecture slot id ("" for none); undefined when the course is not in the group. */
+  lectureSlot: string | undefined;
+  onToggle: (isIncluded: boolean) => void;
+  onPick: (slotId: string) => void;
+  extra?: ExtraSlots;
+}
+
+/** One line: include a course in the group, and choose its lecture. */
+export function LectureRow({
+  option,
+  lectureSlot,
+  onToggle,
+  onPick,
+  extra,
+}: LectureRowProps) {
+  const id = `offering-${option.offering}`;
+  const lectures = option.slots.filter((slot) => slot.type === "LECTURE");
+  const tutorials = option.slots.filter((slot) => slot.type === "TUTORIAL");
+  const labs = option.slots.filter((slot) => slot.type === "LAB");
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border px-3 py-2">
+      <label
+        htmlFor={id}
+        className="flex min-w-48 flex-1 items-center gap-3 text-sm"
+      >
+        <input
+          id={id}
+          type="checkbox"
+          className="size-4 shrink-0 accent-primary"
+          checked={lectureSlot !== undefined}
+          onChange={(event) => onToggle(event.target.checked)}
+        />
+        <span className="min-w-0">
+          <span className="font-semibold">{option.courseCode}</span>
+          <span className="block truncate text-muted-foreground">
+            {option.courseName}
+          </span>
+        </span>
+      </label>
+
+      {lectureSlot !== undefined && lectures.length > 0 && (
+        <div className="w-56 max-w-full">
+          <SelectField
+            id={`${id}-lecture`}
+            label={`${option.courseCode} lecture`}
+            isLabelHidden
+            className="h-9 text-sm"
+            value={lectureSlot}
+            onChange={(event) => onPick(event.target.value)}
+          >
+            <option value="">No lecture</option>
+            {lectures.map((slot) => (
+              <option key={slot.id} value={slot.id}>
+                {lectureLabel(slot)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+      )}
+
+      {lectureSlot !== undefined && extra && (
+        <>
+          {(
+            [
+              ["tutorialSlot", "tutorial", tutorials],
+              ["labSlot", "lab", labs],
+            ] as const
+          ).map(
+            ([field, name, slots]) =>
+              slots.length > 0 && (
+                <div key={field} className="w-full basis-full">
+                  <SelectField
+                    id={`${id}-${field}`}
+                    label={`${option.courseCode} ${name}`}
+                    isLabelHidden
+                    className="h-9 text-sm"
+                    value={extra[field]}
+                    onChange={(event) =>
+                      extra.onPick(field, event.target.value)
+                    }
+                  >
+                    <option value="">No {name}</option>
+                    {slots.map((slot) => (
+                      <option key={slot.id} value={slot.id}>
+                        {lectureLabel(slot)}
+                      </option>
+                    ))}
+                  </SelectField>
+                </div>
+              ),
+          )}
+        </>
+      )}
+    </li>
+  );
+}

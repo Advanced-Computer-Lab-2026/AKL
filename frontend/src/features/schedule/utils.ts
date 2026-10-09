@@ -1,0 +1,216 @@
+import {
+  DAYS,
+  type Day,
+  type GroupSchedule,
+  type GroupSummary,
+  type OfferingOption,
+  type ScheduleSession,
+  type ScheduleTemplate,
+  type ScheduleView,
+  type SlotOption,
+} from "./types";
+
+export const DAY_LABEL: Record<Day, string> = {
+  SATURDAY: "Sat",
+  SUNDAY: "Sun",
+  MONDAY: "Mon",
+  TUESDAY: "Tue",
+  WEDNESDAY: "Wed",
+  THURSDAY: "Thu",
+};
+
+export function groupLabel({ major, semester, groupNumber }: GroupSummary) {
+  return `${major} · Semester ${semester} · Group ${groupNumber}`;
+}
+
+/** Describes the first pair of slots that overlap on the same day, or null. */
+export function findSlotClash(slots: SlotOption[]) {
+  for (let i = 0; i < slots.length; i += 1) {
+    for (let j = i + 1; j < slots.length; j += 1) {
+      const [a, b] = [slots[i], slots[j]];
+      if (
+        a.day === b.day &&
+        toHours(a.startTime) < toHours(b.endTime) &&
+        toHours(b.startTime) < toHours(a.endTime)
+      ) {
+        return `A ${a.type.toLowerCase()} and a ${b.type.toLowerCase()} overlap on ${DAY_LABEL[a.day]}: ${a.startTime}–${a.endTime} and ${b.startTime}–${b.endTime}.`;
+      }
+    }
+  }
+  return null;
+}
+
+/** Sunday-first, matching Date#getDay(). */
+const JS_DAY: Day[] = [
+  "SUNDAY",
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "SATURDAY",
+  "SATURDAY",
+];
+
+export function todayKey(now = new Date()): Day | null {
+  const day = now.getDay();
+  // Friday has no sessions.
+  return day === 5 ? null : JS_DAY[day];
+}
+
+/** "08:30" -> 8.5 */
+export function toHours(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  return h + m / 60;
+}
+
+/** Whole-hour range covering every session, at least 8:00-14:00. */
+export function hourRange(schedule: Pick<ScheduleView, "week">) {
+  const sessions = Object.values(schedule.week).flat();
+  const start = Math.min(
+    8,
+    ...sessions.map((s) => Math.floor(toHours(s.startTime))),
+  );
+  const end = Math.max(
+    14,
+    ...sessions.map((s) => Math.ceil(toHours(s.endTime))),
+  );
+  return { start, end };
+}
+
+/** Stable colour slot (1-3) per course code. */
+export function courseSlot(
+  schedule: Pick<ScheduleView, "courses">,
+  code: string,
+) {
+  const index = schedule.courses.findIndex((c) => c.course.code === code);
+  return ((Math.max(index, 0) % 3) + 1) as 1 | 2 | 3;
+}
+
+export const SLOT_CLASS = {
+  1: "bg-course-1 text-course-1-foreground",
+  2: "bg-course-2 text-course-2-foreground",
+  3: "bg-course-3 text-course-3-foreground",
+} as const;
+
+export const SLOT_BAR_CLASS = {
+  1: "bg-course-1",
+  2: "bg-course-2",
+  3: "bg-course-3",
+} as const;
+
+export interface PreviewPart {
+  option: OfferingOption;
+  /** The chosen slots of this course; unknown or empty ids are ignored. */
+  slotIds: (string | null | undefined)[];
+}
+
+/** Lays the chosen slots out as a week, in the shape the calendar grid draws. */
+export function buildPreview(
+  parts: PreviewPart[],
+): Pick<ScheduleView, "week" | "courses"> {
+  const week = Object.fromEntries(
+    DAYS.map((day) => [day, []]),
+  ) as unknown as Record<Day, ScheduleSession[]>;
+  for (const { option, slotIds } of parts) {
+    for (const slot of option.slots.filter((s) => slotIds.includes(s.id))) {
+      week[slot.day].push({
+        courseCode: option.courseCode,
+        courseName: option.courseName,
+        type: slot.type,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        room: slot.room,
+      });
+    }
+  }
+  for (const day of DAYS) {
+    week[day].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }
+  // Every course is listed, chosen or not, so a course keeps its colour as slots are picked.
+  const courses = parts.map(({ option }) => ({
+    course: {
+      id: option.offering,
+      code: option.courseCode,
+      name: option.courseName,
+    },
+  }));
+  return { week, courses };
+}
+
+/**
+ * The semester a course is recommended for, read from its code ("CSEN 501" -> 5).
+ * The options endpoint does not return it, and codes follow the curriculum numbering.
+ */
+export function semesterOfCode(courseCode: string) {
+  const match = /(\d)\d{2}\s*$/.exec(courseCode);
+  return match ? Number(match[1]) : null;
+}
+
+/** Courses matching the search text, those of `semester` first, otherwise in the given order. */
+export function searchOfferings(
+  options: OfferingOption[],
+  search: string,
+  semester: number,
+) {
+  const text = search.trim().toLowerCase();
+  const matches = options.filter(({ courseCode, courseName }) =>
+    `${courseCode} ${courseName}`.toLowerCase().includes(text),
+  );
+  const isInSemester = (option: OfferingOption) =>
+    semesterOfCode(option.courseCode) === semester;
+  return [
+    ...matches.filter(isInSemester),
+    ...matches.filter((option) => !isInSemester(option)),
+  ];
+}
+
+/** The overlap message for the slots chosen across all parts, or null. */
+export function partsClash(parts: PreviewPart[]) {
+  return findSlotClash(
+    parts.flatMap(({ option, slotIds }) =>
+      option.slots.filter((slot) => slotIds.includes(slot.id)),
+    ),
+  );
+}
+
+/** The parts of a group schedule: each of its courses with the group's lecture. */
+export function groupParts(
+  group: GroupSchedule,
+  options: OfferingOption[],
+): PreviewPart[] {
+  return options.flatMap((option) => {
+    const entry = group.entries.find((e) => e.offering === option.offering);
+    return entry ? [{ option, slotIds: [entry.lectureSlot] }] : [];
+  });
+}
+
+/** The same parts plus every tutorial and lab offered for them, which may overlap. */
+export function withAllTutorialsAndLabs(parts: PreviewPart[]): PreviewPart[] {
+  return parts.map(({ option, slotIds }) => ({
+    option,
+    slotIds: [
+      ...slotIds,
+      ...option.slots.filter((s) => s.type !== "LECTURE").map((s) => s.id),
+    ],
+  }));
+}
+
+/** The parts of a template: each of its courses with lecture, tutorial and lab. */
+export function templateParts(
+  template: ScheduleTemplate,
+  options: OfferingOption[],
+): PreviewPart[] {
+  return options.flatMap((option) => {
+    const entry = template.entries.find((e) => e.offering === option.offering);
+    return entry
+      ? [
+          {
+            option,
+            slotIds: [entry.lectureSlot, entry.tutorialSlot, entry.labSlot],
+          },
+        ]
+      : [];
+  });
+}
