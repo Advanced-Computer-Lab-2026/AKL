@@ -16,7 +16,7 @@ export function WalletView() {
       loadingLabel="Loading wallet"
     >
       {({ balance, currency, updatedAt }) => (
-        <div className="flex max-w-4xl flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <section
             aria-labelledby="wallet-balance"
             className="rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"

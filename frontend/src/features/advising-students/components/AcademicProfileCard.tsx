@@ -1,8 +1,8 @@
+import { DetailTile } from "@/components/DetailTile";
 import { SectionCard } from "@/components/SectionCard";
 
 import type { AdvisingStudentDetails } from "../api";
 import { formatMajor } from "../labels";
-import { AdvisingDetailField } from "./AdvisingDetailField";
 
 interface AcademicProfileCardProps {
   student: AdvisingStudentDetails;
@@ -12,29 +12,29 @@ interface AcademicProfileCardProps {
 export function AcademicProfileCard({ student }: AcademicProfileCardProps) {
   return (
     <SectionCard title="Academic Profile">
-      <dl className="grid sm:grid-cols-2 sm:gap-x-8">
-        <AdvisingDetailField label="Major">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <DetailTile label="Major">
           {student.major ? (
             formatMajor(student.major)
           ) : (
             <span className="text-muted-foreground">Not declared</span>
           )}
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Current semester">
+        </DetailTile>
+        <DetailTile label="Current semester">
           {student.currentSemester ?? (
             <span className="text-muted-foreground">Not available</span>
           )}
-        </AdvisingDetailField>
-        <AdvisingDetailField label="GPA">
+        </DetailTile>
+        <DetailTile label="GPA">
           {student.gpa !== null ? (
             <span className="tabular-nums">{student.gpa.toFixed(2)}</span>
           ) : (
             <span className="text-muted-foreground">Not available</span>
           )}
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Completed credit hours">
+        </DetailTile>
+        <DetailTile label="Completed credit hours">
           <span className="tabular-nums">{student.completedCreditHours}</span>
-        </AdvisingDetailField>
+        </DetailTile>
       </dl>
     </SectionCard>
   );

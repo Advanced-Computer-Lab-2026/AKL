@@ -40,7 +40,7 @@ export function MySchedulePage() {
       : "Your weekly timetable.";
 
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-semibold">My schedule</h2>
@@ -69,7 +69,7 @@ export function MySchedulePage() {
       )}
 
       {state.status === "error" && (
-        <div className="flex max-w-xl flex-col items-start gap-3">
+        <div className="flex flex-col items-start gap-3">
           <Alert>{state.message}</Alert>
           <Button variant="outline" size="lg" onClick={reload}>
             Try again

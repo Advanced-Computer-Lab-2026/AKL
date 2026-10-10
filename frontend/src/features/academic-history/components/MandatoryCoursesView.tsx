@@ -96,7 +96,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
       loadingLabel="Loading mandatory courses"
     >
       {({ mandatoryCourses, totalCreditHours }) => (
-        <div className="flex max-w-5xl flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             Failed and unattended courses are mandatory unless an approved

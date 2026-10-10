@@ -10,7 +10,7 @@ import {
   transcriptYearsPath,
   type HistoryTarget,
 } from "../api";
-import { formatAcademicYear, formatMajor } from "../labels";
+import { formatAcademicYear } from "../labels";
 import { DownloadTranscriptButton } from "./DownloadTranscriptButton";
 import { TranscriptYear } from "./TranscriptYear";
 
@@ -35,10 +35,10 @@ export function TranscriptView({ target }: TranscriptViewProps) {
       onRetry={reload}
       loadingLabel="Loading transcript"
     >
-      {({ student, academicYears }) => {
+      {({ academicYears }) => {
         if (academicYears.length === 0) {
           return (
-            <Alert variant="info" className="max-w-xl">
+            <Alert variant="info">
               There's no transcript yet. It appears once exam results are
               recorded.
             </Alert>
@@ -53,16 +53,8 @@ export function TranscriptView({ target }: TranscriptViewProps) {
             : academicYears[academicYears.length - 1];
 
         return (
-          <div className="flex max-w-5xl flex-col gap-6">
-            <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <div className="min-w-0">
-                <h2 className="font-heading text-xl font-semibold">
-                  {student.fullName}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {student.studentId} · {formatMajor(student.major)}
-                </p>
-              </div>
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-wrap items-end gap-3">
                 <div className="w-48">
                   <SelectField

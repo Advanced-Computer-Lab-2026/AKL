@@ -24,7 +24,7 @@ export function MyRecordsPage({ page }: MyRecordsPageProps) {
 
   if (user?.studentProfile?.studentType !== "ADVISING") {
     return (
-      <Alert variant="info" className="max-w-xl">
+      <Alert variant="info">
         Academic history and transcripts are available to advising students.
       </Alert>
     );

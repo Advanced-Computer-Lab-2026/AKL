@@ -1,11 +1,12 @@
 import * as React from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { DetailTile } from "@/components/DetailTile";
 import { SectionCard } from "@/components/SectionCard";
 import { Spinner } from "@/components/Spinner";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   fetchDirectoryStudent,
   setDirectoryStudentAccountStatus,
@@ -17,29 +18,11 @@ import {
 } from "@/features/student-directory/labels";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
 type State =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; student: DirectoryStudent };
-
-function DetailField({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="border-b border-border py-3 last:border-b-0">
-      <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </dt>
-      <dd className="mt-1 break-words text-sm">{children}</dd>
-    </div>
-  );
-}
 
 export function StudentDetailsPage() {
   const { studentId = "" } = useParams();
@@ -51,8 +34,6 @@ export function StudentDetailsPage() {
   const [isConfirmingAccountStatus, setIsConfirmingAccountStatus] =
     React.useState(false);
   const [accountStatusError, setAccountStatusError] = React.useState("");
-  const directoryHref =
-    user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/users";
 
   const updateAccountStatus = async () => {
     if (state.status !== "ready" || !token || user?.role !== "ADMINISTRATOR") {
@@ -109,25 +90,6 @@ export function StudentDetailsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-3xl font-semibold">
-            Student Details
-          </h1>
-          {state.status === "ready" && (
-            <p className="mt-1 text-muted-foreground">
-              {state.student.fullName}
-            </p>
-          )}
-        </div>
-        <Link
-          to={directoryHref}
-          className={cn(buttonVariants({ variant: "outline" }))}
-        >
-          Back to students
-        </Link>
-      </header>
-
       {state.status === "loading" && (
         <p role="status" className="flex items-center gap-2">
           <Spinner label="Loading student details" />
@@ -160,46 +122,46 @@ export function StudentDetailsPage() {
               </span>
             }
           >
-            <dl className="grid gap-x-8 sm:grid-cols-2">
-              <DetailField label="Full name">
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <DetailTile label="Full name">
                 {state.student.fullName}
-              </DetailField>
-              <DetailField label="GUC email">{state.student.email}</DetailField>
-              <DetailField label="Student ID">
+              </DetailTile>
+              <DetailTile label="GUC email">{state.student.email}</DetailTile>
+              <DetailTile label="Student ID">
                 {state.student.studentProfile.studentId}
-              </DetailField>
-              <DetailField label="Student type">
+              </DetailTile>
+              <DetailTile label="Student type">
                 {formatDirectoryLabel(state.student.studentProfile.studentType)}
-              </DetailField>
-              <DetailField label="Faculty">
+              </DetailTile>
+              <DetailTile label="Faculty">
                 {formatDirectoryLabel(state.student.studentProfile.faculty)}
-              </DetailField>
-              <DetailField label="Major">
+              </DetailTile>
+              <DetailTile label="Major">
                 {formatDirectoryMajor(state.student.studentProfile.major)}
-              </DetailField>
-              <DetailField label="Current semester">
+              </DetailTile>
+              <DetailTile label="Current semester">
                 Semester {state.student.studentProfile.currentSemester}
-              </DetailField>
-              <DetailField label="Study group">
+              </DetailTile>
+              <DetailTile label="Study group">
                 {state.student.studentProfile.studyGroup}
-              </DetailField>
-              <DetailField label="GPA">
+              </DetailTile>
+              <DetailTile label="GPA">
                 {state.student.studentProfile.gpa?.toFixed(2) ??
                   "Not available"}
-              </DetailField>
-              <DetailField label="Academic standing">
+              </DetailTile>
+              <DetailTile label="Academic standing">
                 {formatDirectoryLabel(
                   state.student.studentProfile.academicStanding,
                 )}
-              </DetailField>
-              <DetailField label="Advising reason">
+              </DetailTile>
+              <DetailTile label="Advising reason">
                 {state.student.studentProfile.advisingReason
                   ? formatDirectoryLabel(
                       state.student.studentProfile.advisingReason,
                     )
                   : "Not applicable"}
-              </DetailField>
-              <DetailField label="Assigned advisor">
+              </DetailTile>
+              <DetailTile label="Assigned advisor">
                 {state.student.studentProfile.assignedAdvisor ? (
                   <>
                     {state.student.studentProfile.assignedAdvisor.fullName}
@@ -210,27 +172,27 @@ export function StudentDetailsPage() {
                 ) : (
                   "Not assigned"
                 )}
-              </DetailField>
+              </DetailTile>
             </dl>
           </SectionCard>
 
           <SectionCard title="Scheduling Workflow">
-            <dl className="grid gap-x-8 sm:grid-cols-2">
-              <DetailField label="Workflow status">
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <DetailTile label="Workflow status">
                 {formatDirectoryLabel(
                   state.student.studentProfile.workflowStatus,
                 )}
-              </DetailField>
-              <DetailField label="Blocking step">
+              </DetailTile>
+              <DetailTile label="Blocking step">
                 {state.student.studentProfile.blockingStep?.text ?? "None"}
-              </DetailField>
-              <DetailField label="Last updated">
+              </DetailTile>
+              <DetailTile label="Last updated">
                 {state.student.studentProfile.lastUpdatedAt
                   ? new Date(
                       state.student.studentProfile.lastUpdatedAt,
                     ).toLocaleString()
                   : "Not updated"}
-              </DetailField>
+              </DetailTile>
             </dl>
           </SectionCard>
 
