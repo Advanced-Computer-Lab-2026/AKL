@@ -63,7 +63,7 @@ const getCourseDetails = async ({ studentId, courseId }) => {
   const slotIds = SLOT_FIELDS.map(({ field }) => entry[field]).filter(Boolean);
 
   const [course, slots] = await Promise.all([
-    Course.findById(entry.course).select("code name creditHours").lean(),
+    Course.findById(entry.course).select("code name lectureHours tutorialHours labHours").lean(),
     slotIds.length
       ? SlotGroup.find({ _id: { $in: slotIds } })
           .select("type offering term groupNumber day startTime endTime room")
@@ -100,7 +100,7 @@ const getCourseDetails = async ({ studentId, courseId }) => {
       courseId: String(course._id),
       courseCode: course.code,
       name: course.name,
-      creditHours: course.creditHours,
+      creditHours: course.lectureHours + course.tutorialHours + course.labHours,
     },
     ...assigned,
   };

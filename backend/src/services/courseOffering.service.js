@@ -62,7 +62,7 @@ const getOfferings = async (query = {}) => {
   if (publicationStatus) filter.publicationStatus = publicationStatus;
 
   const results = await CourseOffering.find(filter)
-    .populate("course", "code name creditHours courseType recommendedSemester")
+    .populate("course", "code name lectureHours tutorialHours labHours courseType recommendedSemester")
     .populate("term", "academicYear season")
     .populate("instructors", "fullName email")
     .skip(skip)

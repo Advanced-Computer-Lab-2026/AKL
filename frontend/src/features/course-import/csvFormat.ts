@@ -6,11 +6,9 @@ export const CSV_COLUMNS = [
     description: "Course code, e.g. CSEN 301",
   },
   { name: "name", isRequired: true, description: "Course name" },
-  {
-    name: "creditHours",
-    isRequired: true,
-    description: "A number of 0 or more",
-  },
+  { name: "lectureHours", isRequired: true, description: "A number of 0 or more" },
+  { name: "tutorialHours", isRequired: true, description: "A number of 0 or more" },
+  { name: "labHours", isRequired: true, description: "A number of 0 or more" },
   {
     name: "courseType",
     isRequired: true,
@@ -45,8 +43,8 @@ export const MAX_ROWS = 1000;
 
 const TEMPLATE_CSV = [
   CSV_COLUMNS.map((column) => column.name).join(","),
-  "CSEN 202,Introduction to Computer Programming,6,CORE,MET,CS;DMET,2,SPRING,CSEN 102",
-  "CSEN 301,Data Structures and Algorithms,6,CORE,MET,CS;DMET,3,WINTER,CSEN 102;CSEN 202",
+  "CSEN 202,Introduction to Computer Programming,2,2,2,CORE,MET,CS;DMET,2,SPRING,CSEN 102",
+  "CSEN 301,Data Structures and Algorithms,2,2,2,CORE,MET,CS;DMET,3,WINTER,CSEN 102;CSEN 202",
 ].join("\n");
 
 /** Downloads an example file with every column and two rows. */

@@ -37,28 +37,28 @@ export function CourseIdentitySection({
           onChange={(event) => onChange("name", event.target.value)}
         />
         <TextField
-          id="course-lectures"
-          label="Lecture credit hours"
-          placeholder="2, 1"
-          value={values.lectures}
-          error={errorFor("lectures")}
-          onChange={(event) => onChange("lectures", event.target.value)}
-        />
-        <TextField
-          id="course-tutorials"
-          label="Tutorial credit hours"
-          placeholder="1, 1"
-          value={values.tutorials}
-          error={errorFor("tutorials")}
-          onChange={(event) => onChange("tutorials", event.target.value)}
-        />
-        <TextField
-          id="course-labs"
-          label="Lab credit hours"
+          id="course-lecture-hours"
+          label="Lecture hours"
           placeholder="2"
-          value={values.labs}
-          error={errorFor("labs")}
-          onChange={(event) => onChange("labs", event.target.value)}
+          value={values.lectureHours}
+          error={errorFor("lectureHours")}
+          onChange={(event) => onChange("lectureHours", event.target.value)}
+        />
+        <TextField
+          id="course-tutorial-hours"
+          label="Tutorial hours"
+          placeholder="2"
+          value={values.tutorialHours}
+          error={errorFor("tutorialHours")}
+          onChange={(event) => onChange("tutorialHours", event.target.value)}
+        />
+        <TextField
+          id="course-lab-hours"
+          label="Lab hours"
+          placeholder="2"
+          value={values.labHours}
+          error={errorFor("labHours")}
+          onChange={(event) => onChange("labHours", event.target.value)}
         />
         <SelectField
           id="course-type"

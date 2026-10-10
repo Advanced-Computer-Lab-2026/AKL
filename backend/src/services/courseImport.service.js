@@ -24,7 +24,9 @@ const SEASON_ORDER = Object.values(Season);
 const COLUMNS = Object.freeze([
   { field: "code", required: true, aliases: ["code", "coursecode"] },
   { field: "name", required: true, aliases: ["name", "coursename"] },
-  { field: "creditHours", required: true, aliases: ["credithours", "credits"] },
+  { field: "lectureHours", required: true, aliases: ["lecturehours", "lecturehour"] },
+  { field: "tutorialHours", required: true, aliases: ["tutorialhours", "tutorialhour"] },
+  { field: "labHours", required: true, aliases: ["labhours", "labhour"] },
   { field: "courseType", required: true, aliases: ["coursetype", "type"] },
   { field: "faculty", required: false, aliases: ["faculty"] },
   { field: "majors", required: true, aliases: ["majors", "major"] },
@@ -138,11 +140,13 @@ const parseRow = (cells, columnIndex, row) => {
   const name = cell("name");
   if (!name) errorFor("name")("Course name is required.");
 
-  let creditHours = null;
-  if (!/^\d+(\.\d+)?$/.test(cell("creditHours"))) {
-    errorFor("creditHours")("Credit hours must be a number of 0 or more.");
-  } else {
-    creditHours = Number(cell("creditHours"));
+  const hours = {};
+  for (const field of ["lectureHours", "tutorialHours", "labHours"]) {
+    if (!/^\d+(\.\d+)?$/.test(cell(field))) {
+      errorFor(field)(`${field} must be a number of 0 or more.`);
+    } else {
+      hours[field] = Number(cell(field));
+    }
   }
 
   const courseType = cell("courseType").toUpperCase();
@@ -198,7 +202,7 @@ const parseRow = (cells, columnIndex, row) => {
       row,
       code,
       name,
-      creditHours,
+      ...hours,
       courseType,
       faculty,
       majors: [...majors].sort(),
@@ -386,7 +390,9 @@ const buildPlan = async (csvText) => {
 const toFields = (row) => ({
   code: row.code,
   name: row.name,
-  creditHours: row.creditHours,
+  lectureHours: row.lectureHours,
+  tutorialHours: row.tutorialHours,
+  labHours: row.labHours,
   courseType: row.courseType,
   faculty: row.faculty,
   majors: row.majors,

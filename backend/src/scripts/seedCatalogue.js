@@ -58,40 +58,50 @@ const BOTH = [Major.CS, Major.DMET];
 
 /** Courses added on top of the mock semester 3 and 5 courses. `types` are the slot types a course has. */
 const NEW_COURSES = [
-  { code: "MATH 101", name: "Mathematics I", creditHours: 6, semester: 1, majors: BOTH, types: [L, T] },
-  { code: "PHYS 101", name: "Physics I", creditHours: 6, semester: 1, majors: BOTH, types: [L, T, B] },
-  { code: "CHEM 101", name: "Chemistry", creditHours: 4, semester: 1, majors: BOTH, types: [L, T, B] },
-  { code: "CSEN 101", name: "Introduction to Computer Science", creditHours: 6, semester: 1, majors: BOTH, types: [L, T, B] },
-  { code: "ENGD 101", name: "Engineering Drawing", creditHours: 4, semester: 1, majors: BOTH, types: [L, B] },
-  { code: "HUMA 101", name: "Academic Writing", creditHours: 2, semester: 1, majors: BOTH, types: [L, T], courseType: CourseType.HUMA },
+  { code: "MATH 101", name: "Mathematics I", lectureHours: 4, tutorialHours: 4, labHours: 0, semester: 1, majors: BOTH, types: [L, T] },
+  { code: "PHYS 101", name: "Physics I", lectureHours: 3, tutorialHours: 2, labHours: 1, semester: 1, majors: BOTH, types: [L, T, B] },
+  { code: "CHEM 101", name: "Chemistry", lectureHours: 0, tutorialHours: 0, labHours: 2, semester: 1, majors: BOTH, types: [L, T, B] },
+  { code: "CSEN 101", name: "Introduction to Computer Science", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 1, majors: BOTH, types: [L, T, B] },
+  { code: "ENGD 101", name: "Engineering Drawing", lectureHours: 2, tutorialHours: 2, labHours: 0, semester: 1, majors: BOTH, types: [L, B] },
+  { code: "HUMA 101", name: "Academic Writing", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 1, majors: BOTH, types: [T], courseType: CourseType.HUMA },
 
-  { code: "MATH 201", name: "Mathematics II", creditHours: 6, semester: 2, majors: BOTH, types: [L, T] },
-  { code: "PHYS 201", name: "Physics II", creditHours: 6, semester: 2, majors: BOTH, types: [L, T, B] },
-  { code: "CSEN 201", name: "Programming Methodologies", creditHours: 6, semester: 2, majors: BOTH, types: [L, T, B] },
-  { code: "ELCT 201", name: "Electronics I", creditHours: 5, semester: 2, majors: BOTH, types: [L, T, B] },
-  { code: "MECH 201", name: "Engineering Mechanics", creditHours: 4, semester: 2, majors: BOTH, types: [L, T] },
-  { code: "HUMA 201", name: "Technical Writing", creditHours: 2, semester: 2, majors: BOTH, types: [L, T], courseType: CourseType.HUMA },
+  { code: "MATH 201", name: "Mathematics II", lectureHours: 4, tutorialHours: 4, labHours: 0, semester: 2, majors: BOTH, types: [L, T] },
+  { code: "PHYS 201", name: "Physics II", lectureHours: 3, tutorialHours: 2, labHours: 0, semester: 2, majors: BOTH, types: [L, T, B] },
+  { code: "CSEN 201", name: "Programming Methodologies", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 2, majors: BOTH, types: [L, T, B] },
+  { code: "ELCT 201", name: "Electronics I", lectureHours: 1, tutorialHours: 2, labHours: 0, semester: 2, majors: BOTH, types: [L, T, B] },
+  { code: "MECH 201", name: "Engineering Mechanics", lectureHours: 2, tutorialHours: 2, labHours: 0, semester: 2, majors: BOTH, types: [L, T] },
+  { code: "HUMA 201", name: "Technical Writing", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 2, majors: BOTH, types: [T], courseType: CourseType.HUMA },
 
-  { code: "MATH 401", name: "Mathematics IV", creditHours: 4, semester: 4, majors: BOTH, types: [L, T] },
-  { code: "CSEN 401", name: "Computer Organization", creditHours: 6, semester: 4, majors: BOTH, types: [L, T, B] },
-  { code: "CSEN 402", name: "Analysis and Design of Algorithms", creditHours: 6, semester: 4, majors: [Major.CS], types: [L, T] },
-  { code: "CSEN 403", name: "Object-Oriented Programming", creditHours: 6, semester: 4, majors: [Major.CS], types: [L, T, B] },
-  { code: "DMET 401", name: "Computer Graphics", creditHours: 6, semester: 4, majors: [Major.DMET], types: [L, T, B] },
-  { code: "ELCT 401", name: "Signals and Systems", creditHours: 6, semester: 4, majors: BOTH, types: [L, T] },
+  { code: "MATH 401", name: "Mathematics IV", lectureHours: 2, tutorialHours: 2, labHours: 0, semester: 4, majors: BOTH, types: [L, T] },
+  { code: "CSEN 401", name: "Computer Organization", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 4, majors: BOTH, types: [L, T, B] },
+  { code: "CSEN 402", name: "Analysis and Design of Algorithms", lectureHours: 2, tutorialHours: 2, labHours: 0, semester: 4, majors: [Major.CS], types: [L, T] },
+  { code: "CSEN 403", name: "Object-Oriented Programming", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 4, majors: [Major.CS], types: [L, T, B] },
+  { code: "DMET 401", name: "Computer Graphics", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 4, majors: [Major.DMET], types: [L, T, B] },
+  { code: "ELCT 401", name: "Signals and Systems", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 4, majors: BOTH, types: [L, T] },
 
-  { code: "CSEN 601", name: "Computer System Architecture", creditHours: 6, semester: 6, majors: [Major.CS], types: [L, T, B] },
-  { code: "CSEN 602", name: "Operating Systems", creditHours: 6, semester: 6, majors: [Major.CS], types: [L, T, B] },
-  { code: "CSEN 603", name: "Software Engineering", creditHours: 6, semester: 6, majors: [Major.CS], types: [L, T] },
-  { code: "CSEN 604", name: "Data Base II", creditHours: 6, semester: 6, majors: [Major.CS], types: [L, T, B] },
-  { code: "DMET 601", name: "Multimedia Computing", creditHours: 6, semester: 6, majors: [Major.DMET], types: [L, T, B] },
-  { code: "MGMT 601", name: "Engineering Economics", creditHours: 4, semester: 6, majors: BOTH, types: [L, T] },
+  { code: "CSEN 601", name: "Computer System Architecture", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 6, majors: [Major.CS], types: [L, T, B] },
+  { code: "CSEN 602", name: "Operating Systems", lectureHours: 2, tutorialHours: 2, labHours: 0, semester: 6, majors: [Major.CS], types: [L, T, B] },
+  { code: "CSEN 603", name: "Software Engineering", lectureHours: 2, tutorialHours: 0, labHours: 2, semester: 6, majors: [Major.CS], types: [L, T] },
+  { code: "CSEN 604", name: "Data Base II", lectureHours: 2, tutorialHours: 0, labHours: 2, semester: 6, majors: [Major.CS], types: [L, T, B] },
+  { code: "DMET 601", name: "Multimedia Computing", lectureHours: 2, tutorialHours: 0, labHours: 2, semester: 6, majors: [Major.DMET], types: [L, T, B] },
+  { code: "MGMT 601", name: "Engineering Economics", lectureHours: 2, tutorialHours: 0, labHours: 0, semester: 6, majors: BOTH, types: [L, T] },
 
-  { code: "CSEN 701", name: "Embedded Systems", creditHours: 6, semester: 7, majors: [Major.CS], types: [L, T, B] },
-  { code: "CSEN 702", name: "Machine Learning", creditHours: 6, semester: 7, majors: [Major.CS], types: [L, T, B] },
-  { code: "CSEN 703", name: "Advanced Computer Networks", creditHours: 6, semester: 7, majors: [Major.CS], types: [L, T] },
-  { code: "DMET 701", name: "Human-Computer Interaction", creditHours: 6, semester: 7, majors: [Major.DMET], types: [L, T, B] },
-  { code: "DMET 702", name: "Computer Animation", creditHours: 6, semester: 7, majors: [Major.DMET], types: [L, T, B] },
-  { code: "HUMA 701", name: "Professional Ethics", creditHours: 2, semester: 7, majors: BOTH, types: [L, T], courseType: CourseType.HUMA },
+  { code: "CSEN 701", name: "Embedded Systems", lectureHours: 3, tutorialHours: 2, labHours: 0, semester: 7, majors: [Major.CS], types: [L, T, B] },
+  { code: "CSEN 702", name: "Machine Learning", lectureHours: 3, tutorialHours: 2, labHours: 0, semester: 7, majors: [Major.CS], types: [L, T, B] },
+  { code: "CSEN 703", name: "Advanced Computer Networks", lectureHours: 2, tutorialHours: 2, labHours: 0, semester: 7, majors: [Major.CS], types: [L, T] },
+  { code: "DMET 701", name: "Human-Computer Interaction", lectureHours: 2, tutorialHours: 2, labHours: 2, semester: 7, majors: [Major.DMET], types: [L, T, B] },
+  { code: "DMET 702", name: "Computer Animation", lectureHours: 3, tutorialHours: 2, labHours: 2, semester: 7, majors: [Major.DMET], types: [L, T, B] },
+  { code: "HUMA 701", name: "Professional Ethics", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 7, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+
+  // Language courses are tutorial-only, as specified by the curriculum.
+  { code: "AS 102", name: "English for Academic Purposes", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 1, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "SM 101", name: "Scientific Methods", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 1, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "CPS 402", name: "Communication and Presentation Skills", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 4, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "RPW 401", name: "Research Paper Writing", lectureHours: 0, tutorialHours: 2, labHours: 0, semester: 4, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "DE 101", name: "German 1", lectureHours: 0, tutorialHours: 4, labHours: 0, semester: 1, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "DE 201", name: "German 2", lectureHours: 0, tutorialHours: 4, labHours: 0, semester: 2, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "DE 303", name: "German 3", lectureHours: 0, tutorialHours: 4, labHours: 0, semester: 3, majors: BOTH, types: [T], courseType: CourseType.HUMA },
+  { code: "DE 404", name: "German 4", lectureHours: 0, tutorialHours: 4, labHours: 0, semester: 4, majors: BOTH, types: [T], courseType: CourseType.HUMA },
 ];
 
 /** The first `count` positive numbers that are not in `taken`. */
@@ -125,10 +135,12 @@ const buildCatalogue = (mockCourses, mockSlots, mockSlotDefaults) => {
   ];
 
   const newCourses = NEW_COURSES.map(
-    ({ code, name, creditHours, semester, majors, courseType = CourseType.CORE }) => ({
+    ({ code, name, lectureHours, tutorialHours, labHours, semester, majors, courseType = CourseType.CORE }) => ({
       code,
       name,
-      creditHours,
+      lectureHours,
+      tutorialHours,
+      labHours,
       recommendedSemester: semester,
       majors,
       courseType,

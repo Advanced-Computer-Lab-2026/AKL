@@ -139,7 +139,7 @@ const getAcademicHistory = async (studentId) => {
       majors: profile.major,
       isAvailable: true,
     })
-      .select("code name creditHours courseType recommendedSemester offeringSeasons prerequisites")
+      .select("code name lectureHours tutorialHours labHours courseType recommendedSemester offeringSeasons prerequisites")
       .populate({ path: "prerequisites", select: "code name" })
       .lean(),
   ]);
@@ -162,13 +162,13 @@ const getAcademicHistory = async (studentId) => {
     ? [...new Set((schedule.entries ?? []).map((entry) => String(entry.course)))]
     : [];
   const enrolled = enrolledIds.length
-    ? await Course.find({ _id: { $in: enrolledIds } }).select("code name creditHours").lean()
+    ? await Course.find({ _id: { $in: enrolledIds } }).select("code name lectureHours tutorialHours labHours").lean()
     : [];
 
   const currentCourses = enrolled
     .map((course) => ({
       ...toCourseSummary(course),
-      creditHours: course.creditHours,
+      creditHours: course.lectureHours + course.tutorialHours + course.labHours,
       term: toTerm(currentTerm),
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));
