@@ -374,26 +374,29 @@ const setStudentAccountStatus = async (studentId, isActive) => {
 };
 
 /**
- * Every advisor, for the "assigned advisor" filter of the student list. Read
- * from the database, so advisors who have no students yet (and advisors who
- * were removed from the advising system, flagged) are included.
+ * Every advisor, for the "assigned advisor" filter of the student list and the
+ * advisor picker on the assignment page. Read from the database, so advisors
+ * who have no students yet (and advisors who were removed from the advising
+ * system, flagged) are included. `email` is what the assign endpoint expects.
  *
- * @returns {Promise<Array<{ id: string, fullName: string, isRemoved: boolean }>>}
+ * @returns {Promise<Array<{ id: string, fullName: string, email: string, isRemoved: boolean }>>}
  */
 const listAdvisorOptions = async () => {
   const advisors = await User.find({ role: Role.ADVISOR })
-    .select("fullName advisorProfile.advisingStatus")
+    .select("fullName email advisorProfile.advisingStatus")
     .lean();
 
   return advisors
     .map((advisor) => ({
       id: String(advisor._id),
       fullName: advisor.fullName,
-      isRemoved: advisor.advisorProfile?.advisingStatus === AdvisingStatus.REMOVED,
+      email: advisor.email,
+      isRemoved: advisor.advisingStatus === undefined
+        ? advisor.advisorProfile?.advisingStatus === AdvisingStatus.REMOVED
+        : advisor.advisingStatus === AdvisingStatus.REMOVED,
     }))
     .sort((a, b) => a.fullName.localeCompare(b.fullName));
 };
-
 /**
  * Assigns or reassigns an advisor to an advising student.
  *
