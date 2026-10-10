@@ -20,6 +20,11 @@ const deleteGroup = async (req, res) => {
   res.json({ success: true, data: null });
 };
 
+const deleteTemplate = async (req, res) => {
+  await templates.deleteTemplate(req.params.templateId);
+  res.json({ success: true, data: null });
+};
+
 const listGroups = async (req, res) => {
   res.json({ success: true, data: await groups.listGroups(req.query) });
 };
@@ -78,6 +83,7 @@ module.exports = {
   updateGroup,
   listGroups,
   deleteGroup,
+  deleteTemplate,
   getGroup,
   createTemplate,
   updateTemplate,

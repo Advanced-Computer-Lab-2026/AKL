@@ -10,6 +10,7 @@ const {
   CourseOffering,
   SlotGroup,
   Course,
+  Schedule,
 } = require("../models");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
@@ -144,6 +145,19 @@ const updateTemplate = async (user, templateId, body) => {
   }
 };
 
+/** A template students were assigned to cannot be deleted: their schedules are copies of it. */
+const deleteTemplate = async (templateId) => {
+  const template = await findTemplate(templateId);
+  if (await Schedule.exists({ template: template._id })) {
+    throw new AppError(
+      "Students are assigned to this template, so it cannot be deleted.",
+      409,
+      "TEMPLATE_IN_USE",
+    );
+  }
+  await template.deleteOne();
+};
+
 /** Lists the current term's templates, optionally filtered by group schedule / major / semester. */
 const listTemplates = async ({ groupSchedule, major, semester } = {}) => {
   if (groupSchedule && !mongoose.isValidObjectId(groupSchedule)) {
@@ -222,6 +236,7 @@ module.exports = {
   listOptions,
   createTemplate,
   updateTemplate,
+  deleteTemplate,
   listTemplates,
   getTemplate,
 };

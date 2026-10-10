@@ -47,6 +47,7 @@ router.patch(
   validate(updateTemplateSchema),
   asyncHandler(controller.updateTemplate),
 );
+router.delete("/schedule-templates/:templateId", coordinator, asyncHandler(controller.deleteTemplate));
 
 router.put(
   "/students/:studentId/standard-schedule",

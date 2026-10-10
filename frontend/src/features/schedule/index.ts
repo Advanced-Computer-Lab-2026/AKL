@@ -14,6 +14,7 @@ export { WeekScheduleCard } from "./components/WeekScheduleCard";
 export { useMySchedule } from "./hooks/useMySchedule";
 export {
   deleteGroup,
+  deleteTemplate,
   fetchGroup,
   fetchGroups,
   fetchOfferingOptions,
