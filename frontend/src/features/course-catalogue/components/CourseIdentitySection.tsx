@@ -37,15 +37,28 @@ export function CourseIdentitySection({
           onChange={(event) => onChange("name", event.target.value)}
         />
         <TextField
-          id="course-credit-hours"
-          label="Credit hours"
-          type="number"
-          min={0}
-          step="any"
-          inputMode="decimal"
-          value={values.creditHours}
-          error={errorFor("creditHours")}
-          onChange={(event) => onChange("creditHours", event.target.value)}
+          id="course-lectures"
+          label="Lecture credit hours"
+          placeholder="2, 1"
+          value={values.lectures}
+          error={errorFor("lectures")}
+          onChange={(event) => onChange("lectures", event.target.value)}
+        />
+        <TextField
+          id="course-tutorials"
+          label="Tutorial credit hours"
+          placeholder="1, 1"
+          value={values.tutorials}
+          error={errorFor("tutorials")}
+          onChange={(event) => onChange("tutorials", event.target.value)}
+        />
+        <TextField
+          id="course-labs"
+          label="Lab credit hours"
+          placeholder="2"
+          value={values.labs}
+          error={errorFor("labs")}
+          onChange={(event) => onChange("labs", event.target.value)}
         />
         <SelectField
           id="course-type"

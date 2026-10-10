@@ -369,7 +369,7 @@ export function CourseOfferingForm({
                     {selectedCourse.code}
                   </span>
                   <span className="text-xs rounded bg-primary/10 text-primary px-2 py-0.5 font-medium">
-                    {selectedCourse.creditHours} Credit Hrs
+                    {selectedCourse.totalCreditHours} Credit Hrs
                   </span>
                 </div>
                 <div className="text-foreground font-medium truncate">

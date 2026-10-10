@@ -15,6 +15,11 @@ export interface CatalogueCourse {
   id: string;
   code: string;
   name: string;
+  lectures: number[];
+  tutorials: number[];
+  labs: number[];
+  totalCreditHours: number;
+  /** Compatibility alias returned by the backend. */
   creditHours: number;
   courseType: CourseType;
   faculty: Faculty;
@@ -30,7 +35,9 @@ export interface CatalogueCourse {
 export interface CourseInput {
   code: string;
   name: string;
-  creditHours: number;
+  lectures: number[];
+  tutorials: number[];
+  labs: number[];
   courseType: CourseType;
   faculty: Faculty;
   majors: Major[];
