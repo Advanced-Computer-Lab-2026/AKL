@@ -1,9 +1,9 @@
+import { DetailTile } from "@/components/DetailTile";
 import { SectionCard } from "@/components/SectionCard";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
 import type { AdvisingStudentDetails } from "../api";
 import { formatEnumLabel, formatTerm } from "../labels";
-import { AdvisingDetailField } from "./AdvisingDetailField";
 import { BlockingStep } from "./BlockingStep";
 import { LastUpdated } from "./LastUpdated";
 
@@ -24,22 +24,22 @@ export function AdvisingInfoCard({ student }: AdvisingInfoCardProps) {
         ) : undefined
       }
     >
-      <dl className="grid sm:grid-cols-2 sm:gap-x-8">
-        <AdvisingDetailField label="Advising reason">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <DetailTile label="Advising reason">
           {student.advisingReason ? (
             formatEnumLabel(student.advisingReason)
           ) : (
             <span className="text-muted-foreground">Not specified</span>
           )}
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Academic standing">
+        </DetailTile>
+        <DetailTile label="Academic standing">
           {student.academicStanding ? (
             formatEnumLabel(student.academicStanding)
           ) : (
             <span className="text-muted-foreground">Not available</span>
           )}
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Assigned advisor">
+        </DetailTile>
+        <DetailTile label="Assigned advisor">
           {student.assignedAdvisor ? (
             <>
               <span className="block font-semibold">
@@ -57,16 +57,16 @@ export function AdvisingInfoCard({ student }: AdvisingInfoCardProps) {
           ) : (
             <span className="text-muted-foreground">Not assigned yet</span>
           )}
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Schedule status">
+        </DetailTile>
+        <DetailTile label="Schedule status">
           <WorkflowStatusBadge status={student.workflowStatus} />
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Blocking step">
+        </DetailTile>
+        <DetailTile label="Blocking step">
           <BlockingStep step={student.blockingStep} isMine={student.isMine} />
-        </AdvisingDetailField>
-        <AdvisingDetailField label="Last updated">
+        </DetailTile>
+        <DetailTile label="Last updated">
           <LastUpdated iso={student.lastUpdatedAt} />
-        </AdvisingDetailField>
+        </DetailTile>
       </dl>
     </SectionCard>
   );

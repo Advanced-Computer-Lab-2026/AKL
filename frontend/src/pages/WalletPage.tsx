@@ -7,7 +7,7 @@ export function WalletPage() {
 
   if (user?.studentProfile?.studentType !== "ADVISING") {
     return (
-      <Alert variant="info" className="max-w-xl">
+      <Alert variant="info">
         The wallet is available to advising students.
       </Alert>
     );

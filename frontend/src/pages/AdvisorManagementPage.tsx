@@ -4,7 +4,7 @@ import { AdvisorRemoveForm } from "@/features/advisor-management";
 
 export function AdvisorManagementPage() {
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
           Advisor Management

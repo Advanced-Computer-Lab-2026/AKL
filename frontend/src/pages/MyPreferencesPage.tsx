@@ -7,7 +7,7 @@ export function MyPreferencesPage() {
 
   if (user?.studentProfile?.studentType !== "ADVISING") {
     return (
-      <Alert variant="info" className="max-w-xl">
+      <Alert variant="info">
         Scheduling preferences are available to advising students.
       </Alert>
     );

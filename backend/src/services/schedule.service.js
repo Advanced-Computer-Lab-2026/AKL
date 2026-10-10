@@ -186,7 +186,10 @@ const toView = async (schedule, student) => {
   const courseById = new Map(courses.map((c) => [String(c._id), c]));
 
   const sessions = [];
-  const courseViews = entries.map((entry) => {
+  // An entry whose course was deleted or re-created can't be shown. Skip it,
+  // as the registered-courses list does, rather than failing the whole page.
+  const shownEntries = entries.filter((entry) => courseById.has(String(entry.course)));
+  const courseViews = shownEntries.map((entry) => {
     const course = courseById.get(String(entry.course));
     const view = {
       course: {

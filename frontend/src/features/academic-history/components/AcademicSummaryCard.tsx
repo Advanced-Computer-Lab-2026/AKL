@@ -29,14 +29,7 @@ export function AcademicSummaryCard({ student }: AcademicSummaryCardProps) {
   const { advisor } = student;
 
   return (
-    <SectionCard
-      title={student.fullName}
-      aside={
-        <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
-          {student.studentId}
-        </span>
-      }
-    >
+    <SectionCard>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryField label="Advisor">
           {advisor ? (

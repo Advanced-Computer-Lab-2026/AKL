@@ -76,6 +76,15 @@ describe("GET /api/schedules/me", () => {
     expect(res.body.data.week.SUNDAY[0]).toMatchObject({ courseCode: "CSEN 501", room: "C3.101" });
     expect(res.body.data.daysOff).toEqual(["SATURDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"]);
   });
+
+  test("skips an entry whose course no longer exists instead of failing", async () => {
+    models.Schedule.findOne.mockReturnValue(query(schedule("READY_FOR_STUDENT_REVIEW")));
+    models.Course.find.mockReturnValue(query([]));
+    const res = await request(app).get("/api/schedules/me").set(bearer(users.student));
+    expect(res.status).toBe(200);
+    expect(res.body.data.courses).toEqual([]);
+    expect(res.body.data.week.SUNDAY).toEqual([]);
+  });
 });
 
 describe("GET /api/students/:studentId/schedule", () => {

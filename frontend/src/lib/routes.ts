@@ -57,3 +57,29 @@ export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
 export const MY_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
+
+/** The tabs of an advising student's records, for advisors and coordinators. */
+export const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
+  "academic-history",
+  "transcript",
+  "mandatory-courses",
+  "preferences",
+];
+
+/** Where a staff role lists students (the administrator's list is under users). */
+export function studentListPath(role: Role) {
+  return role === "ADMINISTRATOR" ? "/admin/users" : `${ROLE_HOME[role]}/students`;
+}
+
+/**
+ * One student's pages as staff see them: the details tab is the root, the
+ * schedule tab sits under it, and the records tabs are in `studentRecordPath`.
+ */
+export function studentPagePath(
+  role: Role,
+  studentId: string,
+  page?: "schedule",
+) {
+  const root = `${studentListPath(role)}/${encodeURIComponent(studentId)}`;
+  return page ? `${root}/${page}` : root;
+}

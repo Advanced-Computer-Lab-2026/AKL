@@ -17,9 +17,7 @@ import {
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_WALLET_PATH,
-  isStudentViewerRole,
-  studentRecordRoute,
-  type StudentRecordPage,
+  STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
@@ -47,20 +45,13 @@ import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
+import { StudentWorkspaceLayout } from "@/pages/StudentWorkspaceLayout";
 import { WalletPage } from "@/pages/WalletPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
-
-/** The tabs of an advising student's records, for advisors and coordinators. */
-const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
-  "academic-history",
-  "transcript",
-  "mandatory-courses",
-  "preferences",
-];
 
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
@@ -116,12 +107,18 @@ export function App() {
           />
           <Route
             path={ADVISING_STUDENT_DETAILS_ROUTE}
-            element={<AdvisingStudentDetailsPage />}
-          />
-          <Route
-            path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule`}
-            element={<StudentSchedulePage />}
-          />
+            element={<StudentWorkspaceLayout />}
+          >
+            <Route index element={<AdvisingStudentDetailsPage />} />
+            <Route path="schedule" element={<StudentSchedulePage />} />
+            {STUDENT_RECORD_PAGES.map((page) => (
+              <Route
+                key={page}
+                path={page}
+                element={<StudentRecordsPage page={page} />}
+              />
+            ))}
+          </Route>
           <Route
             path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
             element={<DraftSchedulePage />}
@@ -149,16 +146,19 @@ export function App() {
                       ? "/coordinator/students/:studentId"
                       : "/admin/users/:studentId"
                   }
-                  element={<StudentDetailsPage />}
-                />
-                <Route
-                  path={
-                    role === "COORDINATOR"
-                      ? "/coordinator/students/:studentId/schedule"
-                      : "/admin/users/:studentId/schedule"
-                  }
-                  element={<StudentSchedulePage />}
-                />
+                  element={<StudentWorkspaceLayout />}
+                >
+                  <Route index element={<StudentDetailsPage />} />
+                  <Route path="schedule" element={<StudentSchedulePage />} />
+                  {role === "COORDINATOR" &&
+                    STUDENT_RECORD_PAGES.map((page) => (
+                      <Route
+                        key={page}
+                        path={page}
+                        element={<StudentRecordsPage page={page} />}
+                      />
+                    ))}
+                </Route>
               </>
             )}
             {role === "COORDINATOR" && (
@@ -245,14 +245,6 @@ export function App() {
                 />
               </>
             )}
-            {isStudentViewerRole(role) &&
-              STUDENT_RECORD_PAGES.map((page) => (
-                <Route
-                  key={page}
-                  path={studentRecordRoute(role, page)}
-                  element={<StudentRecordsPage page={page} />}
-                />
-              ))}
             {role === "COORDINATOR" && (
               <>
                 <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />

@@ -16,10 +16,7 @@ import {
   useAdvisingStudents,
   type AdvisingFilterValues,
 } from "@/features/advising-students";
-import {
-  advisingStudentDetailsPath,
-  studentAcademicHistoryPath,
-} from "@/lib/routes";
+import { advisingStudentDetailsPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
@@ -110,7 +107,7 @@ export function AdvisingStudentsPage() {
   };
 
   return (
-    <div className="flex max-w-[min(100%,88rem)] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div>
         <h2 className="font-heading text-2xl font-semibold">
           Advising students
@@ -224,10 +221,6 @@ export function AdvisingStudentsPage() {
                 caption="Advising students"
                 search={filters.search}
                 getDetailsHref={advisingStudentDetailsPath}
-                getHistoryHref={(id) =>
-                  studentAcademicHistoryPath("ADVISOR", id)
-                }
-                getScheduleHref={(id) => `/advisor/students/${id}/schedule`}
               />
             </div>
           ))}
