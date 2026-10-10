@@ -27,6 +27,9 @@ interface PrerequisiteSuggestionsProps {
 /** The most courses the API returns in one page, so the ordering covers them all. */
 const SUGGESTION_LIMIT = 100;
 
+/** How many suggestions are listed; any other course is found by searching. */
+const MAX_SUGGESTIONS = 10;
+
 /**
  * Orders courses by how well they fit as prerequisites of a course in
  * `semester`: the closest earlier semester first, then the same semester,
@@ -104,7 +107,8 @@ export function PrerequisiteSuggestions({
                 !chosen.some((prerequisite) => prerequisite.id === course.id) &&
                 course.majors.some((major) => majors.includes(major)),
             )
-            .sort(bySemesterProximity(semester));
+            .sort(bySemesterProximity(semester))
+            .slice(0, MAX_SUGGESTIONS);
           if (options.length === 0) {
             return majors.length === 0 ? (
               <p className="text-sm text-muted-foreground">
