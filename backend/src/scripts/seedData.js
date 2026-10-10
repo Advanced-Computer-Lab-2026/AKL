@@ -452,17 +452,11 @@ const MOCK_TERM = {
 };
 
 const BOTH_MAJORS = [Major.CS, Major.DMET];
+const CSEN_MAJOR = [Major.CS];
+const DMET_MAJOR = [Major.DMET];
 
-/**
- * Mock catalogue. Component hours are taken from the curriculum
- * sheet; recommendedSemester and majors are taken from it. `courseType` and
- * `offeringSeasons` are PLACEHOLDERS (the sheet gives no value for them here).
- * `prerequisiteCodes` are resolved to Course references by the seed script.
- * Codes are uppercase because the Course model uppercases them, so the sheet's
- * "PHYSt 301" / "PHYSp 301" are stored as "PHYST 301" / "PHYSP 301".
- */
 const MOCK_COURSES = [
-  // ───────────── Semester 1 ─────────────
+  // 1st Semester
   {
     code: "CSEN 102",
     name: "Introduction to Computer Science",
@@ -485,13 +479,13 @@ const MOCK_COURSES = [
     code: "CHEMP 102",
     name: "Chemistry",
     lectureHours: 0,
-    tutorialHours: 0,
+    tutorialHours: 2,
     labHours: 2,
     recommendedSemester: 1,
     majors: BOTH_MAJORS,
   },
   {
-    code: "CHEMT 102",
+    code: "CHEM 102",
     name: "Chemistry",
     lectureHours: 2,
     tutorialHours: 2,
@@ -509,7 +503,7 @@ const MOCK_COURSES = [
     majors: BOTH_MAJORS,
   },
   {
-    code: "EDPT 201",
+    code: "CDPT 201",
     name: "Production Technology",
     lectureHours: 1,
     tutorialHours: 2,
@@ -518,16 +512,15 @@ const MOCK_COURSES = [
     majors: BOTH_MAJORS,
   },
 
-  // ───────────── Semester 2 ─────────────
+  // 2nd Semester
   {
     code: "MATH 203",
-    name: "Mathematics I",
+    name: "Mathematics II",
     lectureHours: 4,
     tutorialHours: 4,
     labHours: 0,
     recommendedSemester: 2,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["MATH 103"],
   },
   {
     code: "PHYS 202",
@@ -537,7 +530,6 @@ const MOCK_COURSES = [
     labHours: 0,
     recommendedSemester: 2,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["PHYS 101"],
   },
   {
     code: "CSEN 202",
@@ -547,10 +539,9 @@ const MOCK_COURSES = [
     labHours: 2,
     recommendedSemester: 2,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 102"],
   },
   {
-    code: "ENGD 301",
+    code: "ENGD 201",
     name: "Engineering Drawing & Design",
     lectureHours: 1,
     tutorialHours: 2,
@@ -568,7 +559,7 @@ const MOCK_COURSES = [
     majors: BOTH_MAJORS,
   },
 
-  // ───────────── Semester 3 ─────────────
+  // 3rd Semester
   {
     code: "MATH 301",
     name: "Mathematics III",
@@ -577,26 +568,24 @@ const MOCK_COURSES = [
     labHours: 0,
     recommendedSemester: 3,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["MATH 103", "MATH 203"],
   },
   {
-    code: "PHYSP 301",
+    code: "PHYSSp 301",
     name: "Physics III (p)",
     lectureHours: 0,
-    tutorialHours: 0,
+    tutorialHours: 2,
     labHours: 2,
     recommendedSemester: 3,
     majors: BOTH_MAJORS,
   },
   {
-    code: "PHYST 301",
+    code: "PHYSt 301",
     name: "Physics III (t)",
     lectureHours: 3,
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 3,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["PHYS 101", "PHYS 202"],
   },
   {
     code: "ELCT 301",
@@ -615,10 +604,9 @@ const MOCK_COURSES = [
     labHours: 2,
     recommendedSemester: 3,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 102", "CSEN 202"],
   },
 
-  // ───────────── Semester 4 ─────────────
+  // 4th Semester
   {
     code: "MATH 401",
     name: "Mathematics IV Probability and Statistics",
@@ -627,37 +615,33 @@ const MOCK_COURSES = [
     labHours: 0,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["MATH 103", "MATH 203", "MATH 301"],
   },
   {
-    code: "CSEN 403",
+    code: "CSEN 401",
     name: "Concepts of Programming Languages",
     lectureHours: 2,
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 202"],
   },
   {
-    code: "CSIS 402",
+    code: "CSEN 402",
     name: "Computer Organization and System Programming",
     lectureHours: 2,
     tutorialHours: 2,
-    labHours: 0,
+    labHours: 2,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["ELCT 201"],
   },
   {
-    code: "CSEN 401",
+    code: "CSEN 403",
     name: "Computer Programming Lab",
-    lectureHours: 2,
+    lectureHours: 0,
     tutorialHours: 0,
     labHours: 2,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 202", "CSEN 301"],
   },
   {
     code: "ELCT 401",
@@ -667,7 +651,6 @@ const MOCK_COURSES = [
     labHours: 2,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["ELCT 301"],
   },
   {
     code: "COMM 401",
@@ -677,10 +660,9 @@ const MOCK_COURSES = [
     labHours: 2,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["MATH 103"],
   },
 
-  // ───────────── Semester 5 ─────────────
+  // 5th Semester
   {
     code: "MATH 501",
     name: "Mathematics V (Discrete Math)",
@@ -697,15 +679,14 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 5,
-    majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 202"],
+    majors: DMET_MAJOR,
   },
   {
     code: "CSEN 501",
     name: "Data Base I",
     lectureHours: 2,
     tutorialHours: 2,
-    labHours: 2,
+    labHours: 0,
     recommendedSemester: 5,
     majors: BOTH_MAJORS,
   },
@@ -717,10 +698,9 @@ const MOCK_COURSES = [
     labHours: 0,
     recommendedSemester: 5,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 301"],
   },
   {
-    code: "CSEN 605",
+    code: "CSEN 505",
     name: "Digital System Design",
     lectureHours: 2,
     tutorialHours: 2,
@@ -728,7 +708,6 @@ const MOCK_COURSES = [
     recommendedSemester: 5,
     majors: BOTH_MAJORS,
   },
-  // For CSEN major
   {
     code: "CSEN 502",
     name: "Theory of Computation",
@@ -736,10 +715,8 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 5,
-    majors: [Major.CS],
-    prerequisiteCodes: ["CSEN 202"],
+    majors: CSEN_MAJOR,
   },
-  // For DMET major
   {
     code: "DMET 502",
     name: "Computer Graphics",
@@ -747,11 +724,10 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 2,
     recommendedSemester: 5,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["CSEN 202", "CSEN 301"],
+    majors: DMET_MAJOR,
   },
 
-  // ───────────── Semester 6 ─────────────
+  // 6th Semester
   {
     code: "CSEN 601",
     name: "Computer System Architecture",
@@ -760,7 +736,6 @@ const MOCK_COURSES = [
     labHours: 2,
     recommendedSemester: 6,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["ELCT 201", "CSIS 402"],
   },
   {
     code: "CSEN 602",
@@ -770,13 +745,12 @@ const MOCK_COURSES = [
     labHours: 0,
     recommendedSemester: 6,
     majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 301"],
   },
   {
     code: "MNGT 601",
     name: "Introduction to Management",
     lectureHours: 2,
-    tutorialHours: 0,
+    tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 6,
     majors: BOTH_MAJORS,
@@ -784,14 +758,12 @@ const MOCK_COURSES = [
   {
     code: "DMET 602",
     name: "Network and Media lab",
-    lectureHours: 2,
+    lectureHours: 0,
     tutorialHours: 0,
-    labHours: 2,
+    labHours: 4,
     recommendedSemester: 6,
-    majors: BOTH_MAJORS,
-    prerequisiteCodes: ["CSEN 503"],
+    majors: DMET_MAJOR,
   },
-  // For CSEN major
   {
     code: "CSEN 603",
     name: "Software Engineering",
@@ -799,41 +771,37 @@ const MOCK_COURSES = [
     tutorialHours: 0,
     labHours: 2,
     recommendedSemester: 6,
-    majors: [Major.CS],
+    majors: CSEN_MAJOR,
   },
   {
     code: "CSEN 604",
     name: "Data Bases II",
     lectureHours: 2,
-    tutorialHours: 0,
-    labHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
     recommendedSemester: 6,
-    majors: [Major.CS],
-    prerequisiteCodes: ["CSEN 501"],
+    majors: CSEN_MAJOR,
   },
-  // For DMET major
   {
     code: "DMET 601",
     name: "Web Technologies and Usability",
     lectureHours: 2,
-    tutorialHours: 0,
-    labHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
     recommendedSemester: 6,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["CSEN 202"],
+    majors: DMET_MAJOR,
   },
   {
     code: "DMET 603",
     name: "Digital Signal Processing",
     lectureHours: 2,
     tutorialHours: 2,
-    labHours: 0,
+    labHours: 2,
     recommendedSemester: 6,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["COMM 401"],
+    majors: DMET_MAJOR,
   },
 
-  // ───────────── Semester 7 ─────────────
+  // 7th Semester
   {
     code: "CSEN 701",
     name: "Embedded System Architecture",
@@ -843,18 +811,14 @@ const MOCK_COURSES = [
     recommendedSemester: 7,
     majors: BOTH_MAJORS,
   },
-  // For CSEN major
-  // NOTE: same code as the semester-5 DMET entry above. The source table lists
-  // Computer Graphics under the CSEN major in semester 7 (possibly a typo in the source).
   {
-    code: "DMET 502",
+    code: "CSEN 702",
     name: "Computer Graphics",
     lectureHours: 2,
     tutorialHours: 2,
     labHours: 2,
     recommendedSemester: 7,
-    majors: [Major.CS],
-    prerequisiteCodes: ["CSEN 202", "CSEN 301"],
+    majors: CSEN_MAJOR,
   },
   {
     code: "CSEN 703",
@@ -863,37 +827,34 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 7,
-    majors: [Major.CS],
-  },
-  {
-    code: "CSEN 702",
-    name: "Microprocessors",
-    lectureHours: 3,
-    tutorialHours: 2,
-    labHours: 0,
-    recommendedSemester: 7,
-    majors: [Major.CS],
-    prerequisiteCodes: ["CSEN 601"],
+    majors: CSEN_MAJOR,
   },
   {
     code: "CSEN 704",
+    name: "Microprocessors",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 7,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "CSEN 705",
     name: "Advanced Computer Lab",
     lectureHours: 0,
     tutorialHours: 0,
     labHours: 4,
     recommendedSemester: 7,
-    majors: [Major.CS],
+    majors: CSEN_MAJOR,
   },
-  // For DMET major
   {
-    code: "DMET 702",
+    code: "DMET 701",
     name: "Visualization and Animation",
     lectureHours: 3,
     tutorialHours: 2,
     labHours: 2,
     recommendedSemester: 7,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["CSEN 202", "CSEN 301", "DMET 502"],
+    majors: DMET_MAJOR,
   },
   {
     code: "DMET 703",
@@ -902,8 +863,7 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 7,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["DMET 603"],
+    majors: DMET_MAJOR,
   },
   {
     code: "DMET 704",
@@ -912,20 +872,93 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 7,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["CSEN 503"],
+    majors: DMET_MAJOR,
   },
   {
-    code: "DMET 706",
+    code: "DMET 705",
     name: "Advanced Media Lab",
     lectureHours: 0,
     tutorialHours: 0,
     labHours: 4,
     recommendedSemester: 7,
-    majors: [Major.DMET],
+    majors: DMET_MAJOR,
   },
 
-  // ───────────── Semester 9 ─────────────
+  // 8th Semester (Internship / Capstone / Electives)
+  {
+    code: "CSEN 8001",
+    name: "Graduation Project I",
+    lectureHours: 0,
+    tutorialHours: 0,
+    labHours: 6,
+    recommendedSemester: 8,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "CSEN 8002",
+    name: "Graduation Project II",
+    lectureHours: 0,
+    tutorialHours: 0,
+    labHours: 6,
+    recommendedSemester: 8,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "CSEN 8123",
+    name: "Elective I",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 8,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "CSEN 8456",
+    name: "Elective II",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 8,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "DMET 8001",
+    name: "Graduation Project I",
+    lectureHours: 0,
+    tutorialHours: 0,
+    labHours: 6,
+    recommendedSemester: 8,
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 8002",
+    name: "Graduation Project II",
+    lectureHours: 0,
+    tutorialHours: 0,
+    labHours: 6,
+    recommendedSemester: 8,
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 8789",
+    name: "Elective I",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 8,
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 8214",
+    name: "Elective II",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 8,
+    majors: DMET_MAJOR,
+  },
+
+  // 9th Semester
   {
     code: "DMET 901",
     name: "Computer Vision",
@@ -933,10 +966,8 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 9,
-    majors: BOTH_MAJORS,
-    prerequisiteCodes: ["DMET 502"],
+    majors: DMET_MAJOR,
   },
-  // For CSEN major
   {
     code: "CSEN 901",
     name: "Artificial Intelligence",
@@ -944,8 +975,7 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 9,
-    majors: [Major.CS],
-    prerequisiteCodes: ["CSEN 301"],
+    majors: CSEN_MAJOR,
   },
   {
     code: "CSEN 903",
@@ -954,9 +984,26 @@ const MOCK_COURSES = [
     tutorialHours: 0,
     labHours: 4,
     recommendedSemester: 9,
-    majors: [Major.CS],
+    majors: CSEN_MAJOR,
   },
-  // For DMET major
+  {
+    code: "CSEN 4015",
+    name: "Elective I",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 9,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "CSEN 8234",
+    name: "Elective II",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 9,
+    majors: CSEN_MAJOR,
+  },
   {
     code: "DMET 902",
     name: "Advanced Video Processing",
@@ -964,8 +1011,7 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 9,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["DMET 603", "DMET 703"],
+    majors: DMET_MAJOR,
   },
   {
     code: "DMET 904",
@@ -974,10 +1020,28 @@ const MOCK_COURSES = [
     tutorialHours: 0,
     labHours: 4,
     recommendedSemester: 9,
-    majors: [Major.DMET],
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 5912",
+    name: "Elective I",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 9,
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 3421",
+    name: "Elective II",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 9,
+    majors: DMET_MAJOR,
   },
 
-  // ───────────── Semester 10 ─────────────
+  // 10th Semester
   {
     code: "HUMA 1001",
     name: "Project Management",
@@ -988,7 +1052,24 @@ const MOCK_COURSES = [
     majors: BOTH_MAJORS,
     courseType: CourseType.HUMA,
   },
-  // For CSEN major
+  {
+    code: "CSEN 7152",
+    name: "Seminar",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 10,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "DMET 8491",
+    name: "Seminar",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 10,
+    majors: DMET_MAJOR,
+  },
   {
     code: "CSEN 1001",
     name: "Computer and Network Security",
@@ -996,7 +1077,7 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 10,
-    majors: [Major.CS],
+    majors: CSEN_MAJOR,
   },
   {
     code: "CSEN 1002",
@@ -1005,7 +1086,7 @@ const MOCK_COURSES = [
     tutorialHours: 0,
     labHours: 4,
     recommendedSemester: 10,
-    majors: [Major.CS],
+    majors: CSEN_MAJOR,
   },
   {
     code: "CSEN 1003",
@@ -1014,10 +1095,26 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 10,
-    majors: [Major.CS],
-    prerequisiteCodes: ["CSEN 502"],
+    majors: CSEN_MAJOR,
   },
-  // For DMET major
+  {
+    code: "CSEN 6723",
+    name: "Elective I",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 10,
+    majors: CSEN_MAJOR,
+  },
+  {
+    code: "CSEN 9045",
+    name: "Elective II",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 10,
+    majors: CSEN_MAJOR,
+  },
   {
     code: "DMET 1001",
     name: "Image Processing",
@@ -1025,8 +1122,7 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 10,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["DMET 603"],
+    majors: DMET_MAJOR,
   },
   {
     code: "DMET 1002",
@@ -1035,7 +1131,7 @@ const MOCK_COURSES = [
     tutorialHours: 0,
     labHours: 4,
     recommendedSemester: 10,
-    majors: [Major.DMET],
+    majors: DMET_MAJOR,
   },
   {
     code: "DMET 1003",
@@ -1044,92 +1140,101 @@ const MOCK_COURSES = [
     tutorialHours: 2,
     labHours: 0,
     recommendedSemester: 10,
-    majors: [Major.DMET],
-    prerequisiteCodes: ["DMET 603", "COMM 401"],
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 3182",
+    name: "Elective I",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 10,
+    majors: DMET_MAJOR,
+  },
+  {
+    code: "DMET 6534",
+    name: "Elective II",
+    lectureHours: 2,
+    tutorialHours: 2,
+    labHours: 0,
+    recommendedSemester: 10,
+    majors: DMET_MAJOR,
   },
 
-  // ───────────── English courses (usually semesters 1-4) ─────────────
+  // English Courses
   {
     code: "AS 102",
-    name: "English for Academic Pruposes",
-    lectureHours: 0,
-    tutorialHours: 2,
+    name: "English for Academic Purposes",
+    lectureHours: 2,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 1,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
   {
     code: "SM 101",
     name: "Scientific Methods",
-    lectureHours: 0,
-    tutorialHours: 2,
+    lectureHours: 2,
+    tutorialHours: 0,
     labHours: 0,
-    recommendedSemester: 1,
+    recommendedSemester: 2,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
   {
-    code: "CPS 402",
+    code: "CPS 401",
     name: "Communication and Presentation Skills",
-    lectureHours: 0,
-    tutorialHours: 2,
+    lectureHours: 2,
+    tutorialHours: 0,
     labHours: 0,
-    recommendedSemester: 4,
+    recommendedSemester: 3,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
   {
-    code: "RPW 401",
+    code: "RPM 401",
     name: "Research Paper Writing",
-    lectureHours: 0,
-    tutorialHours: 2,
+    lectureHours: 2,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
 
-  // ───────────── German courses (usually semesters 1-4) ─────────────
+  // German Courses
   {
     code: "DE 101",
     name: "German 1",
-    lectureHours: 0,
-    tutorialHours: 4,
+    lectureHours: 4,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 1,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
   {
     code: "DE 202",
     name: "German 2",
-    lectureHours: 0,
-    tutorialHours: 4,
+    lectureHours: 4,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 2,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
   {
     code: "DE 303",
     name: "German 3",
-    lectureHours: 0,
-    tutorialHours: 4,
+    lectureHours: 4,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 3,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
   {
     code: "DE 404",
     name: "German 4",
-    lectureHours: 0,
-    tutorialHours: 4,
+    lectureHours: 4,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 4,
     majors: BOTH_MAJORS,
-    courseType: CourseType.HUMA,
   },
 ].map((course) => ({
   ...course,
