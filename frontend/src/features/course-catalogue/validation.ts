@@ -13,7 +13,9 @@ import type {
 export interface CourseFormValues {
   code: string;
   name: string;
-  creditHours: string;
+  lectures: string;
+  tutorials: string;
+  labs: string;
   courseType: CourseType;
   faculty: Faculty;
   majors: Major[];
@@ -29,7 +31,9 @@ export function toFormValues(course?: CatalogueCourse): CourseFormValues {
   return {
     code: course?.code ?? "",
     name: course?.name ?? "",
-    creditHours: course ? String(course.creditHours) : "",
+    lectures: course?.lectures.join(", ") ?? "",
+    tutorials: course?.tutorials.join(", ") ?? "",
+    labs: course?.labs.join(", ") ?? "",
     courseType: course?.courseType ?? "CORE",
     faculty: course?.faculty ?? "MET",
     majors: course?.majors ?? [],
@@ -44,7 +48,9 @@ export function toCourseInput(values: CourseFormValues): CourseInput {
   return {
     code: values.code.trim(),
     name: values.name.trim(),
-    creditHours: Number(values.creditHours),
+    lectures: parseCreditHours(values.lectures),
+    tutorials: parseCreditHours(values.tutorials),
+    labs: parseCreditHours(values.labs),
     courseType: values.courseType,
     faculty: values.faculty,
     majors: values.majors,
@@ -61,18 +67,40 @@ export function toCourseInput(values: CourseFormValues): CourseInput {
  */
 export function validateCourseForm(values: CourseFormValues): CourseFormErrors {
   const errors: CourseFormErrors = {};
-  const creditHours = Number(values.creditHours);
+  const componentFields = [
+    ["lectures", values.lectures],
+    ["tutorials", values.tutorials],
+    ["labs", values.labs],
+  ] as const;
 
   if (!values.code.trim()) errors.code = "Enter the course code.";
   if (!values.name.trim()) errors.name = "Enter the course name.";
-  if (values.creditHours.trim() === "" || Number.isNaN(creditHours)) {
-    errors.creditHours = "Enter the credit hours.";
-  } else if (creditHours < 0) {
-    errors.creditHours = "Credit hours can't be negative.";
+  const hasComponents = componentFields.some(([, value]) => value.trim() !== "");
+  if (!hasComponents) {
+    errors.lectures = "Enter at least one lecture, tutorial or lab.";
+  }
+  for (const [field, value] of componentFields) {
+    if (
+      value.trim() !== "" &&
+      value
+        .split(",")
+        .map((part) => part.trim())
+        .some((part) => part === "" || Number.isNaN(Number(part)) || Number(part) < 0)
+    ) {
+      errors[field] = "Enter non-negative numbers separated by commas.";
+    }
   }
   if (values.majors.length === 0) errors.majors = "Select at least one major.";
   if (!SEMESTERS.includes(Number(values.recommendedSemester))) {
     errors.recommendedSemester = "Choose a semester from 1 to 10.";
+  }
+
+  function parseCreditHours(value: string) {
+    return value
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map(Number);
   }
   if (values.offeringSeasons.length === 0) {
     errors.offeringSeasons = "Select at least one offering season.";

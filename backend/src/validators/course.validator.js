@@ -45,9 +45,9 @@ const courseFields = {
     .trim()
     .min(1, { error: "Name is required" })
     .max(120, { error: "Name can be at most 120 characters" }),
-  creditHours: z
-    .number({ error: "Credit hours is required" })
-    .min(0, { error: "Credit hours can't be negative" }),
+  lectures: z.array(z.number().min(0)).default([]),
+  tutorials: z.array(z.number().min(0)).default([]),
+  labs: z.array(z.number().min(0)).default([]),
   courseType: oneOf(CourseType, "Course type"),
   faculty: oneOf(Faculty, "Faculty"),
   majors: enumList(Major, "Major"),
@@ -63,7 +63,10 @@ const createCourseSchema = z.object({
   ...courseFields,
   faculty: courseFields.faculty.optional(),
   prerequisites: courseFields.prerequisites.optional(),
-});
+}).refine(
+  (course) => course.lectures.length + course.tutorials.length + course.labs.length > 0,
+  { error: "At least one lecture, tutorial or lab is required" },
+);
 
 /**
  * PATCH /api/courses/:courseId body: any subset of the fields, at least one.

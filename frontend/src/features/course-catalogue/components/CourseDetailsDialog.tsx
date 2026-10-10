@@ -24,7 +24,10 @@ export function CourseDetailsDialog({
     ? [
         ["Type", COURSE_TYPE_LABEL[course.courseType]],
         ["Faculty", FACULTY_LABEL[course.faculty]],
-        ["Credit hours", course.creditHours],
+        ["Lectures", course.lectures.join(", ") || "None"],
+        ["Tutorials", course.tutorials.join(", ") || "None"],
+        ["Labs", course.labs.join(", ") || "None"],
+        ["Total credit hours", course.totalCreditHours],
         ["Majors", course.majors.map((major) => MAJOR_LABEL[major]).join(", ")],
         ["Recommended semester", course.recommendedSemester],
         [

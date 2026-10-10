@@ -66,7 +66,7 @@ export function CourseTable({
     {
       key: "credits",
       header: "Credits",
-      cell: (course) => course.creditHours,
+      cell: (course) => course.totalCreditHours,
     },
     {
       key: "status",
