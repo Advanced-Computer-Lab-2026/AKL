@@ -142,7 +142,7 @@ export function StudentDirectoryTable({
             key: "history",
             header: "Academic history",
             isHeaderHidden: true,
-            className: "text-right text-sm whitespace-nowrap",
+            className: "text-right text-sm",
             cell: (student: DirectoryStudent) =>
               student.studentProfile.studentType === "ADVISING" ? (
                 <Link to={getHistoryHref(student.id)} className={LINK_CLASS}>
@@ -153,18 +153,6 @@ export function StudentDirectoryTable({
           },
         ]
       : []),
-    {
-      key: "details",
-      header: "Details",
-      isHeaderHidden: true,
-      className: "text-right text-sm",
-      cell: (student) => (
-        <Link to={getDetailsHref(student.id)} className={LINK_CLASS}>
-          View details
-          <span className="sr-only"> for {student.fullName}</span>
-        </Link>
-      ),
-    },
   ];
 
   return (
@@ -173,7 +161,8 @@ export function StudentDirectoryTable({
       columns={columns}
       rows={students}
       getRowKey={(student) => student.id}
-      minWidthClass="min-w-[80rem]"
+      minWidthClass="min-w-0"
+      tableFixed
     />
   );
 }
