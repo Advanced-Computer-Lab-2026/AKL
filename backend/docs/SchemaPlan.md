@@ -246,10 +246,10 @@ COLLECTION courses (Course)                           // Req 18-21, 128 (also re
                                                              // code can repeat across different majors / recommended
                                                              // semesters (Note 1)
   name                   String  required
-  lectureHours           Number required min 0       // weekly lecture hours
-  tutorialHours          Number required min 0       // weekly tutorial hours
-  labHours               Number required min 0       // weekly lab hours
-  VIRTUAL totalHours = lectureHours + tutorialHours + labHours
+  lectureHours           Number default 0 min 0     // weekly lecture hours
+  tutorialHours          Number default 0 min 0     // weekly tutorial hours
+  labHours               Number default 0 min 0     // weekly lab hours
+  VIRTUAL totalHours = (lectureHours ?? 0) + (tutorialHours ?? 0) + (labHours ?? 0)
   courseType             CourseType required
   faculty                Faculty = MET
   majors                 [Major] required                    // [CS], [DMET] or [CS, DMET] for shared courses/electives

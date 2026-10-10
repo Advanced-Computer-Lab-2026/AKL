@@ -100,7 +100,7 @@ const getCourseDetails = async ({ studentId, courseId }) => {
       courseId: String(course._id),
       courseCode: course.code,
       name: course.name,
-      creditHours: course.lectureHours + course.tutorialHours + course.labHours,
+      creditHours: (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0),
     },
     ...assigned,
   };

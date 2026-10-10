@@ -6,9 +6,9 @@ export const CSV_COLUMNS = [
     description: "Course code, e.g. CSEN 301",
   },
   { name: "name", isRequired: true, description: "Course name" },
-  { name: "lectureHours", isRequired: true, description: "A number of 0 or more" },
-  { name: "tutorialHours", isRequired: true, description: "A number of 0 or more" },
-  { name: "labHours", isRequired: true, description: "A number of 0 or more" },
+  { name: "lectureHours", isRequired: false, description: "A number of 0 or more; defaults to 0" },
+  { name: "tutorialHours", isRequired: false, description: "A number of 0 or more; defaults to 0" },
+  { name: "labHours", isRequired: false, description: "A number of 0 or more; defaults to 0" },
   {
     name: "courseType",
     isRequired: true,

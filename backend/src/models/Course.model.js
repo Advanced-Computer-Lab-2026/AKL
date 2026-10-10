@@ -23,11 +23,11 @@ const courseSchema = new mongoose.Schema(
      */
     name: { type: String, required: true },
     /** Weekly lecture hours from the curriculum. */
-    lectureHours: { type: Number, required: true, min: 0 },
+    lectureHours: { type: Number, default: 0, min: 0 },
     /** Weekly tutorial hours from the curriculum. */
-    tutorialHours: { type: Number, required: true, min: 0 },
+    tutorialHours: { type: Number, default: 0, min: 0 },
     /** Weekly lab hours from the curriculum. */
-    labHours: { type: Number, required: true, min: 0 },
+    labHours: { type: Number, default: 0, min: 0 },
     /**
      * Category of the course (e.g., CORE, ELECTIVE, HUMA).
      * @type {String}
@@ -69,7 +69,7 @@ const courseSchema = new mongoose.Schema(
 );
 
 courseSchema.virtual("totalHours").get(function getTotalHours() {
-  return this.lectureHours + this.tutorialHours + this.labHours;
+  return (this.lectureHours ?? 0) + (this.tutorialHours ?? 0) + (this.labHours ?? 0);
 });
 courseSchema.set("toJSON", { virtuals: true });
 courseSchema.set("toObject", { virtuals: true });

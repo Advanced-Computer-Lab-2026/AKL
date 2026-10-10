@@ -45,9 +45,9 @@ const courseFields = {
     .trim()
     .min(1, { error: "Name is required" })
     .max(120, { error: "Name can be at most 120 characters" }),
-  lectureHours: z.number().min(0),
-  tutorialHours: z.number().min(0),
-  labHours: z.number().min(0),
+  lectureHours: z.number().min(0).default(0),
+  tutorialHours: z.number().min(0).default(0),
+  labHours: z.number().min(0).default(0),
   courseType: oneOf(CourseType, "Course type"),
   faculty: oneOf(Faculty, "Faculty"),
   majors: enumList(Major, "Major"),

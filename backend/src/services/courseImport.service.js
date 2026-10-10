@@ -24,9 +24,9 @@ const SEASON_ORDER = Object.values(Season);
 const COLUMNS = Object.freeze([
   { field: "code", required: true, aliases: ["code", "coursecode"] },
   { field: "name", required: true, aliases: ["name", "coursename"] },
-  { field: "lectureHours", required: true, aliases: ["lecturehours", "lecturehour"] },
-  { field: "tutorialHours", required: true, aliases: ["tutorialhours", "tutorialhour"] },
-  { field: "labHours", required: true, aliases: ["labhours", "labhour"] },
+  { field: "lectureHours", required: false, aliases: ["lecturehours", "lecturehour"] },
+  { field: "tutorialHours", required: false, aliases: ["tutorialhours", "tutorialhour"] },
+  { field: "labHours", required: false, aliases: ["labhours", "labhour"] },
   { field: "courseType", required: true, aliases: ["coursetype", "type"] },
   { field: "faculty", required: false, aliases: ["faculty"] },
   { field: "majors", required: true, aliases: ["majors", "major"] },
@@ -142,7 +142,9 @@ const parseRow = (cells, columnIndex, row) => {
 
   const hours = {};
   for (const field of ["lectureHours", "tutorialHours", "labHours"]) {
-    if (!/^\d+(\.\d+)?$/.test(cell(field))) {
+    if (cell(field) === "") {
+      hours[field] = 0;
+    } else if (!/^\d+(\.\d+)?$/.test(cell(field))) {
       errorFor(field)(`${field} must be a number of 0 or more.`);
     } else {
       hours[field] = Number(cell(field));

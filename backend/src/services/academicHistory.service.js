@@ -168,7 +168,7 @@ const getAcademicHistory = async (studentId) => {
   const currentCourses = enrolled
     .map((course) => ({
       ...toCourseSummary(course),
-      creditHours: course.lectureHours + course.tutorialHours + course.labHours,
+      creditHours: (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0),
       term: toTerm(currentTerm),
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));

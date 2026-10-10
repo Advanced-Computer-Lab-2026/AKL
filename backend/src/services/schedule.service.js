@@ -192,7 +192,7 @@ const toView = async (schedule, student) => {
         id: course._id,
         code: course.code,
         name: course.name,
-        creditHours: course.lectureHours + course.tutorialHours + course.labHours,
+        creditHours: (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0),
       },
     };
     for (const field of SLOT_FIELDS) {
