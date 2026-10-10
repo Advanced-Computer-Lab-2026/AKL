@@ -1,7 +1,7 @@
 import * as React from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/TextField";
-import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import { addAdvisor } from "../api";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,8 +9,6 @@ import { useAuth } from "@/hooks/useAuth";
 export function AdvisorAddForm() {
   const { token } = useAuth();
   const [email, setEmail] = React.useState("");
-  const [result, setResult] = React.useState<{ fullName: string } | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -19,14 +17,15 @@ export function AdvisorAddForm() {
     if (!emailTrimmed) return;
 
     setIsSubmitting(true);
-    setError(null);
-    setResult(null);
 
     try {
       const data = await addAdvisor(emailTrimmed, token!);
-      setResult(data);
+      toast.success(`Successfully added ${data.fullName} as an advisor.`);
+      setEmail("");
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "An unexpected error occurred");
+      toast.error(
+        e instanceof Error ? e.message : "An unexpected error occurred",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -34,10 +33,6 @@ export function AdvisorAddForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <div aria-live="assertive" aria-atomic="true">
-        {error && <Alert>{error}</Alert>}
-      </div>
-
       <TextField
         id="advisor-add-email"
         label="Advisor GUC email"
@@ -52,12 +47,6 @@ export function AdvisorAddForm() {
         {isSubmitting && <Spinner />}
         {isSubmitting ? "Adding..." : "Add advisor"}
       </Button>
-
-      {result && (
-        <Alert variant="info">
-          Successfully added {result.fullName} as an advisor.
-        </Alert>
-      )}
     </form>
   );
 }

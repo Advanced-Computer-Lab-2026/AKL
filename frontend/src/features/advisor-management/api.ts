@@ -6,6 +6,14 @@ export interface Advisor {
   email: string;
 }
 
+export interface AdvisorOption {
+  id: string;
+  fullName: string;
+  isRemoved: boolean;
+  /** Needed to assign. The server must include it in advisor-options. */
+  email?: string;
+}
+
 export async function addAdvisor(email: string, token: string) {
   return apiRequest<{ fullName: string }>("/advisors", {
     method: "POST",
@@ -25,6 +33,12 @@ export async function assignAdvisor(studentId: string, advisorEmail: string, tok
   return apiRequest<null>(`/students/${studentId}/advisor`, {
     method: "PATCH",
     body: { advisorEmail },
+    token,
+  });
+}
+
+export async function getAdvisorOptions(token: string) {
+  return apiRequest<AdvisorOption[]>("/students/advisor-options", {
     token,
   });
 }
