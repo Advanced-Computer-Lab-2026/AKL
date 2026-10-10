@@ -76,7 +76,7 @@ const seedSchedule = async (coordinator) => {
 
   const offeringByCode = {};
   const courseByCode = {};
-  for (const data of [...MOCK_COURSES, ...catalogue.newCourses]) {
+  for (const data of MOCK_COURSES) {
     const course = await findOrCreateCourse(data, by);
     courseByCode[data.code] = course;
     offeringByCode[data.code] = await CourseOffering.findOneAndUpdate(
@@ -133,7 +133,7 @@ const seedSchedule = async (coordinator) => {
   );
 
   console.log(
-    `Seeded schedule catalogue: ${catalogue.newCourses.length} new courses, ${catalogue.slots.length} slots, ` +
+    `Seeded schedule catalogue: ${catalogue.slots.length} slots, ` +
       `${catalogue.groups.length} group schedules, ${templateCount} templates; ${student.fullName} assigned to ` +
       `${major} semester ${currentSemester}, group 1, template T01.`,
   );
