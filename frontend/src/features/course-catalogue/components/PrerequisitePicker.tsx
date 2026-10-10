@@ -69,6 +69,7 @@ export function PrerequisitePicker({
         <PrerequisiteSuggestions
           courseId={courseId}
           majors={values.majors}
+          semester={Number(values.recommendedSemester)}
           chosen={chosen}
           onAdd={add}
         />
