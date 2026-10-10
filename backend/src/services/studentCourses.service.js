@@ -105,7 +105,7 @@ const loadCourses = async (entries) => {
   if (courseIds.length === 0) return [];
 
   const found = await Course.find({ _id: { $in: courseIds } })
-    .select("code name creditHours")
+    .select("code name lectureHours tutorialHours labHours")
     .lean();
 
   const seen = new Set();
@@ -120,7 +120,7 @@ const loadCourses = async (entries) => {
       courseId: String(course._id),
       courseCode: course.code,
       name: course.name,
-      creditHours: course.creditHours,
+      creditHours: course.lectureHours + course.tutorialHours + course.labHours,
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));
 };

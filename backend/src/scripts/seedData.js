@@ -454,23 +454,23 @@ const MOCK_TERM = {
 const BOTH_MAJORS = [Major.CS, Major.DMET];
 
 /**
- * Mock catalogue. creditHours is the "Total Hours" column of the curriculum
+ * Mock catalogue. Component hours are taken from the curriculum
  * sheet; recommendedSemester and majors are taken from it. `courseType` and
  * `offeringSeasons` are PLACEHOLDERS (the sheet gives no value for them here).
  * Codes are uppercase because the Course model uppercases them, so the sheet's
  * "PHYSt 301" / "PHYSp 301" are stored as "PHYST 301" / "PHYSP 301".
  */
 const MOCK_COURSES = [
-  { code: "MATH 301", name: "Mathematics III", creditHours: 8, recommendedSemester: 3, majors: BOTH_MAJORS },
-  { code: "PHYST 301", name: "Physics III (t)", creditHours: 5, recommendedSemester: 3, majors: BOTH_MAJORS },
-  { code: "PHYSP 301", name: "Physics III (p)", creditHours: 2, recommendedSemester: 3, majors: BOTH_MAJORS },
-  { code: "ELCT 301", name: "Electric Circuits I", creditHours: 6, recommendedSemester: 3, majors: BOTH_MAJORS },
-  { code: "CSEN 301", name: "Data Structures and Algorithms", creditHours: 6, recommendedSemester: 3, majors: BOTH_MAJORS },
-  { code: "MATH 501", name: "Mathematics V", creditHours: 4, recommendedSemester: 5, majors: BOTH_MAJORS },
-  { code: "CSEN 501", name: "Data Base I", creditHours: 6, recommendedSemester: 5, majors: BOTH_MAJORS },
-  { code: "CSEN 503", name: "Introduction to Communication Networks", creditHours: 4, recommendedSemester: 5, majors: BOTH_MAJORS },
-  { code: "CSEN 605", name: "Digital System Design", creditHours: 4, recommendedSemester: 5, majors: BOTH_MAJORS },
-  { code: "CSEN 502", name: "Theory of Computation", creditHours: 6, recommendedSemester: 5, majors: [Major.CS] },
+  { code: "MATH 301", name: "Mathematics III", lectureHours: 4, tutorialHours: 4, labHours: 0, recommendedSemester: 3, majors: BOTH_MAJORS },
+  { code: "PHYST 301", name: "Physics III (t)", lectureHours: 0, tutorialHours: 0, labHours: 2, recommendedSemester: 3, majors: BOTH_MAJORS },
+  { code: "PHYSP 301", name: "Physics III (p)", lectureHours: 3, tutorialHours: 2, labHours: 0, recommendedSemester: 3, majors: BOTH_MAJORS },
+  { code: "ELCT 301", name: "Electric Circuits I", lectureHours: 2, tutorialHours: 2, labHours: 2, recommendedSemester: 3, majors: BOTH_MAJORS },
+  { code: "CSEN 301", name: "Data Structures and Algorithms", lectureHours: 2, tutorialHours: 2, labHours: 2, recommendedSemester: 3, majors: BOTH_MAJORS },
+  { code: "MATH 501", name: "Mathematics V", lectureHours: 2, tutorialHours: 2, labHours: 0, recommendedSemester: 5, majors: BOTH_MAJORS },
+  { code: "CSEN 501", name: "Data Base I", lectureHours: 2, tutorialHours: 2, labHours: 2, recommendedSemester: 5, majors: BOTH_MAJORS },
+  { code: "CSEN 503", name: "Introduction to Communication Networks", lectureHours: 2, tutorialHours: 2, labHours: 0, recommendedSemester: 5, majors: BOTH_MAJORS },
+  { code: "CSEN 605", name: "Digital System Design", lectureHours: 2, tutorialHours: 2, labHours: 0, recommendedSemester: 5, majors: BOTH_MAJORS },
+  { code: "CSEN 502", name: "Theory of Computation", lectureHours: 4, tutorialHours: 2, labHours: 0, recommendedSemester: 5, majors: [Major.CS] },
 ].map((course) => ({
   ...course,
   courseType: CourseType.CORE, // PLACEHOLDER

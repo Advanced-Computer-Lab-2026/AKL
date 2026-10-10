@@ -178,7 +178,7 @@ const toView = async (schedule, student) => {
   const [slots, courses] = await Promise.all([
     SlotGroup.find({ _id: { $in: slotIdsOf(entries) } }).lean(),
     Course.find({ _id: { $in: entries.map((e) => e.course) } })
-      .select("code name creditHours")
+      .select("code name lectureHours tutorialHours labHours")
       .lean(),
   ]);
   const slotById = new Map(slots.map((s) => [String(s._id), s]));
@@ -187,7 +187,14 @@ const toView = async (schedule, student) => {
   const sessions = [];
   const courseViews = entries.map((entry) => {
     const course = courseById.get(String(entry.course));
-    const view = { course: { id: course._id, code: course.code, name: course.name, creditHours: course.creditHours } };
+    const view = {
+      course: {
+        id: course._id,
+        code: course.code,
+        name: course.name,
+        creditHours: course.lectureHours + course.tutorialHours + course.labHours,
+      },
+    };
     for (const field of SLOT_FIELDS) {
       const key = field.replace("Slot", "");
       const slot = entry[field] && slotById.get(String(entry[field]));

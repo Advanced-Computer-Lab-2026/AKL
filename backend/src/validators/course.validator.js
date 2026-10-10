@@ -45,9 +45,9 @@ const courseFields = {
     .trim()
     .min(1, { error: "Name is required" })
     .max(120, { error: "Name can be at most 120 characters" }),
-  lectures: z.array(z.number().min(0)).default([]),
-  tutorials: z.array(z.number().min(0)).default([]),
-  labs: z.array(z.number().min(0)).default([]),
+  lectureHours: z.number().min(0),
+  tutorialHours: z.number().min(0),
+  labHours: z.number().min(0),
   courseType: oneOf(CourseType, "Course type"),
   faculty: oneOf(Faculty, "Faculty"),
   majors: enumList(Major, "Major"),
@@ -64,7 +64,7 @@ const createCourseSchema = z.object({
   faculty: courseFields.faculty.optional(),
   prerequisites: courseFields.prerequisites.optional(),
 }).refine(
-  (course) => course.lectures.length + course.tutorials.length + course.labs.length > 0,
+  (course) => course.lectureHours + course.tutorialHours + course.labHours > 0,
   { error: "At least one lecture, tutorial or lab is required" },
 );
 

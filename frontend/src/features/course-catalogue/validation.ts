@@ -13,9 +13,9 @@ import type {
 export interface CourseFormValues {
   code: string;
   name: string;
-  lectures: string;
-  tutorials: string;
-  labs: string;
+  lectureHours: string;
+  tutorialHours: string;
+  labHours: string;
   courseType: CourseType;
   faculty: Faculty;
   majors: Major[];
@@ -31,9 +31,9 @@ export function toFormValues(course?: CatalogueCourse): CourseFormValues {
   return {
     code: course?.code ?? "",
     name: course?.name ?? "",
-    lectures: course?.lectures.join(", ") ?? "",
-    tutorials: course?.tutorials.join(", ") ?? "",
-    labs: course?.labs.join(", ") ?? "",
+    lectureHours: course ? String(course.lectureHours) : "",
+    tutorialHours: course ? String(course.tutorialHours) : "",
+    labHours: course ? String(course.labHours) : "",
     courseType: course?.courseType ?? "CORE",
     faculty: course?.faculty ?? "MET",
     majors: course?.majors ?? [],
@@ -48,9 +48,9 @@ export function toCourseInput(values: CourseFormValues): CourseInput {
   return {
     code: values.code.trim(),
     name: values.name.trim(),
-    lectures: parseCreditHours(values.lectures),
-    tutorials: parseCreditHours(values.tutorials),
-    labs: parseCreditHours(values.labs),
+    lectureHours: parseHours(values.lectureHours),
+    tutorialHours: parseHours(values.tutorialHours),
+    labHours: parseHours(values.labHours),
     courseType: values.courseType,
     faculty: values.faculty,
     majors: values.majors,
@@ -68,16 +68,16 @@ export function toCourseInput(values: CourseFormValues): CourseInput {
 export function validateCourseForm(values: CourseFormValues): CourseFormErrors {
   const errors: CourseFormErrors = {};
   const componentFields = [
-    ["lectures", values.lectures],
-    ["tutorials", values.tutorials],
-    ["labs", values.labs],
+    ["lectureHours", values.lectureHours],
+    ["tutorialHours", values.tutorialHours],
+    ["labHours", values.labHours],
   ] as const;
 
   if (!values.code.trim()) errors.code = "Enter the course code.";
   if (!values.name.trim()) errors.name = "Enter the course name.";
-  const hasComponents = componentFields.some(([, value]) => value.trim() !== "");
+  const hasComponents = componentFields.some(([, value]) => value.trim() !== "" && Number(value) > 0);
   if (!hasComponents) {
-    errors.lectures = "Enter at least one lecture, tutorial or lab.";
+    errors.lectureHours = "Enter at least one lecture, tutorial or lab.";
   }
   for (const [field, value] of componentFields) {
     if (
@@ -87,7 +87,7 @@ export function validateCourseForm(values: CourseFormValues): CourseFormErrors {
         .map((part) => part.trim())
         .some((part) => part === "" || Number.isNaN(Number(part)) || Number(part) < 0)
     ) {
-      errors[field] = "Enter non-negative numbers separated by commas.";
+      errors[field] = "Enter a non-negative number.";
     }
   }
   if (values.majors.length === 0) errors.majors = "Select at least one major.";
@@ -95,12 +95,8 @@ export function validateCourseForm(values: CourseFormValues): CourseFormErrors {
     errors.recommendedSemester = "Choose a semester from 1 to 10.";
   }
 
-  function parseCreditHours(value: string) {
-    return value
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean)
-      .map(Number);
+  function parseHours(value: string) {
+    return Number(value);
   }
   if (values.offeringSeasons.length === 0) {
     errors.offeringSeasons = "Select at least one offering season.";

@@ -22,9 +22,8 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const fieldError = (field, message, status = 400) =>
   new AppError(message, status, "VALIDATION_ERROR", { fieldErrors: { [field]: [message] } });
 
-const getTotalCreditHours = (course) =>
-  [...(course.lectures ?? []), ...(course.tutorials ?? []), ...(course.labs ?? [])]
-    .reduce((total, creditHours) => total + creditHours, 0);
+const getTotalHours = (course) =>
+  course.lectureHours + course.tutorialHours + course.labHours;
 
 /**
  * The API shape of a course. Prerequisites are resolved to `{ id, code, name }`
@@ -37,11 +36,10 @@ const toCourseDto = (course, prerequisiteById) => ({
   id: String(course._id),
   code: course.code,
   name: course.name,
-  lectures: course.lectures,
-  tutorials: course.tutorials,
-  labs: course.labs,
-  creditHours: getTotalCreditHours(course),
-  totalCreditHours: getTotalCreditHours(course),
+  lectureHours: course.lectureHours,
+  tutorialHours: course.tutorialHours,
+  labHours: course.labHours,
+  totalHours: getTotalHours(course),
   courseType: course.courseType,
   faculty: course.faculty,
   majors: course.majors,

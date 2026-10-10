@@ -58,7 +58,7 @@ const getMandatoryCourses = async (studentId) => {
     .select("course term status results")
     .populate({
       path: "course",
-      select: "code name creditHours offeringSeasons prerequisites",
+      select: "code name lectureHours tutorialHours labHours offeringSeasons prerequisites",
       populate: { path: "prerequisites", select: "code name" },
     })
     .populate({ path: "term", select: "academicYear season termStart" })
@@ -99,7 +99,7 @@ const getMandatoryCourses = async (studentId) => {
       courseId: String(course._id),
       courseCode: course.code,
       name: course.name,
-      creditHours: course.creditHours,
+      creditHours: course.lectureHours + course.tutorialHours + course.labHours,
       offeringSeasons: course.offeringSeasons,
       prerequisites: (course.prerequisites ?? []).filter(Boolean).map((prerequisite) => ({
         courseId: String(prerequisite._id),

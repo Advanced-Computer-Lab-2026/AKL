@@ -22,12 +22,12 @@ const courseSchema = new mongoose.Schema(
      * @type {String}
      */
     name: { type: String, required: true },
-    /** Credit hours for each lecture component. */
-    lectures: { type: [Number], default: [], validate: { validator: (values) => values.every((value) => value >= 0) } },
-    /** Credit hours for each tutorial component. */
-    tutorials: { type: [Number], default: [], validate: { validator: (values) => values.every((value) => value >= 0) } },
-    /** Credit hours for each lab component. */
-    labs: { type: [Number], default: [], validate: { validator: (values) => values.every((value) => value >= 0) } },
+    /** Weekly lecture hours from the curriculum. */
+    lectureHours: { type: Number, required: true, min: 0 },
+    /** Weekly tutorial hours from the curriculum. */
+    tutorialHours: { type: Number, required: true, min: 0 },
+    /** Weekly lab hours from the curriculum. */
+    labHours: { type: Number, required: true, min: 0 },
     /**
      * Category of the course (e.g., CORE, ELECTIVE, HUMA).
      * @type {String}
@@ -68,19 +68,8 @@ const courseSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const totalCreditHours = (course) =>
-  [...(course.lectures ?? []), ...(course.tutorials ?? []), ...(course.labs ?? [])]
-    .reduce((total, creditHours) => total + creditHours, 0);
-
-courseSchema.virtual("totalCreditHours").get(function getTotalCreditHours() {
-  return totalCreditHours(this);
-});
-// Keep the existing API field working while consumers migrate to the split fields.
-courseSchema.virtual("creditHours").get(function getCreditHours() {
-  return this.totalCreditHours;
-});
-courseSchema.virtual("creditHours").set(function setCreditHours(value) {
-  this.lectures = [value];
+courseSchema.virtual("totalHours").get(function getTotalHours() {
+  return this.lectureHours + this.tutorialHours + this.labHours;
 });
 courseSchema.set("toJSON", { virtuals: true });
 courseSchema.set("toObject", { virtuals: true });
