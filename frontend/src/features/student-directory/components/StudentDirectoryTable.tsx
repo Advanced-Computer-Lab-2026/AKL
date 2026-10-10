@@ -55,7 +55,7 @@ export function StudentDirectoryTable({
     {
       key: "type",
       header: "Type",
-      className: "text-sm",
+      className: "w-20 text-sm",
       cell: (student) =>
         formatDirectoryLabel(student.studentProfile.studentType),
     },
@@ -68,13 +68,13 @@ export function StudentDirectoryTable({
     {
       key: "semester",
       header: "Semester",
-      className: "text-sm",
+      className: "w-20 text-sm",
       cell: (student) => student.studentProfile.currentSemester,
     },
     {
       key: "standing",
       header: "Academic standing",
-      className: "text-sm",
+      className: "w-28 text-sm",
       cell: (student) =>
         formatDirectoryLabel(student.studentProfile.academicStanding),
     },
@@ -91,6 +91,7 @@ export function StudentDirectoryTable({
       key: "status",
       header: "Workflow status",
       isCardAside: true,
+      className: "w-44 text-sm",
       cell: (student) => (
         <WorkflowStatusBadge status={student.studentProfile.workflowStatus} />
       ),
