@@ -58,6 +58,9 @@ export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
 export const MY_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
 
+/** A normal student's whole-schedule swap options (Req 34). */
+export const MY_SWITCH_GROUPS_PATH = `${ROLE_HOME.STUDENT}/switch-groups`;
+
 /** The tabs of an advising student's records, for advisors and coordinators. */
 export const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
   "academic-history",

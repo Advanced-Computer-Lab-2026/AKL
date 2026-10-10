@@ -112,7 +112,7 @@ export function WeekGrid({ schedule }: WeekGridProps) {
                         top: `calc(${percent(from - start)} + 2px)`,
                         height: `calc(${percent(length)} - 4px)`,
                       }}
-                      title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room}`}
+                      title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${session.startTime}–${session.endTime}`}
                       className={cn(
                         "absolute flex flex-col overflow-hidden rounded-lg",
                         "px-2 py-1.5",
@@ -132,8 +132,14 @@ export function WeekGrid({ schedule }: WeekGridProps) {
                           {session.courseName}
                         </span>
                       )}
-                      <span className="text-xs">
+                      <span className="truncate text-xs">
                         {typeLabel(session.type, short)} · {session.room}
+                        {!short && (
+                          <span className="tabular-nums">
+                            {" "}
+                            · {session.startTime}–{session.endTime}
+                          </span>
+                        )}
                       </span>
                     </div>
                   );

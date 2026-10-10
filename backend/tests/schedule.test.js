@@ -77,6 +77,23 @@ describe("GET /api/schedules/me", () => {
     expect(res.body.data.daysOff).toEqual(["SATURDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"]);
   });
 
+  test("shows a normal student's group and tutorial (their template)", async () => {
+    models.Schedule.findOne.mockReturnValue(
+      query({ ...schedule("SCHEDULE_ASSIGNED"), scheduleType: "STANDARD", template: "tpl1", groupNumber: 3 }),
+    );
+    models.ScheduleTemplate.findById.mockReturnValue(query({ _id: "tpl1", templateIdentifier: "T2" }));
+    const res = await request(app).get("/api/schedules/me").set(bearer(users.student));
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ groupNumber: 3, tutorial: "T2" });
+  });
+
+  test("an advising schedule has no tutorial", async () => {
+    models.Schedule.findOne.mockReturnValue(query(schedule("READY_FOR_STUDENT_REVIEW")));
+    const res = await request(app).get("/api/schedules/me").set(bearer(users.student));
+    expect(res.body.data.tutorial).toBeNull();
+    expect(models.ScheduleTemplate.findById).not.toHaveBeenCalled();
+  });
+
   test("skips an entry whose course no longer exists instead of failing", async () => {
     models.Schedule.findOne.mockReturnValue(query(schedule("READY_FOR_STUDENT_REVIEW")));
     models.Course.find.mockReturnValue(query([]));

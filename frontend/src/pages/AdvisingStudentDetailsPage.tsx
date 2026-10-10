@@ -1,4 +1,4 @@
-import { useOutletContext } from "react-router";
+import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
@@ -6,16 +6,18 @@ import { Button } from "@/components/ui/button";
 import {
   AcademicProfileCard,
   AdvisingInfoCard,
-  type AdvisingStudentResource,
+  useAdvisingStudent,
 } from "@/features/advising-students";
 
 /**
- * The Details tab of an advising student (Req 39). View only. The student is
- * loaded by the page around the tabs, which hands it down.
+ * The Details tab of an advising student (Req 39). View only. It loads the
+ * student every time it opens, so a status changed on the Schedule tab (and
+ * its "last updated" time) is current when you come back here.
  */
 export function AdvisingStudentDetailsPage() {
+  const { studentId = "" } = useParams();
   const { status, student, errorMessage, retry } =
-    useOutletContext<AdvisingStudentResource>();
+    useAdvisingStudent(studentId);
 
   return (
     <div className="flex flex-col gap-5">

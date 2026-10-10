@@ -31,9 +31,35 @@ export interface ScheduleView {
   /** The picked offerings and slots, for editing a draft. */
   entries: TemplateEntry[];
   groupNumber: number | null;
+  /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
+  tutorial: string | null;
   courses: { course: { id: string; code: string; name: string } }[];
   week: Record<Day, ScheduleSession[]>;
   daysOff: Day[];
+}
+
+/** One schedule a normal student could swap into (Req 34): a published template. */
+export interface SwapOption {
+  /** What a later swap request will reference. */
+  templateId: string;
+  groupNumber: number;
+  /** The template, e.g. "T2". */
+  tutorial: string;
+  courses: ScheduleView["courses"];
+  week: Record<Day, ScheduleSession[]>;
+  daysOff: Day[];
+}
+
+export interface SwapOptions {
+  term: { academicYear: string; season: string };
+  /** The student's own schedule, shown for context and never offered. */
+  current: {
+    templateId: string | null;
+    groupNumber: number | null;
+    tutorial: string | null;
+  };
+  /** Sorted by group number, then tutorial. Empty when none match. */
+  options: SwapOption[];
 }
 
 export interface TemplateEntry {

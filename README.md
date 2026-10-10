@@ -173,3 +173,43 @@ Administrators create, view, update and delete courses. Courses are identified b
 | `/admin/courses` | Catalogue: search and filters, table, details dialog, delete and restore |
 | `/admin/courses/new` | Create a course |
 | `/admin/courses/:courseId` | Edit a course |
+
+## Switch groups: swap options (Req 34)
+
+A normal student sees every schedule they could swap their whole schedule for, one at a time, each with its complete week. Read-only: the swap itself is a later requirement.
+
+### Rules
+
+- Only normal students. Advising students and other roles get 403 `FORBIDDEN`. The student type comes from the database, never from the request.
+- An option is a published schedule template of the current term, for the student's major and semester, whose course set is exactly the student's: no extra and no missing course. Courses are compared by id, because course codes aren't unique.
+- The student's own template is never offered. Other tutorials of their own group are.
+- Sorted by group number, then tutorial. No capacity numbers or other students' data are returned.
+
+### API
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/schedules/me/swap-options` | Student, normal only. Returns `{ term, current: { templateId, groupNumber, tutorial }, options: [{ templateId, groupNumber, tutorial, courses, week, daysOff }] }`. `options` is `[]` when none match. |
+
+| Status | Code | When |
+|---|---|---|
+| 401 | | No or invalid token |
+| 403 | `FORBIDDEN` | Not a student, or an advising student |
+| 404 | `NO_ACTIVE_TERM` | No term is in progress |
+| 404 | `SCHEDULE_NOT_FOUND` | The student has no schedule this term |
+
+### Postman checks
+
+1. Log in as a normal student who has been assigned a published template, then `GET /api/schedules/me/swap-options` with the token: 200, `options` sorted by group then tutorial, each with a full `week`, and the student's own `templateId` not among them.
+2. Same request with an advising student's token: 403 `FORBIDDEN`.
+3. Same request with an advisor's (or coordinator's, or administrator's) token: 403 `FORBIDDEN`.
+4. Same request with no `Authorization` header: 401.
+5. A normal student with no schedule this term: 404 `SCHEDULE_NOT_FOUND`.
+6. As the coordinator, unpublish one of the returned templates (or add a course to it), then repeat check 1: that option is gone.
+7. A normal student whose course set no other published template shares: 200 with `options: []`.
+
+### Frontend route (normal students)
+
+| Route | Page |
+|---|---|
+| `/student/switch-groups` | "Switch groups" in the sidebar: one option at a time with previous/next buttons, swipe, left/right arrow keys and a "Jump to a group" list |

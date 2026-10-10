@@ -1,0 +1,117 @@
+/**
+ * @file scheduleSwap.service.js
+ * @description Req 34: a NORMAL student's whole-schedule swap options. Each
+ * option is a published schedule template of the current term, for the
+ * student's major and semester, whose course set is exactly the student's
+ * (no extra and no missing course), with its complete weekly schedule.
+ * SchemaPlan.md 3.4: tutorials / labs are derived from templates; the
+ * multikey index { "entries.course" } exists for this course-set matching.
+ *
+ * Read-only. Swapping itself is a later requirement; each option carries the
+ * template id the swap request will reference.
+ *
+ * Courses are compared by their _id, not their code: course codes are not
+ * unique (SchemaPlan Note 1, the same code exists as separate courses across
+ * majors and semesters), while a student's schedule entries are copied from a
+ * template, so the course ids are identical when the subjects are.
+ */
+
+const { Schedule, ScheduleTemplate, GroupSchedule } = require("../models");
+const { PublicationStatus, ScheduleType, StudentType } = require("../models/enums");
+const AppError = require("../utils/AppError");
+const { getCurrentTerm } = require("../utils/term");
+const { loadEntryLookups, buildEntriesView } = require("./schedule.service");
+
+const forbidden = () =>
+  new AppError("Only normal students can switch groups.", 403, "FORBIDDEN");
+
+const noSchedule = () =>
+  new AppError("No schedule is available for this student yet.", 404, "SCHEDULE_NOT_FOUND");
+
+/** Each course once, as ObjectIds, in the order they first appear. */
+const distinctCourseIds = (entries) => {
+  const seen = new Map();
+  for (const entry of entries) {
+    if (entry.course && !seen.has(String(entry.course))) seen.set(String(entry.course), entry.course);
+  }
+  return [...seen.values()];
+};
+
+/** Group number first, then the tutorial ("T2" before "T10"). */
+const byGroupThenTutorial = (a, b) =>
+  a.groupNumber - b.groupNumber ||
+  a.tutorial.localeCompare(b.tutorial, undefined, { numeric: true });
+
+/**
+ * @param {{ _id: any, studentProfile: { studentType: string, major: string, currentSemester: number } }} student
+ *   The authenticated student (req.user), so type, major and semester come from the database.
+ * @returns {Promise<{ term: Object, current: Object, options: Object[] }>}
+ * @throws {AppError} 403 for an advising student; 404 NO_ACTIVE_TERM or SCHEDULE_NOT_FOUND.
+ */
+const getSwapOptions = async (student) => {
+  const profile = student.studentProfile;
+  if (profile?.studentType !== StudentType.NORMAL) throw forbidden();
+
+  const term = await getCurrentTerm();
+  const schedule = await Schedule.findOne({
+    student: student._id,
+    term: term._id,
+    scheduleType: ScheduleType.STANDARD,
+  })
+    .select("template groupNumber entries")
+    .lean();
+  if (!schedule) throw noSchedule();
+
+  const ownTemplate = schedule.template
+    ? await ScheduleTemplate.findById(schedule.template).select("templateIdentifier").lean()
+    : null;
+  const current = {
+    templateId: schedule.template ? String(schedule.template) : null,
+    groupNumber: schedule.groupNumber ?? null,
+    tutorial: ownTemplate?.templateIdentifier ?? null,
+  };
+  const termSummary = { academicYear: term.academicYear, season: term.season };
+
+  const courseIds = distinctCourseIds(schedule.entries ?? []);
+  if (courseIds.length === 0) return { term: termSummary, current, options: [] };
+
+  // The study groups of the student's major and semester this term.
+  const groups = await GroupSchedule.find({
+    term: term._id,
+    major: profile.major,
+    semester: profile.currentSemester,
+  })
+    .select("groupNumber")
+    .lean();
+  if (groups.length === 0) return { term: termSummary, current, options: [] };
+  const groupNumberById = new Map(groups.map((g) => [String(g._id), g.groupNumber]));
+
+  const templates = await ScheduleTemplate.find({
+    term: term._id,
+    publicationStatus: PublicationStatus.PUBLISHED,
+    groupSchedule: { $in: groups.map((g) => g._id) },
+    // Never the student's own schedule; other tutorials of their group are fine.
+    ...(schedule.template && { _id: { $ne: schedule.template } }),
+    // $all narrows through the multikey index; $setEquals makes it exact
+    // (no extra and no missing course, duplicates ignored).
+    "entries.course": { $all: courseIds },
+    $expr: { $setEquals: ["$entries.course", courseIds] },
+  })
+    .select("groupSchedule templateIdentifier entries")
+    .lean();
+  if (templates.length === 0) return { term: termSummary, current, options: [] };
+
+  const lookups = await loadEntryLookups(templates.map((t) => t.entries));
+  const options = templates
+    .map((template) => ({
+      templateId: String(template._id),
+      groupNumber: groupNumberById.get(String(template.groupSchedule)),
+      tutorial: template.templateIdentifier,
+      ...buildEntriesView(template.entries, lookups),
+    }))
+    .sort(byGroupThenTutorial);
+
+  return { term: termSummary, current, options };
+};
+
+module.exports = { getSwapOptions };

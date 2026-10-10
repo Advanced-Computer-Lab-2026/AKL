@@ -52,6 +52,3 @@ export function useAdvisingStudent(studentId: string) {
     retry: () => setAttempt((current) => current + 1),
   };
 }
-
-/** What the hook returns, for pages that receive it from a parent route. */
-export type AdvisingStudentResource = ReturnType<typeof useAdvisingStudent>;

@@ -3,6 +3,7 @@ import {
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
+  MY_SWITCH_GROUPS_PATH,
   MY_WALLET_PATH,
 } from "@/lib/routes";
 
@@ -12,6 +13,8 @@ export interface NavItem {
   to?: string;
   /** Only shown to advising students. */
   advisingOnly?: boolean;
+  /** Only shown to normal (not advising) students. */
+  normalOnly?: boolean;
 }
 
 /** The Administrator's academic terms list; new/edit pages live under it. */
@@ -40,7 +43,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Preferences", to: MY_PREFERENCES_PATH, advisingOnly: true },
     { label: "Wallet", to: MY_WALLET_PATH, advisingOnly: true },
     { label: "My Schedule", to: "/student/schedule" },
-    { label: "My Advisor", to: "/student/advisor" },
+    { label: "Switch groups", to: MY_SWITCH_GROUPS_PATH, normalOnly: true },
     { label: "Assignments" },
     { label: "Grades" },
     { label: "Messages" },
@@ -80,7 +83,9 @@ export function getNavItems(
   studentType?: StudentProfile["studentType"],
 ): readonly NavItem[] {
   return NAV_ITEMS[role].filter(
-    (item) => !item.advisingOnly || studentType === "ADVISING",
+    (item) =>
+      (!item.advisingOnly || studentType === "ADVISING") &&
+      (!item.normalOnly || studentType === "NORMAL"),
   );
 }
 

@@ -142,8 +142,8 @@ function StudentFrame({
 
 /** An advisor opens advising students only, so every tab is there. */
 function AdvisorStudentPages({ studentId }: { studentId: string }) {
-  const resource = useAdvisingStudent(studentId);
-  const { student } = resource;
+  // Only the name, ID and email for the header; each tab loads its own data.
+  const { student } = useAdvisingStudent(studentId);
 
   return (
     <StudentFrame
@@ -152,7 +152,7 @@ function AdvisorStudentPages({ studentId }: { studentId: string }) {
       isAdvising
       student={student}
     >
-      <Outlet context={resource} />
+      <Outlet />
     </StudentFrame>
   );
 }

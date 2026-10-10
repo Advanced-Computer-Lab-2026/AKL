@@ -174,17 +174,38 @@ const buildWeek = (sessions) => {
   return { week, daysOff: Object.keys(week).filter((day) => week[day].length === 0) };
 };
 
-const toView = async (schedule, student) => {
-  const entries = schedule.entries;
+/**
+ * Loads, in one query each, the slots and courses that any of the given entry
+ * lists point to, so several schedules can be shown without a query per schedule.
+ *
+ * @param {Array<Array<{ course: any }>>} entryLists - One entries array per schedule or template.
+ * @returns {Promise<{ slotById: Map<string, Object>, courseById: Map<string, Object> }>}
+ */
+const loadEntryLookups = async (entryLists) => {
+  const entries = entryLists.flat();
   const [slots, courses] = await Promise.all([
     SlotGroup.find({ _id: { $in: slotIdsOf(entries) } }).lean(),
     Course.find({ _id: { $in: entries.map((e) => e.course) } })
       .select("code name lectureHours tutorialHours labHours")
       .lean(),
   ]);
-  const slotById = new Map(slots.map((s) => [String(s._id), s]));
-  const courseById = new Map(courses.map((c) => [String(c._id), c]));
+  return {
+    slotById: new Map(slots.map((s) => [String(s._id), s])),
+    courseById: new Map(courses.map((c) => [String(c._id), c])),
+  };
+};
 
+/**
+ * The weekly view of a list of entries: each course with its lecture, tutorial
+ * and lab slots (null when it has none), the Saturday-Thursday week and the
+ * days off. Shared by a student's own schedule and the templates they could
+ * swap into, so both look the same.
+ *
+ * @param {Array<Object>} entries - Schedule or template entries.
+ * @param {{ slotById: Map<string, Object>, courseById: Map<string, Object> }} lookups - From loadEntryLookups.
+ * @returns {{ courses: Object[], week: Record<string, Object[]>, daysOff: string[] }}
+ */
+const buildEntriesView = (entries, { slotById, courseById }) => {
   const sessions = [];
   // An entry whose course was deleted or re-created can't be shown. Skip it,
   // as the registered-courses list does, rather than failing the whole page.
@@ -219,6 +240,19 @@ const toView = async (schedule, student) => {
     return view;
   });
 
+  return { courses: courseViews, ...buildWeek(sessions) };
+};
+
+const toView = async (schedule, student) => {
+  const [lookups, template] = await Promise.all([
+    loadEntryLookups([schedule.entries]),
+    // A normal student's template is their tutorial (e.g. "T2"); advising schedules have none.
+    schedule.template
+      ? ScheduleTemplate.findById(schedule.template).select("templateIdentifier").lean()
+      : null,
+  ]);
+  const { courses, week, daysOff } = buildEntriesView(schedule.entries, lookups);
+
   return {
     id: schedule._id,
     student: { id: student._id, fullName: student.fullName },
@@ -226,7 +260,8 @@ const toView = async (schedule, student) => {
     scheduleType: schedule.scheduleType,
     workflowStatus: schedule.workflowStatus,
     groupNumber: schedule.groupNumber ?? null,
-    courses: courseViews,
+    tutorial: template?.templateIdentifier ?? null,
+    courses,
     // Raw picks, so an advisor can edit the draft; entries carry no secrets.
     entries: schedule.entries.map((e) => ({
       offering: e.offering,
@@ -237,7 +272,8 @@ const toView = async (schedule, student) => {
       tutorialSlot2: e.tutorialSlot2 ?? null,
       labSlot2: e.labSlot2 ?? null,
     })),
-    ...buildWeek(sessions),
+    week,
+    daysOff,
   };
 };
 
@@ -422,4 +458,6 @@ module.exports = {
   getStudentScheduleView,
   markReadyForStudentReview,
   buildWeek,
+  loadEntryLookups,
+  buildEntriesView,
 };

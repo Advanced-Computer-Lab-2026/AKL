@@ -24,6 +24,17 @@ export function groupLabel({ major, semester, groupNumber }: GroupSummary) {
   return `${major} · Semester ${semester} · Group ${groupNumber}`;
 }
 
+/** "Group 1 · Tutorial T2", or just the parts the schedule has; null when it has neither. */
+export function scheduleGroupLabel(
+  schedule: Pick<ScheduleView, "groupNumber" | "tutorial">,
+) {
+  const parts = [
+    schedule.groupNumber !== null ? `Group ${schedule.groupNumber}` : null,
+    schedule.tutorial ? `Tutorial ${schedule.tutorial}` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 /** Describes the first pair of slots that overlap on the same day, or null. */
 export function findSlotClash(slots: SlotOption[]) {
   for (let i = 0; i < slots.length; i += 1) {

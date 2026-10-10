@@ -4,6 +4,7 @@ import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import {
   ScheduleExportActions,
+  scheduleGroupLabel,
   useMySchedule,
   WeekScheduleCard,
 } from "@/features/schedule";
@@ -30,7 +31,7 @@ export function MySchedulePage() {
 
   const subtitle = schedule
     ? [
-        schedule.groupNumber !== null ? `Group ${schedule.groupNumber}` : null,
+        scheduleGroupLabel(schedule),
         formatStatus(schedule.workflowStatus),
       ]
         .filter(Boolean)

@@ -7,11 +7,17 @@ import type {
   OfferingOption,
   ScheduleTemplate,
   ScheduleView,
+  SwapOptions,
   TemplateInput,
 } from "./types";
 
 export function fetchMySchedule(token: string) {
   return apiRequest<ScheduleView>("/schedules/me", { token });
+}
+
+/** Req 34: the signed-in normal student's whole-schedule swap options. */
+export function fetchSwapOptions(token: string) {
+  return apiRequest<SwapOptions>("/schedules/me/swap-options", { token });
 }
 
 export function fetchStudentSchedule(token: string, studentId: string) {

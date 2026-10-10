@@ -10,8 +10,10 @@ export { TemplateFilterFields } from "./components/TemplateFilterFields";
 export { TemplateForm } from "./components/TemplateForm";
 export { TemplateTable } from "./components/TemplateTable";
 export { ScheduleExportActions } from "./components/ScheduleExportActions";
+export { SwapCarousel } from "./components/SwapCarousel";
 export { WeekScheduleCard } from "./components/WeekScheduleCard";
 export { useMySchedule } from "./hooks/useMySchedule";
+export { useSwapOptions } from "./hooks/useSwapOptions";
 export {
   deleteGroup,
   deleteTemplate,
@@ -24,7 +26,12 @@ export {
   fetchTemplates,
   setTemplateStatus,
 } from "./api";
-export { groupParts, templateParts, withAllTutorialsAndLabs } from "./utils";
+export {
+  groupParts,
+  scheduleGroupLabel,
+  templateParts,
+  withAllTutorialsAndLabs,
+} from "./utils";
 export type { GroupSchedule, OfferingOption, ScheduleTemplate } from "./types";
 export {
   countActiveTemplateFilters,

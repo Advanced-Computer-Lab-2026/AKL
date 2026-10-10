@@ -1,7 +1,13 @@
 import type { jsPDF } from "jspdf";
 
 import { DAYS, type ScheduleView } from "../types";
-import { courseSlot, DAY_LABEL, hourRange, toHours } from "../utils";
+import {
+  courseSlot,
+  DAY_LABEL,
+  hourRange,
+  scheduleGroupLabel,
+  toHours,
+} from "../utils";
 import { resolvePdfColors, type PdfColors, type Rgb } from "./resolveColors";
 
 // A4 landscape, in millimetres.
@@ -61,7 +67,7 @@ function drawHeader(
   doc.setFontSize(11);
   const details = [
     schedule.student.fullName,
-    schedule.groupNumber !== null ? `Group ${schedule.groupNumber}` : null,
+    scheduleGroupLabel(schedule),
     formatStatus(schedule.workflowStatus),
   ].filter(Boolean);
   ink(doc, colors.muted);

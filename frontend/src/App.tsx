@@ -17,6 +17,7 @@ import {
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_WALLET_PATH,
+  MY_SWITCH_GROUPS_PATH,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
@@ -47,6 +48,7 @@ import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
 import { StudentWorkspaceLayout } from "@/pages/StudentWorkspaceLayout";
 import { WalletPage } from "@/pages/WalletPage";
+import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
@@ -88,6 +90,7 @@ export function App() {
           />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
           <Route path={MY_WALLET_PATH} element={<WalletPage />} />
+          <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
       </Route>

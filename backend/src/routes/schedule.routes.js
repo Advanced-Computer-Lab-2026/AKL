@@ -70,6 +70,18 @@ router.post(
   asyncHandler(controller.markReady),
 );
 router.get("/schedules/me", requireRole(Role.STUDENT), asyncHandler(controller.getMySchedule));
+/**
+ * GET /api/schedules/me/swap-options (Req 34): a NORMAL student's whole-schedule
+ * swap options. Each is a PUBLISHED template of the current term, for the
+ * student's major and semester, whose course set exactly equals the student's
+ * (compared by course id), excluding the student's own template. Sorted by group
+ * number then tutorial. Response: { success, data: { term, current:
+ * { templateId, groupNumber, tutorial }, options: [{ templateId, groupNumber,
+ * tutorial, courses, week, daysOff }] } }. Read-only; no capacity numbers.
+ * Errors: 401 no token; 403 FORBIDDEN for other roles and advising students;
+ * 404 NO_ACTIVE_TERM; 404 SCHEDULE_NOT_FOUND when the student has no schedule.
+ */
+router.get("/schedules/me/swap-options", requireRole(Role.STUDENT), asyncHandler(controller.getMySwapOptions));
 router.get("/students/:studentId/schedule", staff, asyncHandler(controller.getStudentSchedule));
 
 module.exports = router;

@@ -1,7 +1,7 @@
 import { SectionCard } from "@/components/SectionCard";
 
 import type { ScheduleView } from "../types";
-import { DAY_LABEL } from "../utils";
+import { DAY_LABEL, scheduleGroupLabel } from "../utils";
 import { WeekGrid } from "./WeekGrid";
 
 interface StudentScheduleViewProps {
@@ -20,7 +20,7 @@ export function StudentScheduleView({ schedule }: StudentScheduleViewProps) {
       title={schedule.student.fullName}
       aside={
         <span className="text-sm text-muted-foreground">
-          {schedule.groupNumber !== null && `Group ${schedule.groupNumber} · `}
+          {scheduleGroupLabel(schedule) && `${scheduleGroupLabel(schedule)} · `}
           {formatStatus(schedule.workflowStatus)}
         </span>
       }

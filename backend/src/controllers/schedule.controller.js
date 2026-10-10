@@ -6,6 +6,7 @@
 const groups = require("../services/groupSchedule.service");
 const templates = require("../services/scheduleTemplate.service");
 const schedules = require("../services/schedule.service");
+const swaps = require("../services/scheduleSwap.service");
 
 const createGroup = async (req, res) => {
   res.status(201).json({ success: true, data: await groups.createGroup(req.user, req.body) });
@@ -62,6 +63,11 @@ const getMySchedule = async (req, res) => {
   res.json({ success: true, data: await schedules.getScheduleView(req.user, req.user) });
 };
 
+/** Req 34: the logged-in normal student's whole-schedule swap options. */
+const getMySwapOptions = async (req, res) => {
+  res.json({ success: true, data: await swaps.getSwapOptions(req.user) });
+};
+
 const getStudentSchedule = async (req, res) => {
   res.json({ success: true, data: await schedules.getStudentScheduleView(req.user, req.params.studentId) });
 };
@@ -92,5 +98,6 @@ module.exports = {
   getTemplate,
   assignTemplate,
   getMySchedule,
+  getMySwapOptions,
   getStudentSchedule,
 };
