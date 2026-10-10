@@ -91,7 +91,7 @@ export function StudentDirectoryTable({
       key: "status",
       header: "Workflow status",
       isCardAside: true,
-      className: "w-44 text-sm",
+      className: "w-50 text-sm",
       cell: (student) => (
         <WorkflowStatusBadge status={student.studentProfile.workflowStatus} />
       ),
@@ -108,7 +108,7 @@ export function StudentDirectoryTable({
     {
       key: "account",
       header: "Account",
-      className: "text-sm",
+      className: "w-30 text-sm",
       cell: (student) => (
         <span
           className={student.isActive ? undefined : "text-muted-foreground"}
