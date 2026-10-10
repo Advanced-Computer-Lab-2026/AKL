@@ -60,7 +60,7 @@ export function MyPreferencesView() {
       {({ term, isOpen, preferences }) => {
         if (!term) {
           return (
-            <Alert variant="info" className="max-w-xl">
+            <Alert variant="info">
               No term is in progress, so there are no preferences to submit yet.
             </Alert>
           );
@@ -71,7 +71,6 @@ export function MyPreferencesView() {
         return (
           <SectionCard
             title={`Preferences for ${formatPreferenceTerm(term)}`}
-            className="max-w-4xl"
             aside={
               preferences && (
                 <span className="text-sm text-muted-foreground">

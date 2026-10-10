@@ -2,7 +2,7 @@ import { AssignedAdvisorCard } from "@/features/advisor-management";
 
 export function StudentAdvisorPage() {
   return (
-    <div className="flex max-w-[min(100%,1400px)] flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <header>
         <h1 className="font-heading text-3xl font-semibold">My assigned advisor</h1>
         <p className="mt-1 text-muted-foreground">
@@ -10,7 +10,7 @@ export function StudentAdvisorPage() {
         </p>
       </header>
 
-      <div className="max-w-md">
+      <div>
         <AssignedAdvisorCard />
       </div>
     </div>

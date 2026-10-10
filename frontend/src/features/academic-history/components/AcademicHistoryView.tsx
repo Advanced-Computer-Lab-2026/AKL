@@ -90,7 +90,7 @@ export function AcademicHistoryView({ target }: AcademicHistoryViewProps) {
 
   if (error || !history) {
     return (
-      <div role="alert" className="flex max-w-xl flex-col items-start gap-3">
+      <div role="alert" className="flex flex-col items-start gap-3">
         <Alert>{error}</Alert>
         <Button variant="outline" size="lg" onClick={reload}>
           <RotateCw />
@@ -101,7 +101,7 @@ export function AcademicHistoryView({ target }: AcademicHistoryViewProps) {
   }
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <AcademicSummaryCard student={history.student} />
       <CoursesCard history={history} />
     </div>

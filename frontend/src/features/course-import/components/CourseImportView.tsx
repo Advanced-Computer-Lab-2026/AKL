@@ -18,7 +18,7 @@ export function CourseImportView() {
   const { state, chooseFile, confirmImport, reset } = useCourseImport();
 
   return (
-    <div className="flex max-w-5xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <CsvFormatHelp />
 
       {state.step === "choose" && (
