@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { StatusPill } from "@/components/StatusPill";
 
+import { getCourseHours } from "../curriculumHours";
+import { PUBLICATION_STATUS_LABEL } from "../labels";
 import type { CourseOffering, PublicationStatus } from "../types";
 
 const STATUS_TONE = {
@@ -13,24 +15,77 @@ const STATUS_TONE = {
 interface CourseOfferingListProps {
   offerings: readonly CourseOffering[];
   getEditHref: (offeringId: string) => string;
+  onView: (offering: CourseOffering) => void;
 }
 
-export function CourseOfferingList({ offerings, getEditHref }: CourseOfferingListProps) {
+export function CourseOfferingList({
+  offerings,
+  getEditHref,
+  onView,
+}: CourseOfferingListProps) {
   const columns: DataTableColumn<CourseOffering>[] = [
     {
       key: "course",
       header: "Course",
       isRowHeader: true,
-      cell: (o) => `${o.course.code} - ${o.course.name}`,
+      className: "w-[33%]",
+      cell: (o) => (
+        <button
+          type="button"
+          onClick={() => onView(o)}
+          className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline block truncate max-w-full"
+        >
+          <span className="font-mono">{o.course.code}</span>
+          <span className="ml-2 font-normal text-muted-foreground">
+            {o.course.name}
+          </span>
+          <span className="sr-only"> view offering details</span>
+        </button>
+      ),
     },
     {
-      key: "instructors",
-      header: "Instructors",
-      cell: (o) => o.instructors.map(i => i.fullName).join(", ") || "-",
+      key: "lectureHours",
+      header: "Lecture Hours",
+      className: "w-[10%] text-center whitespace-nowrap pl-2",
+      cell: (o) => {
+        const h = getCourseHours(o.course?.code, o.course?.creditHours);
+        return (
+          <span className="text-sm font-mono font-medium text-foreground">
+            {h.lectureHours}h
+          </span>
+        );
+      },
+    },
+    {
+      key: "tutorialHours",
+      header: "Tutorial Hours",
+      className: "w-[11%] text-center whitespace-nowrap",
+      cell: (o) => {
+        const h = getCourseHours(o.course?.code, o.course?.creditHours);
+        return (
+          <span className="text-sm font-mono font-medium text-foreground">
+            {h.tutorialHours}h
+          </span>
+        );
+      },
+    },
+    {
+      key: "labHours",
+      header: "Lab Hours",
+      className: "w-[9%] text-center whitespace-nowrap",
+      cell: (o) => {
+        const h = getCourseHours(o.course?.code, o.course?.creditHours);
+        return (
+          <span className="text-sm font-mono font-medium text-foreground">
+            {h.labHours}h
+          </span>
+        );
+      },
     },
     {
       key: "groups",
-      header: "Eligible Groups",
+      header: "Eligible Cohorts",
+      className: "w-[21%]",
       cell: (o) => {
         if (!o.eligibleGroups || o.eligibleGroups.length === 0) return "-";
         const labels = new Set<string>();
@@ -42,15 +97,21 @@ export function CourseOfferingList({ offerings, getEditHref }: CourseOfferingLis
             labels.add(`${g.major} S${g.semester}`);
           }
         }
-        return Array.from(labels).join(", ");
+        const text = Array.from(labels).join(", ");
+        return (
+          <span className="line-clamp-2 text-sm text-foreground" title={text}>
+            {text}
+          </span>
+        );
       },
     },
     {
       key: "status",
       header: "Status",
+      className: "w-[10%] whitespace-nowrap",
       cell: (o) => (
         <StatusPill tone={STATUS_TONE[o.publicationStatus]}>
-          {o.publicationStatus}
+          {PUBLICATION_STATUS_LABEL[o.publicationStatus] || o.publicationStatus}
         </StatusPill>
       ),
     },
@@ -58,16 +119,29 @@ export function CourseOfferingList({ offerings, getEditHref }: CourseOfferingLis
       key: "actions",
       header: "Actions",
       isHeaderHidden: true,
-      className: "text-right",
-      cell: (o) => (
-        <Link
-          to={getEditHref(o.id || (o as unknown as Record<string, string>)._id)}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          Edit
-          <span className="sr-only"> {o.course.code} offering</span>
-        </Link>
-      ),
+      className: "w-[10%] text-right whitespace-nowrap",
+      cell: (o) => {
+        const id = o.id || (o as unknown as Record<string, string>)._id;
+        return (
+          <div className="flex items-center justify-end gap-3 text-sm">
+            <button
+              type="button"
+              onClick={() => onView(o)}
+              className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
+            >
+              View
+              <span className="sr-only"> {o.course.code} offering</span>
+            </button>
+            <Link
+              to={getEditHref(id)}
+              className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
+            >
+              Edit
+              <span className="sr-only"> {o.course.code} offering</span>
+            </Link>
+          </div>
+        );
+      },
     },
   ];
 
@@ -76,7 +150,9 @@ export function CourseOfferingList({ offerings, getEditHref }: CourseOfferingLis
       caption="Course offerings for the selected term"
       columns={columns}
       rows={offerings}
-      getRowKey={(o) => o.id}
+      getRowKey={(o) => o.id || (o as unknown as Record<string, string>)._id}
+      tableFixed
+      minWidthClass="min-w-[50rem]"
     />
   );
 }

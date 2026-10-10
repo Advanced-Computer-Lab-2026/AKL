@@ -13,8 +13,10 @@ export function fetchInstructors(token: string) {
 }
 
 export function fetchCourseOfferings(token: string, termId?: string) {
-  const query = termId ? `?term=${termId}` : "";
-  return apiRequest<CourseOffering[]>(`/course-offerings${query}`, { token });
+  const params = new URLSearchParams();
+  if (termId) params.set("term", termId);
+  params.set("limit", "1000");
+  return apiRequest<CourseOffering[]>(`/course-offerings?${params.toString()}`, { token });
 }
 
 export function fetchCourseOffering(token: string, id: string) {

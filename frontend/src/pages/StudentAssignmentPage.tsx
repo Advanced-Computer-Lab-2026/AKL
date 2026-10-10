@@ -34,33 +34,40 @@ export function StudentAssignmentPage() {
     setPageSize,
   } = useClientPagination(students);
 
-  async function fetchStudents() {
-    // setStatus("loading"); // Remove sync setState in effect
-    try {
-      const data = await apiRequest<StudentRow[]>("/students", { token });
-      setStudents(data);
-      setStatus("ready");
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "An unexpected error occurred");
-      setStatus("error");
-    }
-  }
 
   React.useEffect(() => {
-    fetchStudents();
-  }, [token, fetchStudents]);
+    let isCancelled = false;
+    apiRequest<StudentRow[]>("/students", { token })
+      .then((data) => {
+        if (!isCancelled) {
+          setStudents(data);
+          setStatus("ready");
+        }
+      })
+      .catch((e: unknown) => {
+        if (!isCancelled) {
+          setError(e instanceof Error ? e.message : "An unexpected error occurred");
+          setStatus("error");
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [token]);
 
   async function handleSelectStudent(studentId: string) {
     setSelectedStudentId(studentId);
     setCurrentAdvisorEmail(null);
     try {
-      const student = await apiRequest<any>(`/students/${studentId}`, {
+      const student = await apiRequest<{
+        studentProfile?: { assignedAdvisor?: { email?: string } };
+      }>(`/students/${studentId}`, {
         token,
       });
       setCurrentAdvisorEmail(
         student.studentProfile?.assignedAdvisor?.email ?? null,
       );
-    } catch (e: unknown) {
+    } catch {
       setCurrentAdvisorEmail(null);
     }
   }
