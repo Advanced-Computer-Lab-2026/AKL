@@ -16,17 +16,17 @@ export interface ExtraSlots {
 
 interface LectureRowProps {
   option: OfferingOption;
-  /** The chosen lecture slot id ("" for none); undefined when the course is not in the group. */
-  lectureSlot: string | undefined;
+  /** One chosen slot id ("" for none) per lecture dropdown; undefined when the course is not in the group. */
+  lectureSlots: string[] | undefined;
   onToggle: (isIncluded: boolean) => void;
-  onPick: (slotId: string) => void;
+  onPick: (index: number, slotId: string) => void;
   extra?: ExtraSlots;
 }
 
 /** One line: include a course in the group, and choose its lecture. */
 export function LectureRow({
   option,
-  lectureSlot,
+  lectureSlots,
   onToggle,
   onPick,
   extra,
@@ -46,7 +46,7 @@ export function LectureRow({
           id={id}
           type="checkbox"
           className="size-4 shrink-0 accent-primary"
-          checked={lectureSlot !== undefined}
+          checked={lectureSlots !== undefined}
           onChange={(event) => onToggle(event.target.checked)}
         />
         <span className="min-w-0">
@@ -57,27 +57,33 @@ export function LectureRow({
         </span>
       </label>
 
-      {lectureSlot !== undefined && lectures.length > 0 && (
-        <div className="w-56 max-w-full">
-          <SelectField
-            id={`${id}-lecture`}
-            label={`${option.courseCode} lecture`}
-            isLabelHidden
-            className="h-9 text-sm"
-            value={lectureSlot}
-            onChange={(event) => onPick(event.target.value)}
-          >
-            <option value="">No lecture</option>
-            {lectures.map((slot) => (
-              <option key={slot.id} value={slot.id}>
-                {lectureLabel(slot)}
+      {lectureSlots !== undefined &&
+        lectures.length > 0 &&
+        lectureSlots.map((lectureSlot, index) => (
+          <div key={index} className="w-56 max-w-full">
+            <SelectField
+              id={`${id}-lecture-${index}`}
+              label={`${option.courseCode} lecture ${index + 1}`}
+              isLabelHidden
+              className="h-9 text-sm"
+              value={lectureSlot}
+              onChange={(event) => onPick(index, event.target.value)}
+            >
+              <option value="">
+                {lectureSlots.length > 1
+                  ? `Lecture ${index + 1}`
+                  : "No lecture"}
               </option>
-            ))}
-          </SelectField>
-        </div>
-      )}
+              {lectures.map((slot) => (
+                <option key={slot.id} value={slot.id}>
+                  {lectureLabel(slot)}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        ))}
 
-      {lectureSlot !== undefined && extra && (
+      {lectureSlots !== undefined && extra && (
         <>
           {(
             [

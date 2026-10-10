@@ -22,7 +22,7 @@ export function AcademicTermEditorPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={termId ? "Edit term" : "New term"}
+        title={termId ? "Edit Term" : "New Term"}
         description={
           termId
             ? "Change the term's dates and deadlines."

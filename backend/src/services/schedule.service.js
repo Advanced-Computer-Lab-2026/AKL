@@ -11,7 +11,8 @@ const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
 const { findClash, resolveEntries } = require("./scheduleEntry.service");
 
-const SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
+const PRIMARY_SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
+const SLOT_FIELDS = [...PRIMARY_SLOT_FIELDS, "lectureSlot2", "tutorialSlot2", "labSlot2"];
 /** Advising drafts a student must not see yet. READY_FOR_STUDENT_REVIEW and later are visible. */
 const HIDDEN_FROM_STUDENT = new Set([
   AdvisingWorkflowStatus.NOT_STARTED,
@@ -232,6 +233,9 @@ const toView = async (schedule, student) => {
       lectureSlot: e.lectureSlot ?? null,
       tutorialSlot: e.tutorialSlot ?? null,
       labSlot: e.labSlot ?? null,
+      lectureSlot2: e.lectureSlot2 ?? null,
+      tutorialSlot2: e.tutorialSlot2 ?? null,
+      labSlot2: e.labSlot2 ?? null,
     })),
     ...buildWeek(sessions),
   };
@@ -287,7 +291,7 @@ const findDraftProblem = async (schedule) => {
 
   for (const entry of schedule.entries) {
     const types = new Set(offered.filter((s) => String(s.offering) === String(entry.offering)).map((s) => s.type));
-    for (const field of SLOT_FIELDS) {
+    for (const field of PRIMARY_SLOT_FIELDS) {
       const type = field.replace("Slot", "").toUpperCase();
       if (types.has(type) && !entry[field]) return `A course is missing its ${type.toLowerCase()} slot.`;
     }

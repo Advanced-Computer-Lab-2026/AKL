@@ -13,6 +13,8 @@ export { ScheduleExportActions } from "./components/ScheduleExportActions";
 export { WeekScheduleCard } from "./components/WeekScheduleCard";
 export { useMySchedule } from "./hooks/useMySchedule";
 export {
+  deleteGroup,
+  deleteTemplate,
   fetchGroup,
   fetchGroups,
   fetchOfferingOptions,
@@ -23,7 +25,7 @@ export {
   setTemplateStatus,
 } from "./api";
 export { groupParts, templateParts, withAllTutorialsAndLabs } from "./utils";
-export type { OfferingOption, ScheduleTemplate } from "./types";
+export type { GroupSchedule, OfferingOption, ScheduleTemplate } from "./types";
 export {
   countActiveTemplateFilters,
   EMPTY_TEMPLATE_FILTERS,

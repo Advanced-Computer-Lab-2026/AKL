@@ -13,11 +13,14 @@ const objectId = (label) =>
 const groupEntrySchema = z.strictObject({
   offering: objectId("Offering"),
   lectureSlot: objectId("Lecture slot").nullish(),
+  lectureSlot2: objectId("Lecture slot").nullish(),
 });
 const templateEntrySchema = z.strictObject({
   offering: objectId("Offering"),
   tutorialSlot: objectId("Tutorial slot").nullish(),
+  tutorialSlot2: objectId("Tutorial slot").nullish(),
   labSlot: objectId("Lab slot").nullish(),
+  labSlot2: objectId("Lab slot").nullish(),
 });
 
 const draftEntrySchema = z.strictObject({
@@ -25,6 +28,9 @@ const draftEntrySchema = z.strictObject({
   lectureSlot: objectId("Lecture slot").nullish(),
   tutorialSlot: objectId("Tutorial slot").nullish(),
   labSlot: objectId("Lab slot").nullish(),
+  lectureSlot2: objectId("Lecture slot").nullish(),
+  tutorialSlot2: objectId("Tutorial slot").nullish(),
+  labSlot2: objectId("Lab slot").nullish(),
 });
 
 const major = z.enum(Object.values(Major), { error: `Major must be one of ${Object.values(Major).join(", ")}` });

@@ -35,6 +35,7 @@ router.patch(
   validate(updateGroupSchema),
   asyncHandler(controller.updateGroup),
 );
+router.delete("/group-schedules/:groupId", coordinator, asyncHandler(controller.deleteGroup));
 
 router.get("/schedule-templates", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listTemplates));
 router.post("/schedule-templates", coordinator, validate(createTemplateSchema), asyncHandler(controller.createTemplate));
@@ -46,6 +47,7 @@ router.patch(
   validate(updateTemplateSchema),
   asyncHandler(controller.updateTemplate),
 );
+router.delete("/schedule-templates/:templateId", coordinator, asyncHandler(controller.deleteTemplate));
 
 router.put(
   "/students/:studentId/standard-schedule",
