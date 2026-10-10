@@ -37,6 +37,13 @@ module.exports = new Schema(
      * @type {mongoose.Types.ObjectId}
      */
     labSlot: ref("SlotGroup"),
+    /**
+     * Second slot of each type, for courses with 4-5 weekly hours of it (one slot covers 2-3 hours).
+     * @type {mongoose.Types.ObjectId}
+     */
+    lectureSlot2: ref("SlotGroup"),
+    tutorialSlot2: ref("SlotGroup"),
+    labSlot2: ref("SlotGroup"),
   },
   { _id: false },
 );

@@ -106,6 +106,9 @@ TYPE ScheduleEntry                                    // embedded in groupSchedu
   lectureSlot            ObjectId -> slotGroups ?          // null when the course has no lecture
   tutorialSlot           ObjectId -> slotGroups ?
   labSlot                ObjectId -> slotGroups ?
+  lectureSlot2           ObjectId -> slotGroups ?          // second slot of a type: one slot covers 2-3 weekly hours, so 4-5 hours = two slots
+  tutorialSlot2          ObjectId -> slotGroups ?
+  labSlot2               ObjectId -> slotGroups ?
 
 TYPE PreferenceItem                                   // embedded in schedulingPreferences.items
   kind                   PreferenceKind required

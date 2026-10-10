@@ -1,8 +1,16 @@
 import * as React from "react";
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronsUpDown,
+  FilterX,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { Link } from "react-router";
 
 import { SectionCard } from "@/components/SectionCard";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { ScheduleTemplate } from "../types";
@@ -25,6 +33,8 @@ const COLUMNS: { key: SortKey; header: string }[] = [
   { key: "status", header: "Status" },
 ];
 
+const DEFAULT_SORT = { key: "semester" as SortKey, isDesc: false };
+
 function sortValue(template: ScheduleTemplate, key: SortKey) {
   switch (key) {
     case "courses":
@@ -45,6 +55,9 @@ interface TemplateTableProps {
   onSelect: (templateId: string) => void;
   /** Builds the edit link for a template. */
   getEditHref: (templateId: string) => string;
+  onDelete: (template: ScheduleTemplate) => void;
+  /** Pinned under the rows inside the card, e.g. pagination. */
+  footer?: React.ReactNode;
 }
 
 export function TemplateTable({
@@ -52,11 +65,12 @@ export function TemplateTable({
   selectedId,
   onSelect,
   getEditHref,
+  onDelete,
+  footer,
 }: TemplateTableProps) {
-  const [sort, setSort] = React.useState<{ key: SortKey; isDesc: boolean }>({
-    key: "semester",
-    isDesc: false,
-  });
+  const [sort, setSort] = React.useState<{ key: SortKey; isDesc: boolean }>(
+    DEFAULT_SORT,
+  );
 
   const rows = [...templates].sort((a, b) => {
     const x = sortValue(a, sort.key);
@@ -110,7 +124,7 @@ export function TemplateTable({
                           : "ascending"
                         : "none"
                     }
-                    className={cn("px-4 py-2", index === 0 && "pl-5 sm:pl-6")}
+                    className={cn("px-2 py-2", index === 0 && "pl-5 sm:pl-6")}
                   >
                     <button
                       type="button"
@@ -123,14 +137,29 @@ export function TemplateTable({
                   </th>
                 );
               })}
-              <th scope="col" className="px-4 py-2">
+              <th scope="col" className="px-2 py-2 text-right">
                 <span className="sr-only">Actions</span>
+                {(sort.key !== DEFAULT_SORT.key ||
+                  sort.isDesc !== DEFAULT_SORT.isDesc) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="-my-1 size-5 align-middle"
+                    aria-label="Clear sorting"
+                    title="Clear sorting"
+                    onClick={() => setSort(DEFAULT_SORT)}
+                  >
+                    <FilterX />
+                  </Button>
+                )}
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((template) => {
               const isSelected = template._id === selectedId;
+              const label = `template ${template.templateIdentifier}${template.group ? ` of ${groupLabel(template.group)}` : ""}`;
               return (
                 <tr
                   key={template._id}
@@ -143,7 +172,7 @@ export function TemplateTable({
                 >
                   <th
                     scope="row"
-                    className="py-3 pr-4 pl-5 font-medium sm:pl-6"
+                    className="py-3 pr-2 pl-5 font-medium sm:pl-6"
                   >
                     <button
                       type="button"
@@ -154,30 +183,47 @@ export function TemplateTable({
                       {template.group?.major ?? "Unknown"}
                     </button>
                   </th>
-                  <td className="px-4 py-3">{template.group?.semester}</td>
-                  <td className="px-4 py-3">{template.group?.groupNumber}</td>
-                  <td className="px-4 py-3">{template.templateIdentifier}</td>
-                  <td className="px-4 py-3">{template.entries.length}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-2 py-3">{template.group?.semester}</td>
+                  <td className="px-2 py-3">{template.group?.groupNumber}</td>
+                  <td className="px-2 py-3">{template.templateIdentifier}</td>
+                  <td className="px-2 py-3">{template.entries.length}</td>
+                  <td className="px-2 py-3">
                     <span className="inline-flex rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
                       {template.publicationStatus === "PUBLISHED"
                         ? "Published"
                         : "Unpublished"}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      to={getEditHref(template._id)}
-                      onClick={(event) => event.stopPropagation()}
-                      className="font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      Edit
-                      <span className="sr-only">
-                        {" "}
-                        template {template.templateIdentifier}
-                        {template.group && ` of ${groupLabel(template.group)}`}
-                      </span>
-                    </Link>
+                  <td className="px-2 py-3 text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="Edit"
+                        render={
+                          <Link
+                            to={getEditHref(template._id)}
+                            onClick={(event) => event.stopPropagation()}
+                          />
+                        }
+                      >
+                        <Pencil />
+                        <span className="sr-only">Edit {label}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="Delete"
+                        className="text-destructive"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onDelete(template);
+                        }}
+                      >
+                        <Trash2 />
+                        <span className="sr-only">Delete {label}</span>
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -185,6 +231,9 @@ export function TemplateTable({
           </tbody>
         </table>
       </div>
+      {footer && (
+        <div className="shrink-0 border-t border-border p-3">{footer}</div>
+      )}
     </SectionCard>
   );
 }

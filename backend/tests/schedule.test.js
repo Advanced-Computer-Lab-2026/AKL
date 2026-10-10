@@ -45,11 +45,11 @@ beforeEach(() => {
   });
   const byOid = Object.fromEntries(Object.values(users).map((u) => [oid(u), u]));
   models.User.findById.mockImplementation((id) => query(byOid[String(id)] ?? null));
-  models.AcademicTerm.findOne.mockReturnValue(query({ _id: "term1" }));
+  models.AcademicTerm.findOne.mockReturnValue(query({ _id: "term1", season: "FALL" }));
   models.SlotGroup.find.mockReturnValue(
     query([{ _id: "L1", type: "LECTURE", groupNumber: 1, day: "SUNDAY", startTime: "08:30", endTime: "10:00", room: "C3.101" }]),
   );
-  models.Course.find.mockReturnValue(query([{ _id: "c-1", code: "CSEN 501", name: "Databases", creditHours: 4 }]));
+  models.Course.find.mockReturnValue(query([{ _id: "c-1", code: "CSEN 501", name: "Databases", creditHours: 4, offeringSeasons: ["FALL"], majors: ["CS"], recommendedSemester: 5 }]));
 });
 
 const schedule = (workflowStatus) => ({
@@ -259,7 +259,7 @@ describe("GET /api/schedule-templates/options", () => {
     );
     const res = await request(app).get("/api/schedule-templates/options").set(bearer(users.coordinator));
     expect(res.status).toBe(200);
-    expect(res.body.data[0]).toMatchObject({ offering: "o1", courseCode: "CSEN 501" });
+    expect(res.body.data[0]).toMatchObject({ offering: "o1", courseCode: "CSEN 501", isInSeason: true, recommendedSemester: 5 });
     expect(res.body.data[0].slots[0]).toMatchObject({ id: "L1", type: "LECTURE" });
   });
 

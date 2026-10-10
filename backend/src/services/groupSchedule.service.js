@@ -9,7 +9,7 @@ const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
 const { SLOT_FIELDS, resolveEntries } = require("./scheduleEntry.service");
 
-const LECTURE_ONLY = SLOT_FIELDS.filter(([field]) => field === "lectureSlot");
+const LECTURE_ONLY = SLOT_FIELDS.filter(([field]) => field.startsWith("lecture"));
 
 const duplicateError = () =>
   new AppError(
@@ -90,6 +90,19 @@ const updateGroup = async (user, groupId, body) => {
   }
 };
 
+/** A group with templates cannot be deleted: its lectures are copied into them. */
+const deleteGroup = async (groupId) => {
+  const group = await findGroup(groupId);
+  if (await ScheduleTemplate.exists({ groupSchedule: group._id })) {
+    throw new AppError(
+      "This group schedule has templates, so it cannot be deleted.",
+      409,
+      "GROUP_HAS_TEMPLATES",
+    );
+  }
+  await group.deleteOne();
+};
+
 /** Lists the current term's group schedules, optionally filtered by major / semester. */
 const listGroups = async ({ major, semester } = {}) => {
   const term = await getCurrentTerm();
@@ -101,4 +114,4 @@ const listGroups = async ({ major, semester } = {}) => {
     .lean();
 };
 
-module.exports = { createGroup, updateGroup, getGroup, findGroup, listGroups };
+module.exports = { createGroup, updateGroup, getGroup, findGroup, listGroups, deleteGroup };

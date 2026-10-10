@@ -8,6 +8,7 @@ import {
   type ScheduleTemplate,
   type ScheduleView,
   type SlotOption,
+  type SlotType,
 } from "./types";
 
 export const DAY_LABEL: Record<Day, string> = {
@@ -148,6 +149,31 @@ export function semesterOfCode(courseCode: string) {
   return match ? Number(match[1]) : null;
 }
 
+const HOURS_KEY = {
+  LECTURE: "lectureHours",
+  TUTORIAL: "tutorialHours",
+  LAB: "labHours",
+} as const;
+
+/**
+ * How many slots of a type the course needs: one slot covers 2-3 weekly hours
+ * (4-5 hours = two slots), capped by the slots actually offered.
+ */
+export function slotCount(option: OfferingOption, type: SlotType) {
+  const offered = option.slots.filter((slot) => slot.type === type).length;
+  return Math.min(Math.floor(option[HOURS_KEY[type]] / 2), offered);
+}
+
+/** Whether the course is offered this season and recommended for this major and semester. */
+export const isRecommended = (
+  option: OfferingOption,
+  major: string,
+  semester: number,
+) =>
+  option.isInSeason &&
+  option.recommendedSemester === semester &&
+  option.majors.includes(major);
+
 /** Courses matching the search text, those of `semester` first, otherwise in the given order. */
 export function searchOfferings(
   options: OfferingOption[],
@@ -182,7 +208,9 @@ export function groupParts(
 ): PreviewPart[] {
   return options.flatMap((option) => {
     const entry = group.entries.find((e) => e.offering === option.offering);
-    return entry ? [{ option, slotIds: [entry.lectureSlot] }] : [];
+    return entry
+      ? [{ option, slotIds: [entry.lectureSlot, entry.lectureSlot2] }]
+      : [];
   });
 }
 
@@ -208,7 +236,14 @@ export function templateParts(
       ? [
           {
             option,
-            slotIds: [entry.lectureSlot, entry.tutorialSlot, entry.labSlot],
+            slotIds: [
+              entry.lectureSlot,
+              entry.lectureSlot2,
+              entry.tutorialSlot,
+              entry.tutorialSlot2,
+              entry.labSlot,
+              entry.labSlot2,
+            ],
           },
         ]
       : [];

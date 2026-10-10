@@ -14,6 +14,9 @@ const SLOT_FIELDS = Object.freeze([
   { field: "lectureSlot", type: SlotType.LECTURE, list: "lectures" },
   { field: "tutorialSlot", type: SlotType.TUTORIAL, list: "tutorials" },
   { field: "labSlot", type: SlotType.LAB, list: "labs" },
+  { field: "lectureSlot2", type: SlotType.LECTURE, list: "lectures" },
+  { field: "tutorialSlot2", type: SlotType.TUTORIAL, list: "tutorials" },
+  { field: "labSlot2", type: SlotType.LAB, list: "labs" },
 ]);
 
 /** Same 404 for "no such course" and "not in your visible schedule". */
