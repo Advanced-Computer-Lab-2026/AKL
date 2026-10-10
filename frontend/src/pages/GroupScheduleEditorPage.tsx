@@ -13,7 +13,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 
 const LIST_HREF = "/coordinator/group-schedules";
 const DESCRIPTION =
-  "Pick the courses and the lecture shared by the whole study group. Tutorials and labs are added per template. A group with templates can no longer be changed.";
+  "A group schedule identifies the lecture slots and all the courses this schedule should cover. Pick every course and fill all of its lecture slots. Tutorials and labs are added per template. A group with templates can no longer be changed.";
 
 function EditGroup({
   groupId,
@@ -70,7 +70,7 @@ export function GroupScheduleEditorPage() {
           <GroupForm
             options={state.data}
             doneHref={LIST_HREF}
-            title="New group schedule"
+            title="New Group Schedule"
             description={DESCRIPTION}
           />
         ))}

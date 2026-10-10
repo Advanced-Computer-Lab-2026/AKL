@@ -14,7 +14,7 @@ interface PageHeaderProps {
 export function PageHeader({ title, description, action, backHref }: PageHeaderProps) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div>
+      <div className="min-w-0 flex-1 basis-72">
         {backHref && (
           <Link
             to={backHref}

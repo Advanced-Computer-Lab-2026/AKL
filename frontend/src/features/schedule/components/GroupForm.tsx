@@ -2,6 +2,7 @@ import * as React from "react";
 import { useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { TextField } from "@/components/TextField";
@@ -10,7 +11,12 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { saveGroup } from "../api";
 import type { GroupSchedule, OfferingOption } from "../types";
-import { type PreviewPart, partsClash } from "../utils";
+import {
+  isRecommended,
+  type PreviewPart,
+  partsClash,
+  slotCount,
+} from "../utils";
 import { CoursePicker } from "./CoursePicker";
 import { ScheduleFormHeader } from "./ScheduleFormHeader";
 import { SchedulePreview } from "./SchedulePreview";
@@ -27,11 +33,16 @@ interface GroupFormProps {
   description: string;
 }
 
-/** Offering id -> chosen lecture slot id ("" for none); courses not in the group are absent. */
-function initialLectures(group?: GroupSchedule) {
-  const lectures: Record<string, string> = {};
+/** Offering id -> chosen lecture slot ids ("" for none), one per lecture dropdown; courses not in the group are absent. */
+function initialLectures(options: OfferingOption[], group?: GroupSchedule) {
+  const lectures: Record<string, string[]> = {};
   for (const entry of group?.entries ?? []) {
-    lectures[entry.offering] = entry.lectureSlot ?? "";
+    const option = options.find((o) => o.offering === entry.offering);
+    const saved = [entry.lectureSlot ?? "", entry.lectureSlot2 ?? ""];
+    lectures[entry.offering] = saved.slice(
+      0,
+      option ? slotCount(option, "LECTURE") : 1,
+    );
   }
   return lectures;
 }
@@ -50,40 +61,76 @@ export function GroupForm({
   const [groupNumber, setGroupNumber] = React.useState(
     String(group?.groupNumber ?? ""),
   );
-  const [lectures, setLectures] = React.useState(() => initialLectures(group));
+  const [lectures, setLectures] = React.useState(() =>
+    initialLectures(options, group),
+  );
+  const [isConfirming, setIsConfirming] = React.useState(false);
+  const [hasTriedSaving, setHasTriedSaving] = React.useState(false);
   const { isSaving, error, submit } = useFormSubmit();
 
   const parts: PreviewPart[] = options
     .filter((option) => lectures[option.offering] !== undefined)
-    .map((option) => ({ option, slotIds: [lectures[option.offering]] }));
+    .map((option) => ({ option, slotIds: lectures[option.offering] }));
   const clash = partsClash(parts);
 
   const toggle = (offering: string, isIncluded: boolean) =>
     setLectures((current) => {
       const next = { ...current };
-      if (isIncluded) next[offering] = "";
-      else delete next[offering];
+      const option = options.find((o) => o.offering === offering);
+      if (isIncluded) {
+        next[offering] = Array<string>(
+          option ? slotCount(option, "LECTURE") : 0,
+        ).fill("");
+      } else delete next[offering];
       return next;
     });
 
-  const pick = (offering: string, slotId: string) =>
-    setLectures((current) => ({ ...current, [offering]: slotId }));
+  const pick = (offering: string, index: number, slotId: string) =>
+    setLectures((current) => ({
+      ...current,
+      [offering]: current[offering].map((id, i) => (i === index ? slotId : id)),
+    }));
 
-  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const unfilled = options.find((option) =>
+    lectures[option.offering]?.some((id) => !id),
+  );
+  const incomplete =
+    unfilled && `Choose every lecture slot for ${unfilled.courseCode}.`;
+
+  const hasUnrecommended =
+    Number(semester) > 0 &&
+    options.some(
+      (option) =>
+        lectures[option.offering] !== undefined &&
+        !isRecommended(option, major, Number(semester)),
+    );
+
+  const shownIncomplete = hasTriedSaving ? incomplete : undefined;
+
+  const save = () => {
     if (!token) return;
+    setIsConfirming(false);
     void submit(async () => {
       await saveGroup(token, group?._id, {
         major,
         semester: Number(semester),
         groupNumber: Number(groupNumber),
-        entries: Object.entries(lectures).map(([offering, lectureSlot]) => ({
+        entries: Object.entries(lectures).map(([offering, slots]) => ({
           offering,
-          lectureSlot: lectureSlot || null,
+          lectureSlot: slots[0] || null,
+          lectureSlot2: slots[1] || null,
         })),
       });
       void navigate(doneHref);
     });
+  };
+
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setHasTriedSaving(true);
+    if (incomplete) return;
+    if (hasUnrecommended) setIsConfirming(true);
+    else save();
   };
 
   return (
@@ -145,6 +192,11 @@ export function GroupForm({
           semester={Number(semester)}
           onToggle={toggle}
           onPick={pick}
+          isRecommended={
+            Number(semester) > 0
+              ? (option) => isRecommended(option, major, Number(semester))
+              : undefined
+          }
         />
 
         <SchedulePreview
@@ -155,8 +207,19 @@ export function GroupForm({
       </div>
 
       <div aria-live="polite" className="shrink-0 empty:hidden">
-        {(clash ?? error) && <Alert>{clash ?? error}</Alert>}
+        {(clash ?? shownIncomplete ?? error) && (
+          <Alert>{clash ?? shownIncomplete ?? error}</Alert>
+        )}
       </div>
+      <ConfirmDialog
+        open={isConfirming}
+        onOpenChange={setIsConfirming}
+        title="Course not recommended"
+        description="A course not recommended for this semester is in the schedule. Are you sure you want to proceed?"
+        confirmLabel="Proceed"
+        confirmVariant="default"
+        onConfirm={save}
+      />
     </form>
   );
 }

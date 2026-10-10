@@ -15,12 +15,17 @@ import type {
   ScheduleTemplate,
   SlotOption,
 } from "../types";
-import { groupLabel, type PreviewPart, partsClash } from "../utils";
+import { groupLabel, type PreviewPart, partsClash, slotCount } from "../utils";
 import { OfferingRow, type SlotPicks } from "./OfferingRow";
 import { ScheduleFormHeader } from "./ScheduleFormHeader";
 import { SchedulePreview } from "./SchedulePreview";
 
-const PICK_FIELDS = ["tutorialSlot" as const, "labSlot" as const];
+const PICK_FIELDS = [
+  "tutorialSlot" as const,
+  "tutorialSlot2" as const,
+  "labSlot" as const,
+  "labSlot2" as const,
+];
 const NO_PICKS: SlotPicks = { lectureSlot: "", tutorialSlot: "", labSlot: "" };
 
 interface TemplateFormProps {
@@ -59,7 +64,9 @@ function initialPicks(template?: ScheduleTemplate) {
     picks[entry.offering] = {
       ...NO_PICKS,
       tutorialSlot: entry.tutorialSlot ?? "",
+      tutorialSlot2: entry.tutorialSlot2 ?? "",
       labSlot: entry.labSlot ?? "",
+      labSlot2: entry.labSlot2 ?? "",
     };
   }
   return picks;
@@ -85,6 +92,7 @@ export function TemplateForm({
     template?.publicationStatus === "PUBLISHED",
   );
   const [picks, setPicks] = React.useState(() => initialPicks(template));
+  const [hasTriedSaving, setHasTriedSaving] = React.useState(false);
   const { isSaving, error, submit } = useFormSubmit();
 
   // The courses and lectures always come from the chosen group schedule; picks carry over by course.
@@ -97,12 +105,43 @@ export function TemplateForm({
       ? [
           {
             option,
-            slotIds: [entry.lectureSlot, chosen?.tutorialSlot, chosen?.labSlot],
+            slotIds: [
+              entry.lectureSlot,
+              entry.lectureSlot2,
+              chosen?.tutorialSlot,
+              chosen?.tutorialSlot2,
+              chosen?.labSlot,
+              chosen?.labSlot2,
+            ],
           },
         ]
       : [];
   });
   const clash = partsClash(parts);
+
+  // Every tutorial and lab dropdown the course's hours call for must be filled.
+  const unfilled = entries
+    .map((entry) => optionByOffering.get(entry.offering))
+    .find(
+      (option) =>
+        option &&
+        (
+          [
+            ["TUTORIAL", "tutorialSlot", "tutorialSlot2"],
+            ["LAB", "labSlot", "labSlot2"],
+          ] as const
+        ).some(([type, first, second]) => {
+          const chosen = picks[option.offering];
+          const needed = slotCount(option, type);
+          return (
+            (needed > 0 && !chosen?.[first]) ||
+            (needed > 1 && !chosen?.[second])
+          );
+        }),
+    );
+  const incomplete =
+    unfilled &&
+    `Choose every tutorial and lab slot for ${unfilled.courseCode}.`;
 
   const pick = (offering: string, field: keyof SlotPicks, slotId: string) =>
     setPicks((current) => ({
@@ -110,9 +149,12 @@ export function TemplateForm({
       [offering]: { ...(current[offering] ?? NO_PICKS), [field]: slotId },
     }));
 
+  const shownIncomplete = hasTriedSaving ? incomplete : undefined;
+
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!token) return;
+    setHasTriedSaving(true);
+    if (!token || incomplete) return;
     void submit(async () => {
       await saveTemplate(token, template?._id, {
         ...(groupId === template?.groupSchedule
@@ -123,7 +165,9 @@ export function TemplateForm({
         entries: entries.map(({ offering }) => ({
           offering,
           tutorialSlot: picks[offering]?.tutorialSlot || null,
+          tutorialSlot2: picks[offering]?.tutorialSlot2 || null,
           labSlot: picks[offering]?.labSlot || null,
+          labSlot2: picks[offering]?.labSlot2 || null,
         })),
       });
       void navigate(doneHref);
@@ -214,8 +258,9 @@ export function TemplateForm({
                 {entries.map((entry) => {
                   const option = optionByOffering.get(entry.offering);
                   if (!option) return null;
-                  const lecture: SlotOption | undefined = option.slots.find(
-                    (s) => s.id === entry.lectureSlot,
+                  const lectures: SlotOption[] = option.slots.filter(
+                    (s) =>
+                      s.id === entry.lectureSlot || s.id === entry.lectureSlot2,
                   );
                   return (
                     <OfferingRow
@@ -223,7 +268,7 @@ export function TemplateForm({
                       option={option}
                       picks={picks[entry.offering] ?? NO_PICKS}
                       fields={PICK_FIELDS}
-                      lecture={lecture}
+                      lectures={lectures}
                       onPick={(field, slotId) =>
                         pick(entry.offering, field, slotId)
                       }
@@ -243,7 +288,9 @@ export function TemplateForm({
       </div>
 
       <div aria-live="polite" className="shrink-0 empty:hidden">
-        {(clash ?? error) && <Alert>{clash ?? error}</Alert>}
+        {(clash ?? shownIncomplete ?? error) && (
+          <Alert>{clash ?? shownIncomplete ?? error}</Alert>
+        )}
       </div>
     </form>
   );

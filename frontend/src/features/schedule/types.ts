@@ -41,6 +41,10 @@ export interface TemplateEntry {
   lectureSlot?: string | null;
   tutorialSlot?: string | null;
   labSlot?: string | null;
+  /** Second slot of a type, for courses with 4-5 weekly hours of it. */
+  lectureSlot2?: string | null;
+  tutorialSlot2?: string | null;
+  labSlot2?: string | null;
 }
 
 export interface GroupSummary {
@@ -56,7 +60,11 @@ export interface GroupSchedule extends GroupSummary {
 }
 
 export interface GroupScheduleInput extends GroupSummary {
-  entries: { offering: string; lectureSlot: string | null }[];
+  entries: {
+    offering: string;
+    lectureSlot: string | null;
+    lectureSlot2: string | null;
+  }[];
 }
 
 /** One tutorial/lab variant of a group schedule; lectures are copied from the group. */
@@ -78,7 +86,9 @@ export interface TemplateInput {
   entries: {
     offering: string;
     tutorialSlot: string | null;
+    tutorialSlot2: string | null;
     labSlot: string | null;
+    labSlot2: string | null;
   }[];
 }
 
@@ -96,6 +106,13 @@ export interface OfferingOption {
   offering: string;
   courseCode: string;
   courseName: string;
+  majors: string[];
+  recommendedSemester: number;
+  /** Whether the course is normally offered in the current term's season. */
+  isInSeason: boolean;
+  lectureHours: number;
+  tutorialHours: number;
+  labHours: number;
   slots: SlotOption[];
 }
 

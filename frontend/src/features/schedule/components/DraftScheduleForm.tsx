@@ -61,7 +61,7 @@ export function DraftScheduleForm({
   const lectures = Object.fromEntries(
     Object.entries(picks).map(([offering, slots]) => [
       offering,
-      slots.lectureSlot,
+      [slots.lectureSlot],
     ]),
   );
 
@@ -118,7 +118,9 @@ export function DraftScheduleForm({
           lectures={lectures}
           semester={0}
           onToggle={toggle}
-          onPick={(offering, slotId) => pick(offering, "lectureSlot", slotId)}
+          onPick={(offering, _index, slotId) =>
+            pick(offering, "lectureSlot", slotId)
+          }
           getExtra={(offering) => ({
             tutorialSlot: picks[offering]?.tutorialSlot ?? "",
             labSlot: picks[offering]?.labSlot ?? "",

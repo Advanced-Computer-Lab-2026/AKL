@@ -50,8 +50,11 @@ const buildEntries = async (group, picks) => {
       return {
         offering: entry.offering,
         lectureSlot: entry.lectureSlot,
+        lectureSlot2: entry.lectureSlot2,
         tutorialSlot: pick?.tutorialSlot,
+        tutorialSlot2: pick?.tutorialSlot2,
         labSlot: pick?.labSlot,
+        labSlot2: pick?.labSlot2,
       };
     }),
   );
@@ -126,7 +129,9 @@ const updateTemplate = async (user, templateId, body) => {
         .map((e) => ({
           offering: String(e.offering),
           tutorialSlot: e.tutorialSlot,
+          tutorialSlot2: e.tutorialSlot2,
           labSlot: e.labSlot,
+          labSlot2: e.labSlot2,
         }));
     body.entries = await buildEntries(group, picks);
     body.term = group.term;
@@ -182,7 +187,7 @@ const listOptions = async () => {
   const courses = await Course.find({
     _id: { $in: offerings.map((o) => o.course) },
   })
-    .select("code name")
+    .select("code name majors recommendedSemester offeringSeasons lectureHours tutorialHours labHours")
     .lean();
   const courseById = new Map(courses.map((c) => [String(c._id), c]));
   return offerings
@@ -191,6 +196,13 @@ const listOptions = async () => {
       offering: o._id,
       courseCode: courseById.get(String(o.course)).code,
       courseName: courseById.get(String(o.course)).name,
+      /** Whether the course is normally offered in this term's season. */
+      isInSeason: courseById.get(String(o.course)).offeringSeasons.includes(term.season),
+      majors: courseById.get(String(o.course)).majors,
+      recommendedSemester: courseById.get(String(o.course)).recommendedSemester,
+      lectureHours: courseById.get(String(o.course)).lectureHours,
+      tutorialHours: courseById.get(String(o.course)).tutorialHours,
+      labHours: courseById.get(String(o.course)).labHours,
       slots: slots
         .filter((s) => String(s.offering) === String(o._id))
         .map(({ _id, type, groupNumber, day, startTime, endTime, room }) => ({

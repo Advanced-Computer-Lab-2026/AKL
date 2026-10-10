@@ -75,6 +75,13 @@ export function saveGroup(
   );
 }
 
+export function deleteGroup(token: string, groupId: string) {
+  return apiRequest<null>(`/group-schedules/${groupId}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
 export function fetchTemplates(token: string) {
   return apiRequest<ScheduleTemplate[]>("/schedule-templates", { token });
 }

@@ -10,6 +10,9 @@ const SLOT_FIELDS = [
   ["lectureSlot", "LECTURE"],
   ["tutorialSlot", "TUTORIAL"],
   ["labSlot", "LAB"],
+  ["lectureSlot2", "LECTURE"],
+  ["tutorialSlot2", "TUTORIAL"],
+  ["labSlot2", "LAB"],
 ];
 
 const toMinutes = (hhmm) =>

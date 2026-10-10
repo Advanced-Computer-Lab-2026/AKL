@@ -24,11 +24,11 @@ export function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-wrap items-center justify-between gap-3 text-sm"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm"
     >
       <div className="flex items-center gap-3 text-muted-foreground">
         <p aria-live="polite">
-          Showing {first}–{last} of {total}
+          {first}–{last} of {total}
         </p>
         <label className="flex items-center gap-2">
           <span className="sr-only">Rows per page</span>
@@ -40,7 +40,7 @@ export function Pagination({
           >
             {PAGE_SIZE_OPTIONS.map((option) => (
               <option key={option} value={option}>
-                {option} per page
+                {option} / page
               </option>
             ))}
           </select>
@@ -49,21 +49,23 @@ export function Pagination({
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
+          size="icon"
+          aria-label="Previous page"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
           <ChevronLeft aria-hidden="true" />
-          Previous
         </Button>
-        <span className="px-1">
-          Page {page} of {pageCount}
+        <span className="px-1 whitespace-nowrap">
+          {page} / {pageCount}
         </span>
         <Button
           variant="outline"
+          size="icon"
+          aria-label="Next page"
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
         >
-          Next
           <ChevronRight aria-hidden="true" />
         </Button>
       </div>
