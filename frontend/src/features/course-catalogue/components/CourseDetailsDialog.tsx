@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 
 import { Dialog } from "@/components/Dialog";
-import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { MAJOR_LABEL, SEASON_LABEL } from "@/lib/academic-enums";
 
@@ -46,6 +45,7 @@ export function CourseDetailsDialog({
                 .join(", ")
             : "None",
         ],
+        ["Status", course.isAvailable ? "Available" : "Deleted"],
       ]
     : [];
 
@@ -58,9 +58,6 @@ export function CourseDetailsDialog({
     >
       {course && (
         <div className="flex flex-col gap-5">
-          <StatusPill tone={course.isAvailable ? "default" : "muted"}>
-            {course.isAvailable ? "Available" : "Deleted"}
-          </StatusPill>
           <dl className="grid gap-3 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
             {rows.map(([label, value]) => (
               <div key={label} className="contents">

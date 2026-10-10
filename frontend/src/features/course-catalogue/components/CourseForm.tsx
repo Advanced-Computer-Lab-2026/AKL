@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { useCourseForm } from "../hooks/useCourseForm";
 import type { CatalogueCourse } from "../types";
 import { CourseIdentitySection } from "./CourseIdentitySection";
-import { CourseOfferingSection } from "./CourseOfferingSection";
 import { PrerequisitePicker } from "./PrerequisitePicker";
 
 interface CourseFormProps {
@@ -37,7 +36,6 @@ export function CourseForm({ course, doneHref }: CourseFormProps) {
         </Alert>
       )}
       <CourseIdentitySection {...sectionProps} />
-      <CourseOfferingSection {...sectionProps} />
       <PrerequisitePicker {...sectionProps} courseId={course?.id} />
 
       <div aria-live="polite">{form.error && <Alert>{form.error}</Alert>}</div>
