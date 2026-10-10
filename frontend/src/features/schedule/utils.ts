@@ -157,11 +157,12 @@ const HOURS_KEY = {
 
 /**
  * How many slots of a type the course needs: one slot covers 2-3 weekly hours
- * (4-5 hours = two slots), capped by the slots actually offered.
+ * (4-5 hours = two slots), capped at two (an entry holds two per type) and by
+ * the slots actually offered.
  */
 export function slotCount(option: OfferingOption, type: SlotType) {
   const offered = option.slots.filter((slot) => slot.type === type).length;
-  return Math.min(Math.floor(option[HOURS_KEY[type]] / 2), offered);
+  return Math.min(Math.floor(option[HOURS_KEY[type]] / 2), 2, offered);
 }
 
 /** Whether the course is offered this season and recommended for this major and semester. */

@@ -22,7 +22,7 @@ interface NewTemplateProps {
 
 function NewTemplate({ options }: NewTemplateProps) {
   const { state } = useApiResource(fetchGroups);
-  const title = "New template";
+  const title = "New Template";
 
   if (state.status !== "ready") {
     return (

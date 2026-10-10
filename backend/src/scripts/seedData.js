@@ -570,7 +570,7 @@ const MOCK_COURSES = [
     majors: BOTH_MAJORS,
   },
   {
-    code: "PHYSSp 301",
+    code: "PHYSP 301",
     name: "Physics III (p)",
     lectureHours: 0,
     tutorialHours: 2,
@@ -579,7 +579,7 @@ const MOCK_COURSES = [
     majors: BOTH_MAJORS,
   },
   {
-    code: "PHYSt 301",
+    code: "PHYST 301",
     name: "Physics III (t)",
     lectureHours: 3,
     tutorialHours: 2,
@@ -1254,7 +1254,7 @@ const SEMESTER_5_COMMON_COURSES = [
   "MATH 501",
   "CSEN 501",
   "CSEN 503",
-  "CSEN 605",
+  "CSEN 505",
 ];
 
 /**
@@ -1262,7 +1262,7 @@ const SEMESTER_5_COMMON_COURSES = [
  * as ScheduleEntry allows (lectureSlot / tutorialSlot / labSlot). Which types a
  * course has comes from the curriculum sheet:
  * - lecture + tutorial + lab: CSEN 301, CSEN 501, ELCT 301
- * - lecture + tutorial only:  CSEN 502, CSEN 503, CSEN 605, MATH 301, MATH 501, PHYST 301
+ * - lecture + tutorial only:  CSEN 502, CSEN 503, CSEN 505, MATH 301, MATH 501, PHYST 301
  * - lab only:                 PHYSP 301
  * Days, times and rooms are PLACEHOLDERS on GUC-style periods, Saturday to
  * Thursday. Every student of a semester shares these slots, so within each
@@ -1309,7 +1309,7 @@ const MOCK_SLOTS = {
     [SlotType.LECTURE]: { day: "SUNDAY", ...PERIOD_1, room: "H10" },
     [SlotType.TUTORIAL]: { day: "TUESDAY", ...PERIOD_2, room: "C7.303" },
   },
-  "CSEN 605": {
+  "CSEN 505": {
     [SlotType.LECTURE]: { day: "SUNDAY", ...PERIOD_3, room: "H12" },
     [SlotType.TUTORIAL]: { day: "WEDNESDAY", ...PERIOD_1, room: "C7.304" },
   },
@@ -1331,8 +1331,8 @@ const MOCK_SLOT_GROUP_DEFAULTS = {
  * is "registered" for are the courses in their schedule entries (one entry per
  * course, no slots), and only visible schedules count (see
  * REGISTERED_COURSES_VISIBILITY in services/studentCourses.service.js):
- * - Sara (normal): STANDARD, SCHEDULE_ASSIGNED, 5 courses, 27 credit hours.
- * - Youssef (advising): ADVISING, PROCESSED by his advisor, 5 courses, 24 credit hours.
+ * - Sara (normal): STANDARD, SCHEDULE_ASSIGNED, 5 courses, 29 credit hours.
+ * - Youssef (advising): ADVISING, PROCESSED by his advisor, 5 courses, 22 credit hours.
  * - Laila (advising): ADVISING, still a DRAFT, so her courses stay hidden.
  */
 const MOCK_SCHEDULES = {
@@ -1345,7 +1345,7 @@ const MOCK_SCHEDULES = {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "nada.fawzy@guc.edu.eg",
-    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
+    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 505"],
   },
   "laila.mahmoud@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
@@ -1391,7 +1391,7 @@ const MOCK_SCHEDULES = {
   "tamer.wael@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
-    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
+    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 505"],
   },
   "yara.magdy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
@@ -1401,7 +1401,7 @@ const MOCK_SCHEDULES = {
   "hassan.ibrahim@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.REOPENED,
-    courses: ["CSEN 501", "CSEN 503", "MATH 501", "CSEN 605"],
+    courses: ["CSEN 501", "CSEN 503", "MATH 501", "CSEN 505"],
   },
   // Malak (advising) deliberately has NO schedule: not finalized yet.
   // ---- Schedules for the extra advising students (Req 36). Only the workflow
@@ -1415,7 +1415,7 @@ const MOCK_SCHEDULES = {
   "mostafa.hany@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE,
-    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 605"],
+    courses: ["CSEN 501", "CSEN 503", "CSEN 502", "MATH 501", "CSEN 505"],
   },
   "nadine.kamal@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
@@ -1435,13 +1435,13 @@ const MOCK_SCHEDULES = {
   "ali.mansour@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT,
-    courses: ["CSEN 501", "CSEN 605"],
+    courses: ["CSEN 501", "CSEN 505"],
   },
   "jana.wagdy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "omar.sherif@guc.edu.eg",
-    courses: ["MATH 501", "CSEN 503", "CSEN 605"],
+    courses: ["MATH 501", "CSEN 503", "CSEN 505"],
   },
   "khaled.fouad@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
@@ -1451,7 +1451,7 @@ const MOCK_SCHEDULES = {
   "hoda.samy@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
-    courses: ["CSEN 501", "CSEN 502", "MATH 501", "CSEN 605"],
+    courses: ["CSEN 501", "CSEN 502", "MATH 501", "CSEN 505"],
   },
   // Rana (advising, inactive) deliberately has NO schedule.
 };
