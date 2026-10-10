@@ -122,8 +122,11 @@ const freeNumbers = (count, taken) => {
  * @throws {Error} when a semester has too many courses or a room pool runs out.
  */
 const buildCatalogue = (mockCourses, mockSlots, mockSlotDefaults) => {
+  const additionalCourses = NEW_COURSES.filter(
+    (course) => !mockCourses.some((mockCourse) => mockCourse.code === course.code),
+  );
   const catalogueCourses = [
-    ...mockCourses.map((c) => ({
+    ...mockCourses.filter((c) => mockSlots[c.code]).map((c) => ({
       code: c.code,
       semester: c.recommendedSemester,
       majors: c.majors,
@@ -131,10 +134,10 @@ const buildCatalogue = (mockCourses, mockSlots, mockSlotDefaults) => {
       // The mock slot of each type already holds this group number.
       taken: Object.keys(mockSlots[c.code] ?? {}).map((type) => mockSlotDefaults[type].groupNumber),
     })),
-    ...NEW_COURSES.map((c) => ({ code: c.code, semester: c.semester, majors: c.majors, types: c.types, taken: [] })),
+    ...additionalCourses.map((c) => ({ code: c.code, semester: c.semester, majors: c.majors, types: c.types, taken: [] })),
   ];
 
-  const newCourses = NEW_COURSES.map(
+  const newCourses = additionalCourses.map(
     ({ code, name, lectureHours, tutorialHours, labHours, semester, majors, courseType = CourseType.CORE }) => ({
       code,
       name,
