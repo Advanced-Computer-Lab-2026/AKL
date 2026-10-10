@@ -123,7 +123,13 @@ const seedMockSchedules = async ({ coordinator, admin, advisorsByEmail }) => {
       majors: { $all: data.majors, $size: data.majors.length },
     });
     note(!course);
-    course ??= await Course.create({ ...data, createdBy: coordinator._id });
+    if (course) {
+      course.set({ ...data, updatedBy: coordinator._id });
+      await course.save();
+      await Course.collection.updateOne({ _id: course._id }, { $unset: { creditHours: "" } });
+    } else {
+      course = await Course.create({ ...data, createdBy: coordinator._id });
+    }
     coursesByCode[data.code] = course;
 
     // ScheduleEntry requires an offering.

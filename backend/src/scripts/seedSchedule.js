@@ -56,7 +56,11 @@ const findOrCreateCourse = async (data, by) => {
     recommendedSemester: data.recommendedSemester,
     majors: { $all: data.majors, $size: data.majors.length },
   });
-  return course ?? Course.create({ ...data, ...by });
+  if (!course) return Course.create({ ...data, ...by });
+  course.set({ ...data, updatedBy: by.createdBy });
+  await course.save();
+  await Course.collection.updateOne({ _id: course._id }, { $unset: { creditHours: "" } });
+  return course;
 };
 
 const seedSchedule = async (coordinator) => {
