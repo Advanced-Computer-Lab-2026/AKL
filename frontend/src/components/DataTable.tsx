@@ -27,6 +27,8 @@ interface DataTableProps<T> {
   isRowAccented?: (row: T) => boolean;
   /** Tailwind min-width class for the table, so wide tables scroll instead of squeezing. */
   minWidthClass?: string;
+  /** Fixes column widths to prevent column shifting across paginated pages. */
+  tableFixed?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export function DataTable<T>({
   getRowKey,
   isRowAccented,
   minWidthClass = "min-w-[40rem]",
+  tableFixed = false,
 }: DataTableProps<T>) {
   const rowHeader = columns.find((column) => column.isRowHeader);
   const asideColumns = columns.filter((column) => column.isCardAside);
@@ -57,6 +60,7 @@ export function DataTable<T>({
         <table
           className={cn(
             "w-full border-collapse text-left text-base",
+            tableFixed && "table-fixed",
             minWidthClass,
           )}
         >

@@ -1,7 +1,10 @@
 export * from "./types";
 export * from "./api";
 export * from "./validation";
+export * from "./labels";
+export * from "./curriculumHours";
 export { CourseOfferingList } from "./components/CourseOfferingList";
 export { CourseOfferingForm } from "./components/CourseOfferingForm";
 export { SlotGroupList } from "./components/SlotGroupList";
 export { SlotGroupForm } from "./components/SlotGroupForm";
+export { OfferingDetailsDialog } from "./components/OfferingDetailsDialog";

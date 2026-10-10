@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const { CourseOffering, SlotGroup, Course, AcademicTerm } = require("../models");
 const AppError = require("../utils/AppError");
 
@@ -14,7 +15,11 @@ const checkSlotConflict = async (term, room, day, startTime, endTime, excludeSlo
   };
   
   if (excludeSlotId) {
-    query._id = { $ne: excludeSlotId };
+    query._id = {
+      $ne: mongoose.Types.ObjectId.isValid(excludeSlotId)
+        ? new mongoose.Types.ObjectId(excludeSlotId)
+        : excludeSlotId,
+    };
   }
 
   const conflict = await SlotGroup.findOne(query);
@@ -57,8 +62,9 @@ const getOfferings = async (query = {}) => {
   if (publicationStatus) filter.publicationStatus = publicationStatus;
 
   const results = await CourseOffering.find(filter)
-    .populate("course", "code name")
+    .populate("course", "code name creditHours courseType recommendedSemester")
     .populate("term", "academicYear season")
+    .populate("instructors", "fullName email")
     .skip(skip)
     .limit(limit)
     .sort({ createdAt: -1 });
@@ -66,8 +72,39 @@ const getOfferings = async (query = {}) => {
   const totalResults = await CourseOffering.countDocuments(filter);
   const totalPages = Math.ceil(totalResults / limit);
 
+  const offeringIds = results.map((r) => r._id || r.id);
+  let allSlots = [];
+  try {
+    const foundSlots = await SlotGroup.find({ offering: { $in: offeringIds } }).sort({
+      day: 1,
+      startTime: 1,
+    });
+    if (Array.isArray(foundSlots)) {
+      allSlots = foundSlots;
+    }
+  } catch {
+    allSlots = [];
+  }
+
+  const slotsByOffering = {};
+  for (const slot of allSlots) {
+    if (!slot || !slot.offering) continue;
+    const offId = slot.offering.toString();
+    if (!slotsByOffering[offId]) {
+      slotsByOffering[offId] = [];
+    }
+    slotsByOffering[offId].push(slot);
+  }
+
+  const offeringsWithSlots = results.map((r) => {
+    const obj = typeof r.toObject === "function" ? r.toObject() : { ...r };
+    const idKey = (r._id || obj._id || "").toString();
+    obj.slots = slotsByOffering[idKey] || [];
+    return obj;
+  });
+
   return {
-    results,
+    results: offeringsWithSlots,
     page: Number(page),
     limit: Number(limit),
     totalPages,
@@ -197,7 +234,10 @@ const updateSlot = async (offeringId, slotId, updateBody) => {
   if (!slot) throw new AppError("Slot not found", 404);
 
   if (updateBody.maxCapacity !== undefined && updateBody.maxCapacity < slot.assignedCount) {
-    throw new AppError("Cannot reduce maxCapacity below assignedCount", 400);
+    throw new AppError(
+      `Cannot reduce maxCapacity (${updateBody.maxCapacity}) below assignedCount (${slot.assignedCount})`,
+      400
+    );
   }
 
   const room = updateBody.room || slot.room;
@@ -205,13 +245,42 @@ const updateSlot = async (offeringId, slotId, updateBody) => {
   const startTime = updateBody.startTime || slot.startTime;
   const endTime = updateBody.endTime || slot.endTime;
 
-  if (updateBody.room || updateBody.day || updateBody.startTime || updateBody.endTime) {
+  const isScheduleChanged =
+    (updateBody.room && updateBody.room !== slot.room) ||
+    (updateBody.day && updateBody.day !== slot.day) ||
+    (updateBody.startTime && updateBody.startTime !== slot.startTime) ||
+    (updateBody.endTime && updateBody.endTime !== slot.endTime);
+
+  if (isScheduleChanged) {
     await checkSlotConflict(slot.term, room, day, startTime, endTime, slotId);
   }
   
   if (updateBody.type || updateBody.groupNumber) {
     const type = updateBody.type || slot.type;
-    const groupNumber = updateBody.groupNumber || slot.groupNumber;
+    let groupNumber = updateBody.groupNumber;
+
+    if (!groupNumber) {
+      if (updateBody.type && updateBody.type !== slot.type) {
+        const isTaken = await SlotGroup.findOne({
+          offering: offeringId,
+          type,
+          groupNumber: slot.groupNumber,
+          _id: { $ne: slotId },
+        });
+        if (isTaken) {
+          const lastSlot = await SlotGroup.findOne({
+            offering: offeringId,
+            type,
+          }).sort({ groupNumber: -1 });
+          groupNumber = lastSlot ? lastSlot.groupNumber + 1 : 1;
+        } else {
+          groupNumber = slot.groupNumber;
+        }
+      } else {
+        groupNumber = slot.groupNumber;
+      }
+    }
+
     const existingSlot = await SlotGroup.findOne({ 
       offering: offeringId, 
       type, 
@@ -221,6 +290,7 @@ const updateSlot = async (offeringId, slotId, updateBody) => {
     if (existingSlot) {
       throw new AppError("Slot with this type and groupNumber already exists for this offering", 409);
     }
+    updateBody.groupNumber = groupNumber;
   }
 
   Object.assign(slot, updateBody);

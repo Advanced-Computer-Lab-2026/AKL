@@ -1,5 +1,7 @@
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
+
+import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
 import type { SlotGroup } from "../types";
 
 interface SlotGroupListProps {
@@ -8,51 +10,88 @@ interface SlotGroupListProps {
   onDelete: (slotId: string) => void;
 }
 
-export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
+export function SlotGroupList({
+  slots,
+  onEdit,
+  onDelete,
+}: SlotGroupListProps) {
   const columns: DataTableColumn<SlotGroup>[] = [
     {
       key: "type",
       header: "Type",
-      cell: (s) => s.type,
+      className: "w-[15%]",
+      cell: (s) => (
+        <span className="font-semibold text-foreground">
+          {SLOT_TYPE_LABEL[s.type] || s.type}
+        </span>
+      ),
     },
     {
       key: "day",
       header: "Day",
-      cell: (s) => s.day,
+      className: "w-[15%]",
+      cell: (s) => DAY_LABEL[s.day] || s.day,
     },
     {
       key: "time",
       header: "Time",
-      cell: (s) => `${s.startTime} - ${s.endTime}`,
+      className: "w-[22%]",
+      cell: (s) => (
+        <span className="font-mono text-xs">
+          {s.startTime} - {s.endTime}
+        </span>
+      ),
     },
     {
       key: "room",
       header: "Room",
-      cell: (s) => s.room,
+      className: "w-[16%]",
+      cell: (s) => <span className="font-mono font-medium">{s.room}</span>,
     },
     {
       key: "capacity",
       header: "Capacity",
-      cell: (s) => `${s.assignedCount || 0} assigned / ${s.maxCapacity} max`,
+      className: "w-[18%]",
+      cell: (s) => {
+        const remaining =
+          s.remainingCapacity !== undefined
+            ? s.remainingCapacity
+            : Math.max(0, (s.maxCapacity || 0) - (s.assignedCount || 0));
+        return (
+          <span className="text-sm">
+            <span className="font-semibold">{s.assignedCount || 0}</span> /{" "}
+            {s.maxCapacity}{" "}
+            <span className="text-xs text-muted-foreground">
+              ({remaining} left)
+            </span>
+          </span>
+        );
+      },
     },
     {
       key: "actions",
       header: "Actions",
       isHeaderHidden: true,
-      className: "text-right",
+      className: "w-[14%] text-right",
       cell: (s) => {
         const id = s.id || (s as unknown as Record<string, string>)._id || "";
         const hasAssigned = (s.assignedCount || 0) > 0;
         return (
           <div className="flex justify-end gap-2">
             {onEdit && (
-              <Button variant="outline" size="sm" onClick={() => onEdit(s)}>Edit</Button>
+              <Button variant="outline" size="sm" onClick={() => onEdit(s)}>
+                Edit
+              </Button>
             )}
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               disabled={hasAssigned}
-              title={hasAssigned ? `Cannot delete: ${s.assignedCount} student(s) currently assigned (Req 26)` : "Delete slot"}
+              title={
+                hasAssigned
+                  ? `Cannot delete: ${s.assignedCount} student(s) currently assigned (Req 26)`
+                  : "Delete slot"
+              }
               onClick={() => onDelete(id)}
             >
               Delete
@@ -65,10 +104,11 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
 
   return (
     <DataTable
-      caption="Course Slots"
+      caption="Course Timetable Slots"
       columns={columns}
       rows={slots}
-      getRowKey={(s) => s.id}
+      getRowKey={(s) => s.id || (s as unknown as Record<string, string>)._id}
+      tableFixed
     />
   );
 }

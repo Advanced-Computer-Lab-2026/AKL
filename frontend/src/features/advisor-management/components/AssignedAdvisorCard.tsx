@@ -21,8 +21,12 @@ export function AssignedAdvisorCard() {
       try {
         const data = await getMyAdvisor(token!);
         setState({ status: "ready", advisor: data.advisor, message: null });
-      } catch (e: any) {
-        setState({ status: "error", advisor: null, message: e.message });
+      } catch (e: unknown) {
+        setState({
+          status: "error",
+          advisor: null,
+          message: e instanceof Error ? e.message : "Failed to load advisor",
+        });
       }
     }
     fetchAdvisor();

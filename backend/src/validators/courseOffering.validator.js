@@ -64,6 +64,7 @@ const updateSlot = z.object({
     slotId: objectId("slotId"),
   }),
   body: z.object({
+    type: z.enum(Object.values(enums.SlotType)).optional(),
     groupNumber: z.number().int().min(1).optional(),
     day: z.enum(Object.values(enums.Day)).optional(),
     startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),

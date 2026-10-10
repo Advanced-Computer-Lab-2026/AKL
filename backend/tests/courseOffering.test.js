@@ -122,6 +122,7 @@ describe("Course Offerings API", () => {
     it("should get paginated offerings", async () => {
       models.CourseOffering.find.mockReturnValue(query([{ _id: OFFERING_ID }]));
       models.CourseOffering.countDocuments.mockReturnValue(query(1));
+      models.SlotGroup.find.mockReturnValue(query([]));
 
       const res = await request(app)
         .get("/api/course-offerings")
@@ -287,6 +288,22 @@ describe("Course Offerings API", () => {
         .send(updatePayload);
 
       expect(res.status).toBe(400);
+    });
+
+    it("should allow updating slot type", async () => {
+      const mockSlot = { _id: SLOT_ID, type: "LECTURE", groupNumber: 1, assignedCount: 0, save: jest.fn() };
+      models.SlotGroup.findOne.mockReturnValueOnce(query(mockSlot)); // Slot
+      models.SlotGroup.findOne.mockReturnValueOnce(query(null)); // Check taken in new type
+      models.SlotGroup.findOne.mockReturnValueOnce(query(null)); // No conflict in new type
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/slots/${SLOT_ID}`)
+        .set(bearer(users.admin))
+        .send({ type: "TUTORIAL" });
+
+      expect(res.status).toBe(200);
+      expect(mockSlot.type).toBe("TUTORIAL");
+      expect(mockSlot.save).toHaveBeenCalled();
     });
   });
 
