@@ -124,7 +124,7 @@ describe("student test scenarios", () => {
 describe("mock registered-courses data", () => {
   const fakeId = "64b000000000000000000008";
   const hoursByCode = Object.fromEntries(
-    MOCK_COURSES.map((course) => [course.code, course.creditHours]),
+    MOCK_COURSES.map((course) => [course.code, course.lectureHours + course.tutorialHours + course.labHours]),
   );
   const total = (email) =>
     MOCK_SCHEDULES[email].courses.reduce((sum, code) => sum + hoursByCode[code], 0);
@@ -164,24 +164,24 @@ describe("mock registered-courses data", () => {
     for (const code of ["MATH 301", "PHYST 301", "PHYSP 301", "ELCT 301", "CSEN 301"]) {
       expect(course(code)).toMatchObject({ recommendedSemester: 3, majors: ["CS", "DMET"] });
     }
-    for (const code of ["MATH 501", "CSEN 501", "CSEN 503", "CSEN 605"]) {
+    for (const code of ["MATH 501", "CSEN 501", "CSEN 503", "CSEN 505"]) {
       expect(course(code)).toMatchObject({ recommendedSemester: 5, majors: ["CS", "DMET"] });
     }
     expect(course("CSEN 502")).toMatchObject({ recommendedSemester: 5, majors: ["CS"] });
   });
 
-  test("Sara is STANDARD/SCHEDULE_ASSIGNED with 27 hours; Youssef is ADVISING/PROCESSED with 24", () => {
+  test("Sara is STANDARD/SCHEDULE_ASSIGNED with 29 hours; Youssef is ADVISING/PROCESSED with 22", () => {
     expect(MOCK_SCHEDULES["sara.ahmed@student.guc.edu.eg"]).toMatchObject({
       scheduleType: "STANDARD",
       workflowStatus: "SCHEDULE_ASSIGNED",
     });
-    expect(total("sara.ahmed@student.guc.edu.eg")).toBe(27);
+    expect(total("sara.ahmed@student.guc.edu.eg")).toBe(29);
 
     expect(MOCK_SCHEDULES["youssef.ali@student.guc.edu.eg"]).toMatchObject({
       scheduleType: "ADVISING",
       workflowStatus: "PROCESSED",
     });
-    expect(total("youssef.ali@student.guc.edu.eg")).toBe(24);
+    expect(total("youssef.ali@student.guc.edu.eg")).toBe(22);
   });
 
   test("Laila is an ADVISING DRAFT with 2 courses, so her courses stay hidden", () => {
@@ -240,7 +240,7 @@ describe("mock slot groups (Req 33)", () => {
     const LT = ["LECTURE", "TUTORIAL"];
 
     for (const code of ["CSEN 301", "CSEN 501", "ELCT 301"]) expect(typesOf(code)).toEqual(ALL);
-    for (const code of ["CSEN 502", "CSEN 503", "CSEN 605", "MATH 301", "MATH 501", "PHYST 301"]) {
+    for (const code of ["CSEN 502", "CSEN 503", "CSEN 505", "MATH 301", "MATH 501", "PHYST 301"]) {
       expect(typesOf(code)).toEqual(LT);
     }
     expect(typesOf("PHYSP 301")).toEqual(["LAB"]);
