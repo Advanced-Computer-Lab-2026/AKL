@@ -29,6 +29,7 @@ export function StudentDirectoryTable({
     {
       key: "student",
       header: "Student",
+      className: "w-70 text-sm",
       isRowHeader: true,
       cell: (student) => (
         <div className="min-w-0">
@@ -55,14 +56,14 @@ export function StudentDirectoryTable({
     {
       key: "type",
       header: "Type",
-      className: "w-20 text-sm",
+      className: "w-15 text-sm",
       cell: (student) =>
         formatDirectoryLabel(student.studentProfile.studentType),
     },
     {
       key: "major",
       header: "Major",
-      className: "max-w-44 text-sm",
+      className: "w-12 text-sm",
       cell: (student) => formatDirectoryMajor(student.studentProfile.major),
     },
     {
@@ -74,14 +75,14 @@ export function StudentDirectoryTable({
     {
       key: "standing",
       header: "Academic standing",
-      className: "w-28 text-sm",
+      className: "w-22 text-sm",
       cell: (student) =>
         formatDirectoryLabel(student.studentProfile.academicStanding),
     },
     {
       key: "advisor",
       header: "Advisor",
-      className: "text-sm",
+      className: "w-25 text-sm",
       cell: (student) =>
         student.studentProfile.assignedAdvisor?.fullName ?? (
           <span className="text-muted-foreground">Not assigned</span>
@@ -91,7 +92,7 @@ export function StudentDirectoryTable({
       key: "status",
       header: "Workflow status",
       isCardAside: true,
-      className: "w-50 text-sm",
+      className: "w-40 text-sm",
       cell: (student) => (
         <WorkflowStatusBadge status={student.studentProfile.workflowStatus} />
       ),
@@ -106,20 +107,34 @@ export function StudentDirectoryTable({
         ),
     },
     {
+      key: "updated",
+      header: "Last updated",
+      className: "w-30 text-right text-sm",
+      cell: (student) => {
+        const lastUpdatedAt = student.studentProfile.lastUpdatedAt;
+
+        return lastUpdatedAt ? (
+          <time dateTime={lastUpdatedAt}>
+            {new Date(lastUpdatedAt).toLocaleString()}
+          </time>
+        ) : (
+          <span className="text-muted-foreground">Not updated</span>
+        );
+      },
+    },
+    {
       key: "account",
-      header: "Account",
-      className: "w-30 text-sm",
+      header: "",
+      className: "w-10 text-righttext-sm",
       cell: (student) => (
-        <span
-          className={student.isActive ? undefined : "text-muted-foreground"}
-        >
+        <span className={student.isActive ? "text-green-500" : "text-red-500"}>
           {student.isActive ? "Active" : "Inactive"}
         </span>
       ),
     },
     {
       key: "schedule",
-      header: "Schedule",
+      header: "",
       className: "text-right text-sm",
       cell: (student) => (
         <Link to={getScheduleHref(student.id)} className={LINK_CLASS}>
@@ -132,7 +147,7 @@ export function StudentDirectoryTable({
 
   return (
     <DataTable
-      caption="GUC students, academic standing, scheduling workflow, blocking step, and account status"
+      caption="GUC students, academic standing, scheduling workflow, blocking step, last update time, and account status"
       columns={columns}
       rows={students}
       getRowKey={(student) => student.id}

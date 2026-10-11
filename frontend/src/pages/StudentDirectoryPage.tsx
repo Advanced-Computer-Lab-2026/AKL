@@ -25,7 +25,7 @@ export function StudentDirectoryPage() {
   const { state, retry } = useDirectoryStudents();
   const { user } = useAuth();
   const schedulesBase =
-    user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/users";
+    user?.role === "COORDINATOR" ? "/coordinator/students" : "/admin/students";
   const [searchTerm, setSearchTerm] = React.useState("");
   const [filters, setFilters] = React.useState<DirectoryFilters>(
     EMPTY_DIRECTORY_FILTERS,

@@ -25,6 +25,16 @@ export function NotificationsPage() {
   const [actionError, setActionError] = React.useState("");
   const resource = useApiResource(fetchNotifications, page, pageSize);
 
+  React.useEffect(() => {
+    if (resource.state.status !== "ready") return;
+
+    const { meta } = resource.state.data;
+    const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
+    const validPage = Math.min(Math.max(page, 1), pageCount);
+
+    if (page !== validPage) setPage(validPage);
+  }, [page, resource.state]);
+
   const runAction = async (
     actionId: string,
     action: (authToken: string) => Promise<unknown>,
@@ -74,45 +84,53 @@ export function NotificationsPage() {
         loadingLabel="Loading notifications"
       >
         {({ items, meta }) => (
-          <ListPanel
-            title="Notifications"
-            isTitleVisible={false}
-            description={`${meta.total} ${
-              meta.total === 1 ? "notification" : "notifications"
-            }`}
-            isBusy={busyAction !== null}
-            footer={
-              meta.total > 0 ? (
-                <Pagination
-                  meta={meta}
-                  onPageChange={setPage}
-                  onPageSizeChange={(nextPageSize) => {
-                    setPageSize(nextPageSize);
-                    setPage(1);
-                  }}
-                />
-              ) : undefined
-            }
-          >
-            {items.length === 0 ? (
-              <ListEmptyState message="You don't have any notifications yet." />
-            ) : (
-              <ul className="divide-y divide-border">
-                {items.map((notification) => (
-                  <NotificationItem
-                    key={notification._id}
-                    notification={notification}
-                    isBusy={busyAction !== null}
-                    onMarkRead={() =>
-                      void runAction(notification._id, (authToken) =>
-                        markNotificationAsRead(authToken, notification._id),
-                      )
-                    }
-                  />
-                ))}
-              </ul>
-            )}
-          </ListPanel>
+          (() => {
+            const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
+            const currentPage = Math.min(Math.max(page, 1), pageCount);
+            const isCorrectingPage = page !== currentPage;
+
+            return (
+              <ListPanel
+                title="Notifications"
+                isTitleVisible={false}
+                description={`${meta.total} ${
+                  meta.total === 1 ? "notification" : "notifications"
+                }`}
+                isBusy={busyAction !== null || isCorrectingPage}
+                footer={
+                  meta.total > 0 ? (
+                    <Pagination
+                      meta={{ ...meta, page: currentPage }}
+                      onPageChange={setPage}
+                      onPageSizeChange={(nextPageSize) => {
+                        setPageSize(nextPageSize);
+                        setPage(1);
+                      }}
+                    />
+                  ) : undefined
+                }
+              >
+                {items.length === 0 && !isCorrectingPage ? (
+                  <ListEmptyState message="You don't have any notifications yet." />
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {items.map((notification) => (
+                      <NotificationItem
+                        key={notification._id}
+                        notification={notification}
+                        isBusy={busyAction !== null}
+                        onMarkRead={() =>
+                          void runAction(notification._id, (authToken) =>
+                            markNotificationAsRead(authToken, notification._id),
+                          )
+                        }
+                      />
+                    ))}
+                  </ul>
+                )}
+              </ListPanel>
+            );
+          })()
         )}
       </ResourceContent>
     </div>

@@ -65,7 +65,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   ],
   ADMINISTRATOR: [
     { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR },
-    { label: "Users", to: "/admin/users" },
+    { label: "Students", to: "/admin/students" },
     { label: "Academic Terms", to: ADMIN_TERMS_ROUTE },
     { label: "Courses", to: ADMIN_COURSES_ROUTE },
     { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE },
