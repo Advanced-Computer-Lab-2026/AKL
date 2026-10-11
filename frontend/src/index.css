@@ -19,6 +19,10 @@
     --color-pill-foreground: var(--pill-foreground);
     --color-pill-urgent: var(--pill-urgent);
     --color-pill-urgent-foreground: var(--pill-urgent-foreground);
+    --color-failed: var(--failed);
+    --color-failed-foreground: var(--failed-foreground);
+    --color-passed: var(--passed);
+    --color-passed-foreground: var(--passed-foreground);
     --font-heading: 'Fraunces Variable', Georgia, serif;
     --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -67,6 +71,9 @@
  * Raw colours live here only; everything else reads the semantic tokens below.
  * --brand-cream-light, --brand-card-brown and --brand-deep-brown are the
  * guide's extra surface shades (lighter cream cards and the dark-mode browns).
+ * --brand-red is not in the guide: an earthy brick red for errors and failed
+ * results, with a lighter terracotta for dark mode. Both reach 4.5:1 contrast
+ * as text and behind text on every palette's surfaces.
  */
 :root {
     --brand-cream: #F0EAD2;
@@ -77,8 +84,9 @@
     --brand-espresso: #45362D;
     --brand-card-brown: #52423A;
     --brand-deep-brown: #2F241E;
+    --brand-red: #9E3B2A;
+    --brand-red-light: #E8A691;
     --radius: 0.5rem;
-    --destructive: oklch(0.577 0.245 27.325);
 }
 
 /*
@@ -131,6 +139,13 @@
     --pill-foreground: var(--brand-espresso);
     --pill-urgent: var(--brand-tan);
     --pill-urgent-foreground: var(--brand-espresso);
+    /* Errors, and failed results (e.g. a failed course on the transcript). */
+    --destructive: var(--brand-red);
+    --failed: var(--brand-red);
+    --failed-foreground: var(--brand-cream);
+    /* Passed results: soft green here, the brand sage in dark mode. */
+    --passed: var(--brand-pale-sage);
+    --passed-foreground: var(--brand-espresso);
     /* Logo dot: tan on light surfaces, sage on dark ones (brand guide, "The mark"). */
     --logo-dot: var(--brand-tan);
     --sidebar-logo-dot: var(--brand-sage);
@@ -180,6 +195,11 @@
 
 /* Palette 4: dark mode. */
 [data-palette="dark"] {
+    --destructive: var(--brand-red-light);
+    --failed: var(--brand-red-light);
+    --failed-foreground: var(--brand-espresso);
+    --passed: var(--brand-sage);
+    --passed-foreground: var(--brand-espresso);
     --logo-dot: var(--brand-sage);
     --sidebar-logo-dot: var(--brand-sage);
     --background: var(--brand-espresso);
