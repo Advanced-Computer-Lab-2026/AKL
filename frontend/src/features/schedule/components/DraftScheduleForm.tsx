@@ -145,7 +145,9 @@ export function DraftScheduleForm({
 
       <div className="grid gap-6 xl:h-[calc(100svh-7rem)] xl:min-h-[32rem] xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
         <CoursePicker
-          options={options}
+          options={[...options].sort(
+            (a, b) => Number(isMandatory(b)) - Number(isMandatory(a)),
+          )}
           lectures={lectures}
           semester={0}
           onToggle={toggle}

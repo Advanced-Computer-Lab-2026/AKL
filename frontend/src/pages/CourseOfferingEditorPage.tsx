@@ -250,16 +250,14 @@ export function CourseOfferingEditorPage() {
     <div className="flex min-h-0 flex-col gap-6">
       <PageHeader
         title={
-          isEditing
-            ? offering
-              ? `Edit Offering: ${offering.course?.code || ""}`
-              : "Edit Course Offering"
-            : "New Course Offering"
-        }
-        backHref={backHref}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
+          <>
+            {isEditing
+              ? offering
+                ? `Edit Offering: ${offering.course?.code || ""}`
+                : "Edit Course Offering"
+              : "New Course Offering"}
             <StatusPill
+              className="ml-3 align-middle"
               tone={
                 effectivePublicationStatus === "PUBLISHED"
                   ? "published"
@@ -270,50 +268,9 @@ export function CourseOfferingEditorPage() {
                 ? "Published"
                 : "Unpublished"}
             </StatusPill>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate(backHref)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handlePublishToggle}
-              disabled={publishing}
-              className={
-                effectivePublicationStatus === "PUBLISHED"
-                  ? "bg-pill-urgent text-pill-urgent-foreground hover:opacity-90 border border-border font-medium"
-                  : "bg-pill text-pill-foreground hover:opacity-90 border border-border font-medium"
-              }
-            >
-              {publishing
-                ? "Updating..."
-                : effectivePublicationStatus === "PUBLISHED"
-                  ? "Unpublish Offering"
-                  : "Publish Offering"}
-            </Button>
-            {isEditing && offering && (
-              <Button
-                variant="destructive"
-                onClick={() => setPendingDelete({ kind: "offering" })}
-              >
-                Delete Offering
-              </Button>
-            )}
-            <Button
-              form="course-offering-form"
-              type="submit"
-              disabled={isSavingOffering}
-            >
-              {isSavingOffering
-                ? "Saving..."
-                : isEditing
-                  ? "Save Offering Changes"
-                  : "Create Offering"}
-            </Button>
-          </div>
+          </>
         }
+        backHref={backHref}
       />
 
       <CourseOfferingForm
@@ -327,6 +284,8 @@ export function CourseOfferingEditorPage() {
         defaultTermId={effectiveTerm}
         publicationStatus={effectivePublicationStatus}
         onSavingChange={setIsSavingOffering}
+        onTogglePublish={handlePublishToggle}
+        isPublishing={publishing}
       />
 
       <ListPanel
@@ -435,6 +394,36 @@ export function CourseOfferingEditorPage() {
           }}
         />
       </ListPanel>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => navigate(backHref)}
+        >
+          Cancel
+        </Button>
+        {isEditing && offering && (
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => setPendingDelete({ kind: "offering" })}
+          >
+            Delete Offering
+          </Button>
+        )}
+        <Button
+          form="course-offering-form"
+          type="submit"
+          disabled={isSavingOffering}
+        >
+          {isSavingOffering
+            ? "Saving..."
+            : isEditing
+              ? "Save Offering Changes"
+              : "Create Offering"}
+        </Button>
+      </div>
 
       <ConfirmDialog
         open={pendingDelete !== null}

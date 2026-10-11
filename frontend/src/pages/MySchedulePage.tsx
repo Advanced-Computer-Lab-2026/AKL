@@ -30,10 +30,7 @@ export function MySchedulePage() {
     state.status === "ready" ? null : REASONS[state.status];
 
   const subtitle = schedule
-    ? [
-        scheduleGroupLabel(schedule),
-        formatStatus(schedule.workflowStatus),
-      ]
+    ? [scheduleGroupLabel(schedule), formatStatus(schedule.workflowStatus)]
         .filter(Boolean)
         .join(" · ")
     : state.status === "empty"
@@ -44,7 +41,7 @@ export function MySchedulePage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-heading text-2xl font-semibold">My schedule</h2>
+          <h2 className="font-heading text-2xl font-semibold">My Schedule</h2>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
           {schedule && (
             <p className="hidden text-sm text-muted-foreground print:block">

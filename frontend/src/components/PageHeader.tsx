@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 
 interface PageHeaderProps {
-  title: string;
+  title: React.ReactNode;
   description?: string;
   /** Primary action for the page, shown at the right (e.g. a "New …" button). */
   action?: React.ReactNode;

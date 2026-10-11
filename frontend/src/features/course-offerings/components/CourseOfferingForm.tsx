@@ -36,6 +36,8 @@ interface CourseOfferingFormProps {
   defaultTermId?: string;
   publicationStatus?: PublicationStatus;
   onSavingChange?: (saving: boolean) => void;
+  onTogglePublish?: () => void;
+  isPublishing?: boolean;
 }
 
 export function CourseOfferingForm({
@@ -48,6 +50,8 @@ export function CourseOfferingForm({
   defaultTermId,
   publicationStatus,
   onSavingChange,
+  onTogglePublish,
+  isPublishing,
 }: CourseOfferingFormProps) {
   const { token } = useAuth();
   const navigate = useNavigate();
@@ -306,7 +310,21 @@ export function CourseOfferingForm({
     >
       <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       {/* Unified SectionCard: Course & Term Selection (side-by-side and horizontally aligned) */}
-      <SectionCard title="Course & Academic Term">
+      <SectionCard
+        title="Course & Academic Term"
+        aside={
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="size-4"
+              checked={publicationStatus === "PUBLISHED"}
+              disabled={isPublishing}
+              onChange={() => onTogglePublish?.()}
+            />
+            {isPublishing ? "Updating..." : "Published"}
+          </label>
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           {/* Left Column: Course Selection (split into Code and Title inputs) */}
           <div className="space-y-3">
