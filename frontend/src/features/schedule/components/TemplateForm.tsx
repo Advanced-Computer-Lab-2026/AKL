@@ -1,4 +1,5 @@
 import * as React from "react";
+import { toast } from "sonner";
 import { Link, useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -84,7 +85,6 @@ export function TemplateForm({
     template?.publicationStatus === "PUBLISHED",
   );
   const [picks, setPicks] = React.useState(() => initialPicks(template));
-  const [hasTriedSaving, setHasTriedSaving] = React.useState(false);
   const { isSaving, error, submit } = useFormSubmit();
 
   // The courses and lectures always come from the chosen group schedule; picks carry over by course.
@@ -148,12 +148,15 @@ export function TemplateForm({
       [offering]: { ...(current[offering] ?? NO_PICKS), [field]: slotId },
     }));
 
-  const shownIncomplete = hasTriedSaving ? incomplete : undefined;
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setHasTriedSaving(true);
-    if (!token || incomplete) return;
+    if (!token) return;
+    const problem = clash ?? incomplete;
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     void submit(async () => {
       await saveTemplate(token, template?._id, {
         ...(groupId === template?.groupSchedule
@@ -182,7 +185,7 @@ export function TemplateForm({
         title={title}
         description={description}
         doneHref={doneHref}
-        isSaveDisabled={isSaving || clash !== null}
+        isSaveDisabled={isSaving}
         isSaving={isSaving}
       />
 
@@ -297,8 +300,8 @@ export function TemplateForm({
       </div>
 
       <div aria-live="polite" className="shrink-0 empty:hidden">
-        {(clash ?? shownIncomplete ?? error) && (
-          <Alert>{clash ?? shownIncomplete ?? error}</Alert>
+        {error && (
+          <Alert>{error}</Alert>
         )}
       </div>
     </form>

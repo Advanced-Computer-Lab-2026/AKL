@@ -22,6 +22,8 @@ interface CoursePickerProps {
   getExtra?: (offering: string) => ExtraSlots;
   /** Lists only these courses (plus the selected ones) until "View all courses" is pressed. */
   isRecommended?: (option: OfferingOption) => boolean;
+  /** Courses that must stay ticked (mandatory). */
+  isLocked?: (option: OfferingOption) => boolean;
 }
 
 /** Searchable list of the term's courses: tick the ones in the group and choose their lecture. */
@@ -33,6 +35,7 @@ export function CoursePicker({
   onPick,
   getExtra,
   isRecommended,
+  isLocked,
 }: CoursePickerProps) {
   const [search, setSearch] = React.useState("");
   const [isSearching, setIsSearching] = React.useState(false);
@@ -102,6 +105,7 @@ export function CoursePicker({
                       onPick(option.offering, index, slotId)
                     }
                     extra={getExtra?.(option.offering)}
+                    isLocked={isLocked?.(option)}
                   />
                 ))}
               </ul>

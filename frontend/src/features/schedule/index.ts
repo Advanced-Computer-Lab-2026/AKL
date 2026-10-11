@@ -1,14 +1,16 @@
 export { AssignTemplateForm } from "./components/AssignTemplateForm";
-export { DraftContextPanel } from "./components/DraftContextPanel";
 export { DraftScheduleForm } from "./components/DraftScheduleForm";
 export { MarkReadyForm } from "./components/MarkReadyForm";
 export { GroupForm } from "./components/GroupForm";
-export { GroupTable } from "./components/GroupTable";
+export { DEFAULT_GROUP_SORT, GroupTable } from "./components/GroupTable";
 export { SchedulePreview } from "./components/SchedulePreview";
 export { StudentScheduleView } from "./components/StudentScheduleView";
 export { TemplateFilterFields } from "./components/TemplateFilterFields";
 export { TemplateForm } from "./components/TemplateForm";
-export { TemplateTable } from "./components/TemplateTable";
+export {
+  DEFAULT_TEMPLATE_SORT,
+  TemplateTable,
+} from "./components/TemplateTable";
 export { ScheduleExportActions } from "./components/ScheduleExportActions";
 export { SwapCarousel } from "./components/SwapCarousel";
 export { WeekScheduleCard } from "./components/WeekScheduleCard";
@@ -19,11 +21,13 @@ export {
   deleteTemplate,
   fetchGroup,
   fetchGroups,
+  fetchGroupsPage,
   fetchOfferingOptions,
   fetchScheduleOptions,
   fetchStudentSchedule,
   fetchTemplate,
   fetchTemplates,
+  fetchTemplatesPage,
   setTemplateStatus,
 } from "./api";
 export {

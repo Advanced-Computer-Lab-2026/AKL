@@ -12,12 +12,13 @@ import { Link } from "react-router";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
+import type { ListSort } from "@/hooks/useServerSortedPage";
 import { cn } from "@/lib/utils";
 
 import type { ScheduleTemplate } from "../types";
 import { groupLabel } from "../utils";
 
-type SortKey =
+export type TemplateSortKey =
   | "major"
   | "semester"
   | "groupNumber"
@@ -25,7 +26,7 @@ type SortKey =
   | "courses"
   | "status";
 
-const COLUMNS: { key: SortKey; header: string }[] = [
+const COLUMNS: { key: TemplateSortKey; header: string }[] = [
   { key: "major", header: "Major" },
   { key: "semester", header: "Sem" },
   { key: "groupNumber", header: "Grp" },
@@ -34,23 +35,17 @@ const COLUMNS: { key: SortKey; header: string }[] = [
   { key: "status", header: "Status" },
 ];
 
-const DEFAULT_SORT = { key: "semester" as SortKey, isDesc: false };
-
-function sortValue(template: ScheduleTemplate, key: SortKey) {
-  switch (key) {
-    case "courses":
-      return template.entries.length;
-    case "status":
-      return template.publicationStatus;
-    case "templateIdentifier":
-      return template.templateIdentifier;
-    default:
-      return template.group?.[key] ?? "";
-  }
-}
+export const DEFAULT_TEMPLATE_SORT: ListSort<TemplateSortKey> = {
+  key: "semester",
+  isDesc: false,
+};
+const DEFAULT_SORT = DEFAULT_TEMPLATE_SORT;
 
 interface TemplateTableProps {
   templates: ScheduleTemplate[];
+  /** Applied by the server across all pages. */
+  sort: ListSort<TemplateSortKey>;
+  onSortChange: (sort: ListSort<TemplateSortKey>) => void;
   /** The template whose schedule is shown beside the table. */
   selectedId: string | null;
   onSelect: (templateId: string) => void;
@@ -63,39 +58,16 @@ interface TemplateTableProps {
 
 export function TemplateTable({
   templates,
+  sort,
+  onSortChange,
   selectedId,
   onSelect,
   getEditHref,
   onDelete,
   footer,
 }: TemplateTableProps) {
-  const [sort, setSort] = React.useState<{ key: SortKey; isDesc: boolean }>(
-    DEFAULT_SORT,
-  );
-
-  const rows = [...templates].sort((a, b) => {
-    const x = sortValue(a, sort.key);
-    const y = sortValue(b, sort.key);
-    const order =
-      typeof x === "string"
-        ? x.localeCompare(String(y), undefined, { numeric: true })
-        : x - Number(y);
-    return (
-      (sort.isDesc ? -order : order) ||
-      (a.group?.major ?? "").localeCompare(b.group?.major ?? "") ||
-      (a.group?.semester ?? 0) - (b.group?.semester ?? 0) ||
-      (a.group?.groupNumber ?? 0) - (b.group?.groupNumber ?? 0) ||
-      a.templateIdentifier.localeCompare(b.templateIdentifier, undefined, {
-        numeric: true,
-      })
-    );
-  });
-
-  const toggleSort = (key: SortKey) =>
-    setSort((current) => ({
-      key,
-      isDesc: current.key === key && !current.isDesc,
-    }));
+  const toggleSort = (key: TemplateSortKey) =>
+    onSortChange({ key, isDesc: sort.key === key && !sort.isDesc });
 
   return (
     <SectionCard className="overflow-hidden p-0 sm:p-0 xl:min-h-0">
@@ -149,7 +121,7 @@ export function TemplateTable({
                     className="-my-1 size-5 align-middle"
                     aria-label="Clear sorting"
                     title="Clear sorting"
-                    onClick={() => setSort(DEFAULT_SORT)}
+                    onClick={() => onSortChange(DEFAULT_SORT)}
                   >
                     <FilterX />
                   </Button>
@@ -158,7 +130,7 @@ export function TemplateTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((template) => {
+            {templates.map((template) => {
               const isSelected = template._id === selectedId;
               const label = `tutorial ${template.templateIdentifier}${template.group ? ` of ${groupLabel(template.group)}` : ""}`;
               return (

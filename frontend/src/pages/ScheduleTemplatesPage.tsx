@@ -7,9 +7,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { ResourceContent } from "@/components/ResourceContent";
 import { Button } from "@/components/ui/button";
 import {
+  DEFAULT_TEMPLATE_SORT,
   deleteTemplate,
   fetchOfferingOptions,
-  fetchTemplates,
+  fetchTemplatesPage,
   SchedulePreview,
   TemplateTable,
   templateParts,
@@ -17,11 +18,12 @@ import {
 } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
-import { useClientPagination } from "@/hooks/useClientPagination";
+import { useServerSortedPage } from "@/hooks/useServerSortedPage";
 
 export function ScheduleTemplatesPage() {
   const { token } = useAuth();
-  const { state, reload } = useApiResource(fetchTemplates);
+  const { state, reload, sort, setSort, setPage, setPageSize } =
+    useServerSortedPage(fetchTemplatesPage, DEFAULT_TEMPLATE_SORT);
   const { state: options } = useApiResource(fetchOfferingOptions);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
@@ -48,13 +50,7 @@ export function ScheduleTemplatesPage() {
     }
   };
 
-  const templates = state.status === "ready" ? state.data : [];
-  const {
-    pageItems: visibleTemplates,
-    meta,
-    setPage,
-    setPageSize,
-  } = useClientPagination(templates);
+  const templates = state.status === "ready" ? state.data.items : [];
   const selected = templates.find((template) => template._id === selectedId);
   const parts =
     selected && options.status === "ready"
@@ -78,12 +74,14 @@ export function ScheduleTemplatesPage() {
         onRetry={reload}
         loadingLabel="Loading templates"
       >
-        {(templates) =>
-          templates.length > 0 ? (
+        {({ items, meta }) =>
+          meta.total > 0 ? (
             <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
               <div className="flex min-h-0 flex-col gap-3">
                 <TemplateTable
-                  templates={visibleTemplates}
+                  templates={items}
+                  sort={sort}
+                  onSortChange={setSort}
                   selectedId={selectedId}
                   onSelect={setSelectedId}
                   getEditHref={(id) => `/coordinator/schedule-templates/${id}`}

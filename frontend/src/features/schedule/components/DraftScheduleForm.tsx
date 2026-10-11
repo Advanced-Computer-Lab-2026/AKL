@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,6 +25,8 @@ interface DraftScheduleFormProps {
   doneHref: string;
   /** Shown between the header and the course picker, e.g. the student's preferences. */
   context?: React.ReactNode;
+  /** Codes of the student's mandatory courses: preselected and not removable. */
+  mandatoryCodes?: string[];
 }
 
 /** Offering id -> picked slot ids; courses not in the draft are absent. */
@@ -46,11 +49,22 @@ export function DraftScheduleForm({
   entries,
   doneHref,
   context,
+  mandatoryCodes = [],
 }: DraftScheduleFormProps) {
   const { token } = useAuth();
   const navigate = useNavigate();
-  const [picks, setPicks] = React.useState(() => initialPicks(entries));
+  const [chosenPicks, setPicks] = React.useState(() => initialPicks(entries));
   const { isSaving, error, submit } = useFormSubmit();
+
+  const isMandatory = (option: OfferingOption) =>
+    mandatoryCodes.includes(option.courseCode);
+  // Mandatory courses are always in the draft, even before any slot is picked.
+  const picks = { ...chosenPicks };
+  for (const option of options) {
+    if (isMandatory(option) && !picks[option.offering]) {
+      picks[option.offering] = NO_PICKS;
+    }
+  }
 
   const chosen = options.filter((option) => picks[option.offering]);
   const parts: PreviewPart[] = chosen.map((option) => {
@@ -58,6 +72,21 @@ export function DraftScheduleForm({
     return { option, slotIds: [lectureSlot, tutorialSlot, labSlot] };
   });
   const clash = partsClash(parts);
+  // A drafted course needs every class it has: lecture, tutorial and lab.
+  const missing = chosen.find((option) => {
+    const { lectureSlot, tutorialSlot, labSlot } = picks[option.offering];
+    const has = (type: string) => option.slots.some((s) => s.type === type);
+    return (
+      (has("LECTURE") && !lectureSlot) ||
+      (has("TUTORIAL") && !tutorialSlot) ||
+      (has("LAB") && !labSlot)
+    );
+  });
+  const incomplete =
+    chosen.length === 0
+      ? "Pick at least one course for the draft."
+      : missing &&
+        `Pick every class (lecture, tutorial, lab) for ${missing.courseCode}.`;
   const lectures = Object.fromEntries(
     Object.entries(picks).map(([offering, slots]) => [
       offering,
@@ -76,12 +105,17 @@ export function DraftScheduleForm({
   const pick = (offering: string, field: keyof SlotPicks, slotId: string) =>
     setPicks((current) => ({
       ...current,
-      [offering]: { ...current[offering], [field]: slotId },
+      [offering]: { ...NO_PICKS, ...current[offering], [field]: slotId },
     }));
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
+    const problem = incomplete ?? clash;
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     void submit(async () => {
       await saveDraftSchedule(
         token,
@@ -106,7 +140,7 @@ export function DraftScheduleForm({
         title="Student Draft Schedule"
         description="Tick the student's courses, then choose a lecture, tutorial and lab for each. Every course needs all of them before the draft can be released to the student."
         doneHref={doneHref}
-        isSaveDisabled={isSaving || clash !== null}
+        isSaveDisabled={isSaving}
         isSaving={isSaving}
       />
 
@@ -118,6 +152,7 @@ export function DraftScheduleForm({
           lectures={lectures}
           semester={0}
           onToggle={toggle}
+          isLocked={isMandatory}
           onPick={(offering, _index, slotId) =>
             pick(offering, "lectureSlot", slotId)
           }
@@ -136,7 +171,7 @@ export function DraftScheduleForm({
       </div>
 
       <div aria-live="polite" className="shrink-0 empty:hidden">
-        {(clash ?? error) && <Alert>{clash ?? error}</Alert>}
+        {error && <Alert>{error}</Alert>}
       </div>
     </form>
   );

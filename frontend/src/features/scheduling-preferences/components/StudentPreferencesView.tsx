@@ -1,10 +1,8 @@
 import { Alert } from "@/components/Alert";
 import { ResourceContent } from "@/components/ResourceContent";
-import { SectionCard } from "@/components/SectionCard";
 import { useApiResource } from "@/hooks/useApiResource";
 
 import { fetchStudentPreferences, studentPreferencesPath } from "../api";
-import { formatDateTime, formatPreferenceTerm } from "../labels";
 import { PreferenceList } from "./PreferenceList";
 
 interface StudentPreferencesViewProps {
@@ -39,29 +37,16 @@ export function StudentPreferencesView({
           );
         }
 
-        return (
-          <SectionCard
-            title={`Preferences for ${formatPreferenceTerm(term)}`}
-            aside={
-              preferences && (
-                <span className="text-sm text-muted-foreground">
-                  Last updated {formatDateTime(preferences.updatedAt)}
-                </span>
-              )
-            }
-          >
-            {preferences ? (
-              <PreferenceList
-                preferences={preferences}
-                noteLabel="Student's note"
-              />
-            ) : (
-              <p className="text-muted-foreground">
-                {student.fullName} hasn't submitted preferences for this term.
-                They can still receive a schedule.
-              </p>
-            )}
-          </SectionCard>
+        return preferences ? (
+          <PreferenceList
+            preferences={preferences}
+            noteLabel="Student's note"
+          />
+        ) : (
+          <p className="text-muted-foreground">
+            {student.fullName} hasn't submitted preferences for this term. They
+            can still receive a schedule.
+          </p>
         );
       }}
     </ResourceContent>
