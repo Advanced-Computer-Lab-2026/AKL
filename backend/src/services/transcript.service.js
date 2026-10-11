@@ -29,7 +29,8 @@ const toStudent = (user) => ({
 
 /**
  * The academic years the student attended: every year with at least one
- * enrollment, oldest first.
+ * enrollment, oldest first. Enrollments whose course was deleted are skipped,
+ * like in the transcript itself, so they can't add a year with nothing in it.
  *
  * @param {import("mongoose").Types.ObjectId|string} studentId - User id of the student.
  * @returns {Promise<{ student: Object, academicYears: string[] }>}
@@ -38,13 +39,15 @@ const getTranscriptYears = async (studentId) => {
   const user = await findAdvisingStudent(studentId);
 
   const enrollments = await CourseEnrollment.find({ student: user._id })
-    .select("term")
+    .select("course term")
+    .populate({ path: "course", select: "_id" })
     .populate({ path: "term", select: "academicYear" })
     .lean();
 
   const academicYears = [
     ...new Set(
       enrollments
+        .filter((enrollment) => enrollment.course)
         .map((enrollment) => enrollment.term?.academicYear)
         .filter(Boolean),
     ),

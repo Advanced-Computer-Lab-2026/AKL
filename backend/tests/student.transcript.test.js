@@ -43,6 +43,7 @@ const TERMS = [
   { _id: "u25", academicYear: "2025-2026", season: "SUMMER" },
   { _id: "w24", academicYear: "2024-2025", season: "WINTER" },
   { _id: "w26", academicYear: "2026-2027", season: "WINTER" },
+  { _id: "w27", academicYear: "2027-2028", season: "WINTER" },
 ];
 const termById = (id) => TERMS.find((term) => term._id === id);
 
@@ -67,6 +68,8 @@ const ENROLLMENTS = [
   { student: youssef._id, course: null, term: "s25", creditHours: 2, results: [result("REGULAR", "A", 1.0, true)] },
   { student: youssef._id, course: ds, term: "w24", creditHours: 6, results: [result("REGULAR", "Bp", 1.7, true)] },
   { student: youssef._id, course: ds, term: "w26", creditHours: 6, results: [] }, // in progress
+  // Only a deleted course in 2027-2028, so that year isn't listed.
+  { student: youssef._id, course: null, term: "w27", creditHours: 4, results: [result("REGULAR", "A", 1.0, true)] },
 ];
 
 let app;

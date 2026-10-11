@@ -68,16 +68,16 @@ const WINTER_25 = { _id: "t1", academicYear: "2025-2026", season: "WINTER", term
 const SPRING_26 = { _id: "t2", academicYear: "2025-2026", season: "SPRING", termStart: new Date("2026-02-01") };
 const WINTER_26 = { _id: "t3", academicYear: "2026-2027", season: "WINTER", termStart: new Date("2026-09-01") };
 
-const math1 = { _id: "m1", majors: ["CS"], code: "MATH 103", name: "Mathematics I", creditHours: 6, courseType: "CORE", recommendedSemester: 1, offeringSeasons: ["WINTER"], prerequisites: [] };
-const cs1 = { _id: "cs1", majors: ["CS"], code: "CSEN 102", name: "Intro to CS", creditHours: 4, courseType: "CORE", recommendedSemester: 1, offeringSeasons: ["WINTER"], prerequisites: [] };
-const math2 = { _id: "m2", majors: ["CS", "DMET"], code: "MATH 203", name: "Mathematics II", creditHours: 6, courseType: "CORE", recommendedSemester: 2, offeringSeasons: ["SPRING", "SUMMER"], prerequisites: [math1] };
-const cs2 = { _id: "cs2", majors: ["CS"], code: "CSEN 202", name: "Programming II", creditHours: 4, courseType: "CORE", recommendedSemester: 2, offeringSeasons: ["SPRING"], prerequisites: [cs1] };
-const ds = { _id: "ds", majors: ["CS"], code: "CSEN 301", name: "Data Structures", creditHours: 6, courseType: "CORE", recommendedSemester: 3, offeringSeasons: ["WINTER"], prerequisites: [cs2, null] };
+const math1 = { _id: "m1", majors: ["CS"], code: "MATH 103", name: "Mathematics I", lectureHours: 4, tutorialHours: 2, courseType: "CORE", recommendedSemester: 1, offeringSeasons: ["WINTER"], prerequisites: [] };
+const cs1 = { _id: "cs1", majors: ["CS"], code: "CSEN 102", name: "Intro to CS", lectureHours: 2, tutorialHours: 2, courseType: "CORE", recommendedSemester: 1, offeringSeasons: ["WINTER"], prerequisites: [] };
+const math2 = { _id: "m2", majors: ["CS", "DMET"], code: "MATH 203", name: "Mathematics II", lectureHours: 4, tutorialHours: 2, courseType: "CORE", recommendedSemester: 2, offeringSeasons: ["SPRING", "SUMMER"], prerequisites: [math1] };
+const cs2 = { _id: "cs2", majors: ["CS"], code: "CSEN 202", name: "Programming II", lectureHours: 2, tutorialHours: 2, courseType: "CORE", recommendedSemester: 2, offeringSeasons: ["SPRING"], prerequisites: [cs1] };
+const ds = { _id: "ds", majors: ["CS"], code: "CSEN 301", name: "Data Structures", lectureHours: 4, tutorialHours: 2, courseType: "CORE", recommendedSemester: 3, offeringSeasons: ["WINTER"], prerequisites: [cs2, null] };
 
-const dmet = { _id: "dm", majors: ["DMET"], code: "DMET 501", name: "Media Design", creditHours: 4, courseType: "CORE", recommendedSemester: 5, offeringSeasons: ["WINTER"], prerequisites: [] };
-const retired = { _id: "old", majors: ["CS"], isAvailable: false, code: "CSEN 999", name: "Retired Course", creditHours: 2, courseType: "ELECTIVE", recommendedSemester: 4, offeringSeasons: ["SPRING"], prerequisites: [] };
-const otherFaculty = { _id: "ef", majors: ["CS"], faculty: "EMS", code: "EMS 201", name: "Engineering Management", creditHours: 4, courseType: "HUMA", recommendedSemester: 4, offeringSeasons: ["WINTER"], prerequisites: [] };
-const notTaken = { _id: "nt", majors: ["CS"], code: "CSEN 401", name: "Software Engineering", creditHours: 4, courseType: "CORE", recommendedSemester: 4, offeringSeasons: ["WINTER"], prerequisites: [] };
+const dmet = { _id: "dm", majors: ["DMET"], code: "DMET 501", name: "Media Design", lectureHours: 2, tutorialHours: 2, courseType: "CORE", recommendedSemester: 5, offeringSeasons: ["WINTER"], prerequisites: [] };
+const retired = { _id: "old", majors: ["CS"], isAvailable: false, code: "CSEN 999", name: "Retired Course", lectureHours: 2, courseType: "ELECTIVE", recommendedSemester: 4, offeringSeasons: ["SPRING"], prerequisites: [] };
+const otherFaculty = { _id: "ef", majors: ["CS"], faculty: "EMS", code: "EMS 201", name: "Engineering Management", lectureHours: 2, tutorialHours: 2, courseType: "HUMA", recommendedSemester: 4, offeringSeasons: ["WINTER"], prerequisites: [] };
+const notTaken = { _id: "nt", majors: ["CS"], code: "CSEN 401", name: "Software Engineering", lectureHours: 2, tutorialHours: 2, courseType: "CORE", recommendedSemester: 4, offeringSeasons: ["WINTER"], prerequisites: [] };
 const ALL_COURSES = [ds, math2, cs2, cs1, math1, dmet, retired, otherFaculty, notTaken];
 
 const result = (sitting, grade, gradePoints, passed, recordedAt) => ({

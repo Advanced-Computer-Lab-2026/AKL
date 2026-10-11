@@ -6,13 +6,24 @@
  * wallet (89). Run `npm run seed` first (it creates the users, the current
  * term and the course catalogue).
  *
- * For the two seeded advising students:
+ * Every advising student gets past results. Youssef and Laila have hand-written
+ * records (below); the rest are generated (see generateRecords):
  * - Youssef Ali (CS): two past terms of results, including a fail passed in
  *   the first makeup, a course still failed after both makeups and an
  *   unattended course. No preferences, so #57 can be tried from scratch.
  * - Laila Mahmoud (DMET): two past terms (a pass in the second makeup, a
  *   failed and an unattended course), submitted preferences and a few
  *   wallet transactions.
+ * - Everyone else: one term per past semester (semester 1 up to the one
+ *   before their current semester), with that semester's curriculum courses.
+ *   Grades sit around their seeded GPA, and their advising reason shows up:
+ *   failed courses (incl. makeups), unattended courses or, on probation, a
+ *   fail. Generated from the email, so re-running gives the same records.
+ *   Current courses still come from their schedule (seed.js), and only show
+ *   once it's PROCESSED, so the other workflow scenarios are left alone.
+ *
+ * Each student's completed credit hours are set to the total of their PASSED
+ * enrollments (GPA is left as seed.js set it).
  *
  * Idempotent: past terms, enrollments and preferences are upserted, and
  * Laila's wallet transactions are only added while she has none. Same safety
@@ -46,8 +57,32 @@ const GRADE_POINTS = {
   C: 3.0, Cm: 3.3, Dp: 3.7, D: 4.0, F: 5.0,
 };
 
-/** Past terms, so transcripts have whole years to show. Both end before the mock term starts. */
+/** Past terms, so transcripts have whole years to show. All end before the mock term starts. */
 const PAST_TERMS = {
+  W2425: {
+    academicYear: "2024-2025",
+    season: "WINTER",
+    ...toTermDates({
+      termStart: "2024-09-01",
+      termEnd: "2025-01-31",
+      teachingStart: "2024-09-20",
+      teachingEnd: "2025-01-10",
+      advisingDeadline: "2024-10-15",
+      swapDeadline: "2024-10-31",
+    }),
+  },
+  S2425: {
+    academicYear: "2024-2025",
+    season: "SPRING",
+    ...toTermDates({
+      termStart: "2025-02-01",
+      termEnd: "2025-06-30",
+      teachingStart: "2025-02-10",
+      teachingEnd: "2025-06-10",
+      advisingDeadline: "2025-02-20",
+      swapDeadline: "2025-03-01",
+    }),
+  },
   W2526: {
     academicYear: "2025-2026",
     season: "WINTER",
@@ -104,6 +139,91 @@ const RECORDS = {
   ],
 };
 
+/** Most recent past term first: the semester before the current one is S2526. */
+const PAST_TERM_KEYS_NEWEST_FIRST = ["S2526", "W2526", "S2425", "W2425"];
+
+/** Small deterministic PRNG (mulberry32), seeded from the email. */
+const randomFor = (text) => {
+  let seed = [...text].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261);
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const PASSING_GRADES = Object.keys(GRADE_POINTS).filter((grade) => grade !== "F");
+
+/** The passing grade closest to `points` (0.7 best, 4.0 worst). */
+const nearestPassingGrade = (points) =>
+  PASSING_GRADES.reduce((best, grade) =>
+    Math.abs(GRADE_POINTS[grade] - points) < Math.abs(GRADE_POINTS[best] - points) ? grade : best,
+  );
+
+/** How many courses each advising reason fails, leaves unattended or passes only in a makeup. */
+const SCENARIOS = {
+  FAILED_COURSES: { failed: 2, unattended: 0, makeupPasses: 2 },
+  UNATTENDED_COURSES: { failed: 0, unattended: 2, makeupPasses: 1 },
+  PROBATION: { failed: 1, unattended: 1, makeupPasses: 2 },
+  DEFAULT: { failed: 0, unattended: 0, makeupPasses: 1 },
+};
+
+/**
+ * Past records for one student in the RECORDS format: each past semester's
+ * curriculum courses in its own term, graded around the student's GPA.
+ */
+const generateRecords = (student, curriculum) => {
+  const random = randomFor(student.email);
+  const profile = student.studentProfile;
+  const pastSemesters = Math.min(profile.currentSemester - 1, PAST_TERM_KEYS_NEWEST_FIRST.length);
+  const targetGpa = profile.gpa ?? 2.5;
+
+  const taken = [];
+  for (let semester = 1; semester <= pastSemesters; semester += 1) {
+    const termKey = PAST_TERM_KEYS_NEWEST_FIRST[pastSemesters - semester];
+    curriculum
+      .filter((course) => course.recommendedSemester === semester)
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .forEach((course) => taken.push({ code: course.code, termKey }));
+  }
+
+  // Pick distinct courses for the scenario, then grade the rest normally.
+  const { failed, unattended, makeupPasses } =
+    SCENARIOS[profile.advisingReason] ?? SCENARIOS.DEFAULT;
+  const pool = [...taken.keys()];
+  const pick = () => pool.splice(Math.floor(random() * pool.length), 1)[0];
+  const outcome = new Map();
+  for (let i = 0; i < failed; i += 1) outcome.set(pick(), i % 2 ? "FAILED_TWICE" : "FAILED_ALL");
+  for (let i = 0; i < unattended; i += 1) outcome.set(pick(), "UNATTENDED");
+  for (let i = 0; i < makeupPasses; i += 1) outcome.set(pick(), i % 2 ? "PASSED_SECOND" : "PASSED_FIRST");
+
+  const passingGrade = () => nearestPassingGrade(targetGpa + (random() - 0.5) * 1.4);
+
+  return taken.map(({ code, termKey }, index) => {
+    switch (outcome.get(index)) {
+      case "FAILED_ALL":
+        return [code, termKey, "FAILED", [["REGULAR", "F"], ["FIRST_MAKEUP", "F"], ["SECOND_MAKEUP", "F"]]];
+      case "FAILED_TWICE":
+        return [code, termKey, "FAILED", [["REGULAR", "F"], ["FIRST_MAKEUP", "F"]]];
+      case "UNATTENDED":
+        return [code, termKey, "UNATTENDED", []];
+      case "PASSED_FIRST":
+        return [code, termKey, "PASSED", [["REGULAR", "F"], ["FIRST_MAKEUP", passingGrade()]]];
+      case "PASSED_SECOND":
+        return [code, termKey, "PASSED", [["REGULAR", "F"], ["FIRST_MAKEUP", "F"], ["SECOND_MAKEUP", passingGrade()]]];
+      default:
+        return [code, termKey, "PASSED", [["REGULAR", passingGrade()]]];
+    }
+  });
+};
+
+/** The student's curriculum, the same courses academic history uses. */
+const findCurriculum = (profile) =>
+  Course.find({ faculty: profile.faculty ?? "MET", majors: profile.major, isAvailable: true })
+    .select("code recommendedSemester")
+    .lean();
+
 /** Laila's submitted preferences for the current term (#58). Youssef gets none. */
 const LAILA_PREFERENCES = {
   note: "I work part-time on Thursdays, so I'd like them off if possible.",
@@ -149,11 +269,11 @@ const findCourse = async (code, major) => {
   return course;
 };
 
-const seedEnrollments = async (student, terms) => {
+const seedEnrollments = async (student, terms, records) => {
   const major = student.studentProfile.major;
   let count = 0;
 
-  for (const [code, termKey, status, results] of RECORDS[student.email]) {
+  for (const [code, termKey, status, results] of records) {
     const course = await findCourse(code, major);
     const term = terms[termKey];
     await CourseEnrollment.updateOne(
@@ -176,6 +296,28 @@ const seedEnrollments = async (student, terms) => {
     count += 1;
   }
   return count;
+};
+
+/**
+ * Academic history reads completed hours from the profile, not from the
+ * enrollments, so match it to the PASSED courses the page lists (it skips
+ * enrollments whose course was deleted).
+ */
+const syncCompletedHours = async (student) => {
+  const passed = await CourseEnrollment.find({
+    student: student._id,
+    status: "PASSED",
+  })
+    .select("course creditHours")
+    .populate({ path: "course", select: "_id" });
+  const hours = passed
+    .filter((enrollment) => enrollment.course)
+    .reduce((sum, { creditHours }) => sum + creditHours, 0);
+  await User.updateOne(
+    { _id: student._id },
+    { $set: { "studentProfile.completedCreditHours": hours } },
+  );
+  return hours;
 };
 
 const seedLailaPreferences = async (laila, currentTerm) => {
@@ -242,10 +384,24 @@ const main = async () => {
   }
 
   for (const email of Object.keys(RECORDS)) {
-    const student = await User.findOne({ email }).select("email studentProfile");
-    if (!student) throw new Error(`${email} not found. Run \`npm run seed\` first.`);
-    const count = await seedEnrollments(student, terms);
-    console.log(`${email}: ${count} enrollments upserted`);
+    if (!(await User.exists({ email }))) throw new Error(`${email} not found. Run \`npm run seed\` first.`);
+  }
+
+  // Every advising student, including ones added after seed.js ran.
+  const students = await User.find({
+    role: "STUDENT",
+    "studentProfile.studentType": "ADVISING",
+  })
+    .select("email studentProfile")
+    .sort({ email: 1 });
+
+  for (const student of students) {
+    const { email } = student;
+    const records = RECORDS[email] ?? generateRecords(student, await findCurriculum(student.studentProfile));
+    const count = await seedEnrollments(student, terms, records);
+    console.log(`${email}: ${count} enrollments upserted${RECORDS[email] ? "" : " (generated)"}`);
+    const hours = await syncCompletedHours(student);
+    console.log(`${email}: completed hours set to ${hours}`);
 
     if (email.startsWith("laila.")) {
       await seedLailaPreferences(student, currentTerm);

@@ -7,6 +7,11 @@ export interface CourseColumn<T> {
   cell: (course: T) => React.ReactNode;
   /** Right-align numbers */
   isNumeric?: boolean;
+  /**
+   * Fixed width (a Tailwind class such as "w-28"). Give it to every column but
+   * one, so tables that sit together (e.g. one per exam sitting) line up.
+   */
+  width?: string;
 }
 
 interface CourseTableProps<T> {
@@ -27,15 +32,25 @@ export function CourseTable<T>({
 }: CourseTableProps<T>) {
   return (
     <div className="-mx-1 overflow-x-auto px-1">
-      <table className="w-full min-w-lg text-left text-sm">
+      <table
+        className={cn(
+          "w-full min-w-lg text-left text-sm",
+          columns.some((column) => column.width) && "table-fixed",
+        )}
+      >
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b border-border text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {columns.map(({ header, isNumeric }) => (
+            {columns.map(({ header, isNumeric, width }) => (
               <th
                 key={header}
                 scope="col"
-                className={cn(cellClass, "pb-2", isNumeric && "text-right")}
+                className={cn(
+                  cellClass,
+                  "pb-2",
+                  isNumeric && "text-right",
+                  width,
+                )}
               >
                 {header}
               </th>
