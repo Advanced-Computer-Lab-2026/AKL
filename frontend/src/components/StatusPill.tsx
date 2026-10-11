@@ -6,11 +6,12 @@ type StatusPillTone =
   | "default"
   | "active"
   | "muted"
-  | "published"
-  | "unpublished";
+  | "on"
+  | "off";
 
 interface StatusPillProps {
-  /** `active` stands out (current/live), `muted` recedes (past/inactive). */
+  /** `active` stands out (current/live), `muted` recedes (past). `on`/`off` are for done/undone states
+  (published, active, available). */
   tone?: StatusPillTone;
   className?: string;
   children: React.ReactNode;
@@ -20,8 +21,8 @@ const TONE_CLASSES: Record<StatusPillTone, string> = {
   default: "bg-pill text-pill-foreground",
   active: "bg-primary text-primary-foreground",
   muted: "bg-muted text-muted-foreground",
-  published: "bg-pill text-pill-foreground border border-border/40",
-  unpublished: "bg-pill-urgent text-pill-urgent-foreground border border-border/40",
+  on: "bg-course-1 text-course-1-foreground",
+  off: "bg-failed text-failed-foreground",
 };
 
 /** Small rounded label for a status, coloured from the palette tokens. */

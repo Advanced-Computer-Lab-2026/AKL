@@ -127,17 +127,9 @@ export function CourseOfferingEditorPage() {
 
   const handlePublishToggle = async () => {
     if (!isEditing) {
-      setDraftPublicationStatus((prev) => {
-        const next = prev === "PUBLISHED" ? "UNPUBLISHED" : "PUBLISHED";
-        if (next === "PUBLISHED") {
-          toast.success(
-            "Offering set to Published. It will be active immediately upon creation."
-          );
-        } else {
-          toast.info("Offering set to Unpublished.");
-        }
-        return next;
-      });
+      setDraftPublicationStatus((prev) =>
+        prev === "PUBLISHED" ? "UNPUBLISHED" : "PUBLISHED",
+      );
       return;
     }
 
@@ -148,12 +140,8 @@ export function CourseOfferingEditorPage() {
     try {
       if (isCurrentlyPublished) {
         await unpublishCourseOffering(token, id);
-        toast.success("Offering unpublished successfully.");
       } else {
         await publishCourseOffering(token, id);
-        toast.success(
-          "Offering published successfully. It is now active for schedules."
-        );
       }
       setOffering((prev) =>
         prev
@@ -260,8 +248,8 @@ export function CourseOfferingEditorPage() {
               className="ml-3 align-middle"
               tone={
                 effectivePublicationStatus === "PUBLISHED"
-                  ? "published"
-                  : "unpublished"
+                  ? "on"
+                  : "off"
               }
             >
               {effectivePublicationStatus === "PUBLISHED"
@@ -395,15 +383,8 @@ export function CourseOfferingEditorPage() {
         />
       </ListPanel>
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => navigate(backHref)}
-        >
-          Cancel
-        </Button>
-        {isEditing && offering && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {isEditing && offering ? (
           <Button
             type="button"
             variant="destructive"
@@ -411,18 +392,29 @@ export function CourseOfferingEditorPage() {
           >
             Delete Offering
           </Button>
+        ) : (
+          <span />
         )}
-        <Button
-          form="course-offering-form"
-          type="submit"
-          disabled={isSavingOffering}
-        >
-          {isSavingOffering
-            ? "Saving..."
-            : isEditing
-              ? "Save Offering Changes"
-              : "Create Offering"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => navigate(backHref)}
+          >
+            Cancel
+          </Button>
+          <Button
+            form="course-offering-form"
+            type="submit"
+            disabled={isSavingOffering}
+          >
+            {isSavingOffering
+              ? "Saving..."
+              : isEditing
+                ? "Save Offering Changes"
+                : "Create Offering"}
+          </Button>
+        </div>
       </div>
 
       <ConfirmDialog

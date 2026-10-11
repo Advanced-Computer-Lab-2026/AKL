@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import type { AdvisorOption, DirectoryStudent } from "../api";
 import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
 import type { DirectoryFilters } from "../filters";
@@ -35,7 +36,7 @@ function FilterSelect({
       <label htmlFor={`student-filter-${id}`} className="text-sm font-semibold">
         {label}
       </label>
-      <select
+      <Select
         id={`student-filter-${id}`}
         className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
         value={value}
@@ -47,7 +48,7 @@ function FilterSelect({
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

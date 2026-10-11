@@ -23,7 +23,7 @@ export function StudentProfileCard({
 }: StudentProfileCardProps) {
   return (
     <SectionCard
-      title="My profile"
+      title="My Profile"
       aside={<StandingBadge standing={profile.academicStanding} />}
     >
       <dl className="grid sm:grid-cols-2 sm:gap-x-8">

@@ -12,7 +12,7 @@ export function PreferenceList({
   preferences,
   noteLabel,
 }: PreferenceListProps) {
-  const { items, note, submittedAt } = preferences;
+  const { items, note, updatedAt } = preferences;
 
   return (
     <div className="flex flex-col gap-5">
@@ -57,7 +57,7 @@ export function PreferenceList({
             <span />
           )}
           <p className="text-sm text-muted-foreground">
-            First submitted {formatDateTime(submittedAt)}
+            Last updated {formatDateTime(updatedAt)}
           </p>
         </div>
         {note && <p className="mt-1 whitespace-pre-line">{note}</p>}

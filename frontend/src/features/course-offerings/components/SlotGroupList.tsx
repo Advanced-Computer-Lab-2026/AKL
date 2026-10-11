@@ -1,3 +1,5 @@
+import { Pencil, Trash2 } from "lucide-react";
+
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
 
@@ -79,13 +81,20 @@ export function SlotGroupList({
         return (
           <div className="flex justify-end gap-2">
             {onEdit && (
-              <Button variant="outline" size="sm" onClick={() => onEdit(s)}>
-                Edit
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title="Edit"
+                onClick={() => onEdit(s)}
+              >
+                <Pencil />
+                <span className="sr-only">Edit slot</span>
               </Button>
             )}
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="icon-sm"
+              className="text-destructive"
               disabled={hasAssigned}
               title={
                 hasAssigned
@@ -94,7 +103,8 @@ export function SlotGroupList({
               }
               onClick={() => onDelete(id)}
             >
-              Delete
+              <Trash2 />
+              <span className="sr-only">Delete slot</span>
             </Button>
           </div>
         );

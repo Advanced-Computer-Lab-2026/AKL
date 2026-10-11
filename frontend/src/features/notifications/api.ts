@@ -17,9 +17,10 @@ export function fetchNotifications(
   token: string,
   page: number,
   pageSize = 20,
+  unreadOnly = false,
 ) {
   return apiRequestPage<Notification, NotificationPageMeta>(
-    `/notifications?page=${page}&limit=${pageSize}`,
+    `/notifications?page=${page}&limit=${pageSize}${unreadOnly ? "&unreadOnly=true" : ""}`,
     { token },
   );
 }

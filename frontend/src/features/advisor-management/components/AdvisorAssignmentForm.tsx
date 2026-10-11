@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
@@ -98,7 +99,7 @@ export function AdvisorAssignmentForm({
         <label htmlFor="assign-advisor-select" className="text-sm font-semibold">
           New advisor
         </label>
-        <select
+        <Select
           id="assign-advisor-select"
           value={advisorId}
           onChange={(event) => setAdvisorId(event.target.value)}
@@ -116,7 +117,7 @@ export function AdvisorAssignmentForm({
               {option.fullName}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <Button type="submit" disabled={isSubmitting || !advisorId}>

@@ -37,6 +37,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // --jd-* tokens are not overridden by any palette, so these look the same on all of them.
+          // "!" beats the library's own per-type colours, which would otherwise win.
+          success:
+            "!border-[var(--jd-sage-300)] !bg-[var(--jd-sage-200)] !text-[var(--jd-espresso)]",
+          error:
+            "!border-[var(--jd-brick-200)] !bg-[var(--jd-brick-100)] !text-[var(--jd-espresso)]",
         },
       }}
       {...props}

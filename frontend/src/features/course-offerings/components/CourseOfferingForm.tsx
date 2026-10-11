@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
+import { Select } from "@/components/ui/select";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 import type { AcademicTerm } from "@/features/academic-terms/types";
@@ -470,7 +471,7 @@ export function CourseOfferingForm({
               <span className="text-xs text-muted-foreground font-medium">
                 Target Term
               </span>
-              <select
+              <Select
                 id="offering-term-select"
                 className="w-full border border-border p-2.5 rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
                 value={term}
@@ -491,7 +492,7 @@ export function CourseOfferingForm({
                     {t.season} {t.academicYear}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
         </div>
@@ -536,7 +537,7 @@ export function CourseOfferingForm({
                           General / Common (Sem 1-4)
                         </div>
                       ) : (
-                        <select
+                        <Select
                           className="border border-border p-2 rounded text-sm flex-1 bg-background"
                           value={g.major}
                           onChange={(e) =>
@@ -549,9 +550,9 @@ export function CourseOfferingForm({
                               {MAJOR_LABEL[m]}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       )}
-                      <select
+                      <Select
                         className="border border-border p-2 rounded text-sm w-36 bg-background"
                         value={g.semester}
                         onChange={(e) =>
@@ -568,7 +569,7 @@ export function CourseOfferingForm({
                             Semester {sem}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <Button
                         type="button"
                         variant="ghost"

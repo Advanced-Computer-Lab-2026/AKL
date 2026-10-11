@@ -21,7 +21,8 @@ jest.mock("../src/models", () => ({
   },
   Instructor: {
     find: jest.fn(),
-  }
+  },
+  Schedule: { exists: jest.fn() },
 }));
 
 const query = (items) => {
@@ -316,6 +317,22 @@ describe("Course Offerings API", () => {
         .send({ publicationStatus: "UNPUBLISHED" });
 
       expect(res.status).toBe(400);
+    });
+  });
+
+  describe("unpublishing with an active schedule", () => {
+    it("rejects unpublish when an active or processed schedule includes the offering", async () => {
+      models.CourseOffering.findById.mockReturnValue(query({ _id: OFFERING_ID, publicationStatus: "PUBLISHED" }));
+      models.SlotGroup.find.mockReturnValue(query([{ _id: SLOT_ID, assignedCount: 0 }]));
+      models.Schedule.exists.mockResolvedValue({ _id: "s1" });
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/publish`)
+        .set(bearer(users.admin))
+        .send({ publicationStatus: "UNPUBLISHED" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("OFFERING_IN_USE");
     });
   });
 

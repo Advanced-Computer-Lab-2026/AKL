@@ -198,11 +198,11 @@ const listTemplates = async ({ groupSchedule, major, semester, ...paging } = {})
   });
 };
 
-/** Current-term offerings with their slots: the choices group schedules and templates are built from. */
+/** Published current-term offerings with their slots: the choices group schedules and templates are built from. */
 const listOptions = async () => {
   const term = await getCurrentTerm();
   const [offerings, slots] = await Promise.all([
-    CourseOffering.find({ term: term._id }).lean(),
+    CourseOffering.find({ term: term._id, publicationStatus: "PUBLISHED" }).lean(),
     SlotGroup.find({ term: term._id }).sort({ type: 1, groupNumber: 1 }).lean(),
   ]);
   const courses = await Course.find({

@@ -22,8 +22,9 @@ export async function addAdvisor(email: string, token: string) {
   });
 }
 
-export async function removeAdvisor(email: string, token: string) {
-  return apiRequest<null>(`/advisors/${encodeURIComponent(email)}`, {
+/** `force` removes an advisor who still has students, leaving them unassigned. */
+export async function removeAdvisor(email: string, token: string, force = false) {
+  return apiRequest<null>(`/advisors/${encodeURIComponent(email)}${force ? "?force=true" : ""}`, {
     method: "DELETE",
     token,
   });

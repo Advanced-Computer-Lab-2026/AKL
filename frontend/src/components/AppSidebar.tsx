@@ -2,6 +2,7 @@ import { Bell, PanelLeftClose } from "lucide-react";
 import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
+import { UnreadBadge } from "@/components/UnreadBadge";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import {
@@ -80,7 +81,7 @@ export function AppSidebar({
       <div className="mt-auto flex items-center gap-1 rounded-lg bg-sidebar-muted p-1">
         <NavLink
           to={PROFILE_ROUTE}
-          aria-label={`My profile: ${name}, ${subtitle}`}
+          aria-label={`My Profile: ${name}, ${subtitle}`}
           className={({ isActive }) =>
             cn(
               "min-w-0 flex-1 rounded-md p-2 text-sm leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
@@ -103,7 +104,7 @@ export function AppSidebar({
           title="Notifications"
           className={({ isActive }) =>
             cn(
-              "rounded-md p-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+              "relative rounded-md p-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
               isActive
                 ? "bg-sidebar-accent text-sidebar-accent-foreground"
                 : "hover:bg-sidebar-accent/50",
@@ -111,6 +112,7 @@ export function AppSidebar({
           }
         >
           <Bell aria-hidden="true" className="size-5" />
+          <UnreadBadge />
         </NavLink>
         <SettingsMenu
           side="right"

@@ -1,8 +1,9 @@
 import type * as React from "react";
 
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-interface SelectFieldProps extends Omit<React.ComponentProps<"select">, "id"> {
+interface SelectFieldProps extends Omit<React.ComponentProps<typeof Select>, "id" | "aria-label"> {
   id: string;
   label: string;
   /** Keeps the label for screen readers only, for rows that are compact. */
@@ -25,16 +26,9 @@ export function SelectField({
       >
         {label}
       </label>
-      <select
-        id={id}
-        className={cn(
-          "h-11 w-full rounded-lg border border-input bg-card px-3 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60",
-          className,
-        )}
-        {...selectProps}
-      >
+      <Select id={id} className={className} {...selectProps}>
         {children}
-      </select>
+      </Select>
     </div>
   );
 }

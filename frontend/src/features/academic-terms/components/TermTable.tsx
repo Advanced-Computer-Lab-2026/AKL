@@ -1,8 +1,10 @@
+import { Pencil } from "lucide-react";
 import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
+import { Button } from "@/components/ui/button";
 import { SEASON_LABEL } from "@/lib/academic-enums";
 
 import {
@@ -79,16 +81,15 @@ export function TermTable({ terms, getEditHref, search }: TermTableProps) {
       isHeaderHidden: true,
       className: "text-right",
       cell: (term) => (
-        <Link
-          to={getEditHref(term.id)}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title="Edit"
+          render={<Link to={getEditHref(term.id)} />}
         >
-          Edit
-          <span className="sr-only">
-            {" "}
-            {term.academicYear} {SEASON_LABEL[term.season]} term
-          </span>
-        </Link>
+          <Pencil />
+          <span className="sr-only">Edit {term.academicYear} {SEASON_LABEL[term.season]} term</span>
+        </Button>
       ),
     },
   ];

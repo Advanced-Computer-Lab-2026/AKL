@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import type { PageMeta } from "@/lib/api";
 import { PAGE_SIZE_OPTIONS } from "@/lib/pagination";
@@ -32,18 +33,18 @@ export function Pagination({
         </p>
         <label className="flex items-center gap-2">
           <span className="sr-only">Rows per page</span>
-          <select
+          <Select
             aria-label="Rows per page"
             value={limit}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
-            className="h-9 rounded-md border border-input bg-card px-2 text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="h-9 w-auto rounded-md border border-input bg-card px-2 text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             {PAGE_SIZE_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {option} / page
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <div className="flex items-center gap-2">

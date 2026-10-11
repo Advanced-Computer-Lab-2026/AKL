@@ -100,8 +100,8 @@ export function OfferingDetailsDialog({
           <StatusPill
             tone={
               offering.publicationStatus === "PUBLISHED"
-                ? "published"
-                : "unpublished"
+                ? "on"
+                : "off"
             }
           >
             {offering.publicationStatus === "PUBLISHED"

@@ -1,6 +1,35 @@
 const mongoose = require("mongoose");
-const { CourseOffering, SlotGroup, Course, AcademicTerm } = require("../models");
+const { CourseOffering, SlotGroup, Course, AcademicTerm, Schedule } = require("../models");
+const { AdvisingWorkflowStatus } = require("../models/enums");
 const AppError = require("../utils/AppError");
+
+/** Advising drafts are not yet active: they hold no seats and are not shown to the student. */
+const DRAFT_STATUSES = [
+  AdvisingWorkflowStatus.NOT_STARTED,
+  AdvisingWorkflowStatus.DRAFT,
+  AdvisingWorkflowStatus.REOPENED,
+];
+
+/**
+ * An offering can't be unpublished while it would invalidate a schedule: a student holds a seat
+ * in one of its slots (processed), or an active schedule (anything past draft) includes it.
+ */
+const assertCanUnpublish = async (offeringId) => {
+  const [slots, activeSchedule] = await Promise.all([
+    SlotGroup.find({ offering: offeringId }),
+    Schedule.exists({
+      "entries.offering": offeringId,
+      workflowStatus: { $nin: DRAFT_STATUSES },
+    }),
+  ]);
+  if (activeSchedule || slots.some((slot) => slot.assignedCount > 0)) {
+    throw new AppError(
+      "Cannot unpublish offering that is part of an active or processed schedule",
+      400,
+      "OFFERING_IN_USE",
+    );
+  }
+};
 
 /**
  * Check if a time range overlaps with an existing slot in the same term, room, and day.
@@ -140,11 +169,7 @@ const updateOffering = async (id, updateBody, user) => {
   const targetTerm = updateBody.term || currentTermId;
 
   if (updateBody.publicationStatus === "UNPUBLISHED" && offering.publicationStatus === "PUBLISHED") {
-    const slots = await SlotGroup.find({ offering: id });
-    const hasAssigned = slots.some(slot => slot.assignedCount > 0);
-    if (hasAssigned) {
-      throw new AppError("Cannot unpublish offering with assigned students", 400);
-    }
+    await assertCanUnpublish(id);
   }
 
   if (updateBody.course || updateBody.term) {
@@ -206,12 +231,7 @@ const publishOffering = async (id, publicationStatus, user) => {
   if (!offering) throw new AppError("Offering not found", 404);
 
   if (publicationStatus === "UNPUBLISHED") {
-    // Check if unpublishing invalidates an active schedule
-    const slots = await SlotGroup.find({ offering: id });
-    const hasAssigned = slots.some(slot => slot.assignedCount > 0);
-    if (hasAssigned) {
-      throw new AppError("Cannot unpublish offering with assigned students", 400);
-    }
+    await assertCanUnpublish(id);
   }
 
   offering.publicationStatus = publicationStatus;

@@ -1,3 +1,4 @@
+import { Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -72,7 +73,7 @@ export function CourseTable({
       key: "status",
       header: "Status",
       cell: (course) => (
-        <StatusPill tone={course.isAvailable ? "default" : "muted"}>
+        <StatusPill tone={course.isAvailable ? "on" : "off"}>
           {course.isAvailable ? "Available" : "Deleted"}
         </StatusPill>
       ),
@@ -84,21 +85,25 @@ export function CourseTable({
       className: "text-right",
       cell: (course) => (
         <div className="flex items-center justify-end gap-3">
-          <Link
-            to={getEditHref(course.id)}
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Edit
-            <span className="sr-only"> {course.code}</span>
-          </Link>
+          <Button
+          variant="ghost"
+          size="icon-sm"
+          title="Edit"
+          render={<Link to={getEditHref(course.id)} />}
+        >
+          <Pencil />
+          <span className="sr-only">Edit {course.code}</span>
+        </Button>
           {course.isAvailable ? (
             <Button
-              variant="destructive"
-              size="sm"
+              variant="ghost"
+              size="icon-sm"
+              title="Delete"
+              className="text-destructive"
               onClick={() => onDelete(course)}
             >
-              Delete
-              <span className="sr-only"> {course.code}</span>
+              <Trash2 />
+              <span className="sr-only">Delete {course.code}</span>
             </Button>
           ) : (
             <Button
