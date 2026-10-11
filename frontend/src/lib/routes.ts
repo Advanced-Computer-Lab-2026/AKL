@@ -71,7 +71,9 @@ export const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
 
 /** Where a staff role lists students (the administrator's list is under users). */
 export function studentListPath(role: Role) {
-  return role === "ADMINISTRATOR" ? "/admin/users" : `${ROLE_HOME[role]}/students`;
+  return role === "ADMINISTRATOR"
+    ? "/admin/students"
+    : `${ROLE_HOME[role]}/students`;
 }
 
 /**

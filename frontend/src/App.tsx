@@ -139,7 +139,7 @@ export function App() {
                   path={
                     role === "COORDINATOR"
                       ? "/coordinator/students"
-                      : "/admin/users"
+                      : "/admin/students"
                   }
                   element={<StudentDirectoryPage />}
                 />
@@ -147,7 +147,7 @@ export function App() {
                   path={
                     role === "COORDINATOR"
                       ? "/coordinator/students/:studentId"
-                      : "/admin/users/:studentId"
+                      : "/admin/students/:studentId"
                   }
                   element={<StudentWorkspaceLayout />}
                 >
@@ -250,8 +250,14 @@ export function App() {
             )}
             {role === "COORDINATOR" && (
               <>
-                <Route path="/coordinator/advisors" element={<AdvisorManagementPage />} />
-                <Route path="/coordinator/assignment" element={<StudentAssignmentPage />} />
+                <Route
+                  path="/coordinator/advisors"
+                  element={<AdvisorManagementPage />}
+                />
+                <Route
+                  path="/coordinator/assignment"
+                  element={<StudentAssignmentPage />}
+                />
               </>
             )}
           </Route>
