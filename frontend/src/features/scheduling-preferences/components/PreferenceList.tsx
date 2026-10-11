@@ -22,7 +22,7 @@ export function PreferenceList({
         </p>
       ) : (
         <ol
-          className="flex flex-col gap-2"
+          className="grid gap-2 sm:grid-cols-2"
           aria-label="Preferences by priority"
         >
           {items.map((item) => (
@@ -47,18 +47,21 @@ export function PreferenceList({
         </ol>
       )}
 
-      {note && (
-        <div>
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {noteLabel}
-          </h3>
-          <p className="mt-1 whitespace-pre-line">{note}</p>
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          {note ? (
+            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {noteLabel}
+            </h3>
+          ) : (
+            <span />
+          )}
+          <p className="text-sm text-muted-foreground">
+            First submitted {formatDateTime(submittedAt)}
+          </p>
         </div>
-      )}
-
-      <p className="text-sm text-muted-foreground">
-        First submitted {formatDateTime(submittedAt)}
-      </p>
+        {note && <p className="mt-1 whitespace-pre-line">{note}</p>}
+      </div>
     </div>
   );
 }

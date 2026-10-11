@@ -24,6 +24,8 @@ interface CoursePickerProps {
   isRecommended?: (option: OfferingOption) => boolean;
   /** Courses that must stay ticked (mandatory). */
   isLocked?: (option: OfferingOption) => boolean;
+  /** Keeps chosen (and overlapping) lectures in every dropdown; for advising drafts. */
+  showTakenSlots?: boolean;
 }
 
 /** Searchable list of the term's courses: tick the ones in the group and choose their lecture. */
@@ -36,6 +38,7 @@ export function CoursePicker({
   getExtra,
   isRecommended,
   isLocked,
+  showTakenSlots = false,
 }: CoursePickerProps) {
   const [search, setSearch] = React.useState("");
   const [isSearching, setIsSearching] = React.useState(false);
@@ -46,6 +49,14 @@ export function CoursePicker({
       !isFiltered ||
       isRecommended(option) ||
       lectures[option.offering] !== undefined,
+  );
+
+  // Every chosen lecture slot, with the dropdown it sits in.
+  const chosen = options.flatMap((option) =>
+    (lectures[option.offering] ?? []).flatMap((id, index) => {
+      const slot = option.slots.find((s) => s.id === id);
+      return slot ? [{ slot, offering: option.offering, index }] : [];
+    }),
   );
 
   return (
@@ -106,6 +117,18 @@ export function CoursePicker({
                     }
                     extra={getExtra?.(option.offering)}
                     isLocked={isLocked?.(option)}
+                    takenBy={
+                      showTakenSlots
+                        ? undefined
+                        : (index) =>
+                            chosen
+                              .filter(
+                                (c) =>
+                                  c.offering !== option.offering ||
+                                  c.index !== index,
+                              )
+                              .map((c) => c.slot)
+                    }
                   />
                 ))}
               </ul>

@@ -132,10 +132,7 @@ export function DraftScheduleForm({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-4 xl:min-h-0 xl:flex-1"
-    >
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <ScheduleFormHeader
         title="Student Draft Schedule"
         description="Tick the student's courses, then choose a lecture, tutorial and lab for each. Every course needs all of them before the draft can be released to the student."
@@ -146,13 +143,14 @@ export function DraftScheduleForm({
 
       {context}
 
-      <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+      <div className="grid gap-6 xl:h-[calc(100svh-7rem)] xl:min-h-[32rem] xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
         <CoursePicker
           options={options}
           lectures={lectures}
           semester={0}
           onToggle={toggle}
           isLocked={isMandatory}
+          showTakenSlots
           onPick={(offering, _index, slotId) =>
             pick(offering, "lectureSlot", slotId)
           }

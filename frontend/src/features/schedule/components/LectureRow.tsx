@@ -1,7 +1,7 @@
 import { SelectField } from "@/components/SelectField";
 
 import type { OfferingOption, SlotOption } from "../types";
-import { DAY_LABEL } from "../utils";
+import { DAY_LABEL, slotsOverlap } from "../utils";
 
 function lectureLabel(slot: SlotOption) {
   return `G${slot.groupNumber} · ${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
@@ -23,6 +23,8 @@ interface LectureRowProps {
   extra?: ExtraSlots;
   /** Mandatory course: stays ticked. */
   isLocked?: boolean;
+  /** Slots already chosen elsewhere, other than this dropdown's own; they are hidden from its choices. */
+  takenBy?: (index: number) => SlotOption[];
 }
 
 /** One line: include a course in the group, and choose its lecture. */
@@ -33,6 +35,7 @@ export function LectureRow({
   onPick,
   extra,
   isLocked,
+  takenBy,
 }: LectureRowProps) {
   const id = `offering-${option.offering}`;
   const lectures = option.slots.filter((slot) => slot.type === "LECTURE");
@@ -83,11 +86,19 @@ export function LectureRow({
                   ? `Lecture ${index + 1}`
                   : "No lecture"}
               </option>
-              {lectures.map((slot) => (
-                <option key={slot.id} value={slot.id}>
-                  {lectureLabel(slot)}
-                </option>
-              ))}
+              {lectures
+                .filter(
+                  (slot) =>
+                    slot.id === lectureSlot ||
+                    !takenBy?.(index).some((other) =>
+                      slotsOverlap(slot, other),
+                    ),
+                )
+                .map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {lectureLabel(slot)}
+                  </option>
+                ))}
             </SelectField>
           </div>
         ))}

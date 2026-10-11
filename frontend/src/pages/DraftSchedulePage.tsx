@@ -43,7 +43,7 @@ export function DraftSchedulePage() {
     (hasNoSchedule || (schedule && !isLocked))
   ) {
     return (
-      <div className="flex flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
+      <div className="flex flex-col gap-6">
         <DraftScheduleForm
           options={options.state.data}
           studentId={studentId}
@@ -56,7 +56,7 @@ export function DraftSchedulePage() {
               : []
           }
           context={
-            <div className="max-h-[40svh] shrink-0 overflow-auto rounded-xl border border-border bg-card p-4">
+            <div className="shrink-0 rounded-xl border border-border bg-card p-4">
               <StudentPreferencesView studentId={studentId} />
             </div>
           }
