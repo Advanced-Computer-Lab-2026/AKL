@@ -39,11 +39,11 @@ const W25 = { academicYear: "2025-2026", season: "WINTER", termStart: new Date("
 const S26 = { academicYear: "2025-2026", season: "SPRING", termStart: new Date("2026-02-01") };
 const W26 = { academicYear: "2026-2027", season: "WINTER", termStart: new Date("2026-09-01") };
 
-const cs1 = { _id: "cs1", code: "CSEN 102", name: "Intro to CS", creditHours: 4, offeringSeasons: ["WINTER"], prerequisites: [] };
-const math2 = { _id: "m2", code: "MATH 203", name: "Mathematics II", creditHours: 6, offeringSeasons: ["SPRING"], prerequisites: [{ _id: "m1", code: "MATH 103", name: "Mathematics I" }] };
-const phys = { _id: "p1", code: "PHYS 101", name: "Physics I", creditHours: 4, offeringSeasons: ["WINTER", "SUMMER"], prerequisites: [] };
-const ds = { _id: "ds", code: "CSEN 301", name: "Data Structures", creditHours: 6, offeringSeasons: ["WINTER"], prerequisites: [] };
-const db = { _id: "db", code: "CSEN 501", name: "Databases", creditHours: 4, offeringSeasons: ["WINTER"], prerequisites: [] };
+const cs1 = { _id: "cs1", code: "CSEN 102", name: "Intro to CS", lectureHours: 2, tutorialHours: 2, offeringSeasons: ["WINTER"], prerequisites: [] };
+const math2 = { _id: "m2", code: "MATH 203", name: "Mathematics II", lectureHours: 4, tutorialHours: 2, offeringSeasons: ["SPRING"], prerequisites: [{ _id: "m1", code: "MATH 103", name: "Mathematics I" }] };
+const phys = { _id: "p1", code: "PHYS 101", name: "Physics I", lectureHours: 2, tutorialHours: 2, offeringSeasons: ["WINTER", "SUMMER"], prerequisites: [] };
+const ds = { _id: "ds", code: "CSEN 301", name: "Data Structures", lectureHours: 4, tutorialHours: 2, offeringSeasons: ["WINTER"], prerequisites: [] };
+const db = { _id: "db", code: "CSEN 501", name: "Databases", lectureHours: 2, tutorialHours: 2, offeringSeasons: ["WINTER"], prerequisites: [] };
 
 const result = (sitting, grade, gradePoints, recordedAt) => ({
   sitting, grade, gradePoints, passed: false, recordedAt: new Date(recordedAt),

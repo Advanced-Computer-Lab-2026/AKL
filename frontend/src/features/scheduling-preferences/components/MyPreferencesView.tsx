@@ -1,5 +1,4 @@
-import { CircleCheck } from "lucide-react";
-import * as React from "react";
+import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
 import { ResourceContent } from "@/components/ResourceContent";
@@ -44,10 +43,8 @@ function OpenPreferences({
 /** #57: an advising student's own scheduling preferences for this term. */
 export function MyPreferencesView() {
   const { state, reload } = useApiResource(fetchMyPreferences);
-  const [justSaved, setJustSaved] = React.useState(false);
-
   const handleSaved = () => {
-    setJustSaved(true);
+    toast.success("Your preferences were saved.");
     reload();
   };
 
@@ -84,15 +81,6 @@ export function MyPreferencesView() {
                 ? `You can submit or change them until ${deadline}.`
                 : `The advising deadline passed on ${deadline}, so they can't be changed.`}
             </p>
-
-            <div aria-live="polite">
-              {justSaved && (
-                <p className="mb-4 flex items-center gap-2 rounded-lg bg-secondary px-3 py-2.5 text-sm text-secondary-foreground">
-                  <CircleCheck aria-hidden="true" className="size-4" />
-                  Your preferences were saved.
-                </p>
-              )}
-            </div>
 
             {isOpen ? (
               <OpenPreferences

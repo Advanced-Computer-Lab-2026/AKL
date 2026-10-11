@@ -73,9 +73,13 @@ const toEnrollment = (enrollment) => ({
   term: toTerm(enrollment.term),
 });
 
+/** Courses store lecture, tutorial and lab hours; their total is the credit hours. */
+const totalHours = (course) =>
+  (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0);
+
 const toRemainingCourse = (course) => ({
   ...toCourseSummary(course),
-  creditHours: course.creditHours,
+  creditHours: totalHours(course),
   courseType: course.courseType,
   recommendedSemester: course.recommendedSemester,
   offeringSeasons: course.offeringSeasons,
@@ -168,7 +172,7 @@ const getAcademicHistory = async (studentId) => {
   const currentCourses = enrolled
     .map((course) => ({
       ...toCourseSummary(course),
-      creditHours: (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0),
+      creditHours: totalHours(course),
       term: toTerm(currentTerm),
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));

@@ -11,12 +11,14 @@ import type { TranscriptCourse, TranscriptTerm } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseTable, type CourseColumn } from "./CourseTable";
 
+// Fixed widths so the sittings' separate tables line up.
 const COLUMNS: CourseColumn<TranscriptCourse>[] = [
   { header: "Course", cell: (course) => <CourseName {...course} /> },
   {
     header: "Credit hours",
     cell: (course) => course.creditHours,
     isNumeric: true,
+    width: "w-32",
   },
   {
     header: "Grade",
@@ -29,6 +31,7 @@ const COLUMNS: CourseColumn<TranscriptCourse>[] = [
       </span>
     ),
     isNumeric: true,
+    width: "w-28",
   },
   {
     header: "Result",
@@ -45,6 +48,7 @@ const COLUMNS: CourseColumn<TranscriptCourse>[] = [
       </span>
     ),
     isNumeric: true,
+    width: "w-24",
   },
 ];
 
