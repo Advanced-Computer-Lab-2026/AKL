@@ -94,6 +94,11 @@ const listQuerySchema = z.object({
   major: major.optional(),
   semester: z.coerce.number().int().min(1).max(10).optional(),
   groupSchedule: objectId("Group schedule").optional(),
+  // Server-side order and paging; without `page` the whole list comes back.
+  sortBy: z.enum(["major", "semester", "groupNumber", "templateIdentifier", "courses", "status"]).optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 /** PUT /api/students/:studentId/standard-schedule body. */

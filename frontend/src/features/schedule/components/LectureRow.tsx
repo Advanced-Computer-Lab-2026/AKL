@@ -21,6 +21,8 @@ interface LectureRowProps {
   onToggle: (isIncluded: boolean) => void;
   onPick: (index: number, slotId: string) => void;
   extra?: ExtraSlots;
+  /** Mandatory course: stays ticked. */
+  isLocked?: boolean;
 }
 
 /** One line: include a course in the group, and choose its lecture. */
@@ -30,6 +32,7 @@ export function LectureRow({
   onToggle,
   onPick,
   extra,
+  isLocked,
 }: LectureRowProps) {
   const id = `offering-${option.offering}`;
   const lectures = option.slots.filter((slot) => slot.type === "LECTURE");
@@ -47,10 +50,16 @@ export function LectureRow({
           type="checkbox"
           className="size-4 shrink-0 accent-primary"
           checked={lectureSlots !== undefined}
+          disabled={isLocked}
           onChange={(event) => onToggle(event.target.checked)}
         />
         <span className="min-w-0">
           <span className="font-semibold">{option.courseCode}</span>
+          {isLocked && (
+            <span className="ml-2 text-xs text-muted-foreground">
+              Mandatory
+            </span>
+          )}
           <span className="block truncate text-muted-foreground">
             {option.courseName}
           </span>
@@ -60,7 +69,7 @@ export function LectureRow({
       {lectureSlots !== undefined &&
         lectures.length > 0 &&
         lectureSlots.map((lectureSlot, index) => (
-          <div key={index} className="w-56 max-w-full">
+          <div key={index} className="w-full basis-full">
             <SelectField
               id={`${id}-lecture-${index}`}
               label={`${option.courseCode} lecture ${index + 1}`}

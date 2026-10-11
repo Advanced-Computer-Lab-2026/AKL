@@ -54,7 +54,7 @@ interface EditTemplateProps extends NewTemplateProps {
 function EditTemplate({ templateId, options }: EditTemplateProps) {
   const { state } = useApiResource(fetchTemplate, templateId);
   const { state: groups } = useApiResource(fetchGroups);
-  const title = "Edit template";
+  const title = "Edit Template";
 
   if (state.status !== "ready" || groups.status !== "ready") {
     const failed = [state, groups].find((s) => s.status === "error");
@@ -89,7 +89,7 @@ export function ScheduleTemplateEditorPage() {
     <div className="flex flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
       {state.status !== "ready" && (
         <PageHeader
-          title={templateId ? "Edit template" : "New template"}
+          title={templateId ? "Edit Template" : "New Template"}
           description={DESCRIPTION}
         />
       )}

@@ -7,6 +7,7 @@ const groups = require("../services/groupSchedule.service");
 const templates = require("../services/scheduleTemplate.service");
 const schedules = require("../services/schedule.service");
 const swaps = require("../services/scheduleSwap.service");
+const { sendList } = require("../utils/sortAndPage");
 
 const createGroup = async (req, res) => {
   res.status(201).json({ success: true, data: await groups.createGroup(req.user, req.body) });
@@ -27,7 +28,7 @@ const deleteTemplate = async (req, res) => {
 };
 
 const listGroups = async (req, res) => {
-  res.json({ success: true, data: await groups.listGroups(req.query) });
+  sendList(res, await groups.listGroups(req.query));
 };
 
 const getGroup = async (req, res) => {
@@ -43,7 +44,7 @@ const updateTemplate = async (req, res) => {
 };
 
 const listTemplates = async (req, res) => {
-  res.json({ success: true, data: await templates.listTemplates(req.query) });
+  sendList(res, await templates.listTemplates(req.query));
 };
 
 const listOptions = async (req, res) => {

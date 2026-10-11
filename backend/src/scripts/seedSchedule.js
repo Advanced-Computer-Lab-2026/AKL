@@ -50,6 +50,32 @@ const removeLegacyData = async () => {
   return { removedTerm: Boolean(legacyTerm), removedTemplates: deletedCount };
 };
 
+/** Language courses used to have lectures (and two were coded CPS 401 / RPM 401); they are tutorial-only now. */
+const TUTORIAL_ONLY_CODES = ["AS 102", "SM 101", "CPS 402", "RPW 401", "DE 101", "DE 202", "DE 303", "DE 404"];
+const RENAMED_CODES = ["CPS 401", "RPM 401"];
+
+/**
+ * Drops their stale lecture slots, the old-coded courses (with offerings and slots), and the semester 1-4
+ * group schedules and templates that may point at them; the seed rebuilds those. A no-op once clean.
+ */
+const removeStaleLanguageData = async () => {
+  const oldCourses = await Course.find({ code: { $in: RENAMED_CODES } });
+  const oldOfferings = await CourseOffering.find({ course: { $in: oldCourses.map((c) => c._id) } });
+  const current = await Course.find({ code: { $in: TUTORIAL_ONLY_CODES } });
+  const currentOfferings = await CourseOffering.find({ course: { $in: current.map((c) => c._id) } });
+
+  const staleLectures = { offering: { $in: currentOfferings.map((o) => o._id) }, type: "LECTURE" };
+  const oldSlots = { offering: { $in: oldOfferings.map((o) => o._id) } };
+  if (!oldCourses.length && !(await SlotGroup.exists(staleLectures))) return;
+
+  await SlotGroup.deleteMany({ $or: [staleLectures, oldSlots] });
+  await CourseOffering.deleteMany({ _id: { $in: oldOfferings.map((o) => o._id) } });
+  await Course.deleteMany({ _id: { $in: oldCourses.map((c) => c._id) } });
+  const groups = await GroupSchedule.find({ semester: { $lte: 4 } });
+  await ScheduleTemplate.deleteMany({ groupSchedule: { $in: groups.map((g) => g._id) } });
+  await GroupSchedule.deleteMany({ _id: { $in: groups.map((g) => g._id) } });
+};
+
 const findOrCreateCourse = async (data, by) => {
   const course = await Course.findOne({
     code: data.code,
@@ -72,6 +98,7 @@ const seedSchedule = async (coordinator) => {
   if (!term) throw new Error("The mock term does not exist yet; seed the mock term and courses first.");
 
   const removed = await removeLegacyData();
+  await removeStaleLanguageData();
   const catalogue = buildCatalogue(MOCK_COURSES, MOCK_SLOTS, MOCK_SLOT_GROUP_DEFAULTS);
 
   const offeringByCode = {};

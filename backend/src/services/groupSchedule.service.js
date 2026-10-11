@@ -7,6 +7,7 @@ const { mongoose } = require("../models/modelUtils");
 const { GroupSchedule, ScheduleTemplate } = require("../models");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
+const { sortAndPage } = require("../utils/sortAndPage");
 const { SLOT_FIELDS, resolveEntries } = require("./scheduleEntry.service");
 
 const LECTURE_ONLY = SLOT_FIELDS.filter(([field]) => field.startsWith("lecture"));
@@ -104,14 +105,17 @@ const deleteGroup = async (groupId) => {
 };
 
 /** Lists the current term's group schedules, optionally filtered by major / semester. */
-const listGroups = async ({ major, semester } = {}) => {
+const listGroups = async ({ major, semester, ...paging } = {}) => {
   const term = await getCurrentTerm();
   const query = { term: term._id };
   if (major) query.major = major;
   if (semester) query.semester = Number(semester);
-  return GroupSchedule.find(query)
+  const rows = await GroupSchedule.find(query)
     .sort({ major: 1, semester: 1, groupNumber: 1 })
     .lean();
+  return sortAndPage(rows, paging, (group, key) =>
+    key === "courses" ? group.entries.length : group[key],
+  );
 };
 
 module.exports = { createGroup, updateGroup, getGroup, findGroup, listGroups, deleteGroup };

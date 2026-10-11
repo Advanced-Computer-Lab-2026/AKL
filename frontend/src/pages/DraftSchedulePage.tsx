@@ -3,9 +3,11 @@ import { useParams } from "react-router";
 import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
 import { Spinner } from "@/components/Spinner";
-import { MandatoryCoursesView } from "@/features/academic-history";
 import {
-  DraftContextPanel,
+  fetchMandatoryCourses,
+  mandatoryCoursesPath,
+} from "@/features/academic-history";
+import {
   DraftScheduleForm,
   fetchScheduleOptions,
   fetchStudentSchedule,
@@ -22,6 +24,10 @@ export function DraftSchedulePage() {
   const { user } = useAuth();
   const options = useApiResource(fetchScheduleOptions);
   const current = useApiResource(fetchStudentSchedule, studentId);
+  const mandatory = useApiResource(
+    fetchMandatoryCourses,
+    mandatoryCoursesPath(studentId),
+  );
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
 
   // No schedule yet is fine: the draft starts empty.
@@ -33,6 +39,7 @@ export function DraftSchedulePage() {
 
   if (
     options.state.status === "ready" &&
+    mandatory.state.status !== "loading" &&
     (hasNoSchedule || (schedule && !isLocked))
   ) {
     return (
@@ -42,23 +49,16 @@ export function DraftSchedulePage() {
           studentId={studentId}
           entries={schedule?.entries ?? []}
           doneHref={doneHref}
+          // #61: mandatory courses start ticked and stay ticked.
+          mandatoryCodes={
+            mandatory.state.status === "ready"
+              ? mandatory.state.data.mandatoryCourses.map((c) => c.courseCode)
+              : []
+          }
           context={
-            // #58 and #61: what the advisor must see while building the draft.
-            <DraftContextPanel
-              label="About this student"
-              tabs={[
-                {
-                  id: "preferences",
-                  label: "Scheduling preferences",
-                  content: <StudentPreferencesView studentId={studentId} />,
-                },
-                {
-                  id: "mandatory",
-                  label: "Mandatory courses",
-                  content: <MandatoryCoursesView studentId={studentId} />,
-                },
-              ]}
-            />
+            <div className="max-h-[40svh] shrink-0 overflow-auto rounded-xl border border-border bg-card p-4">
+              <StudentPreferencesView studentId={studentId} />
+            </div>
           }
         />
       </div>

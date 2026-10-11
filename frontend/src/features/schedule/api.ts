@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { apiRequest, apiRequestPage } from "@/lib/api";
 
 import type {
   DraftEntryInput,
@@ -66,6 +66,11 @@ export function fetchGroups(token: string) {
   return apiRequest<GroupSchedule[]>("/group-schedules", { token });
 }
 
+/** One sorted page of group schedules; `query` is a stable "sortBy=…&page=…" string. */
+export function fetchGroupsPage(token: string, query: string) {
+  return apiRequestPage<GroupSchedule>(`/group-schedules?${query}`, { token });
+}
+
 export function fetchGroup(token: string, groupId: string) {
   return apiRequest<GroupSchedule>(`/group-schedules/${groupId}`, { token });
 }
@@ -97,6 +102,13 @@ export function deleteTemplate(token: string, templateId: string) {
 
 export function fetchTemplates(token: string) {
   return apiRequest<ScheduleTemplate[]>("/schedule-templates", { token });
+}
+
+/** One sorted page of templates; `query` is a stable "sortBy=…&page=…" string. */
+export function fetchTemplatesPage(token: string, query: string) {
+  return apiRequestPage<ScheduleTemplate>(`/schedule-templates?${query}`, {
+    token,
+  });
 }
 
 export function fetchTemplate(token: string, templateId: string) {

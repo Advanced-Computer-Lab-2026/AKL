@@ -14,6 +14,7 @@ const {
 } = require("../models");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
+const { sortAndPage } = require("../utils/sortAndPage");
 const { findGroup } = require("./groupSchedule.service");
 const { resolveEntries } = require("./scheduleEntry.service");
 
@@ -159,7 +160,7 @@ const deleteTemplate = async (templateId) => {
 };
 
 /** Lists the current term's templates, optionally filtered by group schedule / major / semester. */
-const listTemplates = async ({ groupSchedule, major, semester } = {}) => {
+const listTemplates = async ({ groupSchedule, major, semester, ...paging } = {}) => {
   if (groupSchedule && !mongoose.isValidObjectId(groupSchedule)) {
     throw new AppError("Invalid group schedule ID.", 400, "INVALID_GROUP_ID");
   }
@@ -178,7 +179,7 @@ const listTemplates = async ({ groupSchedule, major, semester } = {}) => {
     groupSchedule: { $in: groups.map((g) => g._id) },
   }).lean();
 
-  return templates
+  const rows = templates
     .map((t) => ({ ...t, group: groupById.get(String(t.groupSchedule)) }))
     .sort(
       (a, b) =>
@@ -189,6 +190,12 @@ const listTemplates = async ({ groupSchedule, major, semester } = {}) => {
           numeric: true,
         }),
     );
+  return sortAndPage(rows, paging, (template, key) => {
+    if (key === "courses") return template.entries.length;
+    if (key === "status") return template.publicationStatus;
+    if (key === "templateIdentifier") return template.templateIdentifier;
+    return template.group[key];
+  });
 };
 
 /** Current-term offerings with their slots: the choices group schedules and templates are built from. */

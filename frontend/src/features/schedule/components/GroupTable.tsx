@@ -11,28 +11,32 @@ import { Link } from "react-router";
 
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
+import type { ListSort } from "@/hooks/useServerSortedPage";
 import { cn } from "@/lib/utils";
 
 import type { GroupSchedule } from "../types";
 import { groupLabel } from "../utils";
 
-type SortKey = "major" | "semester" | "groupNumber" | "courses";
+export type GroupSortKey = "major" | "semester" | "groupNumber" | "courses";
 
-const COLUMNS: { key: SortKey; header: string }[] = [
+const COLUMNS: { key: GroupSortKey; header: string }[] = [
   { key: "major", header: "Major" },
   { key: "semester", header: "Semester" },
   { key: "groupNumber", header: "Group" },
   { key: "courses", header: "Courses" },
 ];
 
-const DEFAULT_SORT = { key: "semester" as SortKey, isDesc: false };
-
-function sortValue(group: GroupSchedule, key: SortKey) {
-  return key === "courses" ? group.entries.length : group[key];
-}
+export const DEFAULT_GROUP_SORT: ListSort<GroupSortKey> = {
+  key: "semester",
+  isDesc: false,
+};
+const DEFAULT_SORT = DEFAULT_GROUP_SORT;
 
 interface GroupTableProps {
   groups: GroupSchedule[];
+  /** Applied by the server across all pages. */
+  sort: ListSort<GroupSortKey>;
+  onSortChange: (sort: ListSort<GroupSortKey>) => void;
   /** The group whose schedule is shown beside the table. */
   selectedId: string | null;
   onSelect: (groupId: string) => void;
@@ -45,34 +49,16 @@ interface GroupTableProps {
 
 export function GroupTable({
   groups,
+  sort,
+  onSortChange,
   selectedId,
   onSelect,
   getEditHref,
   onDelete,
   footer,
 }: GroupTableProps) {
-  const [sort, setSort] = React.useState<{ key: SortKey; isDesc: boolean }>(
-    DEFAULT_SORT,
-  );
-
-  const rows = [...groups].sort((a, b) => {
-    const x = sortValue(a, sort.key);
-    const y = sortValue(b, sort.key);
-    const order =
-      typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
-    return (
-      (sort.isDesc ? -order : order) ||
-      a.major.localeCompare(b.major) ||
-      a.semester - b.semester ||
-      a.groupNumber - b.groupNumber
-    );
-  });
-
-  const toggleSort = (key: SortKey) =>
-    setSort((current) => ({
-      key,
-      isDesc: current.key === key && !current.isDesc,
-    }));
+  const toggleSort = (key: GroupSortKey) =>
+    onSortChange({ key, isDesc: sort.key === key && !sort.isDesc });
 
   return (
     <SectionCard className="overflow-hidden p-0 sm:p-0 xl:min-h-0">
@@ -126,7 +112,7 @@ export function GroupTable({
                     className="-my-1 size-5 align-middle"
                     aria-label="Clear sorting"
                     title="Clear sorting"
-                    onClick={() => setSort(DEFAULT_SORT)}
+                    onClick={() => onSortChange(DEFAULT_SORT)}
                   >
                     <FilterX />
                   </Button>
@@ -135,7 +121,7 @@ export function GroupTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((group) => {
+            {groups.map((group) => {
               const isSelected = group._id === selectedId;
               return (
                 <tr

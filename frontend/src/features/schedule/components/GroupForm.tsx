@@ -1,4 +1,5 @@
 import * as React from "react";
+import { toast } from "sonner";
 import { useNavigate } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -65,7 +66,6 @@ export function GroupForm({
     initialLectures(options, group),
   );
   const [isConfirming, setIsConfirming] = React.useState(false);
-  const [hasTriedSaving, setHasTriedSaving] = React.useState(false);
   const { isSaving, error, submit } = useFormSubmit();
 
   const parts: PreviewPart[] = options
@@ -105,7 +105,6 @@ export function GroupForm({
         !isRecommended(option, major, Number(semester)),
     );
 
-  const shownIncomplete = hasTriedSaving ? incomplete : undefined;
 
   const save = () => {
     if (!token) return;
@@ -127,8 +126,11 @@ export function GroupForm({
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setHasTriedSaving(true);
-    if (incomplete) return;
+    const problem = clash ?? incomplete;
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     if (hasUnrecommended) setIsConfirming(true);
     else save();
   };
@@ -142,7 +144,7 @@ export function GroupForm({
         title={title}
         description={description}
         doneHref={doneHref}
-        isSaveDisabled={isSaving || clash !== null}
+        isSaveDisabled={isSaving}
         isSaving={isSaving}
       />
 
@@ -208,8 +210,8 @@ export function GroupForm({
       </div>
 
       <div aria-live="polite" className="shrink-0 empty:hidden">
-        {(clash ?? shownIncomplete ?? error) && (
-          <Alert>{clash ?? shownIncomplete ?? error}</Alert>
+        {error && (
+          <Alert>{error}</Alert>
         )}
       </div>
       <ConfirmDialog

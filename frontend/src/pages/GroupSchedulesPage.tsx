@@ -8,8 +8,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import {
+  DEFAULT_GROUP_SORT,
   deleteGroup,
-  fetchGroups,
+  fetchGroupsPage,
   fetchOfferingOptions,
   GroupTable,
   SchedulePreview,
@@ -17,24 +18,18 @@ import {
 } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
-import { useClientPagination } from "@/hooks/useClientPagination";
+import { useServerSortedPage } from "@/hooks/useServerSortedPage";
 
 export function GroupSchedulesPage() {
   const { token } = useAuth();
-  const { state, reload } = useApiResource(fetchGroups);
+  const { state, reload, sort, setSort, setPage, setPageSize } =
+    useServerSortedPage(fetchGroupsPage, DEFAULT_GROUP_SORT);
   const { state: options } = useApiResource(fetchOfferingOptions);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [pendingDelete, setPendingDelete] =
     React.useState<GroupSchedule | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
-
-  const {
-    pageItems: visibleGroups,
-    meta,
-    setPage,
-    setPageSize,
-  } = useClientPagination(state.status === "ready" ? state.data : []);
 
   const confirmDelete = async () => {
     if (!token || !pendingDelete) return;
@@ -56,7 +51,7 @@ export function GroupSchedulesPage() {
 
   const selected =
     state.status === "ready"
-      ? state.data.find((group) => group._id === selectedId)
+      ? state.data.items.find((group) => group._id === selectedId)
       : undefined;
   const parts =
     selected && options.status === "ready"
@@ -96,11 +91,13 @@ export function GroupSchedulesPage() {
       )}
 
       {state.status === "ready" &&
-        (state.data.length > 0 ? (
+        (state.data.meta.total > 0 ? (
           <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
             <div className="flex min-h-0 flex-col gap-3">
               <GroupTable
-                groups={visibleGroups}
+                groups={state.data.items}
+                sort={sort}
+                onSortChange={setSort}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 getEditHref={(id) => `/coordinator/group-schedules/${id}`}
@@ -110,7 +107,7 @@ export function GroupSchedulesPage() {
                 }}
                 footer={
                   <Pagination
-                    meta={meta}
+                    meta={state.data.meta}
                     onPageChange={setPage}
                     onPageSizeChange={setPageSize}
                   />

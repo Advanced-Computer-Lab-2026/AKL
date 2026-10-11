@@ -43,6 +43,8 @@ export function toFormValues(course?: CatalogueCourse): CourseFormValues {
   };
 }
 
+const parseHours = (value: string) => Number(value);
+
 /** The request body for already-validated form values. */
 export function toCourseInput(values: CourseFormValues): CourseInput {
   return {
