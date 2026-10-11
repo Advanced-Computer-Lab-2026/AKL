@@ -23,7 +23,7 @@ const TEMPLATES_PER_GROUP = 4;
 const LECTURE_GROUPS = 3;
 const TUTORIAL_GROUPS = 4;
 const LAB_GROUPS = 4;
-/** Template T04 of every group stays unpublished so both states are on screen. */
+/** Tutorial 4 of every group stays unpublished so both states are on screen. */
 const PUBLISHED_TEMPLATES = 3;
 /** A schedule entry holds at most two slots of a type (ScheduleEntry.*Slot2). */
 const MAX_SLOTS_PER_TYPE = 2;
@@ -214,7 +214,7 @@ const buildCatalogue = (mockCourses, mockSlots, mockSlotDefaults) => {
               templates: range(TEMPLATES_PER_GROUP, (t) => {
                 const { tutorials, labs } = pickTutorialsAndLabs(lectures.flat(), t - 1);
                 return {
-                  templateIdentifier: `T${pad(t)}`,
+                  templateIdentifier: String(t),
                   publicationStatus: t <= PUBLISHED_TEMPLATES ? "PUBLISHED" : "UNPUBLISHED",
                   entries: withSlots(withSlots(entries, tutorialType, tutorials), labType, labs),
                 };

@@ -24,27 +24,20 @@ export function groupLabel({ major, semester, groupNumber }: GroupSummary) {
   return `${major} · Semester ${semester} · Group ${groupNumber}`;
 }
 
-/** "Group 1 · Tutorial T2", or just the parts the schedule has; null when it has neither. */
-export function scheduleGroupLabel(
-  schedule: Pick<ScheduleView, "groupNumber" | "tutorial">,
-) {
-  const parts = [
-    schedule.groupNumber !== null ? `Group ${schedule.groupNumber}` : null,
-    schedule.tutorial ? `Tutorial ${schedule.tutorial}` : null,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
+type Timed = Pick<SlotOption, "day" | "startTime" | "endTime">;
+
+/** Whether two slots share time on the same day. */
+export const slotsOverlap = (a: Timed, b: Timed) =>
+  a.day === b.day &&
+  toHours(a.startTime) < toHours(b.endTime) &&
+  toHours(b.startTime) < toHours(a.endTime);
 
 /** Describes the first pair of slots that overlap on the same day, or null. */
 export function findSlotClash(slots: SlotOption[]) {
   for (let i = 0; i < slots.length; i += 1) {
     for (let j = i + 1; j < slots.length; j += 1) {
       const [a, b] = [slots[i], slots[j]];
-      if (
-        a.day === b.day &&
-        toHours(a.startTime) < toHours(b.endTime) &&
-        toHours(b.startTime) < toHours(a.endTime)
-      ) {
+      if (slotsOverlap(a, b)) {
         return `A ${a.type.toLowerCase()} and a ${b.type.toLowerCase()} overlap on ${DAY_LABEL[a.day]}: ${a.startTime}–${a.endTime} and ${b.startTime}–${b.endTime}.`;
       }
     }

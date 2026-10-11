@@ -23,7 +23,7 @@ const scheduleTemplateSchema = new mongoose.Schema(
      */
     groupSchedule: ref("GroupSchedule", true),
     /**
-     * Distinguishes the templates of one group, e.g. the tutorial number "T01".
+     * Distinguishes the templates of one group, e.g. the tutorial number "1".
      * @type {String}
      */
     templateIdentifier: { type: String, required: true, trim: true },

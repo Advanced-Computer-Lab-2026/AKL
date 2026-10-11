@@ -1,4 +1,5 @@
 import { Download, Loader2, Printer, type LucideIcon } from "lucide-react";
+import { Alert } from "@/components/Alert";
 import * as React from "react";
 
 import { Tooltip } from "@/components/Tooltip";
@@ -103,9 +104,7 @@ export function ScheduleExportActions({
           onClick={printSchedule}
         />
       </div>
-      <p role="status" className="text-sm text-destructive empty:hidden">
-        {downloadError}
-      </p>
+      {downloadError && <Alert>{downloadError}</Alert>}
     </div>
   );
 }

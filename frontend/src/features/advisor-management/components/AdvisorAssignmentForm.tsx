@@ -84,7 +84,7 @@ export function AdvisorAssignmentForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div aria-live="assertive" aria-atomic="true">
         {error && <Alert>{error}</Alert>}
-        {success && <Alert variant="info">Advisor assigned successfully.</Alert>}
+        {success && <Alert variant="success">Advisor assigned successfully.</Alert>}
       </div>
 
       {currentAdvisorEmail && (

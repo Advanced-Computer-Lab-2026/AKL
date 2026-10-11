@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 
+import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 
@@ -61,11 +62,7 @@ export function PrerequisitePicker({
             another one first.
           </p>
         )}
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <Alert>{error}</Alert>}
         <PrerequisiteSuggestions
           courseId={courseId}
           majors={values.majors}

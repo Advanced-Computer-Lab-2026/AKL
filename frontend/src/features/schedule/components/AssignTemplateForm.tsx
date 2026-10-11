@@ -14,12 +14,17 @@ import { groupLabel } from "../utils";
 
 interface AssignTemplateFormProps {
   studentId: string;
+  /** Only tutorials of this major and semester are offered. */
+  major?: string;
+  semester?: number;
   /** Called after the student has been assigned, so the schedule can reload. */
   onAssigned: () => void;
 }
 
 export function AssignTemplateForm({
   studentId,
+  major,
+  semester,
   onAssigned,
 }: AssignTemplateFormProps) {
   const { token } = useAuth();
@@ -38,7 +43,12 @@ export function AssignTemplateForm({
 
   const published =
     state.status === "ready"
-      ? state.data.filter((t) => t.publicationStatus === "PUBLISHED")
+      ? state.data.filter(
+          (t) =>
+            t.publicationStatus === "PUBLISHED" &&
+            t.group?.major === major &&
+            t.group?.semester === semester,
+        )
       : [];
 
   return (
@@ -46,12 +56,17 @@ export function AssignTemplateForm({
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           Gives the student a published tutorial as their schedule, with its
-          lecture, tutorial and lab fixed. The template must match the
-          student&apos;s major and semester. Normal students only.
+          lecture, tutorial and lab fixed. Only tutorials of the student&apos;s
+          major and semester are listed.
         </p>
         {state.status === "loading" && <Spinner label="Loading tutorials" />}
         {state.status === "error" && <Alert>{state.message}</Alert>}
-        {state.status === "ready" && (
+        {state.status === "ready" && published.length === 0 && (
+          <Alert variant="info">
+            No published tutorials for {major} semester {semester} yet.
+          </Alert>
+        )}
+        {state.status === "ready" && published.length > 0 && (
           <div className="max-w-md">
             <SelectField
               id="assign-tutorial"
@@ -63,8 +78,8 @@ export function AssignTemplateForm({
               <option value="">Choose a tutorial…</option>
               {published.map((template) => (
                 <option key={template._id} value={template._id}>
-                  {template.group ? groupLabel(template.group) : "Group"} ·{" "}
-                  {template.templateIdentifier}
+                  {template.group ? groupLabel(template.group) : "Group"} ·
+                  Tutorial {template.templateIdentifier}
                 </option>
               ))}
             </SelectField>

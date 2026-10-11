@@ -24,7 +24,7 @@ const {
   MOCK_TERM,
 } = require("./seedData");
 
-/** Normal, active student with no mock schedule: assigned to CS semester 7, group 1, template T01. */
+/** Normal, active student with no mock schedule: assigned to CS semester 7, group 1, tutorial 1. */
 const ASSIGNED_STUDENT = "mariam.abouelnaga@student.guc.edu.eg";
 
 /** The term an earlier version of this seed created. Same start date as the mock term, so "current" was ambiguous. */
@@ -129,13 +129,13 @@ const seedSchedule = async (coordinator) => {
   await assignStudentToTemplate(
     coordinator,
     student._id,
-    templateByKey.get(`${major}|${currentSemester}|1|T01`)._id,
+    templateByKey.get(`${major}|${currentSemester}|1|1`)._id,
   );
 
   console.log(
     `Seeded schedule catalogue: ${catalogue.slots.length} slots, ` +
       `${catalogue.groups.length} group schedules, ${templateCount} templates; ${student.fullName} assigned to ` +
-      `${major} semester ${currentSemester}, group 1, template T01.`,
+      `${major} semester ${currentSemester}, group 1, tutorial 1.`,
   );
   if (removed.removedTerm || removed.removedTemplates) {
     console.log(
