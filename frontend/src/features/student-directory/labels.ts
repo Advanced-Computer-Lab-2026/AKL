@@ -31,9 +31,5 @@ export function formatDirectoryLabel(value: string) {
 }
 
 export function formatDirectoryMajor(value: string) {
-  return value === "CS"
-    ? "Computer Science"
-    : value === "DMET"
-      ? "Digital Media Engineering & Technology"
-      : formatDirectoryLabel(value);
+  return value;
 }
