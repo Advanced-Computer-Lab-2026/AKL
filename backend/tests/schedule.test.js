@@ -159,7 +159,7 @@ describe("group schedules and templates", () => {
     request(app)
       .post("/api/schedule-templates")
       .set(bearer(users.coordinator))
-      .send({ groupSchedule: GROUP_ID, templateIdentifier: "T01", entries: [{ offering: OFFERING_ID, ...entry }] });
+      .send({ groupSchedule: GROUP_ID, templateIdentifier: "1", entries: [{ offering: OFFERING_ID, ...entry }] });
 
   beforeEach(() => {
     models.GroupSchedule.findOne.mockReturnValue(Promise.resolve(group));
@@ -246,7 +246,7 @@ describe("group schedules and templates", () => {
     const res = await request(app)
       .post("/api/schedule-templates")
       .set(bearer(users.coordinator))
-      .send({ groupSchedule: GROUP_ID, templateIdentifier: "T01", entries: [{ offering: "64b000000000000000000b99" }] });
+      .send({ groupSchedule: GROUP_ID, templateIdentifier: "1", entries: [{ offering: "64b000000000000000000b99" }] });
     expect(res.body.error.code).toBe("OFFERING_NOT_IN_GROUP");
   });
 

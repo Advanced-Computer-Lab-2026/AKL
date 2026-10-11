@@ -44,10 +44,9 @@ const groupNumber = z
   .int({ error: "Group number must be a whole number" })
   .min(1, { error: "Group number must be at least 1" });
 const templateIdentifier = z
-  .string({ error: "Template identifier is required" })
+  .string({ error: "Tutorial number is required" })
   .trim()
-  .min(1, { error: "Template identifier is required" })
-  .max(30, { error: "Template identifier must be at most 30 characters" });
+  .regex(/^[1-9]\d{0,2}$/, { error: "Tutorial number must be a whole number, e.g. 1" });
 const publicationStatus = z.enum(Object.values(PublicationStatus), {
   error: "Publication status must be PUBLISHED or UNPUBLISHED",
 });

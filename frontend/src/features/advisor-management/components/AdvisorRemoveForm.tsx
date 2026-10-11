@@ -47,7 +47,7 @@ export function AdvisorRemoveForm() {
       <form onSubmit={requestRemove} className="flex flex-col gap-5">
         <div aria-live="assertive" aria-atomic="true">
           {error && <Alert>{error}</Alert>}
-          {success && <Alert variant="info">Advisor removed successfully.</Alert>}
+          {success && <Alert variant="success">Advisor removed successfully.</Alert>}
         </div>
 
         <TextField

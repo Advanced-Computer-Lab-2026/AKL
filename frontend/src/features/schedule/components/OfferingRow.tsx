@@ -2,7 +2,7 @@ import { SelectField } from "@/components/SelectField";
 import { cn } from "@/lib/utils";
 
 import type { OfferingOption, SlotOption, SlotType } from "../types";
-import { DAY_LABEL, slotCount } from "../utils";
+import { DAY_LABEL, slotCount, slotsOverlap } from "../utils";
 
 export interface SlotPicks {
   lectureSlot: string;
@@ -49,6 +49,8 @@ interface OfferingRowProps {
   fields: SlotField[];
   /** The lectures fixed by the group schedule, shown but not editable. */
   lectures?: SlotOption[];
+  /** The slots already chosen elsewhere in the schedule, other than this dropdown's own. */
+  takenBy?: (field: SlotField) => SlotOption[];
   onPick: (field: SlotField, slotId: string) => void;
 }
 
@@ -57,6 +59,7 @@ export function OfferingRow({
   picks,
   fields,
   lectures = [],
+  takenBy,
   onPick,
 }: OfferingRowProps) {
   const id = `offering-${option.offering}`;
@@ -93,7 +96,14 @@ export function OfferingRow({
         )}
       >
         {shown.map(({ type, field, label }) => {
-          const slots = option.slots.filter((slot) => slot.type === type);
+          // A slot taken (or overlapped) by another choice is hidden; this dropdown's own pick stays.
+          const taken = takenBy?.(field) ?? [];
+          const slots = option.slots.filter(
+            (slot) =>
+              slot.type === type &&
+              (slot.id === picks[field] ||
+                !taken.some((other) => slotsOverlap(slot, other))),
+          );
           return (
             <SelectField
               key={field}

@@ -113,7 +113,7 @@ export function AdvisorManagementPage() {
       </SectionCard>
 
       {status && (
-        <Alert variant={status.type === "error" ? "error" : "info"}>
+        <Alert variant={status.type}>
           {status.message}
         </Alert>
       )}

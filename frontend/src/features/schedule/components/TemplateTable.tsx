@@ -159,7 +159,7 @@ export function TemplateTable({
           <tbody>
             {rows.map((template) => {
               const isSelected = template._id === selectedId;
-              const label = `template ${template.templateIdentifier}${template.group ? ` of ${groupLabel(template.group)}` : ""}`;
+              const label = `tutorial ${template.templateIdentifier}${template.group ? ` of ${groupLabel(template.group)}` : ""}`;
               return (
                 <tr
                   key={template._id}

@@ -8,12 +8,25 @@ import {
   MarkReadyForm,
   StudentScheduleView,
 } from "@/features/schedule";
+import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
-export function StudentSchedulePage() {
-  const { studentId = "" } = useParams();
+interface ScheduleBodyProps {
+  studentId: string;
+  isAdvising: boolean;
+  /** The student's major and semester, which the assignable tutorials must match. */
+  major?: string;
+  semester?: number;
+}
+
+function ScheduleBody({
+  studentId,
+  isAdvising,
+  major,
+  semester,
+}: ScheduleBodyProps) {
   const { user } = useAuth();
   const { state, reload } = useApiResource(fetchStudentSchedule, studentId);
   const canAssign = user?.role === "COORDINATOR";
@@ -28,6 +41,7 @@ export function StudentSchedulePage() {
   // A student with no schedule yet can get a new draft; a draft can be edited.
   const canEditDraft =
     isStaffEditor &&
+    isAdvising &&
     (isDraft ||
       (state.status === "error" && state.code === "SCHEDULE_NOT_FOUND"));
 
@@ -56,11 +70,36 @@ export function StudentSchedulePage() {
         <MarkReadyForm studentId={studentId} onMarked={reload} />
       )}
 
-      {canAssign &&
-        state.status !== "loading" &&
-        schedule?.scheduleType !== "ADVISING" && (
-          <AssignTemplateForm studentId={studentId} onAssigned={reload} />
-        )}
+      {canAssign && !isAdvising && state.status !== "loading" && (
+        <AssignTemplateForm
+          studentId={studentId}
+          major={major}
+          semester={semester}
+          onAssigned={reload}
+        />
+      )}
     </div>
+  );
+}
+
+/** Advisors only open advising students; for everyone else the student's type decides. */
+export function StudentSchedulePage() {
+  const { studentId = "" } = useParams();
+  const { user } = useAuth();
+  const { state } = useApiResource(fetchDirectoryStudent, studentId);
+
+  if (user?.role === "ADVISOR") {
+    return <ScheduleBody studentId={studentId} isAdvising />;
+  }
+  if (state.status === "loading") return <Spinner label="Loading student" />;
+  if (state.status === "error") return <Alert>{state.message}</Alert>;
+  const { studentType, major, currentSemester } = state.data.studentProfile;
+  return (
+    <ScheduleBody
+      studentId={studentId}
+      isAdvising={studentType === "ADVISING"}
+      major={major}
+      semester={currentSemester}
+    />
   );
 }

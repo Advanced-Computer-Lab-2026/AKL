@@ -1,3 +1,5 @@
+import { TriangleAlert } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 import { DAYS, type ScheduleSession, type ScheduleView } from "../types";
@@ -6,6 +8,7 @@ import {
   DAY_LABEL,
   hourRange,
   SLOT_CLASS,
+  slotsOverlap,
   todayKey,
   toHours,
 } from "../utils";
@@ -46,9 +49,14 @@ function layoutLanes(sessions: ScheduleSession[]) {
 
 interface WeekGridProps {
   schedule: Pick<ScheduleView, "week" | "courses">;
+  /** Outlines sessions that share time with another one in red. */
+  highlightOverlaps?: boolean;
 }
 
-export function WeekGrid({ schedule }: WeekGridProps) {
+export function WeekGrid({
+  schedule,
+  highlightOverlaps = false,
+}: WeekGridProps) {
   const { start, end } = hourRange(schedule);
   const hours = Array.from({ length: end - start }, (_, i) => start + i);
   const today = todayKey();
@@ -103,6 +111,12 @@ export function WeekGrid({ schedule }: WeekGridProps) {
                   const length = toHours(session.endTime) - from;
                   const { lane, count } = lanes.get(session)!;
                   const short = count > 1;
+                  const isOverlap =
+                    highlightOverlaps &&
+                    schedule.week[day].some(
+                      (other) =>
+                        other !== session && slotsOverlap(session, other),
+                    );
                   return (
                     <div
                       key={`${session.courseCode}-${session.type}-${session.groupNumber}-${session.startTime}-${session.room}`}
@@ -117,8 +131,16 @@ export function WeekGrid({ schedule }: WeekGridProps) {
                         "absolute flex flex-col overflow-hidden rounded-lg",
                         "px-2 py-1.5",
                         SLOT_CLASS[courseSlot(schedule, session.courseCode)],
+                        isOverlap &&
+                          "ring-2 ring-inset ring-destructive outline-2 outline-destructive",
                       )}
                     >
+                      {isOverlap && (
+                        <TriangleAlert
+                          aria-label="Overlaps another session"
+                          className="absolute right-1 top-1 size-4 rounded-full bg-destructive p-0.5 text-white"
+                        />
+                      )}
                       <span className="text-[13px] font-semibold">
                         {session.courseCode}
                       </span>

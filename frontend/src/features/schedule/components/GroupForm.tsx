@@ -201,6 +201,7 @@ export function GroupForm({
 
         <SchedulePreview
           untitled
+          highlightOverlaps
           parts={parts}
           emptyText="Tick a course and pick its lecture to see it here."
         />

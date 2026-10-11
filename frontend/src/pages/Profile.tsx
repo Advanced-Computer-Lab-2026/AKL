@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Alert } from "@/components/Alert";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -186,14 +187,8 @@ interface ProfileErrorProps {
 
 function ProfileError({ message, onRetry }: ProfileErrorProps) {
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-6 text-sm"
-    >
-      <p className="flex items-center gap-2 font-medium text-destructive">
-        <AlertCircle aria-hidden="true" className="size-4" />
-        {message}
-      </p>
+    <div className="flex flex-col items-start gap-3">
+      <Alert>{message}</Alert>
       <Button variant="outline" onClick={onRetry}>
         Try again
       </Button>

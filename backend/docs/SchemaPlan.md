@@ -330,7 +330,7 @@ COLLECTION groupSchedules (GroupSchedule)             // Req 28, 29 (the lecture
 COLLECTION scheduleTemplates (ScheduleTemplate)       // Req 28, 29 (many per group schedule, e.g. one per tutorial)
   term                   ObjectId -> academicTerms required  // denormalised from the group schedule
   groupSchedule          ObjectId -> groupSchedules required
-  templateIdentifier     String  required                    // e.g. the tutorial number "T01"
+  templateIdentifier     String  required                    // e.g. the tutorial number "1"
   entries                [ScheduleEntry] required            // lectureSlot copied from the group schedule (read-only); tutorialSlot / labSlot chosen per template
   publicationStatus      PublicationStatus = UNPUBLISHED     // only PUBLISHED templates create processed schedules
   createdBy              ObjectId -> users required

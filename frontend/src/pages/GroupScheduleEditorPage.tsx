@@ -23,7 +23,7 @@ function EditGroup({
   options: OfferingOption[];
 }) {
   const { state } = useApiResource(fetchGroup, groupId);
-  const title = "Edit group schedule";
+  const title = "Edit Group Schedule";
 
   if (state.status !== "ready") {
     return (
@@ -56,7 +56,7 @@ export function GroupScheduleEditorPage() {
     <div className="flex flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
       {state.status !== "ready" && (
         <PageHeader
-          title={groupId ? "Edit group schedule" : "New group schedule"}
+          title={groupId ? "Edit Group Schedule" : "New Group Schedule"}
           description={DESCRIPTION}
         />
       )}

@@ -20,6 +20,8 @@ interface SchedulePreviewProps {
   untitled?: boolean;
   /** What the dialog draws instead of `parts`, e.g. every tutorial slot of the group. */
   fullParts?: PreviewPart[];
+  /** Marks sessions that overlap, for forms where a clash must be fixed. */
+  highlightOverlaps?: boolean;
 }
 
 /** The weekly calendar of the slots chosen so far. */
@@ -29,6 +31,7 @@ export function SchedulePreview({
   compact = false,
   untitled = false,
   fullParts,
+  highlightOverlaps = false,
 }: SchedulePreviewProps) {
   const [open, setOpen] = React.useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -57,7 +60,7 @@ export function SchedulePreview({
           )}
         </div>
       )}
-      <WeekGrid schedule={preview} />
+      <WeekGrid schedule={preview} highlightOverlaps={highlightOverlaps} />
 
       {compact && (
         <Dialog

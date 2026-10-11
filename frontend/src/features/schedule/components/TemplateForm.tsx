@@ -42,20 +42,12 @@ interface TemplateFormProps {
   description: string;
 }
 
-/** "T2" -> "T3", keeping any zero padding ("T01" -> "T02"); "T1" for a group with none yet. */
+/** The tutorial number after the highest one of the group; "1" for a group with none yet. */
 function nextIdentifier(existing: ScheduleTemplate[], groupId: string) {
-  let next = { prefix: "T", number: 0, width: 1 };
-  for (const { groupSchedule, templateIdentifier } of existing) {
-    const match = /^(\D*)(\d+)$/.exec(templateIdentifier.trim());
-    if (groupSchedule === groupId && match && Number(match[2]) >= next.number) {
-      next = {
-        prefix: match[1],
-        number: Number(match[2]),
-        width: match[2].length,
-      };
-    }
-  }
-  return `${next.prefix}${String(next.number + 1).padStart(next.width, "0")}`;
+  const numbers = existing
+    .filter((t) => t.groupSchedule === groupId)
+    .map((t) => Number(t.templateIdentifier));
+  return String(Math.max(0, ...numbers.filter(Number.isFinite)) + 1);
 }
 
 function initialPicks(template?: ScheduleTemplate) {
@@ -118,6 +110,13 @@ export function TemplateForm({
       : [];
   });
   const clash = partsClash(parts);
+
+  // Every slot chosen so far, so a dropdown can hide what another choice already uses.
+  const chosenSlots = parts.flatMap(({ option, slotIds }) =>
+    option.slots
+      .filter((slot) => slotIds.includes(slot.id))
+      .map((slot) => ({ slot })),
+  );
 
   // Every tutorial and lab dropdown the course's hours call for must be filled.
   const unfilled = entries
@@ -212,9 +211,10 @@ export function TemplateForm({
           <TextField
             id="template-identifier"
             label="Tutorial number"
+            type="number"
+            min={1}
             className="h-9"
             required
-            maxLength={30}
             value={identifier}
             onChange={(event) => {
               setIdentifier(event.target.value);
@@ -269,6 +269,14 @@ export function TemplateForm({
                       picks={picks[entry.offering] ?? NO_PICKS}
                       fields={PICK_FIELDS}
                       lectures={lectures}
+                      takenBy={(field) =>
+                        chosenSlots
+                          .filter(
+                            ({ slot }) =>
+                              slot.id !== picks[entry.offering]?.[field],
+                          )
+                          .map(({ slot }) => slot)
+                      }
                       onPick={(field, slotId) =>
                         pick(entry.offering, field, slotId)
                       }
@@ -282,6 +290,7 @@ export function TemplateForm({
 
         <SchedulePreview
           untitled
+          highlightOverlaps
           parts={parts}
           emptyText="Choose a group schedule to see its lectures here, then add tutorials and labs."
         />
