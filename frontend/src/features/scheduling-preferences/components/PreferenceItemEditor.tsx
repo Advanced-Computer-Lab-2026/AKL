@@ -55,11 +55,11 @@ export function PreferenceItemEditor({
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground">
-            {priority}
-          </span>
-          Priority {priority}
+        <span
+          aria-label={`Priority ${priority}`}
+          className="grid size-7 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+        >
+          {priority}
         </span>
         <div className="flex items-center gap-1">
           <Button
