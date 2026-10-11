@@ -14,6 +14,7 @@ import { ADMIN_OFFERINGS_ROUTE } from "@/lib/navigation";
 import {
   createCourseOffering,
   updateCourseOffering,
+  publishCourseOffering,
   createSlotGroup,
   type InstructorOption,
 } from "../api";
@@ -21,6 +22,7 @@ import type {
   CourseOffering,
   CourseOfferingInput,
   EligibleGroup,
+  PublicationStatus,
   SlotGroupInput,
 } from "../types";
 
@@ -32,6 +34,7 @@ interface CourseOfferingFormProps {
   availableTerms: AcademicTerm[];
   availableInstructors: InstructorOption[];
   defaultTermId?: string;
+  publicationStatus?: PublicationStatus;
   onSavingChange?: (saving: boolean) => void;
 }
 
@@ -43,6 +46,7 @@ export function CourseOfferingForm({
   availableTerms,
   availableInstructors,
   defaultTermId,
+  publicationStatus,
   onSavingChange,
 }: CourseOfferingFormProps) {
   const { token } = useAuth();
@@ -74,7 +78,7 @@ export function CourseOfferingForm({
   // Instructor search state
   const [instructorSearch, setInstructorSearch] = useState("");
   const [isInstructorDropdownOpen, setIsInstructorDropdownOpen] = useState(false);
-  const instructorDropdownRef = useRef<HTMLDivElement>(null);
+  const instructorContainerRef = useRef<HTMLDivElement>(null);
   const instructorInputRef = useRef<HTMLInputElement>(null);
 
   const initialInstructorIds = (offering?.instructors || [])
@@ -103,23 +107,34 @@ export function CourseOfferingForm({
 
   // Close dropdowns on outside click
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (codeDropdownRef.current && !codeDropdownRef.current.contains(target)) {
+    const handleClickOutside = (event: Event) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (
+        codeDropdownRef.current &&
+        !codeDropdownRef.current.contains(target)
+      ) {
         setIsCodeDropdownOpen(false);
       }
-      if (nameDropdownRef.current && !nameDropdownRef.current.contains(target)) {
+      if (
+        nameDropdownRef.current &&
+        !nameDropdownRef.current.contains(target)
+      ) {
         setIsNameDropdownOpen(false);
       }
       if (
-        instructorDropdownRef.current &&
-        !instructorDropdownRef.current.contains(target)
+        instructorContainerRef.current &&
+        !instructorContainerRef.current.contains(target)
       ) {
         setIsInstructorDropdownOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside, true);
+    document.addEventListener("mousedown", handleClickOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", handleClickOutside, true);
+      document.removeEventListener("mousedown", handleClickOutside, true);
+    };
   }, []);
 
   // Filter courses by code
@@ -249,6 +264,7 @@ export function CourseOfferingForm({
       term,
       instructors: selectedInstructorIds,
       eligibleGroups: uniqueGroups,
+      ...(publicationStatus ? { publicationStatus } : {}),
     };
 
     void submit(async () => {
@@ -268,6 +284,9 @@ export function CourseOfferingForm({
             for (const s of draftSlots) {
               await createSlotGroup(token, newId, s);
             }
+          }
+          if (publicationStatus === "PUBLISHED") {
+            await publishCourseOffering(token, newId).catch(() => {});
           }
           toast.success("Course offering created successfully.");
           navigate(`${ADMIN_OFFERINGS_ROUTE}/${newId}?term=${term}`);
@@ -564,10 +583,7 @@ export function CourseOfferingForm({
         >
           <div className="flex flex-col justify-between h-full space-y-4">
             <div className="space-y-3">
-              <div
-                className="relative flex flex-col gap-1.5"
-                ref={instructorDropdownRef}
-              >
+              <div className="flex flex-col gap-1.5">
                 <label
                   className="text-sm font-medium"
                   htmlFor="instructor-search-input"
@@ -605,7 +621,7 @@ export function CourseOfferingForm({
                   </div>
                 )}
 
-                <div className="relative">
+                <div className="relative" ref={instructorContainerRef}>
                   <input
                     ref={instructorInputRef}
                     id="instructor-search-input"
@@ -621,6 +637,11 @@ export function CourseOfferingForm({
                     }}
                     onFocus={() => setIsInstructorDropdownOpen(true)}
                     onClick={() => setIsInstructorDropdownOpen(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setIsInstructorDropdownOpen(false);
+                      }
+                    }}
                   />
                   {instructorSearch && (
                     <button
@@ -635,61 +656,51 @@ export function CourseOfferingForm({
                       ✕
                     </button>
                   )}
-                </div>
 
-                {isInstructorDropdownOpen && (
-                  <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 max-h-56 overflow-y-auto bg-popover border border-border rounded-lg shadow-lg">
-                    <div className="p-2 border-b border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>Click to add instructors</span>
-                      <button
-                        type="button"
-                        onClick={() => setIsInstructorDropdownOpen(false)}
-                        className="font-medium hover:text-foreground"
-                      >
-                        Done
-                      </button>
-                    </div>
-                    {filteredInstructors.length > 0 ? (
-                      <ul className="divide-y divide-border/60">
-                        {filteredInstructors.map((inst) => {
-                          const instId = inst.id || inst._id || "";
-                          return (
-                            <li
-                              key={instId}
-                              className="p-2.5 text-xs cursor-pointer hover:bg-accent hover:text-accent-foreground flex justify-between items-center transition-colors"
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                handleAddInstructor(instId);
-                              }}
-                            >
-                              <div>
-                                <span className="font-semibold text-primary">
-                                  {inst.fullName}
-                                </span>
-                                {inst.email && (
-                                  <span className="ml-2 text-muted-foreground">
-                                    {inst.email}
+                  {isInstructorDropdownOpen && (
+                    <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-50 max-h-56 overflow-y-auto bg-popover border border-border rounded-lg shadow-lg">
+                      {filteredInstructors.length > 0 ? (
+                        <ul className="divide-y divide-border/60">
+                          {filteredInstructors.map((inst) => {
+                            const instId = inst.id || inst._id || "";
+                            return (
+                              <li
+                                key={instId}
+                                className="p-2.5 text-xs cursor-pointer hover:bg-accent hover:text-accent-foreground flex justify-between items-center transition-colors"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  handleAddInstructor(instId);
+                                }}
+                              >
+                                <div>
+                                  <span className="font-semibold text-primary">
+                                    {inst.fullName}
                                   </span>
-                                )}
-                              </div>
-                              <span className="text-primary font-medium">
-                                + Add
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : (
-                      <div className="p-3 text-xs text-muted-foreground">
-                        {availableInstructors.length === 0
-                          ? "Loading instructors..."
-                          : selectedInstructorIds.length === availableInstructors.length
-                            ? "All available instructors have been assigned."
-                            : `No matching instructors found for "${instructorSearch}"`}
-                      </div>
-                    )}
-                  </div>
-                )}
+                                  {inst.email && (
+                                    <span className="ml-2 text-muted-foreground">
+                                      {inst.email}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-primary font-medium">
+                                  + Add
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <div className="p-3 text-xs text-muted-foreground">
+                          {availableInstructors.length === 0
+                            ? "Loading instructors..."
+                            : selectedInstructorIds.length === availableInstructors.length
+                              ? "All available instructors have been assigned."
+                              : `No matching instructors found for "${instructorSearch}"`}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

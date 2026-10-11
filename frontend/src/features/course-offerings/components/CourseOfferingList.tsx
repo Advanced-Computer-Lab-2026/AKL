@@ -8,9 +8,9 @@ import { PUBLICATION_STATUS_LABEL } from "../labels";
 import type { CourseOffering, PublicationStatus } from "../types";
 
 const STATUS_TONE = {
-  PUBLISHED: "active",
-  UNPUBLISHED: "muted",
-} as const satisfies Record<PublicationStatus, "active" | "muted">;
+  PUBLISHED: "published",
+  UNPUBLISHED: "unpublished",
+} as const satisfies Record<PublicationStatus, "published" | "unpublished">;
 
 interface CourseOfferingListProps {
   offerings: readonly CourseOffering[];
@@ -48,7 +48,7 @@ export function CourseOfferingList({
       header: "Lecture Hours",
       className: "w-[10%] text-center whitespace-nowrap pl-2",
       cell: (o) => {
-        const h = getCourseHours(o.course?.code, o.course?.creditHours);
+        const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
         return (
           <span className="text-sm font-mono font-medium text-foreground">
             {h.lectureHours}h
@@ -61,7 +61,7 @@ export function CourseOfferingList({
       header: "Tutorial Hours",
       className: "w-[11%] text-center whitespace-nowrap",
       cell: (o) => {
-        const h = getCourseHours(o.course?.code, o.course?.creditHours);
+        const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
         return (
           <span className="text-sm font-mono font-medium text-foreground">
             {h.tutorialHours}h
@@ -74,7 +74,7 @@ export function CourseOfferingList({
       header: "Lab Hours",
       className: "w-[9%] text-center whitespace-nowrap",
       cell: (o) => {
-        const h = getCourseHours(o.course?.code, o.course?.creditHours);
+        const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
         return (
           <span className="text-sm font-mono font-medium text-foreground">
             {h.labHours}h

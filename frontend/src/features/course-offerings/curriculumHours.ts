@@ -113,7 +113,22 @@ export const CURRICULUM_HOURS_MAP: Record<
 export function getCourseHours(
   courseCode?: string,
   creditHours?: number,
+  course?: { lectureHours?: number; tutorialHours?: number; labHours?: number },
 ): ComponentHours {
+  if (
+    course &&
+    typeof course.lectureHours === "number" &&
+    typeof course.tutorialHours === "number" &&
+    typeof course.labHours === "number"
+  ) {
+    return {
+      lectureHours: course.lectureHours,
+      tutorialHours: course.tutorialHours,
+      labHours: course.labHours,
+      totalHours: course.lectureHours + course.tutorialHours + course.labHours,
+    };
+  }
+
   if (!courseCode) {
     const defaultCredits = creditHours ?? 4;
     return {

@@ -17,6 +17,7 @@ jest.mock("../src/models", () => ({
     findOne: jest.fn(),
     create: jest.fn(),
     deleteMany: jest.fn(),
+    updateMany: jest.fn(),
   },
   Instructor: {
     find: jest.fn(),
@@ -56,6 +57,9 @@ const TERM_ID = id(1);
 const COURSE_ID = id(2);
 const OFFERING_ID = id(3);
 const SLOT_ID = id(4);
+const INSTRUCTOR_ID = id(5);
+const NEW_COURSE_ID = id(6);
+const NEW_TERM_ID = id(7);
 
 describe("Course Offerings API", () => {
   let app;
@@ -93,6 +97,29 @@ describe("Course Offerings API", () => {
 
       expect(res.status).toBe(201);
       expect(res.body.data.course).toBe(COURSE_ID);
+    });
+
+    it("should create offering with publicationStatus, instructors, and eligibleGroups", async () => {
+      models.Course.findById.mockReturnValue(query({ _id: COURSE_ID }));
+      models.AcademicTerm.findById.mockReturnValue(query({ _id: TERM_ID }));
+      models.CourseOffering.findOne.mockReturnValue(query(null));
+      models.CourseOffering.create.mockImplementation(data => Promise.resolve({ _id: OFFERING_ID, ...data }));
+
+      const res = await request(app)
+        .post("/api/course-offerings")
+        .set(bearer(users.admin))
+        .send({
+          course: COURSE_ID,
+          term: TERM_ID,
+          publicationStatus: "PUBLISHED",
+          instructors: [INSTRUCTOR_ID],
+          eligibleGroups: [{ major: "CS", semester: 3 }],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.publicationStatus).toBe("PUBLISHED");
+      expect(res.body.data.instructors).toContain(INSTRUCTOR_ID);
+      expect(res.body.data.eligibleGroups).toEqual([{ major: "CS", semester: 3 }]);
     });
 
     it("should reject if student", async () => {
@@ -162,6 +189,104 @@ describe("Course Offerings API", () => {
       expect(res.status).toBe(200);
       expect(res.body.data._id).toBe(OFFERING_ID);
       expect(res.body.data.slots.length).toBe(1);
+    });
+  });
+
+  describe("PUT /api/course-offerings/:id", () => {
+    it("should update offering fields and save to database", async () => {
+      const mockOffering = {
+        _id: OFFERING_ID,
+        course: COURSE_ID,
+        term: TERM_ID,
+        instructors: [],
+        eligibleGroups: [],
+        publicationStatus: "UNPUBLISHED",
+        save: jest.fn().mockResolvedValue(true),
+        populate: jest.fn().mockImplementation(function() { return Promise.resolve(this); }),
+      };
+      models.CourseOffering.findById.mockReturnValue(query(mockOffering));
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}`)
+        .set(bearer(users.admin))
+        .send({
+          instructors: [INSTRUCTOR_ID],
+          eligibleGroups: [{ major: "DMET", semester: 6 }],
+          publicationStatus: "PUBLISHED",
+        });
+
+      expect(res.status).toBe(200);
+      expect(mockOffering.instructors).toEqual([INSTRUCTOR_ID]);
+      expect(mockOffering.eligibleGroups).toEqual([{ major: "DMET", semester: 6 }]);
+      expect(mockOffering.publicationStatus).toBe("PUBLISHED");
+      expect(mockOffering.save).toHaveBeenCalled();
+    });
+
+    it("should reject unpublishing if students assigned in slots", async () => {
+      const mockOffering = { _id: OFFERING_ID, publicationStatus: "PUBLISHED" };
+      models.CourseOffering.findById.mockReturnValue(query(mockOffering));
+      models.SlotGroup.find.mockReturnValue(query([{ _id: SLOT_ID, assignedCount: 3 }]));
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}`)
+        .set(bearer(users.admin))
+        .send({ publicationStatus: "UNPUBLISHED" });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("should reject changing course or term if students assigned in slots", async () => {
+      const mockOffering = { _id: OFFERING_ID, course: COURSE_ID, term: TERM_ID };
+      models.CourseOffering.findById.mockReturnValue(query(mockOffering));
+      models.SlotGroup.find.mockReturnValue(query([{ _id: SLOT_ID, assignedCount: 1 }]));
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}`)
+        .set(bearer(users.admin))
+        .send({ course: NEW_COURSE_ID });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("should reject if changed course and term already exist in another offering", async () => {
+      const mockOffering = { _id: OFFERING_ID, course: COURSE_ID, term: TERM_ID };
+      models.CourseOffering.findById.mockReturnValue(query(mockOffering));
+      models.SlotGroup.find.mockReturnValue(query([]));
+      models.Course.findById.mockReturnValue(query({ _id: NEW_COURSE_ID }));
+      models.CourseOffering.findOne.mockReturnValue(query({ _id: "other_offering" }));
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}`)
+        .set(bearer(users.admin))
+        .send({ course: NEW_COURSE_ID });
+
+      expect(res.status).toBe(409);
+    });
+
+    it("should update term and propagate to slot groups when changed", async () => {
+      const mockOffering = {
+        _id: OFFERING_ID,
+        course: COURSE_ID,
+        term: TERM_ID,
+        save: jest.fn().mockResolvedValue(true),
+        populate: jest.fn().mockImplementation(function() { return Promise.resolve(this); }),
+      };
+      models.CourseOffering.findById.mockReturnValue(query(mockOffering));
+      models.SlotGroup.find.mockReturnValue(query([]));
+      models.AcademicTerm.findById.mockReturnValue(query({ _id: NEW_TERM_ID }));
+      models.CourseOffering.findOne.mockReturnValue(query(null));
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}`)
+        .set(bearer(users.admin))
+        .send({ term: NEW_TERM_ID });
+
+      expect(res.status).toBe(200);
+      expect(models.SlotGroup.updateMany).toHaveBeenCalledWith(
+        { offering: OFFERING_ID },
+        { term: NEW_TERM_ID }
+      );
+      expect(mockOffering.save).toHaveBeenCalled();
     });
   });
 
@@ -304,6 +429,72 @@ describe("Course Offerings API", () => {
       expect(res.status).toBe(200);
       expect(mockSlot.type).toBe("TUTORIAL");
       expect(mockSlot.save).toHaveBeenCalled();
+    });
+
+    it("should update slot schedule (day, startTime, endTime, room) when no conflict", async () => {
+      const mockSlot = {
+        _id: SLOT_ID,
+        term: TERM_ID,
+        room: "H20",
+        day: "MONDAY",
+        startTime: "09:00",
+        endTime: "10:30",
+        assignedCount: 0,
+        save: jest.fn().mockResolvedValue(true),
+      };
+      models.SlotGroup.findOne.mockReturnValueOnce(query(mockSlot)); // Slot lookup
+      models.SlotGroup.findOne.mockReturnValueOnce(query(null)); // Conflict check
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/slots/${SLOT_ID}`)
+        .set(bearer(users.admin))
+        .send({
+          day: "TUESDAY",
+          startTime: "10:00",
+          endTime: "11:30",
+          room: "C301",
+        });
+
+      expect(res.status).toBe(200);
+      expect(mockSlot.day).toBe("TUESDAY");
+      expect(mockSlot.startTime).toBe("10:00");
+      expect(mockSlot.endTime).toBe("11:30");
+      expect(mockSlot.room).toBe("C301");
+      expect(mockSlot.save).toHaveBeenCalled();
+    });
+
+    it("should reject updating slot when startTime is after or equal to endTime", async () => {
+      const mockSlot = { _id: SLOT_ID, startTime: "09:00", endTime: "10:30", assignedCount: 0 };
+      models.SlotGroup.findOne.mockReturnValue(query(mockSlot));
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/slots/${SLOT_ID}`)
+        .set(bearer(users.admin))
+        .send({ startTime: "12:00", endTime: "10:00" });
+
+      expect(res.status).toBe(400);
+    });
+
+    it("should reject updating slot if room and time conflict exists", async () => {
+      const mockSlot = {
+        _id: SLOT_ID,
+        term: TERM_ID,
+        room: "H20",
+        day: "MONDAY",
+        startTime: "09:00",
+        endTime: "10:30",
+        assignedCount: 0,
+        save: jest.fn(),
+      };
+      models.SlotGroup.findOne.mockReturnValueOnce(query(mockSlot)); // Slot lookup
+      models.SlotGroup.findOne.mockReturnValueOnce(query({ _id: "other_slot", startTime: "10:00", endTime: "11:30" })); // Conflict detected
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/slots/${SLOT_ID}`)
+        .set(bearer(users.admin))
+        .send({ room: "C301", startTime: "10:00", endTime: "11:30" });
+
+      expect(res.status).toBe(409);
     });
   });
 

@@ -45,11 +45,16 @@ const createOffering = async (data, user) => {
     throw new AppError("Offering already exists for this course and term", 409);
   }
 
-  return CourseOffering.create({
+  const offering = await CourseOffering.create({
     ...data,
     createdBy: user,
-    updatedBy: user
+    updatedBy: user,
   });
+
+  if (typeof offering.populate === "function") {
+    await offering.populate("course term instructors");
+  }
+  return offering;
 };
 
 const getOfferings = async (query = {}) => {
@@ -62,7 +67,7 @@ const getOfferings = async (query = {}) => {
   if (publicationStatus) filter.publicationStatus = publicationStatus;
 
   const results = await CourseOffering.find(filter)
-    .populate("course", "code name lectureHours tutorialHours labHours courseType recommendedSemester")
+    .populate("course", "code name lectureHours tutorialHours labHours courseType recommendedSemester creditHours")
     .populate("term", "academicYear season")
     .populate("instructors", "fullName email")
     .skip(skip)
@@ -119,7 +124,7 @@ const getOfferingById = async (id) => {
   const slots = await SlotGroup.find({ offering: id });
   
   // Convert offering to plain object so we can attach slots
-  const offeringObj = offering.toObject();
+  const offeringObj = typeof offering.toObject === "function" ? offering.toObject() : { ...offering };
   offeringObj.slots = slots;
   
   return offeringObj;
@@ -129,8 +134,18 @@ const updateOffering = async (id, updateBody, user) => {
   const offering = await CourseOffering.findById(id);
   if (!offering) throw new AppError("Offering not found", 404);
 
-  const targetCourse = updateBody.course || offering.course;
-  const targetTerm = updateBody.term || offering.term;
+  const currentCourseId = offering.course?._id || offering.course;
+  const currentTermId = offering.term?._id || offering.term;
+  const targetCourse = updateBody.course || currentCourseId;
+  const targetTerm = updateBody.term || currentTermId;
+
+  if (updateBody.publicationStatus === "UNPUBLISHED" && offering.publicationStatus === "PUBLISHED") {
+    const slots = await SlotGroup.find({ offering: id });
+    const hasAssigned = slots.some(slot => slot.assignedCount > 0);
+    if (hasAssigned) {
+      throw new AppError("Cannot unpublish offering with assigned students", 400);
+    }
+  }
 
   if (updateBody.course || updateBody.term) {
     const slots = await SlotGroup.find({ offering: id });
@@ -157,7 +172,7 @@ const updateOffering = async (id, updateBody, user) => {
       throw new AppError("Offering already exists for this course and term", 409);
     }
 
-    if (updateBody.term && updateBody.term.toString() !== offering.term.toString()) {
+    if (updateBody.term && currentTermId && updateBody.term.toString() !== currentTermId.toString()) {
       await SlotGroup.updateMany({ offering: id }, { term: updateBody.term });
     }
   }
@@ -165,6 +180,9 @@ const updateOffering = async (id, updateBody, user) => {
   Object.assign(offering, updateBody);
   offering.updatedBy = user;
   await offering.save();
+  if (typeof offering.populate === "function") {
+    await offering.populate("course term instructors");
+  }
   return offering;
 };
 
@@ -199,6 +217,9 @@ const publishOffering = async (id, publicationStatus, user) => {
   offering.publicationStatus = publicationStatus;
   offering.updatedBy = user;
   await offering.save();
+  if (typeof offering.populate === "function") {
+    await offering.populate("course term instructors");
+  }
   return offering;
 };
 
@@ -206,7 +227,8 @@ const createSlot = async (offeringId, data) => {
   const offering = await CourseOffering.findById(offeringId);
   if (!offering) throw new AppError("Offering not found", 404);
 
-  await checkSlotConflict(offering.term, data.room, data.day, data.startTime, data.endTime);
+  const room = data.room.trim().toUpperCase();
+  await checkSlotConflict(offering.term, room, data.day, data.startTime, data.endTime);
 
   let groupNumber = data.groupNumber;
   if (!groupNumber) {
@@ -221,6 +243,7 @@ const createSlot = async (offeringId, data) => {
 
   const slot = await SlotGroup.create({
     ...data,
+    room,
     groupNumber,
     offering: offeringId,
     term: offering.term,
@@ -240,10 +263,18 @@ const updateSlot = async (offeringId, slotId, updateBody) => {
     );
   }
 
+  if (updateBody.room) {
+    updateBody.room = updateBody.room.trim().toUpperCase();
+  }
+
   const room = updateBody.room || slot.room;
   const day = updateBody.day || slot.day;
   const startTime = updateBody.startTime || slot.startTime;
   const endTime = updateBody.endTime || slot.endTime;
+
+  if (startTime >= endTime) {
+    throw new AppError("endTime must be after startTime", 400);
+  }
 
   const isScheduleChanged =
     (updateBody.room && updateBody.room !== slot.room) ||

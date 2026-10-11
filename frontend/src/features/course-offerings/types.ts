@@ -33,6 +33,7 @@ export interface CourseOfferingInput {
   term: string;
   instructors: string[];
   eligibleGroups: EligibleGroup[];
+  publicationStatus?: PublicationStatus;
 }
 
 export interface SlotGroup {

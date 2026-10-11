@@ -95,9 +95,6 @@ export function validateCourseForm(values: CourseFormValues): CourseFormErrors {
     errors.recommendedSemester = "Choose a semester from 1 to 10.";
   }
 
-  function parseHours(value: string) {
-    return Number(value);
-  }
   if (values.offeringSeasons.length === 0) {
     errors.offeringSeasons = "Select at least one offering season.";
   }
