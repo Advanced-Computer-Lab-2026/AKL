@@ -2,6 +2,7 @@ import { Bell } from "lucide-react";
 import { Link } from "react-router";
 
 import { Logo } from "@/components/Logo";
+import { UnreadBadge } from "@/components/UnreadBadge";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { Button } from "@/components/ui/button";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
@@ -45,9 +46,10 @@ export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) 
           size="icon"
           aria-label="Notifications"
           render={<Link to={NOTIFICATIONS_ROUTE} />}
-          className="md:hidden"
+          className="relative md:hidden"
         >
           <Bell aria-hidden="true" />
+          <UnreadBadge />
         </Button>
         <SettingsMenu side="bottom" onLogout={onLogout} className="md:hidden" />
       </div>

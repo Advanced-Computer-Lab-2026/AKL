@@ -4,7 +4,7 @@ import type { OfferingOption, SlotOption } from "../types";
 import { DAY_LABEL, slotsOverlap } from "../utils";
 
 function lectureLabel(slot: SlotOption) {
-  return `G${slot.groupNumber} · ${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+  return `${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
 }
 
 /** Tutorial and lab picks shown under the lecture, for schedules that choose all three. */

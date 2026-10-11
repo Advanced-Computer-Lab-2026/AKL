@@ -22,7 +22,9 @@ const removeAdvisor = asyncHandler(async (req, res) => {
   const { email } = req.params;
   const coordinatorId = req.user._id;
 
-  await advisorService.removeAdvisor(email, coordinatorId);
+  await advisorService.removeAdvisor(email, coordinatorId, {
+    force: req.query.force === "true",
+  });
 
   return res.json({
     success: true,

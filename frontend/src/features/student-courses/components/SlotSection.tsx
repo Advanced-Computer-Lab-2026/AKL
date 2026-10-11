@@ -29,7 +29,7 @@ function SlotFact({
   );
 }
 
-/** One assigned slot type (Lecture, Tutorial or Lab) and its group(s). */
+/** One assigned slot type (Lecture, Tutorial or Lab). */
 export function SlotSection({ label, slots }: SlotSectionProps) {
   return (
     <section className="border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0">
@@ -38,7 +38,7 @@ export function SlotSection({ label, slots }: SlotSectionProps) {
       {slots.map((slot) => (
         <div
           key={`${slot.groupNumber}-${slot.day}-${slot.startTime}`}
-          className="mt-2.5 flex items-start justify-between gap-4"
+          className="mt-2.5"
         >
           <dl className="flex flex-col gap-1.5 text-base">
             <SlotFact icon={CalendarDays} label="Day">
@@ -53,9 +53,6 @@ export function SlotSection({ label, slots }: SlotSectionProps) {
               {slot.room}
             </SlotFact>
           </dl>
-          <span className="shrink-0 rounded-full bg-pill px-3 py-1 text-sm font-semibold whitespace-nowrap text-pill-foreground tabular-nums">
-            Group {slot.groupNumber}
-          </span>
         </div>
       ))}
     </section>

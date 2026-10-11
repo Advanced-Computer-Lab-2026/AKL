@@ -1,25 +1,14 @@
-import { cn } from "@/lib/utils";
+import { StatusPill } from "@/components/StatusPill";
 
 interface AccountStatusBadgeProps {
   isActive: boolean;
 }
 
-/**
- * A student's account state, as a pill the same shape as the workflow status:
- * the palette's sage green for Active and its brick red for Inactive. The word
- * is always written out; the colour only adds a quick cue.
- */
+/** A student's account state, in the same on/off colours as every other done/undone status. */
 export function AccountStatusBadge({ isActive }: AccountStatusBadgeProps) {
   return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap",
-        isActive
-          ? "bg-course-1 text-course-1-foreground"
-          : "bg-failed text-failed-foreground",
-      )}
-    >
+    <StatusPill tone={isActive ? "on" : "off"}>
       {isActive ? "Active" : "Inactive"}
-    </span>
+    </StatusPill>
   );
 }

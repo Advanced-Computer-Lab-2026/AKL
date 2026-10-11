@@ -1,6 +1,10 @@
 import * as React from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { toast } from "sonner";
+
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Select } from "@/components/ui/select";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
@@ -9,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { fetchTerms } from "@/features/academic-terms/api";
 import type { AcademicTerm } from "@/features/academic-terms/types";
 import {
+  deleteCourseOffering,
   fetchCourseOfferings,
   CourseOfferingList,
   OfferingDetailsDialog,
@@ -29,6 +34,7 @@ export function CourseOfferingsPage() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [loadingTerms, setLoadingTerms] = React.useState(true);
   const [loadingOfferings, setLoadingOfferings] = React.useState(true);
+  const [pendingDelete, setPendingDelete] = React.useState<CourseOffering | null>(null);
   const [viewingOffering, setViewingOffering] = React.useState<CourseOffering | null>(null);
 
   // 1. Fetch available academic terms
@@ -81,6 +87,20 @@ export function CourseOfferingsPage() {
       isCancelled = true;
     };
   }, [token, selectedTermId]);
+
+  const handleDelete = async () => {
+    if (!token || !pendingDelete) return;
+    const id = pendingDelete.id || (pendingDelete as unknown as Record<string, string>)._id;
+    try {
+      await deleteCourseOffering(token, id);
+      setOfferings((prev) => prev.filter((o) => (o.id || (o as unknown as Record<string, string>)._id) !== id));
+      toast.success("Course offering deleted successfully.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete offering");
+    } finally {
+      setPendingDelete(null);
+    }
+  };
 
   const handleTermChange = (newTermId: string) => {
     setSelectedTermId(newTermId);
@@ -142,19 +162,19 @@ export function CourseOfferingsPage() {
           >
             Academic Term:
           </label>
-          <select
+          <Select
             id="term-selector"
             value={selectedTermId}
             onChange={(e) => handleTermChange(e.target.value)}
             disabled={loadingTerms}
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-auto w-auto rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring"
           >
             {terms.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.season} {t.academicYear}
               </option>
             ))}
-          </select>
+          </Select>
           {selectedTerm && (
             <span className="text-xs text-muted-foreground hidden md:inline">
               ({selectedTerm.status})
@@ -214,12 +234,25 @@ export function CourseOfferingsPage() {
           <CourseOfferingList
             offerings={pageItems}
             onView={(offering) => setViewingOffering(offering)}
+            onDelete={setPendingDelete}
             getEditHref={(id) =>
               `${ADMIN_OFFERINGS_ROUTE}/${id}?term=${selectedTermId}`
             }
           />
         )}
       </ListPanel>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete Course Offering?"
+        description={`Are you sure you want to delete the offering for ${pendingDelete?.course.code ?? "this course"}? This action cannot be undone.`}
+        confirmLabel="Delete"
+        isDestructive
+        onConfirm={() => void handleDelete()}
+      />
 
       {/* Modal Dialog for Viewing Offering Details and Slots (Req 23) */}
       <OfferingDetailsDialog

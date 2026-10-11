@@ -62,12 +62,13 @@ const resolveEntries = async (termId, entries, fields = SLOT_FIELDS) => {
   const offerings = await CourseOffering.find({
     _id: { $in: offeringIds },
     term: termId,
+    publicationStatus: "PUBLISHED",
   }).select("course");
   const offeringById = new Map(offerings.map((o) => [String(o._id), o]));
   const missing = offeringIds.find((id) => !offeringById.has(id));
   if (missing) {
     throw new AppError(
-      `Course offering ${missing} was not found in the current term.`,
+      `Course offering ${missing} was not found among the current term's published offerings.`,
       400,
       "OFFERING_NOT_FOUND",
     );

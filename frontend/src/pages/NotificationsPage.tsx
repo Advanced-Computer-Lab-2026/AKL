@@ -5,6 +5,7 @@ import { Alert } from "@/components/Alert";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
+import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { ResourceContent } from "@/components/ResourceContent";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +46,7 @@ export function NotificationsPage() {
     try {
       await action(token);
       resource.reload();
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
     } catch (error: unknown) {
       setActionError(
         error instanceof Error

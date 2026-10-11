@@ -1,12 +1,11 @@
 import * as React from "react";
-import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { BackLink } from "@/components/BackLink";
 import { AuthPageLayout } from "@/components/AuthPageLayout";
 import { Spinner } from "@/components/Spinner";
 import { TextField } from "@/components/TextField";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/features/auth/components/PasswordField";
 import { ApiError } from "@/lib/api";
 import { forgotPasswordRequest, resetPasswordRequest } from "@/lib/auth-api";
@@ -47,10 +46,7 @@ export function ForgotPasswordPage() {
   };
 
   const backToSignIn = (
-    <Link to="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
-      <ArrowLeft />
-      Back to sign in
-    </Link>
+    <BackLink to="/">Back to sign in</BackLink>
   );
 
   if (step === "done") {

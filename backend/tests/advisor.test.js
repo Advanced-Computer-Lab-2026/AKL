@@ -74,6 +74,30 @@ describe("Advisor Service", () => {
       }));
     });
 
+    it("refuses to remove an advisor who still has students unless forced", async () => {
+      mockAdvisorUser.advisorProfile = { advisingStatus: AdvisingStatus.ACTIVE };
+      User.findOne.mockResolvedValue(mockAdvisorUser);
+      User.countDocuments.mockResolvedValue(2);
+
+      await expect(advisorService.removeAdvisor(mockAdvisorUser.email, mockCoordinatorId)).rejects.toMatchObject({
+        code: "ADVISOR_HAS_STUDENTS",
+        details: { studentCount: 2 },
+      });
+      expect(mockAdvisorUser.advisorProfile.advisingStatus).toBe(AdvisingStatus.ACTIVE);
+      expect(User.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("when forced, ends the students' current assignment and removes the advisor", async () => {
+      mockAdvisorUser.advisorProfile = { advisingStatus: AdvisingStatus.ACTIVE };
+      User.findOne.mockResolvedValue(mockAdvisorUser);
+      User.countDocuments.mockResolvedValue(2);
+
+      await advisorService.removeAdvisor(mockAdvisorUser.email, mockCoordinatorId, { force: true });
+
+      expect(User.updateMany).toHaveBeenCalledTimes(1);
+      expect(mockAdvisorUser.advisorProfile.advisingStatus).toBe(AdvisingStatus.REMOVED);
+    });
+
     it("should throw 404 if advisor is not in the advising system", async () => {
       mockAdvisorUser.advisorProfile = null;
       User.findOne.mockResolvedValue(mockAdvisorUser);

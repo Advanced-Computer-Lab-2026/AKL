@@ -32,7 +32,7 @@ export function PrerequisitePicker({
     );
 
   return (
-    <SectionCard title="Prerequisites">
+    <SectionCard title="Prerequisites (optional)">
       <div className="flex flex-col gap-4">
         {chosen.length > 0 ? (
           <ul
@@ -56,12 +56,7 @@ export function PrerequisitePicker({
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No prerequisites. Students can take this course without finishing
-            another one first.
-          </p>
-        )}
+        ) : null}
         {error && <Alert>{error}</Alert>}
         <PrerequisiteSuggestions
           courseId={courseId}

@@ -164,8 +164,8 @@ export function TemplateTable({
                     <StatusPill
                       tone={
                         template.publicationStatus === "PUBLISHED"
-                          ? "published"
-                          : "unpublished"
+                          ? "on"
+                          : "off"
                       }
                     >
                       {template.publicationStatus === "PUBLISHED"

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
@@ -155,7 +156,7 @@ export function SlotGroupForm({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="flex flex-col gap-1.5">
           <label className="font-medium text-sm">Slot Type</label>
-          <select
+          <Select
             className="border border-border p-2 rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
             value={type}
             onChange={(e) => handleFieldChange(setType, e.target.value as SlotType)}
@@ -163,12 +164,12 @@ export function SlotGroupForm({
             <option value="LECTURE">{SLOT_TYPE_LABEL.LECTURE}</option>
             <option value="TUTORIAL">{SLOT_TYPE_LABEL.TUTORIAL}</option>
             <option value="LAB">{SLOT_TYPE_LABEL.LAB}</option>
-          </select>
+          </Select>
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label className="font-medium text-sm">Day</label>
-          <select
+          <Select
             className="border border-border p-2 rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
             value={day}
             onChange={(e) => handleFieldChange(setDay, e.target.value as Day)}
@@ -178,12 +179,12 @@ export function SlotGroupForm({
                 {DAY_LABEL[d]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label className="font-medium text-sm">Time Slot</label>
-          <select
+          <Select
             className="border border-border p-2 rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
             value={slotIndex}
             onChange={(e) => handleFieldChange(setSlotIndex, Number(e.target.value))}
@@ -193,7 +194,7 @@ export function SlotGroupForm({
                 {t.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="flex flex-col gap-1.5">

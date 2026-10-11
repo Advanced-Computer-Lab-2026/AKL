@@ -53,7 +53,7 @@ export function TermDatesSection({
       <div className="flex flex-col gap-6">
         {DATE_GROUPS.map(({ legend, fields }) => (
           <fieldset key={legend}>
-            <legend className="mb-3 text-sm font-semibold">{legend}</legend>
+            <legend className="sr-only">{legend}</legend>
             <div className="grid gap-4 md:grid-cols-2">
               {fields.map(({ name, label }) => (
                 <DateField

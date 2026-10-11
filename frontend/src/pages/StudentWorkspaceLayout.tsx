@@ -1,9 +1,8 @@
 import * as React from "react";
-import { ArrowLeft } from "lucide-react";
-import { Link, Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { Outlet, useLocation, useNavigate, useParams } from "react-router";
 
+import { BackLink } from "@/components/BackLink";
 import { RecordTabs } from "@/components/RecordTabs";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { useAdvisingStudent } from "@/features/advising-students";
 import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -35,27 +34,9 @@ function BackToStudents({ role }: { role: Role }) {
   // Opened from the list: go back so its search, filters and page are kept.
   // Opened directly (no earlier page in the app): link to the list instead.
   return cameFromApp ? (
-    <Button
-      variant="outline"
-      size="lg"
-      className="self-start"
-      onClick={() => navigate(-1)}
-    >
-      <ArrowLeft />
-      Back to students
-    </Button>
+    <BackLink onClick={() => navigate(-1)}>Back to students</BackLink>
   ) : (
-    <Link
-      to={studentListPath(role)}
-      className={buttonVariants({
-        variant: "outline",
-        size: "lg",
-        className: "self-start",
-      })}
-    >
-      <ArrowLeft />
-      Back to students
-    </Link>
+    <BackLink to={studentListPath(role)}>Back to students</BackLink>
   );
 }
 

@@ -1,6 +1,8 @@
+import { Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/StatusPill";
 
 import { getCourseHours } from "../curriculumHours";
@@ -8,20 +10,22 @@ import { PUBLICATION_STATUS_LABEL } from "../labels";
 import type { CourseOffering, PublicationStatus } from "../types";
 
 const STATUS_TONE = {
-  PUBLISHED: "published",
-  UNPUBLISHED: "unpublished",
-} as const satisfies Record<PublicationStatus, "published" | "unpublished">;
+  PUBLISHED: "on",
+  UNPUBLISHED: "off",
+} as const satisfies Record<PublicationStatus, "on" | "off">;
 
 interface CourseOfferingListProps {
   offerings: readonly CourseOffering[];
   getEditHref: (offeringId: string) => string;
   onView: (offering: CourseOffering) => void;
+  onDelete: (offering: CourseOffering) => void;
 }
 
 export function CourseOfferingList({
   offerings,
   getEditHref,
   onView,
+  onDelete,
 }: CourseOfferingListProps) {
   const columns: DataTableColumn<CourseOffering>[] = [
     {
@@ -48,7 +52,11 @@ export function CourseOfferingList({
       header: "Lecture Hours",
       className: "w-[12%] text-center whitespace-nowrap pl-2",
       cell: (o) => {
-        const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
+        const h = getCourseHours(
+          o.course?.code,
+          o.course?.creditHours,
+          o.course,
+        );
         return (
           <span className="text-sm font-mono font-medium text-foreground">
             {h.lectureHours}h
@@ -61,7 +69,11 @@ export function CourseOfferingList({
       header: "Tutorial Hours",
       className: "w-[13%] text-center whitespace-nowrap",
       cell: (o) => {
-        const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
+        const h = getCourseHours(
+          o.course?.code,
+          o.course?.creditHours,
+          o.course,
+        );
         return (
           <span className="text-sm font-mono font-medium text-foreground">
             {h.tutorialHours}h
@@ -74,7 +86,11 @@ export function CourseOfferingList({
       header: "Lab Hours",
       className: "w-[10%] text-center whitespace-nowrap",
       cell: (o) => {
-        const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
+        const h = getCourseHours(
+          o.course?.code,
+          o.course?.creditHours,
+          o.course,
+        );
         return (
           <span className="text-sm font-mono font-medium text-foreground">
             {h.labHours}h
@@ -89,7 +105,9 @@ export function CourseOfferingList({
       cell: (o) => {
         if (!o.eligibleGroups || o.eligibleGroups.length === 0) return "-";
         const labels = new Set<string>();
-        const sorted = [...o.eligibleGroups].sort((a, b) => a.semester - b.semester);
+        const sorted = [...o.eligibleGroups].sort(
+          (a, b) => a.semester - b.semester,
+        );
         for (const g of sorted) {
           if (g.semester < 5) {
             labels.add(`Semester ${g.semester}`);
@@ -132,13 +150,25 @@ export function CourseOfferingList({
               View
               <span className="sr-only"> {o.course.code} offering</span>
             </button>
-            <Link
-              to={getEditHref(id)}
-              className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title="Edit"
+              render={<Link to={getEditHref(id)} />}
             >
-              Edit
-              <span className="sr-only"> {o.course.code} offering</span>
-            </Link>
+              <Pencil />
+              <span className="sr-only">Edit {o.course.code} offering</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title="Delete"
+              className="text-destructive"
+              onClick={() => onDelete(o)}
+            >
+              <Trash2 />
+              <span className="sr-only">Delete {o.course.code} offering</span>
+            </Button>
           </div>
         );
       },

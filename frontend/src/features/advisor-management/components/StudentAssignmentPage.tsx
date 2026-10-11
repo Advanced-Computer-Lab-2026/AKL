@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { apiRequest, ApiError } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { Select } from "@/components/ui/select";
 import { SectionCard } from "@/components/SectionCard";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function StudentAssignmentPage() {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <label className="text-sm font-semibold">Select Student</label>
-            <select
+            <Select
               className="h-11 rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
               value={selectedStudentId || ""}
               onChange={(e) => setSelectedStudentId(e.target.value || null)}
@@ -88,7 +89,7 @@ export function StudentAssignmentPage() {
               {students.map(s => (
                 <option key={s.id} value={s.id}>{s.fullName} ({s.email})</option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {selectedStudent && (

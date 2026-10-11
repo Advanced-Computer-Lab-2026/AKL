@@ -110,7 +110,7 @@ export function AdvisingStudentsPage() {
     <div className="flex flex-col gap-5">
       <div>
         <h2 className="font-heading text-2xl font-semibold">
-          Advising students
+          Advising Students
         </h2>
         <p className="text-sm text-muted-foreground">
           {meta?.term
@@ -160,7 +160,9 @@ export function AdvisingStudentsPage() {
             ? isFiltering
               ? `${meta.total} of ${meta.counts.all} students match`
               : `${meta.counts.all} students`
-            : "Loading…"
+            : status === "error"
+              ? "Not found"
+              : "Loading…"
         }
         footer={
           (status === "ready" || status === "refreshing") && meta ? (

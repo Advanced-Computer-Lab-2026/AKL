@@ -62,17 +62,42 @@ const addAdvisor = async (email, coordinatorId) => {
  *
  * @param {string} email - The advisor's GUC email.
  * @param {import("mongoose").Types.ObjectId} coordinatorId - The coordinator performing the action.
+ * @param {{ force?: boolean }} [options] - `force` removes an advisor who still has students, leaving them unassigned.
  * @returns {Promise<void>}
- * @throws {AppError} 404 if user not found or not an advisor.
+ * @throws {AppError} 404 if user not found or not an advisor; 409 ADVISOR_HAS_STUDENTS if they have students and `force` is not set.
  */
-const removeAdvisor = async (email, coordinatorId) => {
+const removeAdvisor = async (email, coordinatorId, { force = false } = {}) => {
   const user = await User.findOne({ email, role: Role.ADVISOR });
 
   if (!user || !user.advisorProfile) {
     throw new AppError("Advisor not found in the advising system.", 404, "ADVISOR_NOT_FOUND");
   }
 
+  const current = { $elemMatch: { advisor: user._id, endedAt: null } };
+  const studentCount = await User.countDocuments({ role: Role.STUDENT, "studentProfile.advisorHistory": current });
+  if (studentCount > 0 && !force) {
+    throw new AppError(
+      `This advisor still has ${studentCount} assigned student${studentCount === 1 ? "" : "s"}.`,
+      409,
+      "ADVISOR_HAS_STUDENTS",
+      { studentCount },
+    );
+  }
+
   const now = new Date();
+  if (studentCount > 0) {
+    // Ends their current assignment, so they show as "Not assigned" until a coordinator reassigns them.
+    await User.updateMany(
+      { role: Role.STUDENT, "studentProfile.advisorHistory": current },
+      {
+        $set: {
+          "studentProfile.advisorHistory.$[a].endedAt": now,
+          "studentProfile.advisorHistory.$[a].endedBy": coordinatorId,
+        },
+      },
+      { arrayFilters: [{ "a.advisor": user._id, "a.endedAt": null }] },
+    );
+  }
   user.advisorProfile.advisingStatus = AdvisingStatus.REMOVED;
   user.advisorProfile.removedAt = now;
   user.advisorProfile.removedBy = coordinatorId;
@@ -90,7 +115,7 @@ const removeAdvisor = async (email, coordinatorId) => {
     action: "ADVISOR_REMOVED",
     entityType: "User",
     entityId: user._id,
-    details: { email: user.email },
+    details: { email: user.email, unassignedStudents: studentCount },
   });
 
   // Send notification email (Req 13)
