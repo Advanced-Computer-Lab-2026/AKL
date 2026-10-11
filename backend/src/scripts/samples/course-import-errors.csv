@@ -1,0 +1,8 @@
+code,name,lectureHours,tutorialHours,labHours,courseType,faculty,majors,recommendedSemester,offeringSeasons,prerequisites
+DEMO 911,,2,2,0,ELECTIVE,MET,CS,9,WINTER,
+DEMO 912,Bad Hours And Type,2,abc,0,OPTIONAL,MET,CS,9,WINTER,
+DEMO 913,Bad Major Semester Season,2,2,0,CORE,MET,EE,12,AUTUMN,
+DEMO 914,Unknown Prerequisite,2,2,0,CORE,MET,CS,9,WINTER,NOPE 999
+DEMO 915,Own Prerequisite,2,2,0,CORE,MET,CS,9,WINTER,DEMO 915
+DEMO 916,Duplicate Row A,2,2,0,CORE,MET,CS,9,WINTER,
+DEMO 916,Duplicate Row B,2,2,0,CORE,MET,CS,9,WINTER,

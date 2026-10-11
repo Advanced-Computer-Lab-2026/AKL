@@ -1,0 +1,4 @@
+code,name,lectureHours,tutorialHours,labHours,courseType,faculty,majors,recommendedSemester,offeringSeasons,prerequisites
+DEMO 901,Demo Course: Cloud Computing,2,2,0,ELECTIVE,MET,CS,9,WINTER,CSEN 102
+DEMO 902,Demo Course: Game Design,2,0,2,ELECTIVE,MET,DMET,9,WINTER;SPRING,
+DEMO 903,Demo Course: Advanced Cloud Lab,0,0,4,ELECTIVE,MET,CS,10,SPRING,DEMO 901

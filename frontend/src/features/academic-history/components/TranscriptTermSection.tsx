@@ -37,8 +37,8 @@ const COLUMNS: CourseColumn<TranscriptCourse>[] = [
         className={cn(
           "rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
           passed
-            ? "bg-pill text-pill-foreground"
-            : "bg-pill-urgent text-pill-urgent-foreground",
+            ? "bg-passed text-passed-foreground"
+            : "bg-failed text-failed-foreground",
         )}
       >
         {passed ? "Passed" : "Failed"}

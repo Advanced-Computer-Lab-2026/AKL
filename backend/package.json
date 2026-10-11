@@ -7,6 +7,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/scripts/seed.js",
+    "seed:records": "node src/scripts/seedStudentRecords.js",
     "wallet:add": "node src/scripts/addWalletTransaction.js",
     "schedule:status": "node src/scripts/setScheduleStatus.js",
     "test": "jest"
