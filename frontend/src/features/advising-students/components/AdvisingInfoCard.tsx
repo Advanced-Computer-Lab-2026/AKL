@@ -1,12 +1,11 @@
 import { DetailTile } from "@/components/DetailTile";
+import { LastUpdated } from "@/components/LastUpdated";
 import { SectionCard } from "@/components/SectionCard";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
 import type { AdvisingStudentDetails } from "../api";
 import { formatEnumLabel, formatTerm } from "../labels";
 import { BlockingStep } from "./BlockingStep";
-import { LastUpdated } from "./LastUpdated";
-
 interface AdvisingInfoCardProps {
   student: AdvisingStudentDetails;
 }

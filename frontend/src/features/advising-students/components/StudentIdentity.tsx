@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { Highlight } from "@/components/Highlight";
 import { cn } from "@/lib/utils";
 
@@ -44,11 +45,7 @@ export function StudentIdentity({
             name
           )}
         </span>
-        {!student.isActive && (
-          <span className="rounded-full border border-border px-2 py-px text-xs font-semibold text-muted-foreground">
-            Inactive
-          </span>
-        )}
+        {!student.isActive && <AccountStatusBadge isActive={false} />}
       </div>
       <dl className="mt-0.5 text-sm text-muted-foreground">
         {student.studentId && (

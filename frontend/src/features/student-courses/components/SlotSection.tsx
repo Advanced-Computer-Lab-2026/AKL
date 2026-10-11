@@ -53,7 +53,7 @@ export function SlotSection({ label, slots }: SlotSectionProps) {
               {slot.room}
             </SlotFact>
           </dl>
-          <span className="shrink-0 rounded-full bg-pill px-3 py-1 text-sm font-semibold text-pill-foreground tabular-nums">
+          <span className="shrink-0 rounded-full bg-pill px-3 py-1 text-sm font-semibold whitespace-nowrap text-pill-foreground tabular-nums">
             Group {slot.groupNumber}
           </span>
         </div>

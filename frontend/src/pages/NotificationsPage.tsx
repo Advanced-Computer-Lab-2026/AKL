@@ -163,7 +163,7 @@ function NotificationItem({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">{notification.title}</h2>
             {!notification.isRead && (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary">
                 Unread
               </span>
             )}

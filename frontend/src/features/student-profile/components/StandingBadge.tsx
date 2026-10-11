@@ -15,7 +15,7 @@ export function StandingBadge({ standing }: StandingBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap",
         isProbation
           ? "bg-pill-urgent text-pill-urgent-foreground"
           : "bg-pill text-pill-foreground",

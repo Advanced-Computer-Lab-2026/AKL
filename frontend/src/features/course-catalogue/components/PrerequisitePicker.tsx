@@ -42,7 +42,7 @@ export function PrerequisitePicker({
             {chosen.map((prerequisite) => (
               <li
                 key={prerequisite.id}
-                className="flex items-center gap-1 rounded-full bg-pill py-1 pr-1 pl-3 text-sm font-semibold text-pill-foreground"
+                className="flex items-center gap-1 rounded-full bg-pill py-1 pr-1 pl-3 text-sm font-semibold whitespace-nowrap text-pill-foreground"
               >
                 {prerequisite.code}
                 <Button

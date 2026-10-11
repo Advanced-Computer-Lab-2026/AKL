@@ -28,7 +28,7 @@ export function CourseOfferingList({
       key: "course",
       header: "Course",
       isRowHeader: true,
-      className: "w-[33%]",
+      className: "w-[24%]",
       cell: (o) => (
         <button
           type="button"
@@ -46,7 +46,7 @@ export function CourseOfferingList({
     {
       key: "lectureHours",
       header: "Lecture Hours",
-      className: "w-[10%] text-center whitespace-nowrap pl-2",
+      className: "w-[12%] text-center whitespace-nowrap pl-2",
       cell: (o) => {
         const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
         return (
@@ -59,7 +59,7 @@ export function CourseOfferingList({
     {
       key: "tutorialHours",
       header: "Tutorial Hours",
-      className: "w-[11%] text-center whitespace-nowrap",
+      className: "w-[13%] text-center whitespace-nowrap",
       cell: (o) => {
         const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
         return (
@@ -72,7 +72,7 @@ export function CourseOfferingList({
     {
       key: "labHours",
       header: "Lab Hours",
-      className: "w-[9%] text-center whitespace-nowrap",
+      className: "w-[10%] text-center whitespace-nowrap",
       cell: (o) => {
         const h = getCourseHours(o.course?.code, o.course?.creditHours, o.course);
         return (
@@ -85,7 +85,7 @@ export function CourseOfferingList({
     {
       key: "groups",
       header: "Eligible Cohorts",
-      className: "w-[21%]",
+      className: "w-[15%]",
       cell: (o) => {
         if (!o.eligibleGroups || o.eligibleGroups.length === 0) return "-";
         const labels = new Set<string>();
@@ -108,7 +108,7 @@ export function CourseOfferingList({
     {
       key: "status",
       header: "Status",
-      className: "w-[10%] whitespace-nowrap",
+      className: "w-[12%] whitespace-nowrap",
       cell: (o) => (
         <StatusPill tone={STATUS_TONE[o.publicationStatus]}>
           {PUBLICATION_STATUS_LABEL[o.publicationStatus] || o.publicationStatus}
@@ -119,7 +119,7 @@ export function CourseOfferingList({
       key: "actions",
       header: "Actions",
       isHeaderHidden: true,
-      className: "w-[10%] text-right whitespace-nowrap",
+      className: "w-[14%] text-right whitespace-nowrap",
       cell: (o) => {
         const id = o.id || (o as unknown as Record<string, string>)._id;
         return (
