@@ -10,6 +10,7 @@ import {
 import { Link } from "react-router";
 
 import { SectionCard } from "@/components/SectionCard";
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -188,11 +189,17 @@ export function TemplateTable({
                   <td className="px-2 py-3">{template.templateIdentifier}</td>
                   <td className="px-2 py-3">{template.entries.length}</td>
                   <td className="px-2 py-3">
-                    <span className="inline-flex rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
+                    <StatusPill
+                      tone={
+                        template.publicationStatus === "PUBLISHED"
+                          ? "published"
+                          : "unpublished"
+                      }
+                    >
                       {template.publicationStatus === "PUBLISHED"
                         ? "Published"
                         : "Unpublished"}
-                    </span>
+                    </StatusPill>
                   </td>
                   <td className="px-2 py-3 text-right">
                     <div className="flex justify-end gap-1">

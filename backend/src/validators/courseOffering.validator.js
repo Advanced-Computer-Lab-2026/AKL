@@ -13,6 +13,7 @@ const createOffering = z.object({
     term: objectId("term"),
     instructors: z.array(objectId("instructor")).optional(),
     eligibleGroups: z.array(eligibleGroupSchema).optional(),
+    publicationStatus: z.enum(Object.values(enums.PublicationStatus)).optional(),
   }),
 });
 
@@ -23,6 +24,7 @@ const updateOffering = z.object({
     term: objectId("term").optional(),
     instructors: z.array(objectId("instructor")).optional(),
     eligibleGroups: z.array(eligibleGroupSchema).optional(),
+    publicationStatus: z.enum(Object.values(enums.PublicationStatus)).optional(),
   }),
 });
 

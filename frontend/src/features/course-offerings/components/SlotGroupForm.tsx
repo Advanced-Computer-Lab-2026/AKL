@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,9 @@ interface SlotGroupFormProps {
   slot?: SlotGroup;
   onDone: (savedInput?: SlotGroupInput) => void;
   onCancel: () => void;
+  formId?: string;
+  hideActions?: boolean;
+  onSavingChange?: (saving: boolean) => void;
 }
 
 const DEFAULT_SLOT_TIMES = [
@@ -43,6 +46,9 @@ export function SlotGroupForm({
   slot,
   onDone,
   onCancel,
+  formId = "slot-group-form",
+  hideActions = false,
+  onSavingChange,
 }: SlotGroupFormProps) {
   const { token } = useAuth();
   const isEditing = !!slot;
@@ -80,6 +86,10 @@ export function SlotGroupForm({
   );
 
   const { isSaving, error, submit, reset } = useFormSubmit();
+
+  useEffect(() => {
+    onSavingChange?.(isSaving);
+  }, [isSaving, onSavingChange]);
 
   const handleFieldChange = <T,>(
     setter: React.Dispatch<React.SetStateAction<T>>,
@@ -136,7 +146,12 @@ export function SlotGroupForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form
+      id={formId}
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4"
+    >
+      <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="flex flex-col gap-1.5">
           <label className="font-medium text-sm">Slot Type</label>
@@ -223,21 +238,23 @@ export function SlotGroupForm({
         </div>
       </div>
 
-      <div className="flex gap-3 mt-2">
-        <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : isEditing ? "Update Slot" : "Add Slot"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            reset();
-            onCancel();
-          }}
-        >
-          Cancel
-        </Button>
-      </div>
+      {!hideActions && (
+        <div className="flex gap-3 mt-2">
+          <Button type="submit" disabled={isSaving}>
+            {isSaving ? "Saving..." : isEditing ? "Update Slot" : "Add Slot"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              reset();
+              onCancel();
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

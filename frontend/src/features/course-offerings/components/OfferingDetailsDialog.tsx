@@ -58,6 +58,7 @@ export function OfferingDetailsDialog({
   const hours = getCourseHours(
     offering.course?.code,
     offering.course?.creditHours,
+    offering.course,
   );
 
   const cohortLabels =
@@ -97,7 +98,11 @@ export function OfferingDetailsDialog({
       <div className="flex flex-col gap-5 max-w-2xl">
         <div className="flex items-center justify-between border-b pb-3">
           <StatusPill
-            tone={offering.publicationStatus === "PUBLISHED" ? "active" : "muted"}
+            tone={
+              offering.publicationStatus === "PUBLISHED"
+                ? "published"
+                : "unpublished"
+            }
           >
             {offering.publicationStatus === "PUBLISHED"
               ? "Published"

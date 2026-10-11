@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
+import { Pagination } from "@/components/Pagination";
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { fetchTerms } from "@/features/academic-terms/api";
 import type { AcademicTerm } from "@/features/academic-terms/types";
@@ -24,10 +26,12 @@ import {
 } from "@/features/course-offerings";
 import type {
   CourseOffering,
+  PublicationStatus,
   SlotGroup,
   SlotGroupInput,
 } from "@/features/course-offerings/types";
 import { useAuth } from "@/hooks/useAuth";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { ADMIN_OFFERINGS_ROUTE } from "@/lib/navigation";
 
 export function CourseOfferingEditorPage() {
@@ -40,6 +44,8 @@ export function CourseOfferingEditorPage() {
   const termQuery = searchParams.get("term") || "";
 
   const [offering, setOffering] = useState<CourseOffering | null>(null);
+  const [draftPublicationStatus, setDraftPublicationStatus] =
+    useState<PublicationStatus>("UNPUBLISHED");
   const [slots, setSlots] = useState<SlotGroup[]>([]);
   const [draftSlots, setDraftSlots] = useState<SlotGroupInput[]>([]);
   const [availableCourses, setAvailableCourses] = useState<CatalogueCourse[]>([]);
@@ -51,6 +57,7 @@ export function CourseOfferingEditorPage() {
   const [showSlotForm, setShowSlotForm] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [isSavingOffering, setIsSavingOffering] = useState(false);
+  const [isSavingSlot, setIsSavingSlot] = useState(false);
 
   /** What the open confirm dialog will delete: the offering or one slot id. */
   const [pendingDelete, setPendingDelete] = useState<
@@ -119,6 +126,21 @@ export function CourseOfferingEditorPage() {
   };
 
   const handlePublishToggle = async () => {
+    if (!isEditing) {
+      setDraftPublicationStatus((prev) => {
+        const next = prev === "PUBLISHED" ? "UNPUBLISHED" : "PUBLISHED";
+        if (next === "PUBLISHED") {
+          toast.success(
+            "Offering set to Published. It will be active immediately upon creation."
+          );
+        } else {
+          toast.info("Offering set to Unpublished.");
+        }
+        return next;
+      });
+      return;
+    }
+
     if (!token || !offering) return;
     setPublishing(true);
     const id = offering.id || (offering as unknown as Record<string, string>)._id;
@@ -189,18 +211,6 @@ export function CourseOfferingEditorPage() {
     toast.success("Draft slot removed.");
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-        Loading offering details...
-      </div>
-    );
-  }
-
-  const formKey = offering
-    ? offering.id || (offering as unknown as Record<string, string>)._id
-    : "new";
-
   const displaySlots: readonly SlotGroup[] = isEditing
     ? slots
     : draftSlots.map(
@@ -213,19 +223,53 @@ export function CourseOfferingEditorPage() {
           }) as unknown as SlotGroup
       );
 
+  const {
+    pageItems: paginatedSlots,
+    meta: slotPaginationMeta,
+    setPage: setSlotPage,
+    setPageSize: setSlotPageSize,
+  } = useClientPagination(displaySlots, 5);
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+        Loading offering details...
+      </div>
+    );
+  }
+
+  const formKey = offering
+    ? offering.id || (offering as unknown as Record<string, string>)._id
+    : "new";
+
+  const effectivePublicationStatus: PublicationStatus = isEditing
+    ? offering?.publicationStatus || "UNPUBLISHED"
+    : draftPublicationStatus;
+
   return (
     <div className="flex min-h-0 flex-col gap-6">
       <PageHeader
         title={
           isEditing
             ? offering
-              ? `Edit Offering: ${offering.course?.code || ""} (${offering.publicationStatus})`
+              ? `Edit Offering: ${offering.course?.code || ""}`
               : "Edit Course Offering"
             : "New Course Offering"
         }
         backHref={backHref}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <StatusPill
+              tone={
+                effectivePublicationStatus === "PUBLISHED"
+                  ? "published"
+                  : "unpublished"
+              }
+            >
+              {effectivePublicationStatus === "PUBLISHED"
+                ? "Published"
+                : "Unpublished"}
+            </StatusPill>
             <Button
               type="button"
               variant="outline"
@@ -233,26 +277,29 @@ export function CourseOfferingEditorPage() {
             >
               Cancel
             </Button>
+            <Button
+              type="button"
+              onClick={handlePublishToggle}
+              disabled={publishing}
+              className={
+                effectivePublicationStatus === "PUBLISHED"
+                  ? "bg-pill-urgent text-pill-urgent-foreground hover:opacity-90 border border-border font-medium"
+                  : "bg-pill text-pill-foreground hover:opacity-90 border border-border font-medium"
+              }
+            >
+              {publishing
+                ? "Updating..."
+                : effectivePublicationStatus === "PUBLISHED"
+                  ? "Unpublish Offering"
+                  : "Publish Offering"}
+            </Button>
             {isEditing && offering && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={handlePublishToggle}
-                  disabled={publishing}
-                >
-                  {publishing
-                    ? "Updating..."
-                    : offering.publicationStatus === "PUBLISHED"
-                      ? "Unpublish Offering"
-                      : "Publish Offering"}
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => setPendingDelete({ kind: "offering" })}
-                >
-                  Delete Offering
-                </Button>
-              </>
+              <Button
+                variant="destructive"
+                onClick={() => setPendingDelete({ kind: "offering" })}
+              >
+                Delete Offering
+              </Button>
             )}
             <Button
               form="course-offering-form"
@@ -278,18 +325,39 @@ export function CourseOfferingEditorPage() {
         availableTerms={availableTerms}
         availableInstructors={availableInstructors}
         defaultTermId={effectiveTerm}
+        publicationStatus={effectivePublicationStatus}
         onSavingChange={setIsSavingOffering}
       />
 
       <ListPanel
         title="Available Timetable Slots"
-        description={
-          isEditing
-            ? "Manage timetable slots (Lecture, Tutorial, and Lab) for this offering. Slots with enrolled students cannot be deleted."
-            : "Define initial slots for this course. They will be saved together when you create the offering."
-        }
         aside={
-          !showSlotForm ? (
+          showSlotForm ? (
+            <div className="flex items-center gap-2">
+              <Button
+                form="slot-group-form"
+                type="submit"
+                disabled={isSavingSlot}
+              >
+                {isSavingSlot
+                  ? "Saving..."
+                  : editingSlot
+                    ? "Update Slot"
+                    : "Add Slot"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSavingSlot}
+                onClick={() => {
+                  setShowSlotForm(false);
+                  setEditingSlot(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : (
             <Button
               onClick={() => {
                 setEditingSlot(null);
@@ -298,6 +366,15 @@ export function CourseOfferingEditorPage() {
             >
               + Add Slot
             </Button>
+          )
+        }
+        footer={
+          displaySlots.length > 0 ? (
+            <Pagination
+              meta={slotPaginationMeta}
+              onPageChange={setSlotPage}
+              onPageSizeChange={setSlotPageSize}
+            />
           ) : undefined
         }
       >
@@ -307,6 +384,9 @@ export function CourseOfferingEditorPage() {
               {editingSlot ? "Edit Slot" : "Add Timetable Slot"}
             </h3>
             <SlotGroupForm
+              formId="slot-group-form"
+              hideActions
+              onSavingChange={setIsSavingSlot}
               offeringId={offeringId}
               slot={editingSlot || undefined}
               onDone={(savedDraft) => {
@@ -341,7 +421,7 @@ export function CourseOfferingEditorPage() {
         )}
 
         <SlotGroupList
-          slots={displaySlots}
+          slots={paginatedSlots}
           onEdit={(slot) => {
             setEditingSlot(slot);
             setShowSlotForm(true);

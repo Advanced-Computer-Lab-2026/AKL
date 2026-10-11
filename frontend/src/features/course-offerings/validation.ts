@@ -10,6 +10,7 @@ export const courseOfferingInputSchema = z.object({
   term: z.string().min(1, "Term is required"),
   instructors: z.array(z.string()),
   eligibleGroups: z.array(eligibleGroupSchema),
+  publicationStatus: z.enum(["PUBLISHED", "UNPUBLISHED"]).optional(),
 });
 
 export const slotGroupInputSchema = z.object({
