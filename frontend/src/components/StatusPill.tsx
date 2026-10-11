@@ -33,7 +33,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex rounded-full px-3 py-1 text-xs font-semibold",
+        "inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap",
         TONE_CLASSES[tone],
         className,
       )}

@@ -117,7 +117,7 @@ export function StudentDetailsPage() {
           <SectionCard
             title="Academic Profile"
             aside={
-              <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground">
+              <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold whitespace-nowrap text-pill-foreground">
                 {state.student.isActive ? "Active account" : "Inactive account"}
               </span>
             }

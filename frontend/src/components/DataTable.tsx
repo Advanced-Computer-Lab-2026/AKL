@@ -93,7 +93,7 @@ export function DataTable<T>({
               >
                 {columns.map((column, index) => {
                   const classes = cn(
-                    "px-4 py-3.5",
+                    "px-4 py-3.5 break-words",
                     index === 0 &&
                       (isRowAccented
                         ? cn(

@@ -131,7 +131,6 @@ export function StudentDirectoryPage() {
               students={pageItems}
               search={searchTerm}
               getDetailsHref={(id) => `${schedulesBase}/${id}`}
-              getScheduleHref={(id) => `${schedulesBase}/${id}/schedule`}
             />
           ) : (
             <ListEmptyState

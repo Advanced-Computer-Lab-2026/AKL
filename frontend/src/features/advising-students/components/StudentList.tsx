@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { LastUpdated } from "@/components/LastUpdated";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
 import type { AdvisingStudent } from "../api";
 import { formatEnumLabel, formatMajor } from "../labels";
 import { AssignedAdvisor } from "./AssignedAdvisor";
 import { BlockingStep } from "./BlockingStep";
-import { LastUpdated } from "./LastUpdated";
 import { PendingRequests } from "./PendingRequests";
 import { StudentIdentity } from "./StudentIdentity";
 

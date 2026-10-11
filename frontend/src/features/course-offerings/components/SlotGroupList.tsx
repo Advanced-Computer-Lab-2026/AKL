@@ -19,7 +19,7 @@ export function SlotGroupList({
     {
       key: "type",
       header: "Type",
-      className: "w-[15%]",
+      className: "w-[12%]",
       cell: (s) => (
         <span className="font-semibold text-foreground">
           {SLOT_TYPE_LABEL[s.type] || s.type}
@@ -29,13 +29,13 @@ export function SlotGroupList({
     {
       key: "day",
       header: "Day",
-      className: "w-[15%]",
+      className: "w-[12%]",
       cell: (s) => DAY_LABEL[s.day] || s.day,
     },
     {
       key: "time",
       header: "Time",
-      className: "w-[22%]",
+      className: "w-[20%]",
       cell: (s) => (
         <span className="font-mono text-xs">
           {s.startTime} - {s.endTime}
@@ -45,7 +45,7 @@ export function SlotGroupList({
     {
       key: "room",
       header: "Room",
-      className: "w-[16%]",
+      className: "w-[14%]",
       cell: (s) => <span className="font-mono font-medium">{s.room}</span>,
     },
     {
@@ -72,7 +72,7 @@ export function SlotGroupList({
       key: "actions",
       header: "Actions",
       isHeaderHidden: true,
-      className: "w-[14%] text-right",
+      className: "w-[24%] text-right",
       cell: (s) => {
         const id = s.id || (s as unknown as Record<string, string>)._id || "";
         const hasAssigned = (s.assignedCount || 0) > 0;
