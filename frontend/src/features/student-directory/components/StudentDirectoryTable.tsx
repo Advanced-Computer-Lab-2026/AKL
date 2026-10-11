@@ -73,9 +73,16 @@ export function StudentDirectoryTable({
       cell: (student) => student.studentProfile.currentSemester,
     },
     {
+      key: "standing",
+      header: "Academic standing",
+      className: "w-22 text-sm",
+      cell: (student) =>
+        formatDirectoryLabel(student.studentProfile.academicStanding),
+    },
+    {
       key: "advisor",
       header: "Advisor",
-      className: "w-20 text-sm",
+      className: "w-25 text-sm",
       cell: (student) =>
         student.studentProfile.assignedAdvisor?.fullName ?? (
           <span className="text-muted-foreground">Not assigned</span>
@@ -85,7 +92,7 @@ export function StudentDirectoryTable({
       key: "status",
       header: "Workflow status",
       isCardAside: true,
-      className: "w-50 text-sm",
+      className: "w-40 text-sm",
       cell: (student) => (
         <WorkflowStatusBadge status={student.studentProfile.workflowStatus} />
       ),
@@ -118,7 +125,7 @@ export function StudentDirectoryTable({
     {
       key: "account",
       header: "",
-      className: "w-10 text-sm",
+      className: "w-10 text-righttext-sm",
       cell: (student) => (
         <span className={student.isActive ? "text-green-500" : "text-red-500"}>
           {student.isActive ? "Active" : "Inactive"}
@@ -128,7 +135,7 @@ export function StudentDirectoryTable({
     {
       key: "schedule",
       header: "",
-      className: "w-30 text-right text-sm",
+      className: "text-right text-sm",
       cell: (student) => (
         <Link to={getScheduleHref(student.id)} className={LINK_CLASS}>
           Schedule
