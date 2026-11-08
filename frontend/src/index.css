@@ -500,6 +500,136 @@
     }
 }
 
+/* public/jadwal-loader.js names the Google Fonts family; the app self-hosts it. */
+.jl .jl-status {
+  font-family: var(--font-sans);
+}
+
+/* IconLoader: the J draws itself, the dot drops in, then it all unwinds. */
+.icon-loader-bar {
+  fill: currentColor;
+  transform-box: fill-box;
+  animation: icon-loader-bar 1.9s infinite;
+}
+.icon-loader-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 20;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  animation: icon-loader-stroke 1.9s infinite;
+}
+.icon-loader-dot {
+  fill: var(--logo-dot);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: icon-loader-dot 1.9s infinite;
+}
+@keyframes icon-loader-bar {
+  0% {
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1);
+  }
+  13%,
+  74% {
+    transform-origin: 0 50%;
+    transform: scaleX(1);
+  }
+  75% {
+    transform-origin: 100% 50%;
+    transform: scaleX(1);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+  }
+  85%,
+  100% {
+    transform-origin: 100% 50%;
+    transform: scaleX(0);
+  }
+}
+@keyframes icon-loader-stroke {
+  0%,
+  10% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  11% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.25, 1);
+  }
+  42% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  78% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+  }
+  93% {
+    opacity: 1;
+    stroke-dashoffset: -0.98;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes icon-loader-dot {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(-120%) rotate(-180deg) scale(0.2);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1.25);
+    animation-timing-function: ease-out;
+  }
+  56% {
+    opacity: 1;
+    transform: none;
+  }
+  66% {
+    transform: scale(1.15);
+  }
+  72% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
+  }
+  88% {
+    opacity: 1;
+    transform: rotate(180deg) scale(0.2);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: rotate(180deg) scale(0);
+  }
+}
+@keyframes icon-loader-calm {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-loader-bar,
+  .icon-loader-stroke {
+    animation: none;
+    transform: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  .icon-loader-dot {
+    animation: icon-loader-calm 1.6s ease-in-out infinite;
+    opacity: 1;
+  }
+}
+
 /*
  * Printing (e.g. the schedule page's Print button): landscape A4, keep the
  * theme's background colours (browsers drop them by default), and drop the

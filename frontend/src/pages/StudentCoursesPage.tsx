@@ -5,7 +5,7 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   CoursesTable,
@@ -78,10 +78,7 @@ export function StudentCoursesPage() {
         }
       >
         {state.status === "loading" && (
-          <p className="flex items-center gap-2 px-5 pb-5 text-sm text-muted-foreground">
-            <Spinner label="Loading your courses" />
-            Loading your courses…
-          </p>
+          <IconLoader label="Loading your courses" />
         )}
 
         {state.status === "error" && (

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Alert } from "@/components/Alert";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { getMyAdvisor } from "../api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -33,11 +33,7 @@ export function AssignedAdvisorCard() {
   }, [token]);
 
   if (state.status === "loading") {
-    return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> Loading your assigned advisor...
-      </div>
-    );
+    return <IconLoader label="Loading your assigned advisor" />;
   }
 
   if (state.status === "error") {

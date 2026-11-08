@@ -2,7 +2,7 @@ import * as React from "react";
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
 import { Pagination } from "@/components/Pagination";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { SectionCard } from "@/components/SectionCard";
 import { TextField } from "@/components/TextField";
 import { AdvisorAssignmentForm } from "@/features/advisor-management";
@@ -169,11 +169,7 @@ export function StudentAssignmentPage() {
         </p>
       </header>
 
-      {status === "loading" && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner /> Loading students...
-        </p>
-      )}
+      {status === "loading" && <IconLoader label="Loading students" />}
 
       {status === "error" && (
         <div className="flex flex-col items-start gap-3">

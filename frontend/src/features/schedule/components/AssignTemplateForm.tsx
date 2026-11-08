@@ -3,7 +3,7 @@ import * as React from "react";
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
@@ -59,7 +59,9 @@ export function AssignTemplateForm({
           lecture, tutorial and lab fixed. Only tutorials of the student&apos;s
           major and semester are listed.
         </p>
-        {state.status === "loading" && <Spinner label="Loading tutorials" />}
+        {state.status === "loading" && (
+          <IconLoader label="Loading tutorials" size="sm" />
+        )}
         {state.status === "error" && <Alert>{state.message}</Alert>}
         {state.status === "ready" && published.length === 0 && (
           <Alert variant="info">

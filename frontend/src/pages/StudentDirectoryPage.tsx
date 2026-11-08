@@ -5,7 +5,7 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useClientPagination } from "@/hooks/useClientPagination";
@@ -88,15 +88,7 @@ export function StudentDirectoryPage() {
         />
       )}
 
-      {state.status === "loading" && (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Spinner label="Loading students" />
-          Loading students…
-        </p>
-      )}
+      {state.status === "loading" && <IconLoader label="Loading students" />}
 
       {state.status === "error" && (
         <div className="flex flex-col items-start gap-3">

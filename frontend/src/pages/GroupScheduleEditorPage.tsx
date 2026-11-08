@@ -2,7 +2,7 @@ import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import {
   fetchGroup,
   fetchOfferingOptions,
@@ -30,7 +30,7 @@ function EditGroup({
       <>
         <PageHeader title={title} description={DESCRIPTION} />
         {state.status === "loading" ? (
-          <Spinner label="Loading group" />
+          <IconLoader label="Loading group" />
         ) : (
           <Alert>{state.message}</Alert>
         )}
@@ -61,7 +61,7 @@ export function GroupScheduleEditorPage() {
         />
       )}
 
-      {state.status === "loading" && <Spinner label="Loading courses" />}
+      {state.status === "loading" && <IconLoader label="Loading courses" />}
       {state.status === "error" && <Alert>{state.message}</Alert>}
       {state.status === "ready" &&
         (groupId ? (

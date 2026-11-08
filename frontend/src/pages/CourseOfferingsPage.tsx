@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { toast } from "sonner";
 
+import { IconLoader } from "@/components/IconLoader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Select } from "@/components/ui/select";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -214,9 +215,7 @@ export function CourseOfferingsPage() {
         }
       >
         {loadingOfferings ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Loading course offerings...
-          </div>
+          <IconLoader label="Loading course offerings" />
         ) : filteredOfferings.length === 0 ? (
           <ListEmptyState
             title={

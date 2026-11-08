@@ -2,7 +2,7 @@ import { RotateCw } from "lucide-react";
 import * as React from "react";
 
 import { Alert } from "@/components/Alert";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 
 import type { HistoryTarget } from "../api";
@@ -77,15 +77,7 @@ export function AcademicHistoryView({ target }: AcademicHistoryViewProps) {
   const { history, error, isLoading, reload } = useAcademicHistory(target);
 
   if (isLoading) {
-    return (
-      <p
-        role="status"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        <Spinner />
-        Loading academic history…
-      </p>
-    );
+    return <IconLoader label="Loading academic history" />;
   }
 
   if (error || !history) {

@@ -5,7 +5,7 @@ import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { PageHeader } from "@/components/PageHeader";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_GROUP_SORT,
@@ -78,7 +78,7 @@ export function GroupSchedulesPage() {
       />
 
       {state.status === "loading" && (
-        <Spinner label="Loading group schedules" />
+        <IconLoader label="Loading group schedules" />
       )}
 
       {state.status === "error" && (
