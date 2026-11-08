@@ -19,6 +19,19 @@
     </script>
   </head>
   <body>
+    <script>
+      window.JadwalLoaderOptions = {
+        theme: document.documentElement.dataset.palette === "dark" ? "dark" : "light",
+        loadFonts: false,
+      }
+    </script>
+    <script src="/jadwal-loader.js"></script>
+    <script>
+      // React normally dismisses it; this stops a hung request or crash from trapping the user.
+      setTimeout(function () {
+        window.JadwalLoader.finish()
+      }, 10000)
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

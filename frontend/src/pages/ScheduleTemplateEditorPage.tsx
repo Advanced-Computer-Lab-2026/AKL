@@ -2,7 +2,7 @@ import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import {
   fetchGroups,
   fetchOfferingOptions,
@@ -29,7 +29,7 @@ function NewTemplate({ options }: NewTemplateProps) {
       <>
         <PageHeader title={title} description={DESCRIPTION} />
         {state.status === "loading" ? (
-          <Spinner label="Loading groups" />
+          <IconLoader label="Loading groups" />
         ) : (
           <Alert>{state.message}</Alert>
         )}
@@ -64,7 +64,7 @@ function EditTemplate({ templateId, options }: EditTemplateProps) {
         {failed?.status === "error" ? (
           <Alert>{failed.message}</Alert>
         ) : (
-          <Spinner label="Loading template" />
+          <IconLoader label="Loading template" />
         )}
       </>
     );
@@ -94,7 +94,7 @@ export function ScheduleTemplateEditorPage() {
         />
       )}
 
-      {state.status === "loading" && <Spinner label="Loading courses" />}
+      {state.status === "loading" && <IconLoader label="Loading courses" />}
       {state.status === "error" && <Alert>{state.message}</Alert>}
       {state.status === "ready" &&
         (templateId ? (

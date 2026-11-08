@@ -5,7 +5,7 @@ import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DetailTile } from "@/components/DetailTile";
 import { SectionCard } from "@/components/SectionCard";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   fetchDirectoryStudent,
@@ -91,10 +91,7 @@ export function StudentDetailsPage() {
   return (
     <div className="flex flex-col gap-6">
       {state.status === "loading" && (
-        <p role="status" className="flex items-center gap-2">
-          <Spinner label="Loading student details" />
-          Loading student details…
-        </p>
+        <IconLoader label="Loading student details" />
       )}
 
       {state.status === "error" && (

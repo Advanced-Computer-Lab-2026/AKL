@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { IconLoader } from "@/components/IconLoader";
 import { Alert } from "@/components/Alert";
-import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -204,13 +204,7 @@ export function Profile() {
       <h1 className="font-heading text-2xl font-medium">My Profile</h1>
 
       {state.status === "loading" && (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          Loading your profile…
-        </p>
+        <IconLoader label="Loading your profile" />
       )}
 
       {state.status === "error" && (

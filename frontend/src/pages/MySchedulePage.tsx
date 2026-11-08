@@ -1,6 +1,6 @@
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   ScheduleExportActions,
@@ -62,7 +62,7 @@ export function MySchedulePage() {
 
       {state.status === "loading" && (
         <SectionCard title="This week">
-          <Spinner label="Loading schedule" />
+          <IconLoader label="Loading schedule" />
         </SectionCard>
       )}
 
