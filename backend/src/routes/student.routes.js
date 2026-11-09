@@ -10,6 +10,10 @@ const requireRole = require("../middleware/role.middleware");
 const validate = require("../middleware/validate.middleware");
 const { accountStatusSchema, assignAdvisorSchema } = require("../validators/student.validator");
 const { schedulingPreferencesSchema } = require("../validators/schedulingPreference.validator");
+const {
+  createRemovalRequestSchema,
+  decideRemovalRequestSchema,
+} = require("../validators/mandatoryRemoval.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
@@ -109,6 +113,14 @@ router.get(
   walletController.getMyWalletTransactions,
 );
 
+/** GET /api/students/mandatory-removal-requests: a coordinator lists the current term's removal requests. */
+router.get(
+  "/mandatory-removal-requests",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  mandatoryCoursesController.listRequests,
+);
+
 router.get(
   "/:studentId/academic-history",
   authenticate,
@@ -161,6 +173,40 @@ router.get(
   authenticate,
   requireRole(...advisingStaff),
   mandatoryCoursesController.getStudentMandatoryCourses,
+);
+
+/**
+ * GET /api/students/:studentId/eligible-courses: the non-mandatory courses an advising student
+ * may take this term (not passed, prerequisites met, offered this season, published).
+ * Allowed: ADVISOR, COORDINATOR.
+ */
+router.get(
+  "/:studentId/eligible-courses",
+  authenticate,
+  requireRole(...advisingStaff),
+  mandatoryCoursesController.getStudentEligibleCourses,
+);
+
+/**
+ * POST /api/students/:studentId/mandatory-courses/:courseId/removal-requests:
+ * an advisor asks to remove a mandatory course, with a reason (makeup
+ * eligibility, or deferral over 157 hours / for a restricted subject pair).
+ * PATCH .../mandatory-courses/removal-requests/:requestId: a coordinator
+ * approves or rejects it. Only an approved request removes the course.
+ */
+router.post(
+  "/:studentId/mandatory-courses/:courseId/removal-requests",
+  authenticate,
+  requireRole(Role.ADVISOR),
+  validate(createRemovalRequestSchema),
+  mandatoryCoursesController.requestRemoval,
+);
+router.patch(
+  "/:studentId/mandatory-courses/removal-requests/:requestId",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  validate(decideRemovalRequestSchema),
+  mandatoryCoursesController.decideRemoval,
 );
 
 router.get(

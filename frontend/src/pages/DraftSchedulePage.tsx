@@ -4,6 +4,7 @@ import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
 import { Spinner } from "@/components/Spinner";
 import {
+  fetchEligibleCourses,
   fetchMandatoryCourses,
   mandatoryCoursesPath,
 } from "@/features/academic-history";
@@ -28,6 +29,7 @@ export function DraftSchedulePage() {
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
   );
+  const eligible = useApiResource(fetchEligibleCourses, studentId);
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
 
   // No schedule yet is fine: the draft starts empty.
@@ -37,29 +39,38 @@ export function DraftSchedulePage() {
   const schedule = current.state.status === "ready" ? current.state.data : null;
   const isLocked = schedule !== null && !EDITABLE.has(schedule.workflowStatus);
 
+  // Besides the mandatory courses, the picker offers only what the student is eligible for.
+  const mandatoryCodes =
+    mandatory.state.status === "ready"
+      ? mandatory.state.data.mandatoryCourses.map((c) => c.courseCode)
+      : [];
+  const eligibleOfferings = new Set(
+    eligible.state.status === "ready"
+      ? eligible.state.data.courses.map((c) => c.offeringId)
+      : [],
+  );
+
   if (
     options.state.status === "ready" &&
     mandatory.state.status !== "loading" &&
+    eligible.state.status === "ready" &&
     (hasNoSchedule || (schedule && !isLocked))
   ) {
     return (
       <div className="flex flex-col gap-6">
         <DraftScheduleForm
-          options={options.state.data}
+          options={options.state.data.filter(
+            (o) =>
+              eligibleOfferings.has(o.offering) ||
+              mandatoryCodes.includes(o.courseCode),
+          )}
           studentId={studentId}
           entries={schedule?.entries ?? []}
+          approvedExtraHours={schedule?.approvedExtraHours ?? 0}
           doneHref={doneHref}
           // #61: mandatory courses start ticked and stay ticked.
-          mandatoryCodes={
-            mandatory.state.status === "ready"
-              ? mandatory.state.data.mandatoryCourses.map((c) => c.courseCode)
-              : []
-          }
-          context={
-            <div className="shrink-0 rounded-xl border border-border bg-card p-4">
-              <StudentPreferencesView studentId={studentId} />
-            </div>
-          }
+          mandatoryCodes={mandatoryCodes}
+          context={<StudentPreferencesView studentId={studentId} />}
         />
       </div>
     );
@@ -77,6 +88,9 @@ export function DraftSchedulePage() {
       )}
       {options.state.status === "error" && (
         <Alert>{options.state.message}</Alert>
+      )}
+      {eligible.state.status === "error" && (
+        <Alert>{eligible.state.message}</Alert>
       )}
       {current.state.status === "error" && !hasNoSchedule && (
         <Alert>{current.state.message}</Alert>

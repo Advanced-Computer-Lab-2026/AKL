@@ -51,6 +51,7 @@ import { WalletPage } from "@/pages/WalletPage";
 import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
+import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -250,6 +251,10 @@ export function App() {
             )}
             {role === "COORDINATOR" && (
               <>
+                <Route
+                  path="/coordinator/removal-requests"
+                  element={<RemovalRequestsPage />}
+                />
                 <Route
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}

@@ -1,4 +1,5 @@
-import { Alert } from "@/components/Alert";
+import { toast } from "sonner";
+
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,12 +16,20 @@ interface MarkReadyFormProps {
 /** Lets an advisor or coordinator release a completed draft to the student. */
 export function MarkReadyForm({ studentId, onMarked }: MarkReadyFormProps) {
   const { token } = useAuth();
-  const { isSaving, error, submit } = useFormSubmit();
+  const { isSaving, submit } = useFormSubmit();
 
   const handleClick = () => {
     if (!token) return;
     void submit(async () => {
-      await markScheduleReady(token, studentId);
+      try {
+        await markScheduleReady(token, studentId);
+      } catch (caught) {
+        toast.error(
+          caught instanceof Error ? caught.message : "Could not mark ready.",
+        );
+        return;
+      }
+      toast.success("Draft marked ready for student review.");
       onMarked();
     });
   };
@@ -33,7 +42,6 @@ export function MarkReadyForm({ studentId, onMarked }: MarkReadyFormProps) {
           Every course needs its lecture, tutorial and lab slots, with no
           overlaps.
         </p>
-        <div aria-live="polite">{error && <Alert>{error}</Alert>}</div>
         <div>
           <Button onClick={handleClick} disabled={isSaving}>
             {isSaving ? "Marking…" : "Mark ready for student review"}

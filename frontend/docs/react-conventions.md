@@ -64,6 +64,7 @@ src/
 - Don't mutate props, state or variables declared outside the component.
 - Lists need a stable, unique `key` (an id). Don't use the array index unless the list is static.
 - Always render loading, empty and error states, not just the happy path.
+- **Status updates and error messages are toasts.** Use `toast.success(...)` / `toast.error(...)` from `sonner` (styled in `components/ui/sonner.tsx`) for every action result and every failed request, including form submit errors. Don't add inline banners or `Alert` blocks for these. Keep inline text only for field-level validation next to the input, and for the empty or failed-to-load state of a page's main content, which should also fire a `toast.error`.
 
 ## 7. Naming
 

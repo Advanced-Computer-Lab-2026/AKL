@@ -20,6 +20,7 @@ module.exports = {
   Schedule: require("./Schedule.model"),
   SchedulingPreference: require("./SchedulingPreference.model"),
   CourseEnrollment: require("./CourseEnrollment.model"),
+  MandatoryRemovalRequest: require("./MandatoryRemovalRequest.model"),
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
 };

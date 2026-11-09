@@ -33,4 +33,6 @@ module.exports = Object.freeze({
   PreferenceKind: values(['PREFERRED_DAY', 'AVOIDED_DAY', 'PREFERRED_TIME_RANGE', 'AVOIDED_TIME_RANGE', 'PREFERRED_GROUP', 'DESIRED_DAY_OFF']),
   WalletTxType: values(['REFUND_CREDIT', 'PAYMENT_DEBIT']),
   RelatedModel: values(['REQUEST', 'PAYMENT']),
+  RequestStatus: values(['PENDING', 'APPROVED', 'REJECTED']),
+  MandatoryRemovalReason: values(['MAKEUP_ELIGIBILITY', 'DEFERRAL_OVER_157_HOURS', 'DEFERRAL_RESTRICTED_PAIR']),
 });

@@ -56,6 +56,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
+    { label: "Removal Requests", to: "/coordinator/removal-requests" },
     { label: "Group Schedules", to: "/coordinator/group-schedules" },
     { label: "Template Schedules", to: "/coordinator/schedule-templates" },
     { label: "Advisors", to: "/coordinator/advisors" },

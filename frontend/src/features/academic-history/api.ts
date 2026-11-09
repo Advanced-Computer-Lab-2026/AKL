@@ -1,8 +1,12 @@
-import { apiDownload, apiRequest } from "@/lib/api";
+import { apiDownload, apiRequest, apiRequestPage } from "@/lib/api";
 
 import type {
   AcademicHistory,
+  EligibleCourse,
   MandatoryCourses,
+  RemovalReason,
+  RemovalRequest,
+  RemovalRequestRow,
   Transcript,
   TranscriptYears,
 } from "./types";
@@ -70,4 +74,47 @@ export function mandatoryCoursesPath(studentId: string) {
 /** GET /students/:studentId/mandatory-courses */
 export function fetchMandatoryCourses(token: string, path: string) {
   return apiRequest<MandatoryCourses>(path, { token });
+}
+
+/** GET /students/:studentId/eligible-courses: the non-mandatory courses open to the student this term. */
+export function fetchEligibleCourses(token: string, studentId: string) {
+  return apiRequest<{ courses: EligibleCourse[] }>(
+    `/students/${encodeURIComponent(studentId)}/eligible-courses`,
+    { token },
+  );
+}
+
+/** POST …/mandatory-courses/:courseId/removal-requests (advisor) */
+export function requestMandatoryRemoval(
+  token: string,
+  studentId: string,
+  courseId: string,
+  body: { reason: RemovalReason; note?: string },
+) {
+  return apiRequest<RemovalRequest>(
+    `${mandatoryCoursesPath(studentId)}/${encodeURIComponent(courseId)}/removal-requests`,
+    { method: "POST", body, token },
+  );
+}
+
+/** PATCH …/mandatory-courses/removal-requests/:requestId (coordinator) */
+export function decideMandatoryRemoval(
+  token: string,
+  studentId: string,
+  requestId: string,
+  decision: "APPROVED" | "REJECTED",
+  responseNote?: string,
+) {
+  return apiRequest<RemovalRequest>(
+    `${mandatoryCoursesPath(studentId)}/removal-requests/${encodeURIComponent(requestId)}`,
+    { method: "PATCH", body: { decision, responseNote }, token },
+  );
+}
+
+/** GET /students/mandatory-removal-requests (coordinator): the current term's requests. */
+export function fetchRemovalRequests(token: string, query: string) {
+  return apiRequestPage<RemovalRequestRow>(
+    `/students/mandatory-removal-requests${query}`,
+    { token },
+  );
 }

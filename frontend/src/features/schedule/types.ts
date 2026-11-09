@@ -30,6 +30,8 @@ export interface ScheduleView {
   workflowStatus: string;
   /** The picked offerings and slots, for editing a draft. */
   entries: TemplateEntry[];
+  /** Credit hours a coordinator approved above the 30-hour cap. */
+  approvedExtraHours: number;
   groupNumber: number | null;
   /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
   tutorial: string | null;

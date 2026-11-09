@@ -9,15 +9,16 @@
  * A course stops being a candidate once the student has a PASSED or
  * IN_PROGRESS enrollment in it (passed on a retake, or retaking it now).
  *
- * Approved removals: a candidate is mandatory unless an approved removal
- * applies. Removal requests are not in SchemaPlan.md yet (a later sprint), so
- * nothing can be removed today and every candidate is returned as mandatory.
- * When removals land, filter them out in `isRemoved` below; nothing else here
- * needs to change.
+ * Removals: a candidate is mandatory unless a coordinator approved a removal
+ * request for it this term (mandatoryRemoval.service.js). A pending or
+ * rejected request leaves the course mandatory and is returned as
+ * `removalRequest`.
  */
 
-const { CourseEnrollment } = require("../models");
-const { EnrollmentStatus } = require("../models/enums");
+const { CourseEnrollment, MandatoryRemovalRequest } = require("../models");
+const { EnrollmentStatus, RequestStatus } = require("../models/enums");
+const { creditHoursOf } = require("../utils/creditHours");
+const { getCurrentTerm } = require("../utils/term");
 const { findAdvisingStudent } = require("./academicHistory.service");
 
 const CANDIDATE_STATUSES = Object.freeze([
@@ -31,8 +32,34 @@ const CLEARING_STATUSES = Object.freeze([
   EnrollmentStatus.IN_PROGRESS,
 ]);
 
-/** Placeholder until approved removals exist in the schema (see file header). */
-const isRemoved = () => false;
+/**
+ * The student's removal requests for the current term, latest first, by course id. Empty when
+ * no term has started yet.
+ *
+ * @returns {Promise<Map<string, { id: string, reason: string, status: string }>>}
+ */
+const loadRemovalRequests = async (studentId) => {
+  let term;
+  try {
+    term = await getCurrentTerm();
+  } catch (err) {
+    if (err.code === "NO_ACTIVE_TERM") return new Map();
+    throw err;
+  }
+  const requests = await MandatoryRemovalRequest.find({ student: studentId, term: term._id })
+    .sort({ createdAt: -1 })
+    .lean();
+  const byCourse = new Map();
+  for (const request of requests) {
+    const key = String(request.course);
+    // The latest request wins, except an approval, which always stands.
+    const kept = byCourse.get(key);
+    if (!kept || (kept.status !== RequestStatus.APPROVED && request.status === RequestStatus.APPROVED)) {
+      byCourse.set(key, { id: String(request._id), reason: request.reason, status: request.status });
+    }
+  }
+  return byCourse;
+};
 
 const termStart = (enrollment) =>
   enrollment.term?.termStart ? new Date(enrollment.term.termStart).getTime() : 0;
@@ -53,6 +80,7 @@ const finalResult = (results = []) => {
  */
 const getMandatoryCourses = async (studentId) => {
   const user = await findAdvisingStudent(studentId);
+  const removals = await loadRemovalRequests(user._id);
 
   const enrollments = await CourseEnrollment.find({ student: user._id })
     .select("course term status results")
@@ -94,12 +122,12 @@ const getMandatoryCourses = async (studentId) => {
     });
 
   const mandatoryCourses = [...byCourse.values()]
-    .filter(({ course }) => !isRemoved(user, course))
+    .filter(({ course }) => removals.get(String(course._id))?.status !== RequestStatus.APPROVED)
     .map(({ course, attempts }) => ({
       courseId: String(course._id),
       courseCode: course.code,
       name: course.name,
-      creditHours: (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0),
+      creditHours: creditHoursOf(course),
       offeringSeasons: course.offeringSeasons,
       prerequisites: (course.prerequisites ?? []).filter(Boolean).map((prerequisite) => ({
         courseId: String(prerequisite._id),
@@ -108,6 +136,7 @@ const getMandatoryCourses = async (studentId) => {
       })),
       latestStatus: attempts[attempts.length - 1].status,
       attempts,
+      removalRequest: removals.get(String(course._id)) ?? null,
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));
 

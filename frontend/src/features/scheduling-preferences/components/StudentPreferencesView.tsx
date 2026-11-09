@@ -43,7 +43,7 @@ export function StudentPreferencesView({
             noteLabel="Student's note"
           />
         ) : (
-          <p className="text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {student.fullName} hasn't submitted preferences for this term. They
             can still receive a schedule.
           </p>
