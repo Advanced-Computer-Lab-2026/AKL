@@ -218,12 +218,7 @@ export function CourseOfferingsPage() {
           <IconLoader label="Loading course offerings" />
         ) : filteredOfferings.length === 0 ? (
           <ListEmptyState
-            title={
-              searchQuery
-                ? "No matching offerings found"
-                : "No course offerings for this term"
-            }
-            description={
+            message={
               searchQuery
                 ? `No offerings matched "${searchQuery}". Try clearing your search.`
                 : "Create a new offering to schedule courses and assign timetable slots."
@@ -249,7 +244,7 @@ export function CourseOfferingsPage() {
         title="Delete Course Offering?"
         description={`Are you sure you want to delete the offering for ${pendingDelete?.course.code ?? "this course"}? This action cannot be undone.`}
         confirmLabel="Delete"
-        isDestructive
+        confirmVariant="destructive"
         onConfirm={() => void handleDelete()}
       />
 

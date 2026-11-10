@@ -54,7 +54,7 @@ export function CourseOfferingList({
       cell: (o) => {
         const h = getCourseHours(
           o.course?.code,
-          o.course?.creditHours,
+          o.course?.totalHours,
           o.course,
         );
         return (
@@ -71,7 +71,7 @@ export function CourseOfferingList({
       cell: (o) => {
         const h = getCourseHours(
           o.course?.code,
-          o.course?.creditHours,
+          o.course?.totalHours,
           o.course,
         );
         return (
@@ -88,7 +88,7 @@ export function CourseOfferingList({
       cell: (o) => {
         const h = getCourseHours(
           o.course?.code,
-          o.course?.creditHours,
+          o.course?.totalHours,
           o.course,
         );
         return (

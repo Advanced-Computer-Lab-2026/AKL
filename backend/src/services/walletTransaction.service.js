@@ -62,7 +62,7 @@ const assertValidInput = ({ studentId, type, amount, related }) => {
  * @returns {Promise<{ id: string, type: string, amount: string, balanceAfter: string, date: Date, related: Object|null, balance: string }>}
  * @throws {AppError} 400 invalid input, 404 not an advising student, 409 INSUFFICIENT_BALANCE.
  */
-const recordTransaction = async ({ studentId, type, amount, related }) => {
+const recordTransaction = async ({ studentId, type, amount, related, session: outerSession }) => {
   assertValidInput({ studentId, type, amount, related });
 
   const student = await User.findOne({
@@ -77,12 +77,12 @@ const recordTransaction = async ({ studentId, type, amount, related }) => {
   }
 
   const amountCents = toCents(amount);
-  const session = await mongoose.startSession();
+  const session = outerSession || await mongoose.startSession();
   try {
     let result;
     // Retried automatically on a write conflict (e.g. two transactions for the
     // same wallet at once); each attempt re-reads the balance.
-    await session.withTransaction(async () => {
+    const write = async () => {
       const wallet = await Wallet.findOneAndUpdate(
         { student: student._id },
         { $setOnInsert: { balance: toDecimal(0), currency: DEFAULT_CURRENCY } },
@@ -128,10 +128,12 @@ const recordTransaction = async ({ studentId, type, amount, related }) => {
         related: related ? { model: related.model, id: String(related.id) } : null,
         balance: fromCents(afterCents),
       };
-    });
+    };
+    if (outerSession) await write();
+    else await session.withTransaction(write);
     return result;
   } finally {
-    await session.endSession();
+    if (!outerSession) await session.endSession();
   }
 };
 

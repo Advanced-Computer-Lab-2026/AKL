@@ -51,7 +51,7 @@ const makeCourse = (n, overrides = {}) => ({
   _id: id(n),
   code: `CSEN ${n}00`,
   name: `Course ${n}`,
-  creditHours: 6,
+  lectureHours: 6,
   courseType: "CORE",
   faculty: "MET",
   majors: ["CS"],
@@ -69,7 +69,7 @@ const makeCourse = (n, overrides = {}) => ({
 const CREATE_BODY = {
   code: " csen 301 ",
   name: "Operating Systems",
-  creditHours: 6,
+  lectureHours: 6,
   courseType: "CORE",
   majors: ["CS", "CS", "DMET"],
   recommendedSemester: 5,
@@ -167,7 +167,7 @@ describe("POST /api/courses", () => {
 
   test.each([
     ["a missing name", { name: "" }, "name"],
-    ["a negative credit-hours value", { creditHours: -1 }, "creditHours"],
+    ["a negative credit-hours value", { lectureHours: -1 }, "lectureHours"],
     ["an unknown course type", { courseType: "OPTIONAL" }, "courseType"],
     ["no majors", { majors: [] }, "majors"],
     ["an unknown major", { majors: ["BIO"] }, "majors"],
@@ -342,10 +342,10 @@ describe("GET /api/courses/:courseId", () => {
 
 describe("PATCH /api/courses/:courseId", () => {
   test("updates fields and records who changed it", async () => {
-    const res = await asAdmin("patch", `/${DS}`).send({ name: "Data Structures", creditHours: 4 });
+    const res = await asAdmin("patch", `/${DS}`).send({ name: "Data Structures", lectureHours: 4 });
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ name: "Data Structures", creditHours: 4, code: "CSEN 200" });
+    expect(res.body.data).toMatchObject({ name: "Data Structures", lectureHours: 4, code: "CSEN 200" });
     expect(db[1].updatedBy).toBe(users.admin._id);
     expect(db[1].save).toHaveBeenCalled();
   });
@@ -460,3 +460,9 @@ describe("route order", () => {
     expect(res.body.error.code).toBe("EMPTY_CSV");
   });
 });
+
+ test("partial updates leave omitted hour components untouched", () => {
+ const {updateCourseSchema}=require('../src/validators/course.validator');
+ expect(updateCourseSchema.parse({name:'Renamed'})).toEqual({name:'Renamed'});
+ expect(updateCourseSchema.safeParse({}).success).toBe(false);
+ });

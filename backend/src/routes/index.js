@@ -2,6 +2,7 @@ const router = require("express").Router();
 const AppError = require("../utils/AppError");
 
 router.get("/health", (req, res) => res.json({ ok: true }));
+router.use("/extra-hours", require("./extraHours.routes"));
 router.use("/auth", require("./auth.routes"));
 router.use("/profile", require("./profile.routes"));
 router.use("/students", require("./student.routes"));
