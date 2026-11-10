@@ -4,6 +4,12 @@
  */
 
 module.exports = {
+  ExtraHoursRequest: require("./ExtraHoursRequest.model"),
+  AdvisingAssessment: require("./AdvisingAssessment.model"),
+  UniversityInstallment: require("./UniversityInstallment.model"),
+  ExtraHoursSettlement: require("./ExtraHoursSettlement.model"),
+  GatewayAttempt: require("./GatewayAttempt.model"),
+
   User: require("./User.model"),
   PasswordResetOtp: require("./PasswordResetOtp.model"),
   Notification: require("./Notification.model"),

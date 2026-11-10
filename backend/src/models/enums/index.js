@@ -12,6 +12,11 @@
 const values = (items) => Object.freeze(Object.fromEntries(items.map((item) => [item, item])));
 
 module.exports = Object.freeze({
+  ExtraHoursDecision: values(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED']),
+  SettlementOption: values(['NONE', 'WALLET', 'GATEWAY', 'INSTALLMENT']),
+  SettlementStatus: values(['NOT_APPLICABLE', 'AWAITING_PAYMENT_CHOICE', 'PROCESSING', 'PAID', 'DEFERRED', 'FAILED', 'CANCELLED', 'REFUNDED']),
+  InstallmentStatus: values(['OPEN', 'CLOSED']),
+  GatewayStatus: values(['PROCESSING', 'PAID', 'FAILED', 'CANCELLED']),
   Role: values(['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']),
   StudentType: values(['NORMAL', 'ADVISING']),
   Faculty: values(['MET']),

@@ -534,11 +534,11 @@ const saveDraftSchedule = async (actor, studentId, entries, approvedExtraHours) 
 };
 
 module.exports = {
-  saveDraftSchedule,
+  saveDraftSchedule: (...args) => require("./advisingLifecycle.service").saveDraft(...args),
   assignStudentToTemplate,
   getScheduleView,
   getStudentScheduleView,
-  markReadyForStudentReview,
+  markReadyForStudentReview: (actor, studentId) => require("./advisingLifecycle.service").change(actor, studentId, "ready"),
   buildWeek,
   loadEntryLookups,
   buildEntriesView,

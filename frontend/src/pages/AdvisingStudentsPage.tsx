@@ -6,7 +6,7 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   AdvisingFilterFields,
@@ -179,10 +179,7 @@ export function AdvisingStudentsPage() {
       >
         {status === "loading" && (
           <div className="grid min-h-60 place-items-center">
-            <Spinner
-              className="size-6 text-muted-foreground"
-              label="Loading advising students"
-            />
+            <IconLoader label="Loading advising students" />
           </div>
         )}
 

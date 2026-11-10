@@ -33,6 +33,8 @@ const required = (name, value) => {
  * @property {string|undefined} seedPassword - Optional password for seeded dev accounts.
  */
 const env = Object.freeze({
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY || undefined,
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || undefined,
   nodeEnv: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 5050),
   mongodbUri: required("MONGODB_URI", process.env.MONGODB_URI),
@@ -61,3 +63,5 @@ if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
 }
 
 module.exports = env;
+
+if (env.stripeSecretKey && !env.stripeSecretKey.startsWith("sk_test_")) throw new Error("Only Stripe sandbox keys are allowed");

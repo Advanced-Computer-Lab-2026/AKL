@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import {
   AssignTemplateForm,
   fetchStudentSchedule,
@@ -55,7 +55,7 @@ function ScheduleBody({
         </div>
       )}
 
-      {state.status === "loading" && <Spinner label="Loading schedule" />}
+      {state.status === "loading" && <IconLoader label="Loading schedule" />}
       {state.status === "ready" && (
         <StudentScheduleView schedule={state.data} />
       )}
@@ -91,7 +91,7 @@ export function StudentSchedulePage() {
   if (user?.role === "ADVISOR") {
     return <ScheduleBody studentId={studentId} isAdvising />;
   }
-  if (state.status === "loading") return <Spinner label="Loading student" />;
+  if (state.status === "loading") return <IconLoader label="Loading student" />;
   if (state.status === "error") return <Alert>{state.message}</Alert>;
   const { studentType, major, currentSemester } = state.data.studentProfile;
   return (

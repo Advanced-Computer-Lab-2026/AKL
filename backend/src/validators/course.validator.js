@@ -75,7 +75,7 @@ const createCourseSchema = z.object({
 const updateCourseSchema = z
   .object({
     ...Object.fromEntries(
-      Object.entries(courseFields).map(([field, schema]) => [field, schema.optional()]),
+      Object.entries(courseFields).map(([field, schema]) => [field, (schema instanceof z.ZodDefault ? schema.removeDefault() : schema).optional()]),
     ),
     isAvailable: z.boolean({ error: "Availability must be true or false" }).optional(),
   })

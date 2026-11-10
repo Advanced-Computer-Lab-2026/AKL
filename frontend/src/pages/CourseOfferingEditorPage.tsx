@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
+import { IconLoader } from "@/components/IconLoader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
@@ -219,11 +220,7 @@ export function CourseOfferingEditorPage() {
   } = useClientPagination(displaySlots, 5);
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-        Loading offering details...
-      </div>
-    );
+    return <IconLoader label="Loading offering details" />;
   }
 
   const formKey = offering
@@ -433,7 +430,7 @@ export function CourseOfferingEditorPage() {
             : "Are you sure you want to delete this slot? Slots with assigned students cannot be deleted."
         }
         confirmLabel="Delete"
-        isDestructive
+        confirmVariant="destructive"
         onConfirm={() => {
           if (pendingDelete?.kind === "offering") {
             void handleDeleteOffering();

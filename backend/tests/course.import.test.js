@@ -22,7 +22,7 @@ const coordinator = user("64b0000000000000000000c1", "COORDINATOR");
 const advisor = user("64b0000000000000000000a1", "ADVISOR");
 const student = user("64b0000000000000000000b2", "STUDENT", { studentProfile: { studentType: "ADVISING" } });
 
-const HEADER = "code,name,creditHours,courseType,majors,recommendedSemester,offeringSeasons,prerequisites";
+const HEADER = "code,name,lectureHours,courseType,majors,recommendedSemester,offeringSeasons,prerequisites";
 const csv = (...rows) => [HEADER, ...rows].join("\n");
 
 // Existing catalogue: MATH 103 for CS+DMET in semester 1; CSEN 102 for CS in semester 1.
@@ -112,7 +112,6 @@ describe("POST /api/courses/import: file and columns", () => {
     expect(messages).toEqual(
       expect.arrayContaining([
         'Unknown column "prerequisits".',
-        'Required column "creditHours" is missing.',
         'Required column "courseType" is missing.',
         'Required column "majors" is missing.',
         'Required column "recommendedSemester" is missing.',
@@ -123,7 +122,7 @@ describe("POST /api/courses/import: file and columns", () => {
   });
 
   test("header names are case- and space-insensitive, with an Excel BOM", async () => {
-    const body = "﻿Course Code,Course Name,Credit Hours,Course Type,Major,Recommended Semester,Offering Season\nCSEN 999,X,4,core,cs,5,winter";
+    const body = "﻿Course Code,Course Name,Lecture Hours,Course Type,Major,Recommended Semester,Offering Season\nCSEN 999,X,4,core,cs,5,winter";
     const res = await upload(admin, body);
 
     expect(res.status).toBe(200);
@@ -148,7 +147,7 @@ describe("POST /api/courses/import: row-level validation", () => {
     const errors = rowErrorsOf(res);
     expect(errors.filter((e) => e.row === 2)).toEqual([]);
     expect(errors.filter((e) => e.row === 3).map((e) => e.column)).toEqual([
-      "code", "creditHours", "courseType", "majors", "recommendedSemester", "offeringSeasons",
+      "code", "lectureHours", "courseType", "majors", "recommendedSemester", "offeringSeasons",
     ]);
     expect(errors.filter((e) => e.row === 4).map((e) => e.column)).toEqual(["name", "majors", "offeringSeasons"]);
     expect(errors.find((e) => e.row === 5)).toMatchObject({
@@ -270,7 +269,9 @@ describe("POST /api/courses/import: writing", () => {
           $set: {
             code: "MATH 103",
             name: "Mathematics I (new name)",
-            creditHours: 6,
+            lectureHours: 6,
+            tutorialHours: 0,
+            labHours: 0,
             courseType: "CORE",
             faculty: "MET",
             majors: ["CS", "DMET"],
@@ -284,7 +285,7 @@ describe("POST /api/courses/import: writing", () => {
     });
     expect(operations[1].insertOne.document).toMatchObject({
       code: "CSEN 999",
-      creditHours: 3.5,
+      lectureHours: 3.5,
       courseType: "ELECTIVE",
       offeringSeasons: ["WINTER", "SUMMER"],
       prerequisites: ["e-math103"],

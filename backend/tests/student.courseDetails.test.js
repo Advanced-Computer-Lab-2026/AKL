@@ -47,11 +47,11 @@ const CSEN501 = "65c000000000000000000005"; // Youssef's
 const MISSING = "65c0000000000000000000ff"; // in nobody's schedule
 
 const COURSES = {
-  [MATH]: { _id: MATH, code: "MATH 301", name: "Mathematics III", creditHours: 8 },
-  [PHYSP]: { _id: PHYSP, code: "PHYSP 301", name: "Physics III (p)", creditHours: 2 },
-  [CSEN]: { _id: CSEN, code: "CSEN 301", name: "Data Structures and Algorithms", creditHours: 6 },
-  [BARE]: { _id: BARE, code: "ELCT 301", name: "Electric Circuits I", creditHours: 6 },
-  [CSEN501]: { _id: CSEN501, code: "CSEN 501", name: "Data Base I", creditHours: 6 },
+  [MATH]: { _id: MATH, code: "MATH 301", name: "Mathematics III", lectureHours: 8 },
+  [PHYSP]: { _id: PHYSP, code: "PHYSP 301", name: "Physics III (p)", lectureHours: 2 },
+  [CSEN]: { _id: CSEN, code: "CSEN 301", name: "Data Structures and Algorithms", lectureHours: 6 },
+  [BARE]: { _id: BARE, code: "ELCT 301", name: "Electric Circuits I", lectureHours: 6 },
+  [CSEN501]: { _id: CSEN501, code: "CSEN 501", name: "Data Base I", lectureHours: 6 },
 };
 
 const slot = (id, offering, type, extra = {}) => ({

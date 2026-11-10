@@ -2,7 +2,7 @@ import type * as React from "react";
 
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 
 import type { CourseDetails, RegisteredCourse } from "../api";
@@ -70,10 +70,7 @@ export function CourseDetailsDialog({
       >
         {state.status === "loading" && (
           <div className="grid min-h-40 place-items-center">
-            <Spinner
-              className="size-6 text-muted-foreground"
-              label="Loading lecture, tutorial and lab"
-            />
+            <IconLoader label="Loading lecture, tutorial and lab" />
           </div>
         )}
 

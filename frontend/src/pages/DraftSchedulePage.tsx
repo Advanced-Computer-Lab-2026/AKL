@@ -2,7 +2,7 @@ import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import {
   fetchEligibleCourses,
   fetchMandatoryCourses,
@@ -84,7 +84,7 @@ export function DraftSchedulePage() {
       />
       {(options.state.status === "loading" ||
         current.state.status === "loading") && (
-        <Spinner label="Loading draft" />
+        <IconLoader label="Loading draft" />
       )}
       {options.state.status === "error" && (
         <Alert>{options.state.message}</Alert>

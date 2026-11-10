@@ -1,8 +1,10 @@
+import { ExtraHoursPage } from "@/pages/ExtraHoursPage";
 import { Navigate, Route, Routes } from "react-router";
 
 import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
+import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import {
   ADMIN_COURSES_ROUTE,
@@ -63,6 +65,8 @@ const STAFF_ROLES: readonly Role[] = [
 ];
 
 export function App() {
+  useDismissLoadingScreen();
+
   return (
     <Routes>
       <Route element={<PublicOnlyRoute />}>
@@ -98,6 +102,7 @@ export function App() {
 
       <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
         <Route element={<AppShell />}>
+          <Route path="/extra-hours" element={<ExtraHoursPage />} />
           <Route path={PROFILE_ROUTE} element={<Profile />} />
           <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
         </Route>

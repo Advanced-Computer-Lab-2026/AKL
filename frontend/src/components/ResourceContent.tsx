@@ -1,7 +1,7 @@
 import type * as React from "react";
 
 import { Alert } from "@/components/Alert";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import type { ResourceState } from "@/hooks/useApiResource";
 
@@ -23,15 +23,7 @@ export function ResourceContent<T>({
   children,
 }: ResourceContentProps<T>) {
   if (state.status === "loading") {
-    return (
-      <p
-        role="status"
-        className="flex items-center gap-2 text-sm text-muted-foreground"
-      >
-        <Spinner />
-        {loadingLabel}…
-      </p>
-    );
+    return <IconLoader label={loadingLabel} />;
   }
 
   if (state.status === "error") {

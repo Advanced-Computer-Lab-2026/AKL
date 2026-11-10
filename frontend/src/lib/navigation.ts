@@ -32,6 +32,7 @@ export const ADMIN_OFFERINGS_ROUTE = "/admin/offerings";
  */
 const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
+    { label: "Extra hours", to: "/extra-hours", advisingOnly: true },
     { label: "Dashboard", to: ROLE_HOME.STUDENT },
     { label: "Courses", to: "/student/courses" },
     {
@@ -49,11 +50,13 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Messages" },
   ],
   ADVISOR: [
+    { label: "Extra hours", to: "/extra-hours" },
     { label: "Dashboard", to: ROLE_HOME.ADVISOR },
     { label: "Advising Students", to: "/advisor/students" },
     { label: "Messages" },
   ],
   COORDINATOR: [
+    { label: "Extra hours", to: "/extra-hours" },
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
     { label: "Removal Requests", to: "/coordinator/removal-requests" },

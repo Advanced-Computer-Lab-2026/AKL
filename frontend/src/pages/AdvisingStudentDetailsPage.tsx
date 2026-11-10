@@ -1,7 +1,7 @@
 import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
-import { Spinner } from "@/components/Spinner";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   AcademicProfileCard,
@@ -21,15 +21,7 @@ export function AdvisingStudentDetailsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {status === "loading" && (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Spinner label="Loading student details" />
-          Loading student details…
-        </p>
-      )}
+      {status === "loading" && <IconLoader label="Loading student details" />}
 
       {status === "error" && (
         <div className="flex flex-col items-start gap-3">

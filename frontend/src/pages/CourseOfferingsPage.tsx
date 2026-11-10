@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { toast } from "sonner";
 
+import { IconLoader } from "@/components/IconLoader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Select } from "@/components/ui/select";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -214,17 +215,10 @@ export function CourseOfferingsPage() {
         }
       >
         {loadingOfferings ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Loading course offerings...
-          </div>
+          <IconLoader label="Loading course offerings" />
         ) : filteredOfferings.length === 0 ? (
           <ListEmptyState
-            title={
-              searchQuery
-                ? "No matching offerings found"
-                : "No course offerings for this term"
-            }
-            description={
+            message={
               searchQuery
                 ? `No offerings matched "${searchQuery}". Try clearing your search.`
                 : "Create a new offering to schedule courses and assign timetable slots."
@@ -250,7 +244,7 @@ export function CourseOfferingsPage() {
         title="Delete Course Offering?"
         description={`Are you sure you want to delete the offering for ${pendingDelete?.course.code ?? "this course"}? This action cannot be undone.`}
         confirmLabel="Delete"
-        isDestructive
+        confirmVariant="destructive"
         onConfirm={() => void handleDelete()}
       />
 

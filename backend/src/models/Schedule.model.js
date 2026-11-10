@@ -16,6 +16,8 @@ const scheduleSchema = new mongoose.Schema(
      * Reference to the User (student) this schedule belongs to.
      * @type {mongoose.Types.ObjectId}
      */
+    extraHoursRevision: { type: Number, default: 0 },
+    reservedSlots: { type: [ref("SlotGroup")], default: [] },
     student: ref("User", true),
     /**
      * Reference to the AcademicTerm this schedule is for.

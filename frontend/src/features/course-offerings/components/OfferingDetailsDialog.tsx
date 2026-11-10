@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router";
 
+import { IconLoader } from "@/components/IconLoader";
 import { Dialog } from "@/components/Dialog";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export function OfferingDetailsDialog({
 
   const hours = getCourseHours(
     offering.course?.code,
-    offering.course?.creditHours,
+    offering.course?.totalHours,
     offering.course,
   );
 
@@ -109,7 +110,7 @@ export function OfferingDetailsDialog({
               : "Unpublished"}
           </StatusPill>
           <span className="text-xs text-muted-foreground font-medium">
-            Credit Hours: {offering.course?.creditHours ?? hours.totalHours}
+            Credit Hours: {offering.course?.totalHours ?? hours.totalHours}
           </span>
         </div>
 
@@ -139,7 +140,7 @@ export function OfferingDetailsDialog({
         <div className="border-t pt-4 space-y-2.5">
           <h4 className="font-semibold text-sm">Available Timetable Slots</h4>
           {isLoadingSlots ? (
-            <p className="text-xs text-muted-foreground">Loading slots...</p>
+            <IconLoader label="Loading slots" size="sm" />
           ) : !displaySlots || displaySlots.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">
               No slots scheduled for this offering yet.
