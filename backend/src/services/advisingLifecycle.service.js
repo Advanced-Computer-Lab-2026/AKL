@@ -83,22 +83,11 @@ const change = (actor, studentId, action, note) =>
         R.fail("Only a processed advising schedule can be reopened.");
       if (!note?.trim())
         R.fail("A reopening reason is required.", "VALIDATION_ERROR", 400);
+      // Drafts hold their seats, so the reopened draft keeps the seats the
+      // processed schedule held; editing it then adjusts them (syncSeats).
       // Legacy processed schedules predate reservedSlots: their entries held the seats.
-      const held = schedule.reservedSlots.length
-        ? schedule.reservedSlots
-        : R.ids(schedule.entries);
-      for (const id of held) {
-        const result = await M.SlotGroup.updateOne(
-          { _id: id, assignedCount: { $gt: 0 } },
-          { $inc: { assignedCount: -1 } },
-          { session },
-        );
-        if (result.modifiedCount !== 1)
-          R.fail(
-            "Seat counts need reconciliation before reopening.",
-            "CAPACITY_INCONSISTENT",
-          );
-      }
+      if (!schedule.reservedSlots.length)
+        schedule.reservedSlots = R.ids(schedule.entries);
       await M.CourseEnrollment.deleteMany(
         {
           student: schedule.student,
@@ -107,7 +96,6 @@ const change = (actor, studentId, action, note) =>
         },
         { session },
       );
-      schedule.reservedSlots = [];
       schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
       schedule.processedAt = undefined;
       schedule.processedBy = undefined;
@@ -130,18 +118,9 @@ const change = (actor, studentId, action, note) =>
         schedule.readyForReviewAt = new Date();
         schedule.readyForReviewBy = actor._id;
       } else {
-        for (const id of R.ids(schedule.entries).filter(
-          (id) => !schedule.reservedSlots.map(String).includes(id),
-        )) {
-          const result = await M.SlotGroup.updateOne(
-            { _id: id, $expr: { $lt: ["$assignedCount", "$maxCapacity"] } },
-            { $inc: { assignedCount: 1 } },
-            { session },
-          );
-          if (result.modifiedCount !== 1)
-            R.fail("A selected slot is full.", "SLOT_FULL");
-        }
-        schedule.reservedSlots = R.ids(schedule.entries);
+        // Saved drafts already hold their seats; this covers drafts saved
+        // before drafts held seats, and is a no-op otherwise.
+        await R.syncSeats(schedule, schedule.entries, session);
         for (const course of checked.courses)
           await M.CourseEnrollment.updateOne(
             {
@@ -221,6 +200,8 @@ const saveDraft = (actor, studentId, entries) =>
     schedule.entries = checked.entries;
     schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
     await validate({ student, term, schedule }, session, false);
+    // Assigning a slot takes its seat now, atomically; dropping one frees it.
+    await R.syncSeats(schedule, schedule.entries, session);
     await R.fence(schedule, actor, session);
     await log(actor, schedule, "DRAFT_SCHEDULE_SAVED", undefined, session);
     return schedule;

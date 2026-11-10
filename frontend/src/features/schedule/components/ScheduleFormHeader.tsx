@@ -11,6 +11,10 @@ interface ScheduleFormHeaderProps {
   /** Disables Save, e.g. while saving or when the picks clash. */
   isSaveDisabled: boolean;
   isSaving: boolean;
+  /** The Save button's text. */
+  saveLabel?: string;
+  /** Replaces Cancel's default of opening `doneHref`. */
+  onCancel?: () => void;
 }
 
 /** Page header of the group and template forms, with their Cancel and Save buttons. */
@@ -20,6 +24,8 @@ export function ScheduleFormHeader({
   doneHref,
   isSaveDisabled,
   isSaving,
+  saveLabel = "Save",
+  onCancel,
 }: ScheduleFormHeaderProps) {
   const navigate = useNavigate();
   return (
@@ -32,12 +38,12 @@ export function ScheduleFormHeader({
             type="button"
             variant="outline"
             size="lg"
-            onClick={() => void navigate(doneHref)}
+            onClick={onCancel ?? (() => void navigate(doneHref))}
           >
             Cancel
           </Button>
           <Button type="submit" size="lg" disabled={isSaveDisabled}>
-            {isSaving ? "Saving…" : "Save"}
+            {isSaving ? "Saving…" : saveLabel}
           </Button>
         </div>
       }

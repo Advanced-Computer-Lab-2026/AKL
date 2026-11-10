@@ -26,6 +26,14 @@ interface CoursePickerProps {
   isLocked?: (option: OfferingOption) => boolean;
   /** Keeps chosen (and overlapping) lectures in every dropdown; for advising drafts. */
   showTakenSlots?: boolean;
+  /** Keeps the search field open instead of behind a toggle button. */
+  isSearchAlwaysVisible?: boolean;
+  /** Shows about four courses and scrolls the rest, so content below stays on screen. */
+  isCompact?: boolean;
+  /** Shows each slot's remaining seats and a "View slots" panel per chosen course. */
+  showCapacity?: boolean;
+  /** Adds "All Courses" / "Selected Courses" tabs; the second lists just the ticked courses. */
+  canFilterSelected?: boolean;
 }
 
 /** Searchable list of the term's courses: tick the ones in the group and choose their lecture. */
@@ -39,16 +47,24 @@ export function CoursePicker({
   isRecommended,
   isLocked,
   showTakenSlots = false,
+  isSearchAlwaysVisible = false,
+  isCompact = false,
+  showCapacity = false,
+  canFilterSelected = false,
 }: CoursePickerProps) {
   const [search, setSearch] = React.useState("");
-  const [isSearching, setIsSearching] = React.useState(false);
+  const [onlySelected, setOnlySelected] = React.useState(false);
+  const isOnlySelected = canFilterSelected && onlySelected;
+  const [isSearchOpen, setIsSearchOpen] = React.useState(false);
+  const isSearching = isSearchAlwaysVisible || isSearchOpen;
   const [showAll, setShowAll] = React.useState(false);
   const isFiltered = isRecommended !== undefined && !showAll;
+  const isSelected = (option: OfferingOption) =>
+    lectures[option.offering] !== undefined;
   const visibleOptions = searchOfferings(options, search, semester).filter(
     (option) =>
-      !isFiltered ||
-      isRecommended(option) ||
-      lectures[option.offering] !== undefined,
+      (!isOnlySelected || isSelected(option)) &&
+      (!isFiltered || isRecommended(option) || isSelected(option)),
   );
 
   // Every chosen lecture slot, with the dropdown it sits in.
@@ -67,29 +83,76 @@ export function CoursePicker({
         </Alert>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              {Object.keys(lectures).length} selected
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={isSearching ? "Close search" : "Search courses"}
-              onClick={() => {
-                setIsSearching((open) => !open);
-                setSearch("");
+          {canFilterSelected && (
+            <div
+              role="tablist"
+              aria-label="Courses"
+              className="flex border-b border-border"
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+                  return;
+                event.preventDefault();
+                setOnlySelected((only) => !only);
+                // Move focus with the selection, as tabs do.
+                const tabs =
+                  event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                    '[role="tab"]',
+                  );
+                tabs[isOnlySelected ? 0 : 1]?.focus();
               }}
             >
-              {isSearching ? <X /> : <Search />}
-            </Button>
+              {(
+                [
+                  [false, "All Courses"],
+                  [true, "Selected Courses"],
+                ] as const
+              ).map(([value, label]) => {
+                const isActive = isOnlySelected === value;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => setOnlySelected(value)}
+                    className={`-mb-px flex-1 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none ${
+                      isActive
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {Object.keys(lectures).length} selected
+            </p>
+            {!isSearchAlwaysVisible && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={isSearching ? "Close search" : "Search courses"}
+                onClick={() => {
+                  setIsSearchOpen((open) => !open);
+                  setSearch("");
+                }}
+              >
+                {isSearching ? <X /> : <Search />}
+              </Button>
+            )}
           </div>
           {isSearching && (
             <TextField
               id="course-search"
               label="Search courses"
               type="search"
-              autoFocus
+              autoFocus={!isSearchAlwaysVisible}
               placeholder="Code or name"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -97,13 +160,28 @@ export function CoursePicker({
           )}
           {visibleOptions.length === 0 ? (
             <Alert variant="info">
-              {isFiltered
-                ? "No courses offered this term are recommended for this semester."
-                : "No courses match your search."}
+              {isOnlySelected
+                ? search.trim()
+                  ? "No selected courses match your search."
+                  : "No courses selected yet. Pick some from All Courses."
+                : isFiltered
+                  ? "No courses offered this term are recommended for this semester."
+                  : "No courses match your search."}
             </Alert>
           ) : (
-            <div className="xl:relative xl:min-h-72 xl:flex-1">
-              <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1 xl:absolute xl:inset-0">
+            <div
+              className={
+                isCompact ? undefined : "xl:relative xl:min-h-72 xl:flex-1"
+              }
+            >
+              <ul
+                className={`flex min-h-0 flex-col gap-2 overflow-y-auto pr-1 ${
+                  // 4 unticked rows (3.625rem each) + 3 gaps (0.5rem) = 16rem.
+                  isCompact
+                    ? "max-h-64 overscroll-contain"
+                    : "xl:absolute xl:inset-0"
+                }`}
+              >
                 {visibleOptions.map((option) => (
                   <LectureRow
                     key={option.offering}
@@ -117,6 +195,7 @@ export function CoursePicker({
                     }
                     extra={getExtra?.(option.offering)}
                     isLocked={isLocked?.(option)}
+                    showCapacity={showCapacity}
                     takenBy={
                       showTakenSlots
                         ? undefined

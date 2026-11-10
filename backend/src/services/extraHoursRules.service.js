@@ -122,6 +122,68 @@ const fence = async (schedule, actor, session) => {
   schedule.updatedBy = actor._id;
   await schedule.save({ session });
 };
+/**
+ * Seats. An advising schedule holds one seat in every slot it lists
+ * (`schedule.reservedSlots`) from the moment the slot is assigned in its
+ * draft. Each change is one conditional update, run inside the caller's
+ * transaction: a seat is taken only while `assignedCount < maxCapacity`, so
+ * of two users racing for the final seat exactly one succeeds. The loser's
+ * update matches nothing (or hits a write conflict and is retried by
+ * withTransaction against the new count), and the whole transaction rolls back.
+ */
+const heldSlots = (schedule) => (schedule.reservedSlots || []).map(String);
+/** Takes a seat in each slot of `slotIds` the schedule does not already hold. */
+const holdSeats = async (schedule, slotIds, session, entries = []) => {
+  const held = heldSlots(schedule);
+  for (const id of [...new Set(slotIds.map(String))].filter(
+    (id) => !held.includes(id),
+  )) {
+    const result = await M.SlotGroup.updateOne(
+      { _id: id, $expr: { $lt: ["$assignedCount", "$maxCapacity"] } },
+      { $inc: { assignedCount: 1 } },
+      { session },
+    );
+    if (result.modifiedCount !== 1) {
+      const entry = entries.find((e) =>
+        SLOT_FIELDS.some(([field]) => String(e[field]) === id),
+      );
+      const course =
+        entry && (await M.Course.findById(entry.course).session(session));
+      fail(
+        `${course ? course.code : "A course"}: the selected slot has no seats left. Pick another slot.`,
+        "SLOT_FULL",
+      );
+    }
+    held.push(id);
+  }
+  schedule.reservedSlots = held;
+};
+/** Gives back the seat of each slot of `slotIds` the schedule holds. */
+const releaseSeats = async (schedule, slotIds, session) => {
+  const releasing = new Set(slotIds.map(String));
+  for (const id of heldSlots(schedule).filter((id) => releasing.has(id))) {
+    const result = await M.SlotGroup.updateOne(
+      { _id: id, assignedCount: { $gt: 0 } },
+      { $inc: { assignedCount: -1 } },
+      { session },
+    );
+    if (result.modifiedCount !== 1)
+      fail("Seat counts need reconciliation.", "CAPACITY_INCONSISTENT");
+  }
+  schedule.reservedSlots = heldSlots(schedule).filter(
+    (id) => !releasing.has(id),
+  );
+};
+/** Makes the held seats match `entries` exactly: releases dropped slots first, then holds new ones. */
+const syncSeats = async (schedule, entries, session) => {
+  const next = ids(entries);
+  await releaseSeats(
+    schedule,
+    heldSlots(schedule).filter((id) => !next.includes(id)),
+    session,
+  );
+  await holdSeats(schedule, next, session, entries);
+};
 const activeRequests = (schedule, session) =>
   M.ExtraHoursRequest.find({
     schedule: schedule._id,
@@ -224,7 +286,22 @@ const validateEntries = async (
       }
     resolved.push(out);
   }
-  if (findClash(selected)) fail("Selected slots overlap.", "SLOT_CLASH");
+  const clash = findClash(selected);
+  if (clash) {
+    const describe = (slot) => {
+      const offering = offerings.find(
+        (o) => String(o._id) === String(slot.offering),
+      );
+      const course =
+        offering &&
+        courses.find((c) => String(c._id) === String(offering.course));
+      return `${course ? course.code : "a course"} ${slot.type.toLowerCase()} (${slot.day} ${slot.startTime}–${slot.endTime})`;
+    };
+    fail(
+      `The ${describe(clash[0])} overlaps the ${describe(clash[1])}. A student cannot attend two classes at the same time, so pick slots that do not overlap.`,
+      "SLOT_CLASH",
+    );
+  }
   if (complete) {
     if (!entries.length) fail("The schedule is empty.", "DRAFT_INCOMPLETE");
     const mandatory = enrollments.filter(
@@ -321,6 +398,9 @@ module.exports = {
   allowance,
   audit,
   fence,
+  holdSeats,
+  releaseSeats,
+  syncSeats,
   activeRequests,
   validateEntries,
   quote,

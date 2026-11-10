@@ -126,6 +126,9 @@ export interface SlotOption {
   startTime: string;
   endTime: string;
   room: string;
+  maxCapacity: number;
+  /** Seats still free. Processed schedules hold seats; drafts do not. */
+  remaining: number;
 }
 
 export interface OfferingOption {
@@ -140,6 +143,20 @@ export interface OfferingOption {
   tutorialHours: number;
   labHours: number;
   slots: SlotOption[];
+}
+
+/** GET /students/:studentId/credit-hours: an advising student's hour limits. */
+export interface CreditHours {
+  /** The standard allowance; null for semesters 1–2, where none is defined. */
+  allowed: number | null;
+  /** Hours granted by approved and settled extra-hours requests. */
+  extra: number;
+  /** An open extra-hours request's hours, not usable yet. */
+  pendingExtra: number;
+  /** Hard ceiling, with or without extra hours. */
+  maxHours: number;
+  /** Probation or GPA >= 3.7: reduced allowance, no extra hours. */
+  probation: boolean;
 }
 
 export interface DraftEntryInput {

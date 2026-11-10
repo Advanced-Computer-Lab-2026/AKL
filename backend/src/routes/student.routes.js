@@ -16,6 +16,7 @@ const academicHistoryController = require("../controllers/academicHistory.contro
 const schedulingPreferenceController = require("../controllers/schedulingPreference.controller");
 const schedulingPreferenceViewController = require("../controllers/schedulingPreferenceView.controller");
 const mandatoryCoursesController = require("../controllers/mandatoryCourses.controller");
+const creditHoursController = require("../controllers/creditHours.controller");
 const walletController = require("../controllers/wallet.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
@@ -161,6 +162,21 @@ router.get(
   authenticate,
   requireRole(...advisingStaff),
   mandatoryCoursesController.getStudentMandatoryCourses,
+);
+
+/**
+ * GET /api/students/:studentId/credit-hours: an advising student's allowed
+ * and extra credit hours for the current term, shown while building their
+ * draft schedule. Response: { success, data: { allowed (null for semesters
+ * 1–2), extra, pendingExtra, maxHours, probation } }. Allowed: active ADVISOR,
+ * COORDINATOR. Errors: 400 INVALID_STUDENT_ID, 403, 404 STUDENT_NOT_FOUND,
+ * 404 NO_ACTIVE_TERM.
+ */
+router.get(
+  "/:studentId/credit-hours",
+  authenticate,
+  requireRole(...advisingStaff),
+  creditHoursController.getStudentCreditHours,
 );
 
 router.get(

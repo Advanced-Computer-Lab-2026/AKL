@@ -1,6 +1,7 @@
 import { apiRequest, apiRequestPage } from "@/lib/api";
 
 import type {
+  CreditHours,
   DraftEntryInput,
   GroupSchedule,
   GroupScheduleInput,
@@ -18,6 +19,14 @@ export function fetchMySchedule(token: string) {
 /** Req 34: the signed-in normal student's whole-schedule swap options. */
 export function fetchSwapOptions(token: string) {
   return apiRequest<SwapOptions>("/schedules/me/swap-options", { token });
+}
+
+/** An advising student's allowed and extra hours, for the draft editor. */
+export function fetchCreditHours(token: string, studentId: string) {
+  return apiRequest<CreditHours>(
+    `/students/${encodeURIComponent(studentId)}/credit-hours`,
+    { token },
+  );
 }
 
 export function fetchStudentSchedule(token: string, studentId: string) {

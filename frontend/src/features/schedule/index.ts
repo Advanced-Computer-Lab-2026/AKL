@@ -19,6 +19,7 @@ export { useSwapOptions } from "./hooks/useSwapOptions";
 export {
   deleteGroup,
   deleteTemplate,
+  fetchCreditHours,
   fetchGroup,
   fetchGroups,
   fetchGroupsPage,

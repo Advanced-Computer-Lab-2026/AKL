@@ -208,13 +208,35 @@ export function searchOfferings(
   ];
 }
 
-/** The overlap message for the slots chosen across all parts, or null. */
+/** "CSEN 501 lecture (Sun 08:30–10:00)". */
+export function describeSlot(option: OfferingOption, slot: SlotOption) {
+  return `${option.courseCode} ${slot.type.toLowerCase()} (${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime})`;
+}
+
+/** Explains why `slot` of `option` can't join a schedule that has `other`. */
+export function overlapMessage(
+  option: OfferingOption,
+  slot: SlotOption,
+  other: { option: OfferingOption; slot: SlotOption },
+) {
+  return `The ${describeSlot(option, slot)} overlaps the ${describeSlot(other.option, other.slot)}. A student cannot attend two classes at the same time, so pick a slot that does not overlap.`;
+}
+
+/** The overlap message for the slots chosen across all parts, naming both courses, or null. */
 export function partsClash(parts: PreviewPart[]) {
-  return findSlotClash(
-    parts.flatMap(({ option, slotIds }) =>
-      option.slots.filter((slot) => slotIds.includes(slot.id)),
-    ),
+  const chosen = parts.flatMap(({ option, slotIds }) =>
+    option.slots
+      .filter((slot) => slotIds.includes(slot.id))
+      .map((slot) => ({ option, slot })),
   );
+  for (let i = 0; i < chosen.length; i += 1) {
+    for (let j = i + 1; j < chosen.length; j += 1) {
+      if (slotsOverlap(chosen[i].slot, chosen[j].slot)) {
+        return overlapMessage(chosen[i].option, chosen[i].slot, chosen[j]);
+      }
+    }
+  }
+  return null;
 }
 
 /** The parts of a group schedule: each of its courses with the group's lecture. */

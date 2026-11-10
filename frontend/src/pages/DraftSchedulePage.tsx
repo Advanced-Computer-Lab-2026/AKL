@@ -9,6 +9,7 @@ import {
 } from "@/features/academic-history";
 import {
   DraftScheduleForm,
+  fetchCreditHours,
   fetchScheduleOptions,
   fetchStudentSchedule,
 } from "@/features/schedule";
@@ -28,6 +29,7 @@ export function DraftSchedulePage() {
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
   );
+  const creditHours = useApiResource(fetchCreditHours, studentId);
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
 
   // No schedule yet is fine: the draft starts empty.
@@ -54,6 +56,11 @@ export function DraftSchedulePage() {
             mandatory.state.status === "ready"
               ? mandatory.state.data.mandatoryCourses.map((c) => c.courseCode)
               : []
+          }
+          creditHours={
+            creditHours.state.status === "ready"
+              ? creditHours.state.data
+              : null
           }
           context={
             <div className="shrink-0 rounded-xl border border-border bg-card p-4">

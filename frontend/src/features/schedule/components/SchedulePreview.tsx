@@ -22,6 +22,8 @@ interface SchedulePreviewProps {
   fullParts?: PreviewPart[];
   /** Marks sessions that overlap, for forms where a clash must be fixed. */
   highlightOverlaps?: boolean;
+  /** Extra classes for the card, e.g. to fill a column. */
+  className?: string;
 }
 
 /** The weekly calendar of the slots chosen so far. */
@@ -32,6 +34,7 @@ export function SchedulePreview({
   untitled = false,
   fullParts,
   highlightOverlaps = false,
+  className,
 }: SchedulePreviewProps) {
   const [open, setOpen] = React.useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -41,7 +44,7 @@ export function SchedulePreview({
   return (
     <SectionCard
       title={compact || untitled ? undefined : "Schedule"}
-      className="xl:min-h-0"
+      className={className ? `xl:min-h-0 ${className}` : "xl:min-h-0"}
     >
       {(!hasSessions || compact) && (
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3 [&>button]:ml-auto">

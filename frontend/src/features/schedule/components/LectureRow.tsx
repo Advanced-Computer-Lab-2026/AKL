@@ -1,10 +1,21 @@
+import * as React from "react";
+
 import { SelectField } from "@/components/SelectField";
+import { Button } from "@/components/ui/button";
 
 import type { OfferingOption, SlotOption } from "../types";
 import { DAY_LABEL, slotsOverlap } from "../utils";
+import { SlotCapacityList } from "./SlotCapacityList";
 
-function lectureLabel(slot: SlotOption) {
-  return `${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+function lectureLabel(slot: SlotOption, showCapacity = false) {
+  const when = `${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+  if (!showCapacity) return when;
+  return `${when} · ${slot.remaining === 0 ? "Full" : `${slot.remaining} left`}`;
+}
+
+/** A full slot can't be newly picked, but the current pick stays selectable. */
+function isUnavailable(slot: SlotOption, picked: string, showCapacity: boolean) {
+  return showCapacity && slot.remaining === 0 && slot.id !== picked;
 }
 
 /** Tutorial and lab picks shown under the lecture, for schedules that choose all three. */
@@ -25,6 +36,8 @@ interface LectureRowProps {
   isLocked?: boolean;
   /** Slots already chosen elsewhere, other than this dropdown's own; they are hidden from its choices. */
   takenBy?: (index: number) => SlotOption[];
+  /** Shows remaining seats, disables full slots and offers a "View slots" panel. */
+  showCapacity?: boolean;
 }
 
 /** One line: include a course in the group, and choose its lecture. */
@@ -36,8 +49,16 @@ export function LectureRow({
   extra,
   isLocked,
   takenBy,
+  showCapacity = false,
 }: LectureRowProps) {
+  const [isViewingSlots, setIsViewingSlots] = React.useState(false);
+  const isChosen = lectureSlots !== undefined;
   const id = `offering-${option.offering}`;
+  const pickedIds = [
+    ...(lectureSlots ?? []),
+    extra?.tutorialSlot ?? "",
+    extra?.labSlot ?? "",
+  ].filter(Boolean);
   const lectures = option.slots.filter((slot) => slot.type === "LECTURE");
   const tutorials = option.slots.filter((slot) => slot.type === "TUTORIAL");
   const labs = option.slots.filter((slot) => slot.type === "LAB");
@@ -69,6 +90,25 @@ export function LectureRow({
         </span>
       </label>
 
+      {showCapacity && isChosen && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={isViewingSlots}
+          aria-controls={`${id}-slots`}
+          onClick={() => setIsViewingSlots((open) => !open)}
+        >
+          {isViewingSlots ? "Hide slots" : "View slots"}
+        </Button>
+      )}
+
+      {showCapacity && isChosen && isViewingSlots && (
+        <div id={`${id}-slots`} className="w-full basis-full">
+          <SlotCapacityList option={option} pickedIds={pickedIds} />
+        </div>
+      )}
+
       {lectureSlots !== undefined &&
         lectures.length > 0 &&
         lectureSlots.map((lectureSlot, index) => (
@@ -95,8 +135,12 @@ export function LectureRow({
                     ),
                 )
                 .map((slot) => (
-                  <option key={slot.id} value={slot.id}>
-                    {lectureLabel(slot)}
+                  <option
+                    key={slot.id}
+                    value={slot.id}
+                    disabled={isUnavailable(slot, lectureSlot, showCapacity)}
+                  >
+                    {lectureLabel(slot, showCapacity)}
                   </option>
                 ))}
             </SelectField>
@@ -126,8 +170,16 @@ export function LectureRow({
                   >
                     <option value="">No {name}</option>
                     {slots.map((slot) => (
-                      <option key={slot.id} value={slot.id}>
-                        {lectureLabel(slot)}
+                      <option
+                        key={slot.id}
+                        value={slot.id}
+                        disabled={isUnavailable(
+                          slot,
+                          extra[field],
+                          showCapacity,
+                        )}
+                      >
+                        {lectureLabel(slot, showCapacity)}
                       </option>
                     ))}
                   </SelectField>

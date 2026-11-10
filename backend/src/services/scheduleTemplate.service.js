@@ -226,7 +226,7 @@ const listOptions = async () => {
       labHours: courseById.get(String(o.course)).labHours,
       slots: slots
         .filter((s) => String(s.offering) === String(o._id))
-        .map(({ _id, type, groupNumber, day, startTime, endTime, room }) => ({
+        .map(({ _id, type, groupNumber, day, startTime, endTime, room, maxCapacity, assignedCount = 0 }) => ({
           id: _id,
           type,
           groupNumber,
@@ -234,6 +234,9 @@ const listOptions = async () => {
           startTime,
           endTime,
           room,
+          maxCapacity,
+          /** Seats still free; processed advising schedules hold seats (drafts do not). */
+          remaining: Math.max(0, maxCapacity - assignedCount),
         })),
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));

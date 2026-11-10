@@ -289,6 +289,24 @@ describe("GET /api/schedule-templates/options", () => {
     expect(res.body.data[0].slots[0]).toMatchObject({ id: "L1", type: "LECTURE" });
   });
 
+  test("includes each slot's capacity and remaining seats", async () => {
+    models.CourseOffering.find.mockReturnValue(query([{ _id: "o1", course: "c-1" }]));
+    models.SlotGroup.find.mockReturnValue(
+      query([
+        { _id: "L1", offering: "o1", type: "LECTURE", groupNumber: 1, day: "SUNDAY", startTime: "08:30", endTime: "10:00", room: "H3", maxCapacity: 120, assignedCount: 85 },
+        { _id: "T1", offering: "o1", type: "TUTORIAL", groupNumber: 1, day: "MONDAY", startTime: "10:15", endTime: "11:45", room: "C7", maxCapacity: 25, assignedCount: 25 },
+        { _id: "B1", offering: "o1", type: "LAB", groupNumber: 1, day: "TUESDAY", startTime: "08:30", endTime: "10:00", room: "L1", maxCapacity: 20 },
+      ]),
+    );
+    const res = await request(app).get("/api/schedules/options").set(bearer(users.coordinator));
+    expect(res.status).toBe(200);
+    expect(res.body.data[0].slots.map(({ id, maxCapacity, remaining }) => ({ id, maxCapacity, remaining }))).toEqual([
+      { id: "L1", maxCapacity: 120, remaining: 35 },
+      { id: "T1", maxCapacity: 25, remaining: 0 },
+      { id: "B1", maxCapacity: 20, remaining: 20 },
+    ]);
+  });
+
   test("skips an offering whose course no longer exists", async () => {
     models.CourseOffering.find.mockReturnValue(query([{ _id: "o1", course: "c-1" }, { _id: "o2", course: "gone" }]));
     models.SlotGroup.find.mockReturnValue(query([]));

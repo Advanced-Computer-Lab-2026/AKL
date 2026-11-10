@@ -95,8 +95,9 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
   expect((await M.Schedule.findById(f.schedule._id)).workflowStatus).toBe(
     "DRAFT",
   );
+  // Drafts hold their seats, so the reopened draft keeps them.
   expect((await M.SlotGroup.findById(f.extra.lectureSlot)).assignedCount).toBe(
-    0,
+    1,
   );
   expect(
     await M.CourseEnrollment.countDocuments({ student: f.users.student._id }),
@@ -246,6 +247,101 @@ test("last-seat race rolls back loser enrollment and capacity writes", async () 
     (await M.SlotGroup.findById(f.entries[0].lectureSlot)).assignedCount,
   ).toBe(1);
   expect(second).toBeTruthy();
+});
+
+const seats = async (slotId) =>
+  (await M.SlotGroup.findById(slotId)).assignedCount;
+const draftEntry = (entry, lectureSlot = entry.lectureSlot) => ({
+  offering: String(entry.offering),
+  lectureSlot: String(lectureSlot),
+});
+
+test("saving a draft takes a seat for each assigned slot and frees dropped ones", async () => {
+  const [a, b, c, d] = f.entries;
+  await lifecycle.saveDraft(
+    f.users.advisor,
+    f.users.student._id,
+    [a, b, c, d].map((e) => draftEntry(e)),
+  );
+  for (const e of [a, b, c, d]) expect(await seats(e.lectureSlot)).toBe(1);
+
+  // Saving the same picks again takes nothing more.
+  await lifecycle.saveDraft(
+    f.users.advisor,
+    f.users.student._id,
+    [a, b, c, d].map((e) => draftEntry(e)),
+  );
+  expect(await seats(a.lectureSlot)).toBe(1);
+
+  await lifecycle.saveDraft(
+    f.users.coordinator,
+    f.users.student._id,
+    [a, b, c].map((e) => draftEntry(e)),
+  );
+  expect(await seats(d.lectureSlot)).toBe(0);
+  expect(await seats(a.lectureSlot)).toBe(1);
+  const schedule = await M.Schedule.findById(f.schedule._id);
+  expect(schedule.reservedSlots.map(String).sort()).toEqual(
+    [a, b, c].map((e) => String(e.lectureSlot)).sort(),
+  );
+
+  // Processing reuses the held seats instead of taking new ones.
+  await lifecycle.change(f.users.advisor, f.users.student._id, "process").catch(
+    () => {},
+  );
+  expect(await seats(a.lectureSlot)).toBe(1);
+});
+
+test("two users assigning the final seat at once: exactly one wins, the other rolls back", async () => {
+  await M.SlotGroup.updateMany({}, { $set: { maxCapacity: 1 } });
+  const [a] = f.entries;
+  const results = await Promise.allSettled([
+    lifecycle.saveDraft(f.users.advisor, f.users.student._id, [draftEntry(a)]),
+    lifecycle.saveDraft(f.users.coordinator, f.users.other._id, [
+      draftEntry(a),
+    ]),
+  ]);
+  const won = results.filter((r) => r.status === "fulfilled");
+  const lost = results.filter((r) => r.status === "rejected");
+  expect(won).toHaveLength(1);
+  expect(lost).toHaveLength(1);
+  expect(lost[0].reason).toMatchObject({ code: "SLOT_FULL", statusCode: 409 });
+  expect(await seats(a.lectureSlot)).toBe(1);
+
+  const holders = await M.Schedule.find({ reservedSlots: a.lectureSlot });
+  expect(holders).toHaveLength(1);
+  // The loser's draft is unchanged: the other student has none, the seeded one keeps 4 courses.
+  const otherDraft = await M.Schedule.findOne({ student: f.users.other._id });
+  const studentDraft = await M.Schedule.findById(f.schedule._id);
+  if (otherDraft) expect(studentDraft.entries).toHaveLength(4);
+  else expect(studentDraft.entries).toHaveLength(1);
+});
+
+test("overlapping slots are rejected without taking any seat", async () => {
+  const [a, b] = f.entries;
+  const first = await M.SlotGroup.findById(a.lectureSlot);
+  const clashing = await M.SlotGroup.create({
+    offering: b.offering,
+    term: f.term._id,
+    type: "LECTURE",
+    groupNumber: 2,
+    day: first.day,
+    startTime: first.startTime,
+    endTime: first.endTime,
+    room: "DEMO-CLASH",
+    maxCapacity: 10,
+    assignedCount: 0,
+    createdBy: f.users.coordinator._id,
+  });
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+      draftEntry(a),
+      draftEntry(b, clashing._id),
+    ]),
+  ).rejects.toMatchObject({ code: "SLOT_CLASH" });
+  expect(await seats(a.lectureSlot)).toBe(0);
+  expect(await seats(clashing._id)).toBe(0);
+  expect(await M.Schedule.findOne({ student: f.users.other._id })).toBeNull();
 });
 
 const gateway = require("../src/services/extraHoursGateway.service");
