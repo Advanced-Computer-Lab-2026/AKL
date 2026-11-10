@@ -1,0 +1,205 @@
+import * as React from "react";
+
+import { PageHeader } from "@/components/PageHeader";
+import { Pagination } from "@/components/Pagination";
+import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { DateField } from "@/components/DateField";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
+import { ResourceContent } from "@/components/ResourceContent";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
+import { SelectField } from "@/components/SelectField";
+import { useApiResource } from "@/hooks/useApiResource";
+import {
+  fetchRemovalRequests,
+  REMOVAL_REASON_LABEL,
+  RemovalStatusDialog,
+} from "@/features/academic-history";
+import type { RemovalRequestRow } from "@/features/academic-history";
+import { getAdvisorOptions } from "@/features/advisor-management";
+import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
+
+/** Coordinator: search, filter and decide this term's mandatory-course removal requests. */
+export function RemovalRequestsPage() {
+  const [filters, setFilters] = React.useState({
+    q: "",
+    advisor: "",
+    status: "",
+    date: "",
+  });
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
+  const { q, advisor, status, date } = filters;
+  // Any filter change goes back to the first page.
+  const setFilter = (key: keyof typeof filters) => (value: string) => {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setPage(1);
+  };
+  const setQ = React.useCallback((value: string) => {
+    setFilters((current) => ({ ...current, q: value }));
+    setPage(1);
+  }, []);
+
+  // The chosen day, from midnight to midnight in the coordinator's time zone.
+  const day = date
+    ? {
+        from: new Date(`${date}T00:00:00`).toISOString(),
+        to: new Date(`${date}T23:59:59.999`).toISOString(),
+      }
+    : {};
+  const query = new URLSearchParams(
+    Object.entries({
+      q,
+      advisor,
+      status,
+      ...day,
+      page: String(page),
+      limit: String(pageSize),
+    }).filter(([, v]) => v),
+  ).toString();
+  const resource = useApiResource(fetchRemovalRequests, `?${query}`);
+  const advisors = useApiResource(getAdvisorOptions);
+
+  const columns: readonly DataTableColumn<RemovalRequestRow>[] = [
+    {
+      key: "student",
+      header: "Student",
+      isRowHeader: true,
+      cell: (request) => (
+        <div className="min-w-0">
+          <span className="font-semibold">{request.student.fullName}</span>
+          {request.student.studentId && (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {request.student.studentId}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      isCardAside: true,
+      cell: (request) => (
+        <RemovalStatusDialog request={request} onDecided={resource.reload} />
+      ),
+    },
+    { key: "course", header: "Course", cell: (request) => request.course.code },
+    {
+      key: "reason",
+      header: "Reason",
+      cell: (request) => REMOVAL_REASON_LABEL[request.reason],
+    },
+    {
+      key: "advisor",
+      header: "Advisor",
+      cell: (request) => request.requestedBy?.fullName ?? "—",
+    },
+    {
+      key: "submitted",
+      header: "Submitted",
+      cell: (request) => new Date(request.createdAt).toLocaleDateString(),
+    },
+  ];
+
+  const clear = () => {
+    setFilters({ q: "", advisor: "", status: "", date: "" });
+    setPage(1);
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Removal Requests"
+        description="Advisor requests to remove a mandatory course this term."
+      />
+      <SearchFilterBar
+        searchValue={q}
+        onSearch={setQ}
+        debounceMs={300}
+        searchLabel="Search removal requests"
+        placeholder="Student ID, course code, or advisor name or email"
+        filters={{
+          activeCount: [q, advisor, status, date].filter(Boolean).length,
+          onClear: clear,
+          panel: (
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+              <SelectField
+                id="filter-advisor"
+                label="Advisor"
+                value={advisor}
+                onChange={(e) => setFilter("advisor")(e.target.value)}
+              >
+                <option value="">All advisors</option>
+                {advisors.state.status === "ready" &&
+                  advisors.state.data.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.fullName}
+                    </option>
+                  ))}
+              </SelectField>
+              <SelectField
+                id="filter-status"
+                label="Status"
+                value={status}
+                onChange={(e) => setFilter("status")(e.target.value)}
+              >
+                <option value="">Any status</option>
+                <option value="PENDING">Pending</option>
+                <option value="APPROVED">Approved</option>
+                <option value="REJECTED">Rejected</option>
+              </SelectField>
+              <DateField
+                id="filter-date"
+                label="Submission date"
+                value={date}
+                onChange={setFilter("date")}
+              />
+            </div>
+          ),
+        }}
+      />
+      <ResourceContent
+        state={resource.state}
+        onRetry={resource.reload}
+        loadingLabel="Loading requests"
+      >
+        {({ items: requests, meta }) => (
+          <ListPanel
+            title="Removal requests"
+            isTitleVisible={false}
+            description={`${meta.total} ${meta.total === 1 ? "request" : "requests"}`}
+            footer={
+              meta.total > 0 ? (
+                <Pagination
+                  meta={meta}
+                  onPageChange={setPage}
+                  onPageSizeChange={(next) => {
+                    setPageSize(next);
+                    setPage(1);
+                  }}
+                />
+              ) : undefined
+            }
+          >
+            <p className="px-5 pb-3 text-sm text-muted-foreground">
+              Select a request's status to approve or reject it, with an
+              optional response note.
+            </p>
+            {requests.length === 0 ? (
+              <ListEmptyState message="No removal requests match." />
+            ) : (
+              <DataTable
+                caption="Mandatory-course removal requests"
+                columns={columns}
+                rows={requests}
+                getRowKey={(request) => request.id}
+                minWidthClass="min-w-[48rem]"
+              />
+            )}
+          </ListPanel>
+        )}
+      </ResourceContent>
+    </div>
+  );
+}

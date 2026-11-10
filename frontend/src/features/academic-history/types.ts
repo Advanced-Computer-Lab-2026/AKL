@@ -114,6 +114,42 @@ export interface CourseAttempt {
   result: { grade: Grade; gradePoints: number; sitting: ExamSitting } | null;
 }
 
+export type RemovalReason =
+  | "MAKEUP_ELIGIBILITY"
+  | "DEFERRAL_OVER_157_HOURS"
+  | "DEFERRAL_RESTRICTED_PAIR";
+
+/** An advisor's request to drop a mandatory course; only an approved one removes it. */
+export interface RemovalRequest {
+  id: string;
+  reason: RemovalReason;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+}
+
+/** A non-mandatory course the student may take this term. */
+export interface EligibleCourse {
+  courseId: string;
+  offeringId: string;
+  courseCode: string;
+  name: string;
+  creditHours: number;
+  recommendedSemester: number;
+  prerequisites: string[];
+  inDraft: boolean;
+}
+
+/** One row of the coordinator's removal-request list. */
+export interface RemovalRequestRow extends RemovalRequest {
+  student: { id: string; fullName: string; studentId: string | null };
+  course: { id: string; code: string; name: string };
+  note: string | null;
+  requestedBy: { id: string; fullName: string; email: string } | null;
+  createdAt: string;
+  responseNote: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+}
+
 export interface MandatoryCourse extends CourseSummary {
   creditHours: number;
   offeringSeasons: Season[];
@@ -121,6 +157,8 @@ export interface MandatoryCourse extends CourseSummary {
   latestStatus: "FAILED" | "UNATTENDED";
   /** Oldest first */
   attempts: CourseAttempt[];
+  /** The latest request this term (pending or rejected); null if none. */
+  removalRequest: RemovalRequest | null;
 }
 
 export interface MandatoryCourses {

@@ -4,6 +4,8 @@ const request = require("supertest");
 jest.mock("../src/models", () => ({
   User: { findOne: jest.fn(), findById: jest.fn() },
   CourseEnrollment: { find: jest.fn() },
+  AcademicTerm: { findOne: jest.fn() },
+  MandatoryRemovalRequest: { find: jest.fn() },
 }));
 
 /** Chainable stand-in for a Mongoose query that resolves to `result`. */
@@ -72,8 +74,10 @@ const ENROLLMENTS = [
 
 let app;
 let models;
+let removals;
 
 beforeEach(() => {
+  removals = [];
   jest.isolateModules(() => {
     models = require("../src/models");
     app = require("../src/app");
@@ -94,6 +98,8 @@ beforeEach(() => {
   models.CourseEnrollment.find.mockImplementation((filter) =>
     query(ENROLLMENTS.filter((e) => e.student === String(filter.student))),
   );
+  models.AcademicTerm.findOne.mockImplementation(() => query({ _id: "t-current" }));
+  models.MandatoryRemovalRequest.find.mockImplementation(() => query(removals));
 });
 
 const as = (who, path) =>
@@ -167,6 +173,7 @@ describe("GET /api/students/:studentId/mandatory-courses: content", () => {
               },
               { term: { academicYear: "2025-2026", season: "SPRING" }, status: "UNATTENDED", result: null },
             ],
+            removalRequest: null,
           },
           {
             courseId: "p1",
@@ -183,11 +190,29 @@ describe("GET /api/students/:studentId/mandatory-courses: content", () => {
                 result: { grade: "F", gradePoints: 5, sitting: "REGULAR" },
               },
             ],
+            removalRequest: null,
           },
         ],
         totalCreditHours: 10,
       },
     });
+  });
+
+  test("an approved removal takes the course off the list; a pending one leaves it and is shown", async () => {
+    removals = [
+      { _id: "r1", course: "m2", reason: "DEFERRAL_OVER_157_HOURS", status: "APPROVED" },
+      { _id: "r2", course: "p1", reason: "MAKEUP_ELIGIBILITY", status: "PENDING" },
+    ];
+
+    const res = await as(advisor, path(youssef));
+
+    expect(res.body.data.mandatoryCourses.map((c) => c.courseCode)).toEqual(["PHYS 101"]);
+    expect(res.body.data.mandatoryCourses[0].removalRequest).toEqual({
+      id: "r2",
+      reason: "MAKEUP_ELIGIBILITY",
+      status: "PENDING",
+    });
+    expect(res.body.data.totalCreditHours).toBe(4);
   });
 
   test("a student with no failed or unattended courses has none", async () => {

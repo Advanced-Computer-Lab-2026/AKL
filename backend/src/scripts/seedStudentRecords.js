@@ -22,6 +22,10 @@
  *   Current courses still come from their schedule (seed.js), and only show
  *   once it's PROCESSED, so the other workflow scenarios are left alone.
  *
+ * The failed and unattended courses above are the students' mandatory courses (61). Youssef and
+ * Laila also get mandatory-course removal requests in each state (see REMOVAL_REQUESTS): pending,
+ * approved (the course leaves the mandatory list) and rejected.
+ *
  * Each student's completed credit hours are set to the total of their PASSED
  * enrollments (GPA is left as seed.js set it).
  *
@@ -40,6 +44,7 @@ const {
   AcademicTerm,
   Course,
   CourseEnrollment,
+  MandatoryRemovalRequest,
   SchedulingPreference,
   User,
   WalletTransaction,
@@ -139,6 +144,80 @@ const RECORDS = {
   ],
 };
 
+/**
+ * Removal requests for the current term, by student email. Each: [course code, reason, status,
+ * advisor's note, coordinator's response note]. Requested by the student's advisor and decided by
+ * a coordinator.
+ */
+const REMOVAL_REQUESTS = {
+  "youssef.ali@student.guc.edu.eg": [
+    ["PHYS 101", "DEFERRAL_RESTRICTED_PAIR", "APPROVED", "Would sit two physics courses together.", "Approved: defer PHYS 101."],
+  ],
+  "laila.mahmoud@student.guc.edu.eg": [
+    ["CSEN 202", "MAKEUP_ELIGIBILITY", "PENDING", "Failed the first makeup; one failed course, so the second makeup is open.", null],
+    ["CHEMP 102", "DEFERRAL_OVER_157_HOURS", "REJECTED", "Asking to defer.", "Rejected: completed hours are not above 157."],
+  ],
+};
+
+/** Upserts a student's removal requests; re-running updates them in place. Returns how many. */
+const seedRemovalRequests = async (student, term, coordinator, requests) => {
+  // A student with no advisor (Laila) gets the first seeded advisor as requester.
+  const advisor =
+    student.studentProfile.advisorHistory?.at(-1)?.advisor ?? (await User.findOne({ role: "ADVISOR" }).select("_id"))?._id;
+  if (!advisor) throw new Error("Run `npm run seed` first: no advisor found.");
+  for (const [code, reason, status, note, responseNote] of requests) {
+    const course = await findCourse(code, student.studentProfile.major);
+    const decided = status !== "PENDING";
+    await MandatoryRemovalRequest.updateOne(
+      { student: student._id, term: term._id, course: course._id, reason },
+      {
+        $set: {
+          note,
+          status,
+          statusUpdatedAt: new Date(),
+          requestedBy: advisor,
+          ...(decided && { responseNote, decidedBy: coordinator._id, decidedAt: new Date() }),
+        },
+      },
+      { upsert: true, runValidators: true },
+    );
+  }
+  return requests.length;
+};
+
+/** Request texts by reason, for the generated requests. */
+const GENERATED_NOTES = {
+  MAKEUP_ELIGIBILITY: "Failed the regular exam; the makeup exam is still open.",
+  DEFERRAL_OVER_157_HOURS: "Student is past 157 completed hours.",
+  DEFERRAL_RESTRICTED_PAIR: "Would sit two courses of the same subject together.",
+};
+const GENERATED_STATUSES = ["PENDING", "APPROVED", "REJECTED", "PENDING"];
+
+/**
+ * Removal requests for a student without hand-written ones: one on their first mandatory course
+ * and, with three or more, one on their third. Statuses cycle with `index` so every state shows up.
+ */
+const generatedRemovals = async (student, index) => {
+  const enrollments = await CourseEnrollment.find({
+    student: student._id,
+    status: { $in: ["FAILED", "UNATTENDED"] },
+  })
+    .populate("course", "code")
+    .lean();
+  const mandatory = enrollments.filter((e) => e.course).sort((a, b) => a.course.code.localeCompare(b.course.code));
+  return [mandatory[0], mandatory[2]].filter(Boolean).map((enrollment, n) => {
+    const reason =
+      enrollment.status === "FAILED"
+        ? "MAKEUP_ELIGIBILITY"
+        : (index + n) % 2
+          ? "DEFERRAL_OVER_157_HOURS"
+          : "DEFERRAL_RESTRICTED_PAIR";
+    const status = GENERATED_STATUSES[(index + n) % GENERATED_STATUSES.length];
+    const responseNote = { PENDING: null, APPROVED: "Approved.", REJECTED: "Rejected: the reason does not apply." }[status];
+    return [enrollment.course.code, reason, status, GENERATED_NOTES[reason], responseNote];
+  });
+};
+
 /** Most recent past term first: the semester before the current one is S2526. */
 const PAST_TERM_KEYS_NEWEST_FIRST = ["S2526", "W2526", "S2425", "W2425"];
 
@@ -163,9 +242,9 @@ const nearestPassingGrade = (points) =>
 
 /** How many courses each advising reason fails, leaves unattended or passes only in a makeup. */
 const SCENARIOS = {
-  FAILED_COURSES: { failed: 2, unattended: 0, makeupPasses: 2 },
-  UNATTENDED_COURSES: { failed: 0, unattended: 2, makeupPasses: 1 },
-  PROBATION: { failed: 1, unattended: 1, makeupPasses: 2 },
+  FAILED_COURSES: { failed: 3, unattended: 1, makeupPasses: 2 },
+  UNATTENDED_COURSES: { failed: 1, unattended: 3, makeupPasses: 1 },
+  PROBATION: { failed: 2, unattended: 1, makeupPasses: 2 },
   DEFAULT: { failed: 0, unattended: 0, makeupPasses: 1 },
 };
 
@@ -192,11 +271,13 @@ const generateRecords = (student, curriculum) => {
   const { failed, unattended, makeupPasses } =
     SCENARIOS[profile.advisingReason] ?? SCENARIOS.DEFAULT;
   const pool = [...taken.keys()];
-  const pick = () => pool.splice(Math.floor(random() * pool.length), 1)[0];
   const outcome = new Map();
-  for (let i = 0; i < failed; i += 1) outcome.set(pick(), i % 2 ? "FAILED_TWICE" : "FAILED_ALL");
-  for (let i = 0; i < unattended; i += 1) outcome.set(pick(), "UNATTENDED");
-  for (let i = 0; i < makeupPasses; i += 1) outcome.set(pick(), i % 2 ? "PASSED_SECOND" : "PASSED_FIRST");
+  const assign = (kind) => {
+    if (pool.length > 0) outcome.set(pool.splice(Math.floor(random() * pool.length), 1)[0], kind);
+  };
+  for (let i = 0; i < failed; i += 1) assign(i % 2 ? "FAILED_TWICE" : "FAILED_ALL");
+  for (let i = 0; i < unattended; i += 1) assign("UNATTENDED");
+  for (let i = 0; i < makeupPasses; i += 1) assign(i % 2 ? "PASSED_SECOND" : "PASSED_FIRST");
 
   const passingGrade = () => nearestPassingGrade(targetGpa + (random() - 0.5) * 1.4);
 
@@ -376,6 +457,9 @@ const main = async () => {
     throw new Error("Run `npm run seed` first: the administrator or the current term is missing.");
   }
 
+  const coordinator = await User.findOne({ role: "COORDINATOR" }).select("_id");
+  if (!coordinator) throw new Error("Run `npm run seed` first: no coordinator found.");
+
   const terms = { CURRENT: currentTerm };
   for (const [key, data] of Object.entries(PAST_TERMS)) {
     const { term, created } = await upsertTerm(data, admin._id);
@@ -395,13 +479,19 @@ const main = async () => {
     .select("email studentProfile")
     .sort({ email: 1 });
 
-  for (const student of students) {
+  for (const [index, student] of students.entries()) {
     const { email } = student;
     const records = RECORDS[email] ?? generateRecords(student, await findCurriculum(student.studentProfile));
     const count = await seedEnrollments(student, terms, records);
     console.log(`${email}: ${count} enrollments upserted${RECORDS[email] ? "" : " (generated)"}`);
     const hours = await syncCompletedHours(student);
     console.log(`${email}: completed hours set to ${hours}`);
+
+    const removals = REMOVAL_REQUESTS[email] ?? (await generatedRemovals(student, index));
+    if (removals.length > 0) {
+      const added = await seedRemovalRequests(student, currentTerm, coordinator, removals);
+      console.log(`${email}: ${added} mandatory removal requests upserted`);
+    }
 
     if (email.startsWith("laila.")) {
       await seedLailaPreferences(student, currentTerm);
