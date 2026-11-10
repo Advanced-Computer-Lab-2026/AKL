@@ -44,11 +44,11 @@ const nada = account("64b0000000000000000000a1", "ADVISOR", "nada@guc.edu.eg");
 
 // `courses` is the source of truth for code, name and credit hours.
 const COURSES = {
-  c1: { _id: "c1", code: "MATH 301", name: "Mathematics III", creditHours: 8 },
-  c2: { _id: "c2", code: "CSEN 301", name: "Data Structures and Algorithms", creditHours: 6 },
-  c3: { _id: "c3", code: "PHYSP 301", name: "Physics III (p)", creditHours: 2 },
-  c4: { _id: "c4", code: "CSEN 501", name: "Data Base I", creditHours: 6, isAvailable: false },
-  c5: { _id: "c5", code: "MATH 501", name: "Mathematics V", creditHours: 4 },
+  c1: { _id: "c1", code: "MATH 301", name: "Mathematics III", lectureHours: 8 },
+  c2: { _id: "c2", code: "CSEN 301", name: "Data Structures and Algorithms", lectureHours: 6 },
+  c3: { _id: "c3", code: "PHYSP 301", name: "Physics III (p)", lectureHours: 2 },
+  c4: { _id: "c4", code: "CSEN 501", name: "Data Base I", lectureHours: 6, isAvailable: false },
+  c5: { _id: "c5", code: "MATH 501", name: "Mathematics V", lectureHours: 4 },
 };
 
 // Schedules store only references (plus a stray creditHours that must be ignored).

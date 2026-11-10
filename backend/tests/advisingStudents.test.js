@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const request = require("supertest");
 
 jest.mock("../src/models", () => ({
+  ExtraHoursRequest: { find: jest.fn() },
   User: { findOne: jest.fn(), findById: jest.fn(), find: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
   Schedule: { findOne: jest.fn(), find: jest.fn() },
@@ -111,6 +112,7 @@ beforeEach(() => {
   });
 
   const logins = [nada, omar, removed, mona, karim, saraLogin];
+  models.ExtraHoursRequest.find.mockReturnValue(query([]));
   models.User.findById.mockImplementation((id) =>
     query(logins.find((u) => u._id === String(id)) ?? null),
   );
@@ -254,8 +256,8 @@ describe("GET /api/advising-students: filter options come from the database and 
     expect(options.scheduleStatuses).toHaveLength(10);
   });
 
-  test("no pending request types exist yet", async () => {
-    expect((await list(nada)).body.meta.options.pendingRequestTypes).toEqual([]);
+  test("extra-hours is available as a pending request filter", async () => {
+    expect((await list(nada)).body.meta.options.pendingRequestTypes).toEqual(["EXTRA_HOURS"]);
   });
 });
 
@@ -380,10 +382,10 @@ describe("GET /api/advising-students: validation", () => {
     expect(res.body.error.details.fieldErrors.major).toBeDefined();
   });
 
-  test("pendingRequestType explains that no request types exist yet", async () => {
+  test("pendingRequestType rejects unknown types", async () => {
     const res = await list(nada, "?pendingRequestType=ANYTHING");
 
-    expect(res.body.error.details.fieldErrors.pendingRequestType[0]).toMatch(/no request types/i);
+    expect(res.body.error.details.fieldErrors.pendingRequestType[0]).toMatch(/EXTRA_HOURS/i);
   });
 });
 

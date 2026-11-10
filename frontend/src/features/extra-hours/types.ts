@@ -1,0 +1,83 @@
+export interface Person {
+  _id: string;
+  fullName: string;
+  email: string;
+  studentProfile?: { studentId: string };
+}
+export interface Entry {
+  offering: string;
+  lectureSlot?: string;
+  tutorialSlot?: string;
+  labSlot?: string;
+  lectureSlot2?: string;
+  tutorialSlot2?: string;
+  labSlot2?: string;
+}
+export interface Item {
+  course: string;
+  code: string;
+  name: string;
+  hours: number;
+  repeated: boolean;
+  rateCents: number;
+  amountCents: number;
+}
+export interface HoursRequest {
+  _id: string;
+  student: Person | string;
+  requestedBy: Person | string;
+  decision: string;
+  settlementOption: string;
+  settlementStatus: string;
+  requestedHours: number;
+  standardAllowance: number;
+  totalHours: number;
+  graduatingWithinYear: boolean;
+  amountCents: number;
+  items: Item[];
+  responseNote?: string;
+  createdAt: string;
+  history: { action: string; note?: string; at: string }[];
+}
+export interface Detail {
+  request: HoursRequest;
+  settlement: {
+    reference: string;
+    method: string;
+    status: string;
+    installmentReference?: string;
+    dueDate?: string;
+  } | null;
+  attempts: { _id: string; status: string; createdAt: string }[];
+}
+export interface Options {
+  student: { id: string; fullName: string };
+  term: { _id: string; season: string };
+  schedule: { workflowStatus: string; entries: Entry[] } | null;
+  allowance: { standard: number; probation: boolean };
+  offerings: {
+    _id: string;
+    course: {
+      code: string;
+      name: string;
+      lectureHours: number;
+      tutorialHours: number;
+      labHours: number;
+    };
+  }[];
+  slots: {
+    _id: string;
+    offering: string;
+    type: string;
+    day: string;
+    startTime: string;
+    endTime: string;
+    assignedCount: number;
+    maxCapacity: number;
+    groupNumber: number;
+  }[];
+}
+export const money = (cents: number) =>
+  new Intl.NumberFormat("en-EG", { style: "currency", currency: "EGP" }).format(
+    cents / 100,
+  );

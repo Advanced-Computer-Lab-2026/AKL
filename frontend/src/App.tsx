@@ -1,3 +1,4 @@
+import { ExtraHoursPage } from "@/pages/ExtraHoursPage";
 import { Navigate, Route, Routes } from "react-router";
 
 import { AppShell } from "@/components/AppShell";
@@ -100,6 +101,7 @@ export function App() {
 
       <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
         <Route element={<AppShell />}>
+          <Route path="/extra-hours" element={<ExtraHoursPage />} />
           <Route path={PROFILE_ROUTE} element={<Profile />} />
           <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
         </Route>

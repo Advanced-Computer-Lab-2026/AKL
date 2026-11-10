@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
@@ -430,7 +430,7 @@ export function CourseOfferingEditorPage() {
             : "Are you sure you want to delete this slot? Slots with assigned students cannot be deleted."
         }
         confirmLabel="Delete"
-        isDestructive
+        confirmVariant="destructive"
         onConfirm={() => {
           if (pendingDelete?.kind === "offering") {
             void handleDeleteOffering();

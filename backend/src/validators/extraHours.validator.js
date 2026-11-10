@@ -1,0 +1,60 @@
+const { z } = require("zod");
+const E = require("../models/enums");
+const id = z.string().regex(/^[a-f\d]{24}$/i);
+const note = z.string().trim().min(1).max(2000);
+const entry = z.strictObject({
+  offering: id,
+  lectureSlot: id.nullish(),
+  tutorialSlot: id.nullish(),
+  labSlot: id.nullish(),
+  lectureSlot2: id.nullish(),
+  tutorialSlot2: id.nullish(),
+  labSlot2: id.nullish(),
+});
+module.exports = {
+  params: z.object({
+    requestId: id.optional(),
+    studentId: id.optional(),
+    attemptId: id.optional(),
+  }),
+  create: z.strictObject({
+    studentId: id,
+    termId: id,
+    entries: z.array(entry).min(1).max(20),
+    requestedHours: z.number().positive().max(34),
+    note: note.optional(),
+  }),
+  decision: z.strictObject({
+    decision: z.enum([
+      E.ExtraHoursDecision.APPROVED,
+      E.ExtraHoursDecision.REJECTED,
+    ]),
+    note,
+  }),
+  reason: z.strictObject({ note }),
+  settle: z.strictObject({
+    method: z.enum([E.SettlementOption.WALLET, E.SettlementOption.INSTALLMENT]),
+  }),
+  assessment: z.strictObject({
+    termId: id,
+    expectedGraduationDate: z.iso.datetime().nullable(),
+    evidence: note,
+  }),
+  installment: z.strictObject({
+    reference: z.string().trim().min(1).max(100),
+    dueDate: z.iso.datetime(),
+  }),
+  query: z.object({
+    studentId: z
+      .string()
+      .regex(/^\d{2}-\d{4,5}$/)
+      .optional(),
+    requestedBy: id.optional(),
+    term: id.optional(),
+    decision: z.enum(Object.values(E.ExtraHoursDecision)).optional(),
+    settlementOption: z.enum(Object.values(E.SettlementOption)).optional(),
+    settlementStatus: z.enum(Object.values(E.SettlementStatus)).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  }),
+};

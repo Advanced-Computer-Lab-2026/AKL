@@ -58,7 +58,7 @@ export function OfferingDetailsDialog({
 
   const hours = getCourseHours(
     offering.course?.code,
-    offering.course?.creditHours,
+    offering.course?.totalHours,
     offering.course,
   );
 
@@ -110,7 +110,7 @@ export function OfferingDetailsDialog({
               : "Unpublished"}
           </StatusPill>
           <span className="text-xs text-muted-foreground font-medium">
-            Credit Hours: {offering.course?.creditHours ?? hours.totalHours}
+            Credit Hours: {offering.course?.totalHours ?? hours.totalHours}
           </span>
         </div>
 
