@@ -59,8 +59,9 @@ export function CreditHoursSummary({
       </div>
       {isOver && (
         <p className="mt-3 text-sm text-destructive">
-          The draft is {-remaining} h over its {limit} h limit. Remove a course
-          or submit an extra-hours request.
+          The draft is {-remaining} h over its {limit} h limit. You can still
+          save it, but before marking it ready, remove a course or submit an
+          extra-hours request.
         </p>
       )}
       {allowed === null && (

@@ -317,6 +317,535 @@ test("two users assigning the final seat at once: exactly one wins, the other ro
   else expect(studentDraft.entries).toHaveLength(1);
 });
 
+test("changing a slot moves the seat; removing it frees the seat; a full target rolls back", async () => {
+  const [a] = f.entries;
+  const original = await M.SlotGroup.findById(a.lectureSlot);
+  const alternative = await M.SlotGroup.create({
+    offering: a.offering,
+    term: f.term._id,
+    type: "LECTURE",
+    groupNumber: 2,
+    day: "THURSDAY",
+    startTime: "14:00",
+    endTime: "16:00",
+    room: "DEMO-ALT",
+    maxCapacity: 1,
+    assignedCount: 0,
+    createdBy: f.users.coordinator._id,
+  });
+  const save = (who, student, lectureSlot) =>
+    lifecycle.saveDraft(who, student, [draftEntry(a, lectureSlot)]);
+
+  await save(f.users.advisor, f.users.other._id, original._id);
+  expect(await seats(original._id)).toBe(1);
+
+  // Change: the old seat is freed and the new one taken, in one transaction.
+  await save(f.users.advisor, f.users.other._id, alternative._id);
+  expect(await seats(original._id)).toBe(0);
+  expect(await seats(alternative._id)).toBe(1);
+
+  // Another student can't take the alternative's final seat; nothing changes for them.
+  await save(f.users.coordinator, f.users.student._id, original._id);
+  await expect(
+    save(f.users.coordinator, f.users.student._id, alternative._id),
+  ).rejects.toMatchObject({ code: "SLOT_FULL" });
+  expect(await seats(original._id)).toBe(1);
+  expect(await seats(alternative._id)).toBe(1);
+
+  // Remove: the slot is cleared and its seat freed.
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    { offering: String(a.offering), lectureSlot: null },
+  ]);
+  expect(await seats(alternative._id)).toBe(0);
+  const draft = await M.Schedule.findOne({ student: f.users.other._id });
+  expect(draft.reservedSlots).toHaveLength(0);
+  expect(draft.entries[0].lectureSlot).toBeUndefined();
+});
+
+test("validation lists every issue of a draft at once, grouped by category", async () => {
+  const [a, b, c, d] = f.entries;
+  const slotA = await M.SlotGroup.findById(a.lectureSlot);
+  // Capacity: a's slot is full and this draft holds no seat in it.
+  await M.SlotGroup.updateOne(
+    { _id: slotA._id },
+    { $set: { assignedCount: slotA.maxCapacity } },
+  );
+  // Clash: d gets a slot at the same time as a's.
+  const clashing = await M.SlotGroup.create({
+    offering: d.offering,
+    term: f.term._id,
+    type: "LECTURE",
+    groupNumber: 2,
+    day: slotA.day,
+    startTime: slotA.startTime,
+    endTime: slotA.endTime,
+    room: "DEMO-CLASH",
+    maxCapacity: 10,
+    assignedCount: 0,
+    createdBy: f.users.coordinator._id,
+  });
+  // Prerequisites: b needs the (unpassed) extra course.
+  await M.Course.updateOne(
+    { _id: b.course },
+    { $set: { prerequisites: [f.extra.course] } },
+  );
+  // Unpublished offering: c.
+  await M.CourseOffering.updateOne(
+    { _id: c.offering },
+    { $set: { publicationStatus: "UNPUBLISHED" } },
+  );
+  // Mandatory: the extra course was failed and is not in the draft.
+  await M.CourseEnrollment.create({
+    student: f.users.other._id,
+    course: f.extra.course,
+    term: f.term._id,
+    status: "FAILED",
+    creditHours: 3,
+  });
+  // Credit hours: GPA >= 3.7 cuts semester 8's 24 h to 18; a now has 12 h.
+  await M.User.updateOne(
+    { _id: f.users.other._id },
+    { $set: { "studentProfile.gpa": 3.7 } },
+  );
+  await M.Course.updateOne({ _id: a.course }, { $set: { lectureHours: 12 } });
+  await M.Schedule.create({
+    student: f.users.other._id,
+    term: f.term._id,
+    scheduleType: "ADVISING",
+    workflowStatus: "DRAFT",
+    entries: [
+      a,
+      // Missing required slot: b has a lecture but none is picked.
+      { offering: b.offering, course: b.course },
+      c,
+      { offering: d.offering, course: d.course, lectureSlot: clashing._id },
+    ],
+  });
+
+  const res = await request(app)
+    .get(`/api/extra-hours/students/${f.users.other._id}/validation`)
+    .set(auth(f.users.advisor));
+  expect(res.status).toBe(200);
+  const { valid, issues, hours } = res.body.data;
+  expect(valid).toBe(false);
+  expect(issues.map((i) => i.code).sort()).toEqual(
+    [
+      "MANDATORY_COURSE_MISSING",
+      "DRAFT_INCOMPLETE",
+      "PREREQUISITES_UNMET",
+      "OFFERING_UNAVAILABLE",
+      "SLOT_CLASH",
+      "SLOT_FULL",
+      "HOUR_LIMIT",
+    ].sort(),
+  );
+  // Listed in category order.
+  expect(issues.map((i) => i.category)).toEqual([
+    "MANDATORY_COURSES",
+    "REQUIRED_SLOTS",
+    "PREREQUISITES",
+    "OFFERINGS",
+    "CLASHES",
+    "CAPACITY",
+    "CREDIT_HOURS",
+  ]);
+  // 12 (a) + 6 (b) + 6 (c, unpublished but still in the draft) + 6 (d).
+  expect(hours).toEqual({ total: 30, allowed: 18, extra: 0, limit: 18 });
+  for (const issue of issues) expect(issue.message).toEqual(expect.any(String));
+
+  // Students can't read it; read-only for staff (nothing changed).
+  expect(
+    (
+      await request(app)
+        .get(`/api/extra-hours/students/${f.users.other._id}/validation`)
+        .set(auth(f.users.other))
+    ).status,
+  ).toBe(403);
+  expect(await seats(slotA._id)).toBe(slotA.maxCapacity);
+});
+
+test("ready for student review: only complete, valid drafts; then read-only for the student", async () => {
+  const [a, b] = f.entries;
+  const ready = (who, student) =>
+    request(app)
+      .post(`/api/students/${student._id}/schedule/ready`)
+      .set(auth(who));
+  const mySchedule = () =>
+    request(app).get("/api/schedules/me").set(auth(f.users.other));
+
+  // Missing required slot: b has a lecture but none is assigned.
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(a),
+    { offering: String(b.offering), lectureSlot: null },
+  ]);
+  let res = await ready(f.users.advisor, f.users.other);
+  expect(res.status).toBe(409);
+  expect(res.body.error.code).toBe("DRAFT_INCOMPLETE");
+  expect((await mySchedule()).status).toBe(404);
+
+  // Missing mandatory course: blocks even with every slot assigned.
+  await M.CourseEnrollment.create({
+    student: f.users.other._id,
+    course: f.extra.course,
+    term: f.term._id,
+    status: "FAILED",
+    creditHours: 3,
+  });
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(a),
+    draftEntry(b),
+  ]);
+  res = await ready(f.users.coordinator, f.users.other);
+  expect(res.status).toBe(409);
+  expect(res.body.error.code).toBe("MANDATORY_COURSE_MISSING");
+  expect(
+    (await M.Schedule.findOne({ student: f.users.other._id })).workflowStatus,
+  ).toBe("DRAFT");
+  // Students can't release their own schedule.
+  expect((await ready(f.users.other, f.users.other)).status).toBe(403);
+
+  // Complete and valid: released, and visible read-only to the student.
+  await M.CourseEnrollment.deleteMany({ student: f.users.other._id });
+  res = await ready(f.users.advisor, f.users.other);
+  expect(res.status).toBe(200);
+  expect(res.body.data.workflowStatus).toBe("READY_FOR_STUDENT_REVIEW");
+  const view = await mySchedule();
+  expect(view.status).toBe(200);
+  expect(view.body.data).toMatchObject({
+    workflowStatus: "READY_FOR_STUDENT_REVIEW",
+    canRequestSlotChange: true,
+  });
+  expect(view.body.data.courses).toHaveLength(2);
+  // Read-only: the student can't edit it, and staff can't edit it as a draft any more.
+  expect(
+    (
+      await request(app)
+        .put(`/api/students/${f.users.other._id}/draft-schedule`)
+        .set(auth(f.users.other))
+        .send({ entries: [] })
+    ).status,
+  ).toBe(403);
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.other._id, [draftEntry(a)]),
+  ).rejects.toMatchObject({ code: "INVALID_WORKFLOW_STATE" });
+  // Marking ready twice is refused.
+  expect((await ready(f.users.advisor, f.users.other)).body.error.code).toBe(
+    "INVALID_WORKFLOW_STATE",
+  );
+
+  // Once processed, the pre-processing slot-change window closes.
+  await lifecycle.change(f.users.coordinator, f.users.other._id, "process");
+  expect((await mySchedule()).body.data).toMatchObject({
+    workflowStatus: "PROCESSED",
+    canRequestSlotChange: false,
+  });
+});
+
+test("processing: only a ready, valid schedule with nothing unresolved; then final and closed to slot changes", async () => {
+  const processing = (who) =>
+    request(app)
+      .post(`/api/extra-hours/students/${f.users.student._id}/process`)
+      .set(auth(who));
+  await lifecycle.saveDraft(
+    f.users.advisor,
+    f.users.student._id,
+    f.entries.map((e) => draftEntry(e)),
+  );
+
+  // A draft can't be processed before it is released for review.
+  let res = await processing(f.users.advisor);
+  expect(res.status).toBe(409);
+  expect(res.body.error.code).toBe("INVALID_WORKFLOW_STATE");
+
+  await lifecycle.change(f.users.advisor, f.users.student._id, "ready");
+  const readySchedule = await M.Schedule.findById(f.schedule._id);
+  expect(() =>
+    lifecycle.assertSlotChangeRequestAllowed(readySchedule),
+  ).not.toThrow();
+
+  // Students can't process.
+  expect((await processing(f.users.student)).status).toBe(403);
+
+  // An unresolved approval, then an unresolved payment choice, each block processing.
+  const open = await M.ExtraHoursRequest.create({
+    student: f.users.student._id,
+    term: f.term._id,
+    schedule: f.schedule._id,
+    requestedBy: f.users.advisor._id,
+    entries: [f.extra],
+    amountCents: 240000,
+  });
+  res = await processing(f.users.advisor);
+  expect(res.status).toBe(409);
+  expect(res.body.error).toMatchObject({
+    code: "PENDING_REQUEST",
+    message: expect.stringMatching(/coordinator approval/),
+  });
+  await M.ExtraHoursRequest.updateOne(
+    { _id: open._id },
+    {
+      $set: {
+        decision: "APPROVED",
+        settlementStatus: "AWAITING_PAYMENT_CHOICE",
+      },
+    },
+  );
+  res = await processing(f.users.coordinator);
+  expect(res.body.error).toMatchObject({
+    code: "PENDING_REQUEST",
+    message: expect.stringMatching(/payment choice/),
+  });
+  // The validation view lists the same blocker.
+  const issues = await lifecycle.issues(f.users.advisor, f.users.student._id);
+  expect(issues.issues.map((i) => i.code)).toEqual(["PENDING_REQUEST"]);
+  expect(
+    (await M.Schedule.findById(f.schedule._id)).workflowStatus,
+  ).toBe("READY_FOR_STUDENT_REVIEW");
+
+  // Resolved: processing finalizes the schedule.
+  await M.ExtraHoursRequest.updateOne(
+    { _id: open._id },
+    { $set: { decision: "REJECTED", open: false } },
+  );
+  res = await processing(f.users.advisor);
+  expect(res.status).toBe(200);
+  const processed = await M.Schedule.findById(f.schedule._id);
+  expect(processed.workflowStatus).toBe("PROCESSED");
+  expect(processed.processedBy).toEqual(f.users.advisor._id);
+  expect(
+    await M.CourseEnrollment.countDocuments({
+      student: f.users.student._id,
+      status: "IN_PROGRESS",
+    }),
+  ).toBe(4);
+
+  // The student views the final schedule (the download is built from this view)...
+  const view = await request(app)
+    .get("/api/schedules/me")
+    .set(auth(f.users.student));
+  expect(view.status).toBe(200);
+  expect(view.body.data).toMatchObject({
+    workflowStatus: "PROCESSED",
+    canRequestSlotChange: false,
+  });
+  expect(view.body.data.courses).toHaveLength(4);
+  // ...but can't open a new pre-processing slot-change request.
+  expect(() => lifecycle.assertSlotChangeRequestAllowed(processed)).toThrow(
+    expect.objectContaining({ code: "SLOT_CHANGE_CLOSED" }),
+  );
+  // Final: processing again or editing it as a draft is refused.
+  expect((await processing(f.users.advisor)).body.error.code).toBe(
+    "INVALID_WORKFLOW_STATE",
+  );
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.student._id, []),
+  ).rejects.toMatchObject({ code: "INVALID_WORKFLOW_STATE" });
+});
+
+test("course eligibility gives each reason separately, and matches what saving rejects", async () => {
+  const [a, b] = f.entries;
+  const otherSeasons = ["WINTER", "SPRING", "SUMMER"].filter(
+    (s) => s !== f.term.season,
+  );
+  await M.Course.updateOne(
+    { _id: b.course },
+    {
+      $set: {
+        majors: ["DMET"],
+        recommendedSemester: 9,
+        offeringSeasons: [otherSeasons[0]],
+        prerequisites: [f.extra.course],
+      },
+    },
+  );
+  await M.CourseOffering.updateOne(
+    { _id: b.offering },
+    { $set: { eligibleGroups: [{ major: "DMET", semester: 2 }] } },
+  );
+
+  const res = await request(app)
+    .get(`/api/students/${f.users.student._id}/course-eligibility`)
+    .set(auth(f.users.advisor));
+  expect(res.status).toBe(200);
+  const byOffering = new Map(
+    res.body.data.offerings.map((o) => [o.offering, o]),
+  );
+  expect(byOffering.get(String(a.offering))).toEqual({
+    offering: String(a.offering),
+    eligible: true,
+    canSave: true,
+    reasons: [],
+  });
+  const blocked = byOffering.get(String(b.offering));
+  expect(blocked.eligible).toBe(false);
+  expect(blocked.reasons.map((r) => r.code)).toEqual([
+    "NOT_ELIGIBLE_MAJOR",
+    "NOT_ELIGIBLE_SEMESTER",
+    "NOT_ELIGIBLE_SEASON",
+    "NOT_ELIGIBLE_GROUP",
+    "PREREQUISITES_UNMET",
+  ]);
+  // Every course-level reason, unmet prerequisites included, blocks saving.
+  expect(blocked.canSave).toBe(false);
+  expect(blocked.reasons.every((r) => r.blocksSave)).toBe(true);
+  const extraCode = (await M.Course.findById(f.extra.course)).code;
+  expect(blocked.reasons.map((r) => r.reason)).toEqual([
+    "for DMET majors only; this student is CS",
+    "recommended for semester 9; this student is in semester 8",
+    expect.stringMatching(/^normally offered in \w+, not \w+$/),
+    "this term's offering is only for DMET semester 2",
+    `needs ${extraCode} passed first`,
+  ]);
+
+  // Saving rejects the same course with the first of those reasons.
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.student._id, [draftEntry(b)]),
+  ).rejects.toMatchObject({
+    code: "NOT_ELIGIBLE_MAJOR",
+    message: expect.stringContaining("for DMET majors only"),
+  });
+
+  // Staff only.
+  expect(
+    (
+      await request(app)
+        .get(`/api/students/${f.users.student._id}/course-eligibility`)
+        .set(auth(f.users.student))
+    ).status,
+  ).toBe(403);
+});
+
+test("an offering only in drafts can be unpublished; the draft flags it and frees the seat when it is removed", async () => {
+  const offerings = require("../src/services/courseOffering.service");
+  const [a, b] = f.entries;
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(a),
+    draftEntry(b),
+  ]);
+  expect(await seats(a.lectureSlot)).toBe(1);
+
+  // Only a draft holds the seat, so unpublishing is allowed.
+  await offerings.publishOffering(
+    a.offering,
+    "UNPUBLISHED",
+    f.users.coordinator._id,
+  );
+  const issues = await lifecycle.issues(f.users.advisor, f.users.other._id);
+  expect(issues.issues.map((i) => i.code)).toContain("OFFERING_UNAVAILABLE");
+  // The staff schedule view names each entry's course, so the editor can list
+  // (and remove) a course whose offering it no longer shows.
+  const view = await request(app)
+    .get(`/api/students/${f.users.other._id}/schedule`)
+    .set(auth(f.users.advisor));
+  expect(view.body.data.entries.map((e) => e.course).sort()).toEqual(
+    [String(a.course), String(b.course)].sort(),
+  );
+
+  // The draft can still be saved with it (and keeps its seat); removing it frees the seat.
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(a),
+    draftEntry(b),
+  ]);
+  expect(await seats(a.lectureSlot)).toBe(1);
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(b),
+  ]);
+  expect(await seats(a.lectureSlot)).toBe(0);
+  expect(await seats(b.lectureSlot)).toBe(1);
+
+  // A schedule past the draft stage still blocks unpublishing.
+  await offerings.publishOffering(
+    a.offering,
+    "PUBLISHED",
+    f.users.coordinator._id,
+  );
+  await lifecycle.change(f.users.advisor, f.users.other._id, "ready");
+  await expect(
+    offerings.publishOffering(b.offering, "UNPUBLISHED", f.users.coordinator._id),
+  ).rejects.toMatchObject({ code: "OFFERING_IN_USE" });
+});
+
+test("a draft saves despite unpublished offerings and too many hours, but can't be marked ready; unmet prerequisites block saving", async () => {
+  const [a, b, c, d] = f.entries;
+  // Unpublished offering: c.
+  await M.CourseOffering.updateOne(
+    { _id: c.offering },
+    { $set: { publicationStatus: "UNPUBLISHED" } },
+  );
+  // Credit hours: 4 x 6 h + the 3 h extra course = 27 > semester 8's 24.
+  await lifecycle.saveDraft(
+    f.users.advisor,
+    f.users.other._id,
+    [a, b, c, d, f.extra].map((e) => draftEntry(e)),
+  );
+  const draft = await M.Schedule.findOne({ student: f.users.other._id });
+  expect(draft.entries).toHaveLength(5);
+  // Every slot, including the unpublished offering's, holds its seat.
+  expect(draft.reservedSlots).toHaveLength(5);
+
+  const { issues } = await lifecycle.issues(f.users.advisor, f.users.other._id);
+  expect(issues.map((i) => i.code).sort()).toEqual(
+    ["HOUR_LIMIT", "OFFERING_UNAVAILABLE"].sort(),
+  );
+  // Still blocks marking ready.
+  await expect(
+    lifecycle.change(f.users.advisor, f.users.other._id, "ready"),
+  ).rejects.toMatchObject({ statusCode: 409 });
+  expect(
+    (await M.Schedule.findOne({ student: f.users.other._id })).workflowStatus,
+  ).toBe("DRAFT");
+
+  // Unmet prerequisites still block saving.
+  await M.Course.updateOne(
+    { _id: b.course },
+    { $set: { prerequisites: [f.extra.course] } },
+  );
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.other._id, [draftEntry(b)]),
+  ).rejects.toMatchObject({ code: "PREREQUISITES_UNMET" });
+  // So does an ineligible major.
+  await M.Course.updateOne({ _id: d.course }, { $set: { majors: ["DMET"] } });
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.other._id, [draftEntry(d)]),
+  ).rejects.toMatchObject({ code: "NOT_ELIGIBLE_MAJOR" });
+});
+
+test("a semester 1–2 student's draft (no defined allowance) saves but can't be marked ready", async () => {
+  const [a] = f.entries;
+  await M.User.updateOne(
+    { _id: f.users.other._id },
+    { $set: { "studentProfile.currentSemester": 2 } },
+  );
+  // Make the course itself open to semester 2, so only the allowance is in question.
+  await M.Course.updateOne({ _id: a.course }, { $set: { recommendedSemester: 1 } });
+  await M.CourseOffering.updateOne(
+    { _id: a.offering },
+    { $set: { eligibleGroups: [] } },
+  );
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [draftEntry(a)]);
+  expect(await seats(a.lectureSlot)).toBe(1);
+  const { issues, hours } = await lifecycle.issues(
+    f.users.advisor,
+    f.users.other._id,
+  );
+  expect(issues.map((i) => i.code)).toEqual(["ALLOWANCE_UNDEFINED"]);
+  expect(hours).toMatchObject({ total: 6, allowed: null, limit: null });
+  await expect(
+    lifecycle.change(f.users.advisor, f.users.other._id, "ready"),
+  ).rejects.toMatchObject({ code: "ALLOWANCE_UNDEFINED" });
+});
+
+test("a valid draft has no validation issues", async () => {
+  await lifecycle.saveDraft(
+    f.users.advisor,
+    f.users.student._id,
+    f.entries.map((e) => draftEntry(e)),
+  );
+  const result = await lifecycle.issues(f.users.coordinator, f.users.student._id);
+  expect(result).toMatchObject({ valid: true, issues: [] });
+  expect(result.hours).toEqual({ total: 24, allowed: 24, extra: 0, limit: 24 });
+});
+
 test("overlapping slots are rejected without taking any seat", async () => {
   const [a, b] = f.entries;
   const first = await M.SlotGroup.findById(a.lectureSlot);

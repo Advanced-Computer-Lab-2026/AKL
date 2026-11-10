@@ -9,9 +9,11 @@ import {
 } from "@/features/academic-history";
 import {
   DraftScheduleForm,
+  fetchCourseEligibility,
   fetchCreditHours,
   fetchScheduleOptions,
   fetchStudentSchedule,
+  useLeaveEditor,
 } from "@/features/schedule";
 import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -30,7 +32,10 @@ export function DraftSchedulePage() {
     mandatoryCoursesPath(studentId),
   );
   const creditHours = useApiResource(fetchCreditHours, studentId);
+  const eligibility = useApiResource(fetchCourseEligibility, studentId);
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
+  // For the loading / locked header below; the form has its own.
+  const leave = useLeaveEditor(doneHref);
 
   // No schedule yet is fine: the draft starts empty.
   const hasNoSchedule =
@@ -42,6 +47,8 @@ export function DraftSchedulePage() {
   if (
     options.state.status === "ready" &&
     mandatory.state.status !== "loading" &&
+    // Wait so the list doesn't open unfiltered and then shrink; on error, every course is listed.
+    eligibility.state.status !== "loading" &&
     (hasNoSchedule || (schedule && !isLocked))
   ) {
     return (
@@ -50,6 +57,8 @@ export function DraftSchedulePage() {
           options={options.state.data}
           studentId={studentId}
           entries={schedule?.entries ?? []}
+          heldSlotIds={schedule?.reservedSlots ?? []}
+          scheduledCourses={schedule?.courses ?? []}
           doneHref={doneHref}
           // #61: mandatory courses start ticked and stay ticked.
           mandatoryCodes={
@@ -60,6 +69,11 @@ export function DraftSchedulePage() {
           creditHours={
             creditHours.state.status === "ready"
               ? creditHours.state.data
+              : null
+          }
+          eligibility={
+            eligibility.state.status === "ready"
+              ? eligibility.state.data
               : null
           }
           context={
@@ -77,6 +91,8 @@ export function DraftSchedulePage() {
       <PageHeader
         title="Student draft schedule"
         description="Build the courses and slots for an advising student."
+        onBack={leave}
+        backLabel="Back to schedule"
       />
       {(options.state.status === "loading" ||
         current.state.status === "loading") && (

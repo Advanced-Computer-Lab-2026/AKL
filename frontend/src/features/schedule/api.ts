@@ -1,12 +1,14 @@
 import { apiRequest, apiRequestPage } from "@/lib/api";
 
 import type {
+  CourseEligibility,
   CreditHours,
   DraftEntryInput,
   GroupSchedule,
   GroupScheduleInput,
   OfferingOption,
   ScheduleTemplate,
+  ScheduleValidation,
   ScheduleView,
   SwapOptions,
   TemplateInput,
@@ -19,6 +21,30 @@ export function fetchMySchedule(token: string) {
 /** Req 34: the signed-in normal student's whole-schedule swap options. */
 export function fetchSwapOptions(token: string) {
   return apiRequest<SwapOptions>("/schedules/me/swap-options", { token });
+}
+
+/** Finalizes a Ready for Student Review advising schedule (seats, enrollments). */
+export function processSchedule(token: string, studentId: string) {
+  return apiRequest<unknown>(
+    `/extra-hours/students/${encodeURIComponent(studentId)}/process`,
+    { token, method: "POST" },
+  );
+}
+
+/** Every issue that would block processing an advising student's schedule. */
+export function fetchScheduleValidation(token: string, studentId: string) {
+  return apiRequest<ScheduleValidation>(
+    `/extra-hours/students/${encodeURIComponent(studentId)}/validation`,
+    { token },
+  );
+}
+
+/** Which of the term's offerings an advising student may take, and why not. */
+export function fetchCourseEligibility(token: string, studentId: string) {
+  return apiRequest<CourseEligibility>(
+    `/students/${encodeURIComponent(studentId)}/course-eligibility`,
+    { token },
+  );
 }
 
 /** An advising student's allowed and extra hours, for the draft editor. */

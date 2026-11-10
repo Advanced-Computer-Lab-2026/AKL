@@ -1,14 +1,21 @@
 import * as React from "react";
 import { CircleAlert, X } from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { saveDraftSchedule } from "../api";
-import type { CreditHours, OfferingOption, TemplateEntry } from "../types";
+import { useLeaveEditor } from "../hooks/useLeaveEditor";
+import type {
+  CourseEligibility,
+  CreditHours,
+  OfferingOption,
+  ScheduleView,
+  TemplateEntry,
+} from "../types";
 import {
   overlapMessage,
   type PreviewPart,
@@ -36,6 +43,12 @@ interface DraftScheduleFormProps {
   mandatoryCodes?: string[];
   /** The student's hour limits; the summary is hidden while null. */
   creditHours?: CreditHours | null;
+  /** Slots the saved draft already holds a seat in. */
+  heldSlotIds?: string[];
+  /** Which courses the student may take; null lists every course unfiltered. */
+  eligibility?: CourseEligibility | null;
+  /** The saved schedule's courses, to name drafted courses whose offering is no longer listed. */
+  scheduledCourses?: ScheduleView["courses"];
 }
 
 /** Offering id -> picked slot ids; courses not in the draft are absent. */
@@ -60,21 +73,29 @@ export function DraftScheduleForm({
   context,
   mandatoryCodes = [],
   creditHours = null,
+  heldSlotIds = [],
+  eligibility = null,
+  scheduledCourses = [],
 }: DraftScheduleFormProps) {
+  // Offering id -> why the student can't take it at all: these block saving,
+  // so such courses are hidden/greyed out (absent when they can).
+  const ineligible = React.useMemo(
+    () =>
+      new Map(
+        (eligibility?.offerings ?? [])
+          .filter((o) => !o.canSave)
+          .map((o) => [
+            o.offering,
+            o.reasons.filter((r) => r.blocksSave).map((r) => r.reason),
+          ]),
+      ),
+    [eligibility],
+  );
   const { token } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  // Opened from the schedule tab (not a direct link): leaving goes back in
-  // history instead of pushing the schedule page again. Pushing would leave
-  // this editor behind it, so the student page's "Back to students" (which
-  // goes back one step) would reopen the editor instead of the list.
-  const [cameFromApp] = React.useState(() => location.key !== "default");
-  const leave = () => {
-    if (cameFromApp) void navigate(-1);
-    else void navigate(doneHref, { replace: true });
-  };
+  // Back, Cancel and Save all return to the student's schedule tab.
+  const leave = useLeaveEditor(doneHref);
   const [chosenPicks, setPicks] = React.useState(() => initialPicks(entries));
-  const { isSaving, error, submit } = useFormSubmit();
+  const { isSaving, error, submit, reset } = useFormSubmit();
 
   const isMandatory = (option: OfferingOption) =>
     mandatoryCodes.includes(option.courseCode);
@@ -87,6 +108,21 @@ export function DraftScheduleForm({
   }
 
   const chosen = options.filter((option) => picks[option.offering]);
+  // Drafted courses whose offering is no longer listed (unpublished since it
+  // was saved). The course list can't show them, so they're listed separately
+  // to be removed; until then they block marking the schedule ready.
+  const unavailable = Object.keys(picks)
+    .filter((offering) => !options.some((o) => o.offering === offering))
+    .map((offering) => {
+      const courseId = entries.find((e) => e.offering === offering)?.course;
+      const course = scheduledCourses.find((c) => c.course.id === courseId);
+      return {
+        offering,
+        label: course
+          ? `${course.course.code} ${course.course.name}`
+          : "A course",
+      };
+    });
   // Catalogue hours are lecture + tutorial + lab, as on the server.
   const selectedHours = chosen.reduce(
     (sum, option) =>
@@ -102,8 +138,15 @@ export function DraftScheduleForm({
   const [overlapError, setOverlapError] = React.useState<string | null>(null);
   // A clash already in the picks is only possible for a draft saved before
   // overlaps were blocked; it stays shown until one of the slots changes.
+  // A failed save (e.g. another user just took the final seat) shows here too.
   const shownError =
-    overlapError ?? (clash && `${clash} Change one of them before saving.`);
+    overlapError ??
+    error ??
+    (clash && `${clash} Change one of them before saving.`);
+  const dismissError = () => {
+    setOverlapError(null);
+    reset();
+  };
   // A drafted course needs every class it has: lecture, tutorial and lab.
   const missing = chosen.find((option) => {
     const { lectureSlot, tutorialSlot, labSlot } = picks[option.offering];
@@ -210,13 +253,45 @@ export function DraftScheduleForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <ScheduleFormHeader
         title="Student Draft Schedule"
-        description="Tick the student's courses, then choose a lecture, tutorial and lab for each. You can save an unfinished draft and continue later; every course needs all of them before the draft can be released to the student."
+        description="Tick the student's courses, then click a lecture, tutorial and lab slot for each; click a picked slot again to remove it. You can save an unfinished draft and continue later; every course needs all of them before the draft can be released to the student."
         doneHref={doneHref}
         isSaveDisabled={isSaving}
         isSaving={isSaving}
         saveLabel="Save draft"
         onCancel={leave}
+        onBack={leave}
+        backLabel="Back to schedule"
       />
+
+      {unavailable.length > 0 && (
+        <section
+          aria-label="Courses no longer offered"
+          className="flex shrink-0 flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+        >
+          <p>
+            {unavailable.length === 1 ? "This course's" : "These courses'"}{" "}
+            offering was unpublished after the draft was saved. The draft can
+            still be saved, but it can't be marked ready until{" "}
+            {unavailable.length === 1 ? "it is" : "they are"} removed (or
+            published again).
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {unavailable.map(({ offering, label }) => (
+              <li key={offering} className="flex items-center justify-between gap-3">
+                <span className="font-medium">{label}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toggle(offering, false)}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {incomplete && (
         <Alert variant="info" className="shrink-0">
@@ -245,6 +320,26 @@ export function DraftScheduleForm({
           isCompact
           showCapacity
           canFilterSelected
+          isHeld={(slotId) => heldSlotIds.includes(slotId)}
+          // Red outline while something blocks saving or would be rejected:
+          // an error in the red box (refused pick, refused save, overlap) or a
+          // ticked course the student isn't eligible for.
+          hasError={
+            Boolean(shownError) ||
+            unavailable.length > 0 ||
+            chosen.some((option) => ineligible.has(option.offering))
+          }
+          // Only courses the student may take, unless "Show ineligible courses" is on.
+          isRecommended={
+            eligibility
+              ? (option) => !ineligible.has(option.offering)
+              : undefined
+          }
+          getIneligibleReasons={(option) => ineligible.get(option.offering)}          filterLabels={{
+            showAll: `Show ineligible courses (${ineligible.size})`,
+            showFiltered: "Hide ineligible courses",
+            empty: "None of this term's courses are open to this student.",
+          }}
           onPick={(offering, _index, slotId) =>
             pick(offering, "lectureSlot", slotId)
           }
@@ -264,12 +359,12 @@ export function DraftScheduleForm({
             >
               <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
               <p className="flex-1">{shownError}</p>
-              {overlapError && (
+              {(overlapError || error) && (
                 <button
                   type="button"
                   aria-label="Dismiss"
                   className="shrink-0 rounded-sm opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  onClick={() => setOverlapError(null)}
+                  onClick={dismissError}
                 >
                   <X className="size-4" />
                 </button>
@@ -284,10 +379,6 @@ export function DraftScheduleForm({
             emptyText="Tick a course and pick its slots to see the week here."
           />
         </div>
-      </div>
-
-      <div aria-live="polite" className="shrink-0 empty:hidden">
-        {error && <Alert>{error}</Alert>}
       </div>
     </form>
   );

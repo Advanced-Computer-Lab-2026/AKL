@@ -264,6 +264,8 @@ const toView = async (schedule, student) => {
     // Raw picks, so an advisor can edit the draft; entries carry no secrets.
     entries: schedule.entries.map((e) => ({
       offering: e.offering,
+      // So the editor can name a drafted course whose offering is no longer listed.
+      course: e.course ?? null,
       lectureSlot: e.lectureSlot ?? null,
       tutorialSlot: e.tutorialSlot ?? null,
       labSlot: e.labSlot ?? null,
@@ -271,6 +273,15 @@ const toView = async (schedule, student) => {
       tutorialSlot2: e.tutorialSlot2 ?? null,
       labSlot2: e.labSlot2 ?? null,
     })),
+    // Slots this schedule already holds a seat in: the draft editor lets them
+    // be re-picked even when full, since changing them back costs no seat.
+    reservedSlots: (schedule.reservedSlots ?? []).map(String),
+    // The student sees an advising schedule read-only once it is Ready for
+    // Student Review; until it is processed, that state is the window for
+    // pre-processing slot-change requests (whose request feature plugs in here).
+    canRequestSlotChange:
+      schedule.scheduleType === ScheduleType.ADVISING &&
+      schedule.workflowStatus === AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
     week,
     daysOff,
   };

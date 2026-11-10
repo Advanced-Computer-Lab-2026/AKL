@@ -179,6 +179,21 @@ router.get(
   creditHoursController.getStudentCreditHours,
 );
 
+/**
+ * GET /api/students/:studentId/course-eligibility: for each of the current
+ * term's published offerings, whether this advising student may take it and,
+ * if not, why (major, semester, season, offering group, already passed,
+ * prerequisites). Same rules as saving a draft. Allowed: active ADVISOR,
+ * COORDINATOR. Errors: 400 INVALID_STUDENT_ID, 403, 404 STUDENT_NOT_FOUND,
+ * 404 NO_ACTIVE_TERM.
+ */
+router.get(
+  "/:studentId/course-eligibility",
+  authenticate,
+  requireRole(...advisingStaff),
+  creditHoursController.getStudentCourseEligibility,
+);
+
 router.get(
   "/",
   authenticate,

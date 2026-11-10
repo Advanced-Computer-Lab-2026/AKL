@@ -190,8 +190,109 @@ const activeRequests = (schedule, session) =>
     activatedAt: { $exists: true },
     decision: E.ExtraHoursDecision.APPROVED,
   }).session(session);
-/** Validate the complete set against current academic data; drafts may omit slots. */
-const validateEntries = async (
+/**
+ * Validation issue categories, in the order a schedule's issues are listed.
+ * Every issue is `{ category, code, message, course? }`.
+ */
+const IssueCategory = Object.freeze({
+  MANDATORY_COURSES: "MANDATORY_COURSES",
+  REQUIRED_SLOTS: "REQUIRED_SLOTS",
+  PREREQUISITES: "PREREQUISITES",
+  OFFERINGS: "OFFERINGS",
+  CLASHES: "CLASHES",
+  CAPACITY: "CAPACITY",
+  CREDIT_HOURS: "CREDIT_HOURS",
+  EXTRA_HOURS: "EXTRA_HOURS",
+  SLOT_CHANGE_REQUESTS: "SLOT_CHANGE_REQUESTS",
+});
+const C = IssueCategory;
+const titleCase = (value) =>
+  String(value).charAt(0) + String(value).slice(1).toLowerCase();
+/** Course id -> code, for naming the prerequisites of `courses`. */
+const prerequisiteCodes = async (courses, session) => {
+  const ids = [
+    ...new Set(courses.flatMap((c) => (c.prerequisites || []).map(String))),
+  ];
+  if (!ids.length) return new Map();
+  const found = await M.Course.find({ _id: { $in: ids } })
+    .select("code")
+    .session(session);
+  return new Map(found.map((c) => [String(c._id), c.code]));
+};
+/**
+ * Why `student` may not take `course` (offered by `offering`) this `term`, as
+ * `{ category, code, reason }` items; empty when eligible. This is the single
+ * source of the course-level rules: draft saving and validation report these
+ * as issues, and the draft editor's course picker greys these courses out.
+ *
+ * @param {Set<string>} passed - Ids of the courses the student has passed.
+ * @param {Map<string,string>} prereqCodes - Course id -> code, for messages.
+ */
+const eligibilityReasons = (
+  student,
+  term,
+  course,
+  offering,
+  passed,
+  prereqCodes = new Map(),
+) => {
+  const { major, currentSemester } = student.studentProfile;
+  const reasons = [];
+  const add = (category, code, reason) =>
+    reasons.push({ category, code, reason });
+  if (passed.has(String(course._id)))
+    add(C.OFFERINGS, "COURSE_COMPLETED", "already passed");
+  if (!course.majors.includes(major))
+    add(
+      C.OFFERINGS,
+      "NOT_ELIGIBLE_MAJOR",
+      `for ${course.majors.join("/")} majors only; this student is ${major}`,
+    );
+  if (course.recommendedSemester > currentSemester)
+    add(
+      C.OFFERINGS,
+      "NOT_ELIGIBLE_SEMESTER",
+      `recommended for semester ${course.recommendedSemester}; this student is in semester ${currentSemester}`,
+    );
+  if (!course.offeringSeasons.includes(term.season))
+    add(
+      C.OFFERINGS,
+      "NOT_ELIGIBLE_SEASON",
+      `normally offered in ${course.offeringSeasons.map(titleCase).join("/") || "no season"}, not ${titleCase(term.season)}`,
+    );
+  if (
+    offering.eligibleGroups?.length &&
+    !offering.eligibleGroups.some(
+      (g) => g.major === major && g.semester === currentSemester,
+    )
+  )
+    add(
+      C.OFFERINGS,
+      "NOT_ELIGIBLE_GROUP",
+      `this term's offering is only for ${offering.eligibleGroups
+        .map((g) => `${g.major} semester ${g.semester}`)
+        .join(", ")}`,
+    );
+  const missing = (course.prerequisites || []).filter(
+    (id) => !passed.has(String(id)),
+  );
+  if (missing.length)
+    add(
+      C.PREREQUISITES,
+      "PREREQUISITES_UNMET",
+      `needs ${missing.map((id) => prereqCodes.get(String(id)) ?? "a prerequisite").join(", ")} passed first`,
+    );
+  return reasons;
+};
+const slotText = (slot) =>
+  `${slot.day} ${slot.startTime}–${slot.endTime}`;
+/**
+ * Checks entries against current academic data and records EVERY problem
+ * instead of stopping at the first. Drafts may omit slots; `complete` adds the
+ * checks processing needs (every required slot, non-empty, mandatory courses).
+ * Entries with an unusable offering are reported and left out of `entries`.
+ */
+const inspectEntries = async (
   student,
   term,
   entries,
@@ -199,13 +300,18 @@ const validateEntries = async (
   complete = false,
   reserved = [],
 ) => {
-  const offerings = await M.CourseOffering.find({
+  const issues = [];
+  const add = (category, code, message, course) =>
+    issues.push({ category, code, message, ...(course ? { course } : {}) });
+  // Every referenced offering, published or not, so even an unusable one can be named.
+  const allOfferings = await M.CourseOffering.find({
     _id: { $in: entries.map((e) => e.offering) },
-    term: term._id,
-    publicationStatus: E.PublicationStatus.PUBLISHED,
   }).session(session);
-  const courses = await M.Course.find({
-    _id: { $in: offerings.map((o) => o.course) },
+  const isUsable = (o) =>
+    String(o.term) === String(term._id) &&
+    o.publicationStatus === E.PublicationStatus.PUBLISHED;
+  const allCourses = await M.Course.find({
+    _id: { $in: allOfferings.map((o) => o.course) },
   }).session(session);
   const enrollments = await M.CourseEnrollment.find({
     student: student._id,
@@ -215,42 +321,72 @@ const validateEntries = async (
       .filter((e) => e.status === E.EnrollmentStatus.PASSED)
       .map((e) => String(e.course)),
   );
+  // This term's offerings, published or not: a draft may keep an unpublished one.
+  const termOfferings = allOfferings.filter(
+    (o) => String(o.term) === String(term._id),
+  );
   const slots = await M.SlotGroup.find({
-    offering: { $in: offerings.map((o) => o._id) },
+    offering: { $in: termOfferings.map((o) => o._id) },
   }).session(session);
+  const courseOf = (offering) =>
+    offering &&
+    allCourses.find((c) => String(c._id) === String(offering.course));
+  const heldIds = reserved.map(String);
   const selected = [];
   const resolved = [];
+  const courses = [];
   const seen = new Set();
   for (const entry of entries) {
-    const offering = offerings.find(
+    const anyOffering = allOfferings.find(
       (o) => String(o._id) === String(entry.offering),
     );
-    const course =
-      offering &&
-      courses.find((c) => String(c._id) === String(offering.course));
-    if (!course || !course.isAvailable)
-      fail("An offering is unavailable or unpublished.");
-    if (seen.has(String(course._id))) fail("Duplicate course.");
+    const course = courseOf(anyOffering);
+    if (
+      !anyOffering ||
+      !course ||
+      String(anyOffering.term) !== String(term._id)
+    ) {
+      add(
+        C.OFFERINGS,
+        "OFFERING_MISSING",
+        course
+          ? `${course.code}'s offering is not part of this term.`
+          : "A course in the schedule no longer has an offering.",
+        course?.code,
+      );
+      continue;
+    }
+    // Unpublished (or the course withdrawn) this term: reported, but the rest
+    // of the entry is still checked so a draft can be saved with it.
+    if (!isUsable(anyOffering) || !course.isAvailable)
+      add(
+        C.OFFERINGS,
+        "OFFERING_UNAVAILABLE",
+        `${course.code}'s offering is unpublished or not available this term.`,
+        course.code,
+      );
+    const offering = anyOffering;
+    if (seen.has(String(course._id))) {
+      add(C.OFFERINGS, "DUPLICATE_COURSE", `${course.code} is in the schedule twice.`, course.code);
+      continue;
+    }
     seen.add(String(course._id));
-    if (passed.has(String(course._id)))
-      fail(`${course.code} was already completed.`);
-    if (
-      !course.majors.includes(student.studentProfile.major) ||
-      course.recommendedSemester > student.studentProfile.currentSemester ||
-      !course.offeringSeasons.includes(term.season)
-    )
-      fail(`${course.code} is not eligible for this student and season.`);
-    if (
-      offering.eligibleGroups.length &&
-      !offering.eligibleGroups.some(
-        (g) =>
-          g.major === student.studentProfile.major &&
-          g.semester === student.studentProfile.currentSemester,
-      )
-    )
-      fail(`${course.code} is not offered to this group.`);
-    if (course.prerequisites.some((id) => !passed.has(String(id))))
-      fail(`${course.code} has unmet prerequisites.`);
+    courses.push(course);
+    const prereqCodes = await prerequisiteCodes([course], session);
+    for (const reason of eligibilityReasons(
+      student,
+      term,
+      course,
+      offering,
+      passed,
+      prereqCodes,
+    ))
+      add(
+        reason.category,
+        reason.code,
+        `${course.code}: ${reason.reason}.`,
+        course.code,
+      );
     const out = { offering: offering._id, course: course._id };
     for (const [field, type] of SLOT_FIELDS) {
       if (!entry[field]) continue;
@@ -260,14 +396,27 @@ const validateEntries = async (
           String(s.offering) === String(offering._id) &&
           s.type === type,
       );
-      if (!slot) fail(`Invalid ${field} for ${course.code}.`);
+      if (!slot) {
+        add(
+          C.REQUIRED_SLOTS,
+          "INVALID_SLOT",
+          `${course.code}'s ${type.toLowerCase()} slot no longer exists; pick another.`,
+          course.code,
+        );
+        continue;
+      }
       if (
         slot.assignedCount >= slot.maxCapacity &&
-        !reserved.map(String).includes(String(slot._id))
+        !heldIds.includes(String(slot._id))
       )
-        fail(`${course.code} has a full slot.`, "SLOT_FULL");
+        add(
+          C.CAPACITY,
+          "SLOT_FULL",
+          `${course.code}'s ${type.toLowerCase()} (${slotText(slot)}) is full: ${slot.assignedCount}/${slot.maxCapacity} seats taken.`,
+          course.code,
+        );
       out[field] = slot._id;
-      selected.push(slot);
+      selected.push({ slot, course });
     }
     if (complete)
       for (const [field, type] of SLOT_FIELDS.slice(0, 3)) {
@@ -279,46 +428,112 @@ const validateEntries = async (
             )) &&
           !out[field]
         )
-          fail(
-            `${course.code} is missing a ${type.toLowerCase()} slot.`,
+          add(
+            C.REQUIRED_SLOTS,
             "DRAFT_INCOMPLETE",
+            `${course.code} is missing a ${type.toLowerCase()} slot.`,
+            course.code,
           );
       }
     resolved.push(out);
   }
-  const clash = findClash(selected);
-  if (clash) {
-    const describe = (slot) => {
-      const offering = offerings.find(
-        (o) => String(o._id) === String(slot.offering),
-      );
-      const course =
-        offering &&
-        courses.find((c) => String(c._id) === String(offering.course));
-      return `${course ? course.code : "a course"} ${slot.type.toLowerCase()} (${slot.day} ${slot.startTime}–${slot.endTime})`;
-    };
-    fail(
-      `The ${describe(clash[0])} overlaps the ${describe(clash[1])}. A student cannot attend two classes at the same time, so pick slots that do not overlap.`,
-      "SLOT_CLASH",
-    );
-  }
+  // Every overlapping pair, not just the first.
+  for (let i = 0; i < selected.length; i += 1)
+    for (let j = i + 1; j < selected.length; j += 1) {
+      const [a, b] = [selected[i], selected[j]];
+      if (findClash([a.slot, b.slot]))
+        add(
+          C.CLASHES,
+          "SLOT_CLASH",
+          `The ${a.course.code} ${a.slot.type.toLowerCase()} (${slotText(a.slot)}) overlaps the ${b.course.code} ${b.slot.type.toLowerCase()} (${slotText(b.slot)}). A student cannot attend two classes at the same time, so pick slots that do not overlap.`,
+          a.course.code,
+        );
+    }
   if (complete) {
-    if (!entries.length) fail("The schedule is empty.", "DRAFT_INCOMPLETE");
-    const mandatory = enrollments.filter(
-      (e) =>
-        [E.EnrollmentStatus.FAILED, E.EnrollmentStatus.UNATTENDED].includes(
-          e.status,
-        ) && !passed.has(String(e.course)),
-    );
-    if (mandatory.some((e) => !seen.has(String(e.course))))
-      fail("A mandatory course is missing.", "MANDATORY_COURSE_MISSING");
+    if (!entries.length)
+      add(C.REQUIRED_SLOTS, "DRAFT_INCOMPLETE", "The schedule is empty.");
+    const missingMandatory = [
+      ...new Set(
+        enrollments
+          .filter(
+            (e) =>
+              [E.EnrollmentStatus.FAILED, E.EnrollmentStatus.UNATTENDED].includes(
+                e.status,
+              ) &&
+              !passed.has(String(e.course)) &&
+              !seen.has(String(e.course)),
+          )
+          .map((e) => String(e.course)),
+      ),
+    ];
+    if (missingMandatory.length) {
+      const mandatory = await M.Course.find({ _id: { $in: missingMandatory } })
+        .select("code")
+        .session(session);
+      for (const course of mandatory)
+        add(
+          C.MANDATORY_COURSES,
+          "MANDATORY_COURSE_MISSING",
+          `${course.code} is a mandatory course (failed or unattended) and is not in the schedule.`,
+          course.code,
+        );
+    }
   }
   return {
+    issues,
     entries: resolved,
     courses,
     enrollments,
     totalHours: courses.reduce((sum, c) => sum + hours(c), 0),
   };
+};
+/**
+ * Issues a draft may be SAVED with: they are listed by validation and still
+ * block marking it ready and processing. Everything else (overlaps, full
+ * slots, unmet prerequisites, ineligible major/semester/season/group, already
+ * passed, duplicates, missing offerings, invalid slots, removed paid
+ * extra-hours courses) blocks saving too. (Missing required slots and
+ * mandatory courses are only checked for a complete schedule, so a draft
+ * never hits them on save anyway.)
+ */
+const DRAFT_SAVE_ALLOWED = Object.freeze(
+  new Set([
+    "MANDATORY_COURSE_MISSING",
+    "DRAFT_INCOMPLETE",
+    "OFFERING_UNAVAILABLE",
+    "HOUR_LIMIT",
+    // Semesters 1–2 have no defined allowance: their drafts can still be
+    // built and saved; the missing allowance blocks marking them ready.
+    "ALLOWANCE_UNDEFINED",
+  ]),
+);
+/** The first issue not in `allowed`, or undefined. */
+const firstBlocking = (issues, allowed = new Set()) =>
+  issues.find((issue) => !allowed.has(issue.code));
+/**
+ * Like inspectEntries, but throws the first issue not in `allowed`: for
+ * saving (with DRAFT_SAVE_ALLOWED), extra-hours quotes and processing (all block).
+ */
+const validateEntries = async (
+  student,
+  term,
+  entries,
+  session,
+  complete = false,
+  reserved = [],
+  allowed = new Set(),
+) => {
+  const { issues, ...checked } = await inspectEntries(
+    student,
+    term,
+    entries,
+    session,
+    complete,
+    reserved,
+  );
+  const blocking = firstBlocking(issues, allowed);
+  if (blocking) fail(blocking.message, blocking.code);
+  return checked;
 };
 const quote = async (student, term, schedule, entries, session) => {
   const { standard, probation } = allowance(student.studentProfile);
@@ -402,6 +617,12 @@ module.exports = {
   releaseSeats,
   syncSeats,
   activeRequests,
+  IssueCategory,
+  eligibilityReasons,
+  prerequisiteCodes,
+  inspectEntries,
+  DRAFT_SAVE_ALLOWED,
+  firstBlocking,
   validateEntries,
   quote,
 };

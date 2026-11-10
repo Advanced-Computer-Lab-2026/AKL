@@ -8,15 +8,28 @@ interface PageHeaderProps {
   action?: React.ReactNode;
   /** Shows a back link to this route above the title. */
   backHref?: string;
+  /** Shows a back button above the title that runs this instead, e.g. going back in history. */
+  onBack?: () => void;
+  /** The back link's text; "Back" by default. */
+  backLabel?: string;
 }
 
-export function PageHeader({ title, description, action, backHref }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  action,
+  backHref,
+  onBack,
+  backLabel,
+}: PageHeaderProps) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 flex-1 basis-72">
-        {backHref && (
+        {(backHref || onBack) && (
           <div className="mb-2">
-            <BackLink to={backHref} />
+            <BackLink to={backHref} onClick={onBack}>
+              {backLabel}
+            </BackLink>
           </div>
         )}
         <h1 className="font-heading text-3xl font-semibold">{title}</h1>

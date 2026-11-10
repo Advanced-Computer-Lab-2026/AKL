@@ -20,7 +20,7 @@ interface CoursePickerProps {
   onPick: (offering: string, index: number, slotId: string) => void;
   /** Tutorial and lab picks for a course, when the schedule chooses them too. */
   getExtra?: (offering: string) => ExtraSlots;
-  /** Lists only these courses (plus the selected ones) until "View all courses" is pressed. */
+  /** Lists only these courses (plus the selected ones) until the show-all toggle is pressed. */
   isRecommended?: (option: OfferingOption) => boolean;
   /** Courses that must stay ticked (mandatory). */
   isLocked?: (option: OfferingOption) => boolean;
@@ -34,7 +34,21 @@ interface CoursePickerProps {
   showCapacity?: boolean;
   /** Adds "All Courses" / "Selected Courses" tabs; the second lists just the ticked courses. */
   canFilterSelected?: boolean;
+  /** Slots the schedule already holds a seat in: selectable even when full. */
+  isHeld?: (slotId: string) => boolean;
+  /** Why the student can't take a course; such courses are greyed out and listed last. */
+  getIneligibleReasons?: (option: OfferingOption) => string[] | undefined;
+  /** Text of the `isRecommended` show-all toggle and of its empty list. */
+  filterLabels?: { showAll: string; showFiltered: string; empty: string };
+  /** Outlines the container in red, e.g. while the picks can't be saved. */
+  hasError?: boolean;
 }
+
+const DEFAULT_FILTER_LABELS = {
+  showAll: "View all courses",
+  showFiltered: "Show recommended only",
+  empty: "No courses offered this term are recommended for this semester.",
+};
 
 /** Searchable list of the term's courses: tick the ones in the group and choose their lecture. */
 export function CoursePicker({
@@ -51,6 +65,10 @@ export function CoursePicker({
   isCompact = false,
   showCapacity = false,
   canFilterSelected = false,
+  isHeld,
+  getIneligibleReasons,
+  filterLabels = DEFAULT_FILTER_LABELS,
+  hasError = false,
 }: CoursePickerProps) {
   const [search, setSearch] = React.useState("");
   const [onlySelected, setOnlySelected] = React.useState(false);
@@ -61,11 +79,16 @@ export function CoursePicker({
   const isFiltered = isRecommended !== undefined && !showAll;
   const isSelected = (option: OfferingOption) =>
     lectures[option.offering] !== undefined;
-  const visibleOptions = searchOfferings(options, search, semester).filter(
-    (option) =>
-      (!isOnlySelected || isSelected(option)) &&
-      (!isFiltered || isRecommended(option) || isSelected(option)),
-  );
+  const isIneligible = (option: OfferingOption) =>
+    Boolean(getIneligibleReasons?.(option)?.length);
+  const visibleOptions = searchOfferings(options, search, semester)
+    .filter(
+      (option) =>
+        (!isOnlySelected || isSelected(option)) &&
+        (!isFiltered || isRecommended(option) || isSelected(option)),
+    )
+    // Stable: courses the student can take first, the greyed-out rest after.
+    .sort((a, b) => Number(isIneligible(a)) - Number(isIneligible(b)));
 
   // Every chosen lecture slot, with the dropdown it sits in.
   const chosen = options.flatMap((option) =>
@@ -76,7 +99,13 @@ export function CoursePicker({
   );
 
   return (
-    <SectionCard className="pt-3 sm:pt-3 xl:min-h-0">
+    <SectionCard
+      className={`pt-3 sm:pt-3 xl:min-h-0 ${
+        hasError
+          ? "border-2 border-destructive ring-4 ring-destructive/15"
+          : ""
+      }`}
+    >
       {options.length === 0 ? (
         <Alert variant="info">
           No course offerings exist for the current term yet.
@@ -164,8 +193,8 @@ export function CoursePicker({
                 ? search.trim()
                   ? "No selected courses match your search."
                   : "No courses selected yet. Pick some from All Courses."
-                : isFiltered
-                  ? "No courses offered this term are recommended for this semester."
+                : isFiltered && !search.trim()
+                  ? filterLabels.empty
                   : "No courses match your search."}
             </Alert>
           ) : (
@@ -196,7 +225,8 @@ export function CoursePicker({
                     extra={getExtra?.(option.offering)}
                     isLocked={isLocked?.(option)}
                     showCapacity={showCapacity}
-                    takenBy={
+                    isHeld={isHeld}
+                    ineligibleReasons={getIneligibleReasons?.(option)}                    takenBy={
                       showTakenSlots
                         ? undefined
                         : (index) =>
@@ -213,13 +243,15 @@ export function CoursePicker({
               </ul>
             </div>
           )}
-          {isRecommended && (
+          {/* The Selected Courses tab lists ticked courses whatever this filter says. */}
+          {isRecommended && !isOnlySelected && (
             <Button
               type="button"
               variant="outline"
+              aria-pressed={showAll}
               onClick={() => setShowAll((all) => !all)}
             >
-              {showAll ? "Show recommended only" : "View all courses"}
+              {showAll ? filterLabels.showFiltered : filterLabels.showAll}
             </Button>
           )}
         </div>

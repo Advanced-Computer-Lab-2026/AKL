@@ -3,7 +3,11 @@ const { CourseOffering, SlotGroup, Course, AcademicTerm, Schedule } = require(".
 const { AdvisingWorkflowStatus } = require("../models/enums");
 const AppError = require("../utils/AppError");
 
-/** Advising drafts are not yet active: they hold no seats and are not shown to the student. */
+/**
+ * Advising drafts are not yet active and are not shown to the student. They
+ * do hold seats (a slot's seat is taken when a draft assigns it), so seat
+ * checks that should ignore drafts subtract the drafts' holds.
+ */
 const DRAFT_STATUSES = [
   AdvisingWorkflowStatus.NOT_STARTED,
   AdvisingWorkflowStatus.DRAFT,
@@ -22,7 +26,27 @@ const assertCanUnpublish = async (offeringId) => {
       workflowStatus: { $nin: DRAFT_STATUSES },
     }),
   ]);
-  if (activeSchedule || slots.some((slot) => slot.assignedCount > 0)) {
+  // Seats taken by advising drafts don't block: unpublishing deletes nothing,
+  // and those drafts then show the course as unavailable until it is removed
+  // (saving without it frees the seat). Any other seat, e.g. a normal
+  // student's template or a processed schedule, still blocks.
+  const assigned = slots.filter((slot) => slot.assignedCount > 0);
+  const drafts = assigned.length
+    ? await Schedule.find({
+        reservedSlots: { $in: assigned.map((slot) => slot._id) },
+        workflowStatus: { $in: DRAFT_STATUSES },
+      })
+        .select("reservedSlots")
+        .lean()
+    : [];
+  const heldByDrafts = (slot) =>
+    drafts.filter((d) =>
+      (d.reservedSlots ?? []).some((id) => String(id) === String(slot._id)),
+    ).length;
+  if (
+    activeSchedule ||
+    assigned.some((slot) => slot.assignedCount > heldByDrafts(slot))
+  ) {
     throw new AppError(
       "Cannot unpublish offering that is part of an active or processed schedule",
       400,

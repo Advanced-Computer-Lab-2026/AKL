@@ -15,6 +15,9 @@ interface ScheduleFormHeaderProps {
   saveLabel?: string;
   /** Replaces Cancel's default of opening `doneHref`. */
   onCancel?: () => void;
+  /** Shows a back button above the title that runs this. */
+  onBack?: () => void;
+  backLabel?: string;
 }
 
 /** Page header of the group and template forms, with their Cancel and Save buttons. */
@@ -26,12 +29,16 @@ export function ScheduleFormHeader({
   isSaving,
   saveLabel = "Save",
   onCancel,
+  onBack,
+  backLabel,
 }: ScheduleFormHeaderProps) {
   const navigate = useNavigate();
   return (
     <PageHeader
       title={title}
       description={description}
+      onBack={onBack}
+      backLabel={backLabel}
       action={
         <div className="flex gap-3">
           <Button
