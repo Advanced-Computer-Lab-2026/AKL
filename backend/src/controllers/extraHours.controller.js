@@ -24,6 +24,7 @@ module.exports = {
   cancelCheckout: send((req) =>
     gateway.reconcile(req.user, req.params.attemptId, true),
   ),
+  students: send((req) => support.searchStudents(req.user, req.query.q)),
   options: send((req) => support.options(req.user, req.params.studentId)),
   assess: send((req) =>
     support.assess(req.user, req.params.studentId, req.body),

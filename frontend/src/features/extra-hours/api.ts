@@ -1,5 +1,11 @@
 import { apiRequest, apiRequestPage, apiDownload } from "@/lib/api";
-import type { HoursRequest, Detail, Options } from "./types";
+import type { HoursRequest, Detail, Options, StudentMatch } from "./types";
+/** Advising students whose name, email or student ID contains `query` (at most 10). */
+export const searchStudents = (token: string | null, query: string) =>
+  apiRequest<StudentMatch[]>(
+    `/extra-hours/students?q=${encodeURIComponent(query)}`,
+    { token },
+  );
 export const listRequests = (token: string | null, query: string) =>
   apiRequestPage<HoursRequest>(`/extra-hours?${query}`, { token });
 export const getDetail = (token: string | null, id: string) =>

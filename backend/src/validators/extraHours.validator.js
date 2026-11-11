@@ -44,6 +44,7 @@ module.exports = {
     reference: z.string().trim().min(1).max(100),
     dueDate: z.iso.datetime(),
   }),
+  studentSearch: z.object({ q: z.string().trim().min(1).max(100) }),
   query: z.object({
     studentId: z
       .string()

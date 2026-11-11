@@ -15,12 +15,44 @@ const load = async (actor, studentId, session) => {
   if (!schedule) R.fail("Draft schedule not found.", "SCHEDULE_NOT_FOUND", 404);
   return { student, term, schedule };
 };
-const validate = async (
-  { student, term, schedule },
-  session,
-  complete = true,
-) => {
-  const checked = await R.validateEntries(
+const MAX_HOURS = 34;
+const C = R.IssueCategory;
+/**
+ * Pre-processing slot-change requests. Their storage has not landed
+ * (SchemaPlan.md section 7: "Slot-change request storage has not landed"), so
+ * none can be pending yet and this returns 0. When that feature adds its
+ * collection, count this schedule's PENDING requests here: processing is then
+ * blocked by them with no other change. New requests must go through
+ * `assertSlotChangeRequestAllowed` below.
+ */
+const pendingSlotChangeRequests = async (/* schedule, session */) => 0;
+/**
+ * The only window for a pre-processing slot-change request: an advising
+ * schedule that is Ready for Student Review. Once processed (finalized), or
+ * while still a draft, a new request is refused. For the slot-change request
+ * feature to call before storing a request.
+ */
+const assertSlotChangeRequestAllowed = (schedule) => {
+  if (
+    schedule?.scheduleType !== E.ScheduleType.ADVISING ||
+    schedule.workflowStatus !== E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW
+  )
+    R.fail(
+      schedule?.workflowStatus === E.AdvisingWorkflowStatus.PROCESSED
+        ? "This schedule has been processed and is final; slot-change requests are closed."
+        : "Slot changes can only be requested while the schedule is Ready for Student Review.",
+      "SLOT_CHANGE_CLOSED",
+    );
+};
+/**
+ * Every validation issue of a schedule, without stopping at the first:
+ * entry checks (offerings, prerequisites, slots, capacity, clashes and, when
+ * `complete`, required slots and mandatory courses), then credit hours and
+ * extra-hours requests. `validate` throws the first of these, so what this
+ * lists is exactly what blocks saving or processing.
+ */
+const inspect = async ({ student, term, schedule }, session, complete = true) => {
+  const checked = await R.inspectEntries(
     student,
     term,
     schedule.entries,
@@ -28,30 +60,77 @@ const validate = async (
     complete,
     schedule.reservedSlots,
   );
+  const issues = [...checked.issues];
+  const add = (category, code, message, course) =>
+    issues.push({ category, code, message, ...(course ? { course } : {}) });
   const active = await R.activeRequests(schedule, session);
-  const { standard } = R.allowance(student.studentProfile);
   // Only settled, still-approved requests increase usable hours.
   const extra = active.reduce((n, r) => n + r.requestedHours, 0);
-  if (checked.totalHours > Math.min(34, standard + extra))
-    R.fail("The schedule exceeds its settled hour allowance.", "HOUR_LIMIT");
+  let allowed = null;
+  try {
+    ({ standard: allowed } = R.allowance(student.studentProfile));
+  } catch (err) {
+    if (err.code !== "ALLOWANCE_UNDEFINED") throw err;
+    add(C.CREDIT_HOURS, err.code, err.message);
+  }
+  const limit = allowed === null ? null : Math.min(MAX_HOURS, allowed + extra);
+  if (limit !== null && checked.totalHours > limit)
+    add(
+      C.CREDIT_HOURS,
+      "HOUR_LIMIT",
+      `The schedule has ${checked.totalHours} credit hours, over this student's limit of ${limit} (${allowed} allowed${extra ? ` + ${extra} approved extra` : ""}${allowed + extra > MAX_HOURS ? `, capped at ${MAX_HOURS}` : ""}).`,
+    );
   for (const request of active)
     for (const entry of request.entries) {
       if (
         !schedule.entries.some((e) => String(e.course) === String(entry.course))
-      )
-        R.fail("Cancel/refund the paid request before removing its courses.");
+      ) {
+        const code = request.items.find(
+          (i) => String(i.course) === String(entry.course),
+        )?.code;
+        add(
+          C.EXTRA_HOURS,
+          "EXTRA_HOURS_COURSE_REMOVED",
+          `${code ?? "A paid extra-hours course"} was removed from the schedule; cancel or refund its extra-hours request first.`,
+          code,
+        );
+      }
     }
-  if (
-    complete &&
-    (await M.ExtraHoursRequest.exists({
+  if (complete) {
+    // A required approval or payment choice still unresolved blocks processing.
+    const open = await M.ExtraHoursRequest.findOne({
       schedule: schedule._id,
       open: true,
-    }).session(session))
-  )
-    R.fail(
-      "An extra-hours approval or payment choice is unresolved.",
-      "PENDING_REQUEST",
-    );
+    }).session(session);
+    if (open)
+      add(
+        C.EXTRA_HOURS,
+        "PENDING_REQUEST",
+        open.decision === E.ExtraHoursDecision.PENDING
+          ? "An extra-hours request is waiting for coordinator approval."
+          : open.settlementStatus === E.SettlementStatus.PROCESSING
+            ? "The student's extra-hours payment is still in progress."
+            : "An approved extra-hours request is waiting for the student's payment choice.",
+      );
+    const slotChanges = await pendingSlotChangeRequests(schedule, session);
+    if (slotChanges > 0)
+      add(
+        C.SLOT_CHANGE_REQUESTS,
+        "SLOT_CHANGE_PENDING",
+        `${slotChanges} slot-change ${slotChanges === 1 ? "request is" : "requests are"} still pending; approve or reject ${slotChanges === 1 ? "it" : "them"} first.`,
+      );
+  }
+  return {
+    ...checked,
+    issues,
+    hours: { total: checked.totalHours, allowed, extra, limit },
+  };
+};
+/** Throws the first issue not in `allowed`: none are allowed for ready/process. */
+const validate = async (context, session, complete = true, allowed) => {
+  const checked = await inspect(context, session, complete);
+  const blocking = R.firstBlocking(checked.issues, allowed);
+  if (blocking) R.fail(blocking.message, blocking.code);
   return checked;
 };
 const log = async (actor, schedule, action, note, session) =>
@@ -83,22 +162,11 @@ const change = (actor, studentId, action, note) =>
         R.fail("Only a processed advising schedule can be reopened.");
       if (!note?.trim())
         R.fail("A reopening reason is required.", "VALIDATION_ERROR", 400);
+      // Drafts hold their seats, so the reopened draft keeps the seats the
+      // processed schedule held; editing it then adjusts them (syncSeats).
       // Legacy processed schedules predate reservedSlots: their entries held the seats.
-      const held = schedule.reservedSlots.length
-        ? schedule.reservedSlots
-        : R.ids(schedule.entries);
-      for (const id of held) {
-        const result = await M.SlotGroup.updateOne(
-          { _id: id, assignedCount: { $gt: 0 } },
-          { $inc: { assignedCount: -1 } },
-          { session },
-        );
-        if (result.modifiedCount !== 1)
-          R.fail(
-            "Seat counts need reconciliation before reopening.",
-            "CAPACITY_INCONSISTENT",
-          );
-      }
+      if (!schedule.reservedSlots.length)
+        schedule.reservedSlots = R.ids(schedule.entries);
       await M.CourseEnrollment.deleteMany(
         {
           student: schedule.student,
@@ -107,7 +175,6 @@ const change = (actor, studentId, action, note) =>
         },
         { session },
       );
-      schedule.reservedSlots = [];
       schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
       schedule.processedAt = undefined;
       schedule.processedBy = undefined;
@@ -130,18 +197,9 @@ const change = (actor, studentId, action, note) =>
         schedule.readyForReviewAt = new Date();
         schedule.readyForReviewBy = actor._id;
       } else {
-        for (const id of R.ids(schedule.entries).filter(
-          (id) => !schedule.reservedSlots.map(String).includes(id),
-        )) {
-          const result = await M.SlotGroup.updateOne(
-            { _id: id, $expr: { $lt: ["$assignedCount", "$maxCapacity"] } },
-            { $inc: { assignedCount: 1 } },
-            { session },
-          );
-          if (result.modifiedCount !== 1)
-            R.fail("A selected slot is full.", "SLOT_FULL");
-        }
-        schedule.reservedSlots = R.ids(schedule.entries);
+        // Saved drafts already hold their seats; this covers drafts saved
+        // before drafts held seats, and is a no-op otherwise.
+        await R.syncSeats(schedule, schedule.entries, session);
         for (const course of checked.courses)
           await M.CourseEnrollment.updateOne(
             {
@@ -217,22 +275,52 @@ const saveDraft = (actor, studentId, entries) =>
       session,
       false,
       schedule.reservedSlots,
+      // A draft may be saved unfinished: missing mandatory courses or slots,
+      // unpublished offerings and too many credit hours are reported by
+      // validation and block marking it ready, not saving.
+      R.DRAFT_SAVE_ALLOWED,
     );
     schedule.entries = checked.entries;
     schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
-    await validate({ student, term, schedule }, session, false);
+    await validate(
+      { student, term, schedule },
+      session,
+      false,
+      R.DRAFT_SAVE_ALLOWED,
+    );
+    // Assigning a slot takes its seat now, atomically; dropping one frees it.
+    await R.syncSeats(schedule, schedule.entries, session);
     await R.fence(schedule, actor, session);
     await log(actor, schedule, "DRAFT_SCHEDULE_SAVED", undefined, session);
     return schedule;
   });
+const CATEGORY_ORDER = Object.values(C);
+/**
+ * GET /api/extra-hours/students/:studentId/validation: every issue that would
+ * block processing the student's current advising schedule, grouped by
+ * category order (stable within a category). Read-only.
+ */
 const issues = async (actor, studentId) => {
   const context = await load(actor, studentId);
-  try {
-    const checked = await validate(context);
-    return { valid: true, issues: [], totalHours: checked.totalHours };
-  } catch (err) {
-    if (!err.statusCode) throw err;
-    return { valid: false, issues: [{ code: err.code, message: err.message }] };
-  }
+  const checked = await inspect(context);
+  const ordered = checked.issues
+    .map((issue, index) => ({ issue, index }))
+    .sort(
+      (a, b) =>
+        CATEGORY_ORDER.indexOf(a.issue.category) -
+          CATEGORY_ORDER.indexOf(b.issue.category) || a.index - b.index,
+    )
+    .map(({ issue }) => issue);
+  return {
+    valid: ordered.length === 0,
+    workflowStatus: context.schedule.workflowStatus,
+    issues: ordered,
+    hours: checked.hours,
+  };
 };
-module.exports = { change, saveDraft, issues };
+module.exports = {
+  change,
+  saveDraft,
+  issues,
+  assertSlotChangeRequestAllowed,
+};

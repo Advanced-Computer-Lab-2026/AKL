@@ -30,8 +30,10 @@ export interface ScheduleView {
   workflowStatus: string;
   /** The picked offerings and slots, for editing a draft. */
   entries: TemplateEntry[];
-  /** Credit hours a coordinator approved above the 30-hour cap. */
-  approvedExtraHours: number;
+  /** Slots this schedule holds a seat in (advising drafts hold seats once saved). */
+  reservedSlots?: string[];
+  /** Ready for Student Review and not yet processed: slot changes may be requested. */
+  canRequestSlotChange?: boolean;
   groupNumber: number | null;
   /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
   tutorial: string | null;
@@ -66,6 +68,8 @@ export interface SwapOptions {
 
 export interface TemplateEntry {
   offering: string;
+  /** The course id; sent with a student's schedule entries. */
+  course?: string | null;
   lectureSlot?: string | null;
   tutorialSlot?: string | null;
   labSlot?: string | null;
@@ -128,6 +132,9 @@ export interface SlotOption {
   startTime: string;
   endTime: string;
   room: string;
+  maxCapacity: number;
+  /** Seats still free. Processed schedules hold seats; drafts do not. */
+  remaining: number;
 }
 
 export interface OfferingOption {
@@ -142,6 +149,71 @@ export interface OfferingOption {
   tutorialHours: number;
   labHours: number;
   slots: SlotOption[];
+}
+
+/** GET /students/:studentId/credit-hours: an advising student's hour limits. */
+export interface CreditHours {
+  /** The standard allowance; null for semesters 1–2, where none is defined. */
+  allowed: number | null;
+  /** Hours granted by approved and settled extra-hours requests. */
+  extra: number;
+  /** An open extra-hours request's hours, not usable yet. */
+  pendingExtra: number;
+  /** Hard ceiling, with or without extra hours. */
+  maxHours: number;
+  /** Probation or GPA >= 3.7: reduced allowance, no extra hours. */
+  probation: boolean;
+}
+
+/** GET /students/:studentId/course-eligibility: which offerings the student may take. */
+export interface CourseEligibility {
+  term: { academicYear: string; season: string };
+  offerings: {
+    offering: string;
+    eligible: boolean;
+    /** False when a reason blocks saving a draft with this course. */
+    canSave: boolean;
+    /**
+     * Why not, one per broken rule, e.g. "recommended for semester 7; …".
+     * `blocksSave: false` would be a warning only (saveable, but blocks
+     * marking ready); every course-level reason blocks saving today.
+     */
+    reasons: { code: string; reason: string; blocksSave: boolean }[];
+  }[];
+}
+
+export type ValidationCategory =
+  | "MANDATORY_COURSES"
+  | "REQUIRED_SLOTS"
+  | "PREREQUISITES"
+  | "OFFERINGS"
+  | "CLASHES"
+  | "CAPACITY"
+  | "CREDIT_HOURS"
+  | "EXTRA_HOURS"
+  | "SLOT_CHANGE_REQUESTS";
+
+export interface ValidationIssue {
+  category: ValidationCategory;
+  code: string;
+  message: string;
+  /** The course code the issue is about, when there is one. */
+  course?: string;
+}
+
+/** GET /extra-hours/students/:studentId/validation: everything blocking processing. */
+export interface ScheduleValidation {
+  valid: boolean;
+  workflowStatus: string;
+  /** Grouped by category, in a fixed order. */
+  issues: ValidationIssue[];
+  hours: {
+    total: number;
+    /** null for semesters 1–2, where no allowance is defined. */
+    allowed: number | null;
+    extra: number;
+    limit: number | null;
+  };
 }
 
 export interface DraftEntryInput {

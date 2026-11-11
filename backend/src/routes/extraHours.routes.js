@@ -16,6 +16,8 @@ const route = (method, path, handler, schema) =>
     wrap(handler),
   );
 router.get("/", validate(V.query, "query"), wrap(C.list));
+// Staff pick the student by name, email or student ID instead of pasting a record id.
+router.get("/students", validate(V.studentSearch, "query"), wrap(C.students));
 route("post", "/", C.create, V.create);
 route("get", "/students/:studentId/options", C.options);
 route("put", "/students/:studentId/assessment", C.assess, V.assessment);

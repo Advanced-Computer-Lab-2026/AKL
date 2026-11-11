@@ -83,7 +83,6 @@ const saveDraft = async (req, res) => {
     req.user,
     req.params.studentId,
     req.body.entries,
-    req.body.approvedExtraHours,
   );
   res.json({ success: true, data: { workflowStatus } });
 };

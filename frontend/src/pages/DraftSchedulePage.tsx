@@ -4,14 +4,16 @@ import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
 import {
-  fetchEligibleCourses,
   fetchMandatoryCourses,
   mandatoryCoursesPath,
 } from "@/features/academic-history";
 import {
   DraftScheduleForm,
+  fetchCourseEligibility,
+  fetchCreditHours,
   fetchScheduleOptions,
   fetchStudentSchedule,
+  useLeaveEditor,
 } from "@/features/schedule";
 import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -29,8 +31,11 @@ export function DraftSchedulePage() {
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
   );
-  const eligible = useApiResource(fetchEligibleCourses, studentId);
+  const creditHours = useApiResource(fetchCreditHours, studentId);
+  const eligibility = useApiResource(fetchCourseEligibility, studentId);
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
+  // For the loading / locked header below; the form has its own.
+  const leave = useLeaveEditor(doneHref);
 
   // No schedule yet is fine: the draft starts empty.
   const hasNoSchedule =
@@ -39,38 +44,42 @@ export function DraftSchedulePage() {
   const schedule = current.state.status === "ready" ? current.state.data : null;
   const isLocked = schedule !== null && !EDITABLE.has(schedule.workflowStatus);
 
-  // Besides the mandatory courses, the picker offers only what the student is eligible for.
-  const mandatoryCodes =
-    mandatory.state.status === "ready"
-      ? mandatory.state.data.mandatoryCourses.map((c) => c.courseCode)
-      : [];
-  const eligibleOfferings = new Set(
-    eligible.state.status === "ready"
-      ? eligible.state.data.courses.map((c) => c.offeringId)
-      : [],
-  );
-
   if (
     options.state.status === "ready" &&
     mandatory.state.status !== "loading" &&
-    eligible.state.status === "ready" &&
+    // Wait so the list doesn't open unfiltered and then shrink; on error, every course is listed.
+    eligibility.state.status !== "loading" &&
     (hasNoSchedule || (schedule && !isLocked))
   ) {
     return (
       <div className="flex flex-col gap-6">
         <DraftScheduleForm
-          options={options.state.data.filter(
-            (o) =>
-              eligibleOfferings.has(o.offering) ||
-              mandatoryCodes.includes(o.courseCode),
-          )}
+          options={options.state.data}
           studentId={studentId}
           entries={schedule?.entries ?? []}
-          approvedExtraHours={schedule?.approvedExtraHours ?? 0}
-          doneHref={doneHref}
+          heldSlotIds={schedule?.reservedSlots ?? []}
+          scheduledCourses={schedule?.courses ?? []}          doneHref={doneHref}
           // #61: mandatory courses start ticked and stay ticked.
-          mandatoryCodes={mandatoryCodes}
-          context={<StudentPreferencesView studentId={studentId} />}
+          mandatoryCodes={
+            mandatory.state.status === "ready"
+              ? mandatory.state.data.mandatoryCourses.map((c) => c.courseCode)
+              : []
+          }
+          creditHours={
+            creditHours.state.status === "ready"
+              ? creditHours.state.data
+              : null
+          }
+          eligibility={
+            eligibility.state.status === "ready"
+              ? eligibility.state.data
+              : null
+          }
+          context={
+            <div className="shrink-0 rounded-xl border border-border bg-card p-4">
+              <StudentPreferencesView studentId={studentId} />
+            </div>
+          }
         />
       </div>
     );
@@ -81,6 +90,8 @@ export function DraftSchedulePage() {
       <PageHeader
         title="Student draft schedule"
         description="Build the courses and slots for an advising student."
+        onBack={leave}
+        backLabel="Back to schedule"
       />
       {(options.state.status === "loading" ||
         current.state.status === "loading") && (
@@ -88,9 +99,6 @@ export function DraftSchedulePage() {
       )}
       {options.state.status === "error" && (
         <Alert>{options.state.message}</Alert>
-      )}
-      {eligible.state.status === "error" && (
-        <Alert>{eligible.state.message}</Alert>
       )}
       {current.state.status === "error" && !hasNoSchedule && (
         <Alert>{current.state.message}</Alert>

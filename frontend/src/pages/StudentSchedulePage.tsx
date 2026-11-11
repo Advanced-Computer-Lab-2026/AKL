@@ -4,14 +4,60 @@ import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
 import {
   AssignTemplateForm,
+  fetchScheduleValidation,
   fetchStudentSchedule,
   MarkReadyForm,
+  ProcessScheduleForm,
+  ScheduleValidationCard,
   StudentScheduleView,
 } from "@/features/schedule";
 import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+
+interface ReviewPanelProps {
+  studentId: string;
+  /** A draft (not yet released) can be marked ready. */
+  canMarkReady: boolean;
+  /** Ready for Student Review: can be processed. */
+  canProcess: boolean;
+  /** After marking ready or processing: reload the schedule. */
+  onChanged: () => void;
+}
+
+/** Validation issues, and the next step (mark ready / process) enabled only once there are none. */
+function ReviewPanel({
+  studentId,
+  canMarkReady,
+  canProcess,
+  onChanged,
+}: ReviewPanelProps) {
+  const validation = useApiResource(fetchScheduleValidation, studentId);
+
+  return (
+    <>
+      <ScheduleValidationCard
+        state={validation.state}
+        onRecheck={validation.reload}
+      />
+      {canMarkReady && (
+        <MarkReadyForm
+          studentId={studentId}
+          validation={validation.state}
+          onMarked={onChanged}
+        />
+      )}
+      {canProcess && (
+        <ProcessScheduleForm
+          studentId={studentId}
+          validation={validation.state}
+          onProcessed={onChanged}
+        />
+      )}
+    </>
+  );
+}
 
 interface ScheduleBodyProps {
   studentId: string;
@@ -38,6 +84,11 @@ function ScheduleBody({
     (schedule.workflowStatus === "DRAFT" ||
       schedule.workflowStatus === "REOPENED");
   const canMarkReady = isStaffEditor && isDraft;
+  // Before processing: a draft, or released but not yet processed.
+  const canValidate =
+    isStaffEditor &&
+    schedule?.scheduleType === "ADVISING" &&
+    (isDraft || schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW");
   // A student with no schedule yet can get a new draft; a draft can be edited.
   const canEditDraft =
     isStaffEditor &&
@@ -66,8 +117,17 @@ function ScheduleBody({
           <Alert>{state.message}</Alert>
         ))}
 
-      {canMarkReady && (
-        <MarkReadyForm studentId={studentId} onMarked={reload} />
+      {canValidate && (
+        // Remounts (re-checks) when the workflow status changes, e.g. after marking ready.
+        <ReviewPanel
+          key={schedule.workflowStatus}
+          studentId={studentId}
+          canMarkReady={canMarkReady}
+          canProcess={
+            schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW"
+          }
+          onChanged={reload}
+        />
       )}
 
       {canAssign && !isAdvising && state.status !== "loading" && (

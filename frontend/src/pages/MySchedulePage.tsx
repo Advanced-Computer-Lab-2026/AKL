@@ -60,6 +60,14 @@ export function MySchedulePage() {
         />
       </header>
 
+      {schedule?.canRequestSlotChange && (
+        <Alert variant="info" className="print:hidden">
+          Your advisor has prepared this schedule for your review. It is
+          read-only. If a slot doesn't work for you, ask your advisor to change
+          it before the schedule is processed.
+        </Alert>
+      )}
+
       {state.status === "loading" && (
         <SectionCard title="This week">
           <IconLoader label="Loading schedule" />

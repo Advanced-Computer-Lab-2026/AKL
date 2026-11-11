@@ -22,7 +22,7 @@ jest.mock("../src/models", () => ({
   Instructor: {
     find: jest.fn(),
   },
-  Schedule: { exists: jest.fn() },
+  Schedule: { exists: jest.fn(), find: jest.fn() },
 }));
 
 const query = (items) => {
@@ -73,6 +73,8 @@ describe("Course Offerings API", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    // No advising draft holds a seat unless a test says so.
+    models.Schedule.find.mockReturnValue(query([]));
     models.User.findById.mockImplementation((id) => {
       const user = Object.values(users).find((u) => oid(u) === id);
       return query(user);
@@ -325,6 +327,48 @@ describe("Course Offerings API", () => {
       models.CourseOffering.findById.mockReturnValue(query({ _id: OFFERING_ID, publicationStatus: "PUBLISHED" }));
       models.SlotGroup.find.mockReturnValue(query([{ _id: SLOT_ID, assignedCount: 0 }]));
       models.Schedule.exists.mockResolvedValue({ _id: "s1" });
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/publish`)
+        .set(bearer(users.admin))
+        .send({ publicationStatus: "UNPUBLISHED" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("OFFERING_IN_USE");
+    });
+  });
+
+  describe("unpublishing with seats held by advising drafts", () => {
+    it("allows unpublish when every taken seat is held by a draft", async () => {
+      const mockOffering = { _id: OFFERING_ID, publicationStatus: "PUBLISHED", save: jest.fn() };
+      models.CourseOffering.findById.mockReturnValue(query(mockOffering));
+      models.SlotGroup.find.mockReturnValue(query([{ _id: SLOT_ID, assignedCount: 2 }]));
+      models.Schedule.exists.mockResolvedValue(null);
+      models.Schedule.find.mockReturnValue(
+        query([{ reservedSlots: [SLOT_ID] }, { reservedSlots: [SLOT_ID, id(99)] }]),
+      );
+
+      const res = await request(app)
+        .put(`/api/course-offerings/${OFFERING_ID}/publish`)
+        .set(bearer(users.admin))
+        .send({ publicationStatus: "UNPUBLISHED" });
+
+      expect(res.status).toBe(200);
+      expect(mockOffering.publicationStatus).toBe("UNPUBLISHED");
+      // Only draft statuses are counted.
+      expect(models.Schedule.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workflowStatus: { $in: ["NOT_STARTED", "DRAFT", "REOPENED"] },
+        }),
+      );
+    });
+
+    it("still rejects when a seat is held by something other than a draft", async () => {
+      models.CourseOffering.findById.mockReturnValue(query({ _id: OFFERING_ID, publicationStatus: "PUBLISHED" }));
+      // 2 seats taken, only 1 by a draft: the other is e.g. a normal student's template.
+      models.SlotGroup.find.mockReturnValue(query([{ _id: SLOT_ID, assignedCount: 2 }]));
+      models.Schedule.exists.mockResolvedValue(null);
+      models.Schedule.find.mockReturnValue(query([{ reservedSlots: [SLOT_ID] }]));
 
       const res = await request(app)
         .put(`/api/course-offerings/${OFFERING_ID}/publish`)

@@ -205,7 +205,13 @@ const activate = async (actor, request, method, session, gatewayReference) => {
   request.settlementStatus = settlement.status;
   request.activatedAt = new Date();
   request.open = false;
-  schedule.entries.push(...request.entries.map((e) => e.toObject()));
+  // Courses already ticked in the draft stay as they are (their seats are
+  // held from the draft save); only the others are added.
+  const inDraft = new Set(schedule.entries.map((e) => String(e.course)));
+  const added = request.entries.filter((e) => !inDraft.has(String(e.course)));
+  schedule.entries.push(...added.map((e) => e.toObject()));
+  // The added courses' slots take their seats like any assigned draft slot.
+  await R.holdSeats(schedule, R.ids(added), session, added);
   schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
   schedule.readyForReviewAt = undefined;
   schedule.readyForReviewBy = undefined;
@@ -254,22 +260,10 @@ const cancel = (actor, id, note) =>
       await settlement.save({ session });
     }
     const removed = new Set(request.entries.map((e) => String(e.course)));
-    const removedSlots = R.ids(
-      schedule.entries.filter((e) => removed.has(String(e.course))),
-    );
-    for (const slot of (schedule.reservedSlots || []).filter((id) =>
-      removedSlots.includes(String(id)),
-    )) {
-      const result = await M.SlotGroup.updateOne(
-        { _id: slot, assignedCount: { $gt: 0 } },
-        { $inc: { assignedCount: -1 } },
-        { session },
-      );
-      if (result.modifiedCount !== 1)
-        fail("Seat counts need reconciliation.", "CAPACITY_INCONSISTENT");
-    }
-    schedule.reservedSlots = (schedule.reservedSlots || []).filter(
-      (id) => !removedSlots.includes(String(id)),
+    await R.releaseSeats(
+      schedule,
+      R.ids(schedule.entries.filter((e) => removed.has(String(e.course)))),
+      session,
     );
     schedule.entries = schedule.entries.filter(
       (e) => !removed.has(String(e.course)),
