@@ -3,6 +3,31 @@ const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const service = require("./extraHours.service");
 const PDFDocument = require("pdfkit");
+/** Up to 10 active advising students whose name, email or student ID contains `q`. */
+const searchStudents = async (actor, q) => {
+  await R.assertStaff(actor);
+  const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const students = await M.User.find({
+    role: E.Role.STUDENT,
+    isActive: true,
+    "studentProfile.studentType": E.StudentType.ADVISING,
+    $or: [
+      { fullName: pattern },
+      { email: pattern },
+      { "studentProfile.studentId": pattern },
+    ],
+  })
+    .select("fullName email studentProfile.studentId")
+    .sort({ fullName: 1 })
+    .limit(10)
+    .lean();
+  return students.map((s) => ({
+    id: s._id,
+    fullName: s.fullName,
+    email: s.email,
+    studentId: s.studentProfile?.studentId ?? null,
+  }));
+};
 const options = async (actor, studentId) => {
   await R.assertStaff(actor);
   const student = await R.studentFor(studentId);
@@ -128,4 +153,4 @@ const receipt = async (actor, id) => {
   doc.end();
   return output;
 };
-module.exports = { options, assess, installment, receipt };
+module.exports = { searchStudents, options, assess, installment, receipt };

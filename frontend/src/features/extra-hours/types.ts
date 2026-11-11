@@ -50,6 +50,14 @@ export interface Detail {
   } | null;
   attempts: { _id: string; status: string; createdAt: string }[];
 }
+/** An advising student found by the staff search. */
+export interface StudentMatch {
+  id: string;
+  fullName: string;
+  email: string;
+  /** "64-12345" */
+  studentId: string | null;
+}
 export interface Options {
   student: { id: string; fullName: string };
   term: { _id: string; season: string };

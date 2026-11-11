@@ -287,6 +287,41 @@ const eligibilityReasons = (
 const slotText = (slot) =>
   `${slot.day} ${slot.startTime}–${slot.endTime}`;
 /**
+ * Course ids of the student's mandatory courses this term: failed or
+ * unattended, not since passed or being retaken, and with no approved removal
+ * request. The same list as mandatoryCourses.service.js (what the draft editor
+ * locks). `enrollments` are all of the student's enrollments.
+ */
+const mandatoryCourseIds = async (student, term, enrollments, session) => {
+  const cleared = new Set(
+    enrollments
+      .filter((e) =>
+        [E.EnrollmentStatus.PASSED, E.EnrollmentStatus.IN_PROGRESS].includes(
+          e.status,
+        ),
+      )
+      .map((e) => String(e.course)),
+  );
+  const removed = await M.MandatoryRemovalRequest.find({
+    student: student._id,
+    term: term._id,
+    status: E.RequestStatus.APPROVED,
+  })
+    .select("course")
+    .session(session);
+  for (const r of removed) cleared.add(String(r.course));
+  return new Set(
+    enrollments
+      .filter(
+        (e) =>
+          [E.EnrollmentStatus.FAILED, E.EnrollmentStatus.UNATTENDED].includes(
+            e.status,
+          ) && !cleared.has(String(e.course)),
+      )
+      .map((e) => String(e.course)),
+  );
+};
+/**
  * Checks entries against current academic data and records EVERY problem
  * instead of stopping at the first. Drafts may omit slots; `complete` adds the
  * checks processing needs (every required slot, non-empty, mandatory courses).
@@ -321,6 +356,7 @@ const inspectEntries = async (
       .filter((e) => e.status === E.EnrollmentStatus.PASSED)
       .map((e) => String(e.course)),
   );
+  const mandatory = await mandatoryCourseIds(student, term, enrollments, session);
   // This term's offerings, published or not: a draft may keep an unpublished one.
   const termOfferings = allOfferings.filter(
     (o) => String(o.term) === String(term._id),
@@ -373,14 +409,17 @@ const inspectEntries = async (
     seen.add(String(course._id));
     courses.push(course);
     const prereqCodes = await prerequisiteCodes([course], session);
-    for (const reason of eligibilityReasons(
-      student,
-      term,
-      course,
-      offering,
-      passed,
-      prereqCodes,
-    ))
+    // A mandatory course is a retake the student must take, whatever its
+    // usual major, semester, season or group.
+    if (!mandatory.has(String(course._id)))
+      for (const reason of eligibilityReasons(
+        student,
+        term,
+        course,
+        offering,
+        passed,
+        prereqCodes,
+      ))
       add(
         reason.category,
         reason.code,
@@ -452,25 +491,12 @@ const inspectEntries = async (
   if (complete) {
     if (!entries.length)
       add(C.REQUIRED_SLOTS, "DRAFT_INCOMPLETE", "The schedule is empty.");
-    const missingMandatory = [
-      ...new Set(
-        enrollments
-          .filter(
-            (e) =>
-              [E.EnrollmentStatus.FAILED, E.EnrollmentStatus.UNATTENDED].includes(
-                e.status,
-              ) &&
-              !passed.has(String(e.course)) &&
-              !seen.has(String(e.course)),
-          )
-          .map((e) => String(e.course)),
-      ),
-    ];
+    const missingMandatory = [...mandatory].filter((id) => !seen.has(id));
     if (missingMandatory.length) {
-      const mandatory = await M.Course.find({ _id: { $in: missingMandatory } })
+      const missing = await M.Course.find({ _id: { $in: missingMandatory } })
         .select("code")
         .session(session);
-      for (const course of mandatory)
+      for (const course of missing)
         add(
           C.MANDATORY_COURSES,
           "MANDATORY_COURSE_MISSING",
@@ -553,14 +579,26 @@ const quote = async (student, term, schedule, entries, session) => {
     assessment.expectedGraduationDate >= new Date() &&
     assessment.expectedGraduationDate <= year,
   );
+  // A requested course may already be ticked in the draft (staff can draft
+  // past the allowance); it then keeps its draft entry and slots instead of
+  // being added a second time.
+  const requestedOfferings = new Set(entries.map((e) => String(e.offering)));
+  const drafted = new Set(schedule.entries.map((e) => String(e.offering)));
   const checked = await validateEntries(
     student,
     term,
-    [...schedule.entries, ...entries],
+    [
+      ...schedule.entries,
+      ...entries.filter((e) => !drafted.has(String(e.offering))),
+    ],
     session,
   );
-  const base = new Set(schedule.entries.map((e) => String(e.course)));
-  const additions = checked.courses.filter((c) => !base.has(String(c._id)));
+  const requested = new Set(
+    checked.entries
+      .filter((e) => requestedOfferings.has(String(e.offering)))
+      .map((e) => String(e.course)),
+  );
+  const additions = checked.courses.filter((c) => requested.has(String(c._id)));
   if (!additions.length) fail("Choose at least one additional course.");
   const maximum = graduatingWithinYear ? 34 : Math.min(34, standard + 3);
   if (checked.totalHours <= standard)
@@ -593,7 +631,7 @@ const quote = async (student, term, schedule, entries, session) => {
     };
   });
   return {
-    entries: checked.entries.filter((e) => !base.has(String(e.course))),
+    entries: checked.entries.filter((e) => requested.has(String(e.course))),
     items,
     requestedHours: items.reduce((s, i) => s + i.hours, 0),
     standardAllowance: standard,
@@ -619,6 +657,7 @@ module.exports = {
   activeRequests,
   IssueCategory,
   eligibilityReasons,
+  mandatoryCourseIds,
   prerequisiteCodes,
   inspectEntries,
   DRAFT_SAVE_ALLOWED,

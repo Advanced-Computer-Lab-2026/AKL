@@ -348,7 +348,6 @@ COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 
   template               ObjectId -> scheduleTemplates ?     // STANDARD only: the assigned template (this IS the student's processed schedule)
   groupNumber            Number?                             // STANDARD only: denormalised group number of the template's group schedule
   entries                [ScheduleEntry]                     // copied (snapshot) from the template / built as the draft
-  approvedExtraHours     Number  default 0                   // ADVISING only: credit hours a coordinator approved above the 30-hour term cap (utils/creditHours.js)
   workflowStatus         String  required                    // NormalWorkflowStatus if STANDARD, AdvisingWorkflowStatus if ADVISING
   statusUpdatedAt        Date    required                    // "last update time" in the student lists; set automatically when the schedule is created or workflowStatus changes
                                  // The "blocking step" (what the workflow is waiting for) is NOT stored: derived from workflowStatus (see Q7)

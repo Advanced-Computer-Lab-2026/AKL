@@ -89,12 +89,10 @@ export function saveDraftSchedule(
   token: string,
   studentId: string,
   entries: DraftEntryInput[],
-  /** Coordinator only; leave undefined to keep the current value. */
-  approvedExtraHours?: number,
 ) {
   return apiRequest<unknown>(`/students/${studentId}/draft-schedule`, {
     method: "PUT",
-    body: { entries, approvedExtraHours },
+    body: { entries },
     token,
   });
 }

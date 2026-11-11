@@ -32,18 +32,21 @@ const getCourseEligibility = async (actor, studentId) => {
       term: term._id,
       publicationStatus: E.PublicationStatus.PUBLISHED,
     }).lean(),
-    M.CourseEnrollment.find({
-      student: student._id,
-      status: E.EnrollmentStatus.PASSED,
-    })
-      .select("course")
+    M.CourseEnrollment.find({ student: student._id })
+      .select("course status")
       .lean(),
   ]);
   const courses = await M.Course.find({
     _id: { $in: offerings.map((o) => o.course) },
   }).lean();
   const courseById = new Map(courses.map((c) => [String(c._id), c]));
-  const passed = new Set(enrollments.map((e) => String(e.course)));
+  const passed = new Set(
+    enrollments
+      .filter((e) => e.status === E.EnrollmentStatus.PASSED)
+      .map((e) => String(e.course)),
+  );
+  // Mandatory retakes are always allowed, as when the draft is saved.
+  const mandatory = await R.mandatoryCourseIds(student, term, enrollments, null);
   const prereqCodes = await R.prerequisiteCodes(courses, null);
 
   return {
@@ -51,13 +54,17 @@ const getCourseEligibility = async (actor, studentId) => {
     offerings: offerings
       .filter((o) => courseById.has(String(o.course)))
       .map((o) => {
-        const reasons = R.eligibilityReasons(
-          student,
-          term,
-          courseById.get(String(o.course)),
-          o,
-          passed,
-          prereqCodes,
+        const reasons = (
+          mandatory.has(String(o.course))
+            ? []
+            : R.eligibilityReasons(
+                student,
+                term,
+                courseById.get(String(o.course)),
+                o,
+                passed,
+                prereqCodes,
+              )
         ).map(({ code, reason }) => ({
           code,
           reason,

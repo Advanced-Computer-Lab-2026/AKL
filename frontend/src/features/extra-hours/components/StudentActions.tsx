@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { act, getOptions } from "../api";
-import type { Entry, Options } from "../types";
+import { act, getOptions, searchStudents } from "../api";
+import type { Entry, Options, StudentMatch } from "../types";
 interface Props {
   token: string | null;
   role?: string;
@@ -10,16 +10,28 @@ interface Props {
 }
 export function StudentActions({ token, role, busy, run }: Props) {
   const [student, setStudent] = useState("");
+  const [query, setQuery] = useState("");
+  const [matches, setMatches] = useState<StudentMatch[] | null>(null);
   const [options, setOptions] = useState<Options | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [date, setDate] = useState("");
   const [reference, setReference] = useState("");
-  const load = () =>
+  const find = () =>
     run(async () => {
-      setOptions(await getOptions(token, student));
-      setChosen([]);
+      setMatches(await searchStudents(token, query.trim()));
     });
+  const load = (id: string) =>
+    run(async () => {
+      setStudent(id);
+      setOptions(await getOptions(token, id));
+      setChosen([]);
+      setMatches(null);
+    });
+  // Courses already ticked in the draft can be requested too (e.g. when the
+  // draft is over the allowance); they keep their slots once settled.
+  const drafted = (offering: string) =>
+    options?.schedule?.entries.some((e) => e.offering === offering) ?? false;
   const submit = () =>
     run(async () => {
       if (!options) return;
@@ -46,20 +58,44 @@ export function StudentActions({ token, role, busy, run }: Props) {
   return (
     <section className="space-y-3 rounded-xl border p-5">
       <h2 className="text-xl font-semibold">Student workflow</h2>
-      <label className="block">
-        Student record ID (from the student details URL)
-        <input
-          className="ml-2 rounded border p-2"
-          value={student}
-          onChange={(e) => {
-            setStudent(e.target.value);
-            setOptions(null);
-          }}
-        />
-      </label>
-      <Button disabled={busy || !/^[a-f\d]{24}$/i.test(student)} onClick={load}>
-        Load student
-      </Button>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void find();
+        }}
+      >
+        <label className="block">
+          Advising student (name, email or student ID)
+          <input
+            className="ml-2 rounded border p-2"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <Button type="submit" disabled={busy || !query.trim()}>
+          Search
+        </Button>
+      </form>
+      {matches &&
+        (matches.length === 0 ? (
+          <p>No active advising student matches.</p>
+        ) : (
+          <ul className="space-y-1">
+            {matches.map((m) => (
+              <li key={m.id}>
+                <Button
+                  variant={m.id === student ? "default" : "outline"}
+                  disabled={busy}
+                  onClick={() => void load(m.id)}
+                >
+                  {m.fullName}
+                  {m.studentId && ` · ${m.studentId}`} · {m.email}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ))}
       {options && (
         <>
           <p>
@@ -103,16 +139,16 @@ export function StudentActions({ token, role, busy, run }: Props) {
             <>
               <h3 className="font-semibold">Request additional courses</h3>
               <p>
-                The server checks eligibility. Assign lecture/tutorial/lab slots
-                in the draft editor after settlement.
+                The server checks eligibility. Courses already in the draft keep
+                their slots; assign slots for the others in the draft editor
+                after settlement.
               </p>
               <div className="max-h-64 overflow-auto">
-                {options.offerings
-                  .filter(
-                    (o) =>
-                      !options.schedule?.entries.some(
-                        (e) => e.offering === o._id,
-                      ),
+                {[...options.offerings]
+                  // Drafted courses first: they are usually what pushes the
+                  // draft over the allowance.
+                  .sort(
+                    (a, b) => Number(drafted(b._id)) - Number(drafted(a._id)),
                   )
                   .map((o) => (
                     <label key={o._id} className="block">
@@ -131,7 +167,7 @@ export function StudentActions({ token, role, busy, run }: Props) {
                       {o.course.lectureHours +
                         o.course.tutorialHours +
                         o.course.labHours}{" "}
-                      hours)
+                      hours){drafted(o._id) && " · in draft"}
                     </label>
                   ))}
               </div>

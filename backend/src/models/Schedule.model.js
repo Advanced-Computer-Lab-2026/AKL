@@ -54,11 +54,6 @@ const scheduleSchema = new mongoose.Schema(
      */
     workflowStatus: { type: String, required: true },
     /**
-     * ADVISING only: credit hours a coordinator approved on top of the term cap.
-     * @type {Number}
-     */
-    approvedExtraHours: { type: Number, default: 0, min: 0 },
-    /**
      * The timestamp when the workflow status was last updated. Set
      * automatically by the pre("validate") hook below. What the workflow is
      * waiting for ("blocking step") is NOT stored: it is derived from

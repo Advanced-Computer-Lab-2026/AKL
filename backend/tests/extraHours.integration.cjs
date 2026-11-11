@@ -107,6 +107,59 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
     .set(auth(f.users.student));
   expect(hidden.status).toBe(404);
 });
+test("a course already ticked in the draft past the allowance can be requested; payment keeps its entry and seat", async () => {
+  // The draft holds the four allowed courses plus the extra one, over the limit.
+  await lifecycle.saveDraft(f.users.advisor, f.users.student._id, [
+    ...f.entries.map((e) => draftEntry(e)),
+    draftEntry(f.extra),
+  ]);
+  expect(await seats(f.extra.lectureSlot)).toBe(1);
+  await expect(
+    lifecycle.change(f.users.advisor, f.users.student._id, "ready"),
+  ).rejects.toMatchObject({ code: "HOUR_LIMIT" });
+
+  const r = await approved();
+  expect(r.requestedHours).toBe(3);
+  expect(r.items.map((i) => i.code)).toEqual([expect.stringMatching(/^DEMO-HOURS-/)]);
+  await service.settle(f.users.student, r._id, "WALLET");
+
+  const schedule = await M.Schedule.findById(f.schedule._id);
+  // Not added a second time, and its slot keeps the one seat it already had.
+  expect(schedule.entries).toHaveLength(5);
+  expect(
+    schedule.entries.filter((e) => String(e.offering) === String(f.extra.offering)),
+  ).toHaveLength(1);
+  expect(await seats(f.extra.lectureSlot)).toBe(1);
+  // The paid hours now count, so the draft can be released.
+  await lifecycle.change(f.users.advisor, f.users.student._id, "ready");
+  expect((await M.Schedule.findById(f.schedule._id)).workflowStatus).toBe(
+    "READY_FOR_STUDENT_REVIEW",
+  );
+});
+
+test("staff search advising students by name, email or student ID; students cannot", async () => {
+  const search = (who, q) =>
+    request(app)
+      .get(`/api/extra-hours/students?q=${encodeURIComponent(q)}`)
+      .set(auth(who));
+  const byEmail = await search(f.users.coordinator, "hours.student@");
+  expect(byEmail.status).toBe(200);
+  expect(byEmail.body.data).toEqual([
+    expect.objectContaining({
+      id: String(f.users.student._id),
+      fullName: f.users.student.fullName,
+    }),
+  ]);
+  const studentId = f.users.student.studentProfile.studentId;
+  expect(
+    (await search(f.users.advisor, studentId)).body.data.map((s) => s.id),
+  ).toContain(String(f.users.student._id));
+  // Regex characters are matched literally.
+  expect((await search(f.users.advisor, ".*")).body.data).toEqual([]);
+  expect((await search(f.users.advisor, "")).status).toBe(400);
+  expect((await search(f.users.student, "hours")).status).toBe(403);
+});
+
 test("defer activates immediately, never debits wallet, and cancellation never credits it", async () => {
   const r = await approved();
   const s = await service.settle(f.users.student, r._id, "INSTALLMENT");
@@ -541,6 +594,70 @@ test("ready for student review: only complete, valid drafts; then read-only for 
   });
 });
 
+test("ready for student review: a mandatory course stops being required once its removal is approved or it is being retaken", async () => {
+  const [a, b] = f.entries;
+  const ready = () =>
+    request(app)
+      .post(`/api/students/${f.users.other._id}/schedule/ready`)
+      .set(auth(f.users.advisor));
+  // Failed in an earlier term, so a retake can be enrolled in this one.
+  await M.CourseEnrollment.create({
+    student: f.users.other._id,
+    course: f.extra.course,
+    term: new mongoose.Types.ObjectId(),
+    status: "FAILED",
+    creditHours: 3,
+  });
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(a),
+    draftEntry(b),
+  ]);
+  const removal = await M.MandatoryRemovalRequest.create({
+    student: f.users.other._id,
+    term: f.term._id,
+    course: f.extra.course,
+    reason: "MAKEUP_ELIGIBILITY",
+    status: "PENDING",
+    statusUpdatedAt: new Date(),
+    requestedBy: f.users.advisor._id,
+  });
+
+  // A pending (or rejected) request leaves the course mandatory.
+  let res = await ready();
+  expect(res.status).toBe(409);
+  expect(res.body.error.code).toBe("MANDATORY_COURSE_MISSING");
+  await M.MandatoryRemovalRequest.updateOne(
+    { _id: removal._id },
+    { $set: { status: "REJECTED" } },
+  );
+  expect((await ready()).body.error.code).toBe("MANDATORY_COURSE_MISSING");
+
+  // A retake in progress clears it too, as in the editor's mandatory list.
+  const retake = await M.CourseEnrollment.create({
+    student: f.users.other._id,
+    course: f.extra.course,
+    term: f.term._id,
+    status: "IN_PROGRESS",
+    creditHours: 3,
+  });
+  const validation = await request(app)
+    .get(`/api/extra-hours/students/${f.users.other._id}/validation`)
+    .set(auth(f.users.advisor));
+  expect(validation.body.data.issues.map((i) => i.code)).not.toContain(
+    "MANDATORY_COURSE_MISSING",
+  );
+  await M.CourseEnrollment.deleteOne({ _id: retake._id });
+
+  // An approved removal means the draft can be released without it.
+  await M.MandatoryRemovalRequest.updateOne(
+    { _id: removal._id },
+    { $set: { status: "APPROVED" } },
+  );
+  res = await ready();
+  expect(res.status).toBe(200);
+  expect(res.body.data.workflowStatus).toBe("READY_FOR_STUDENT_REVIEW");
+});
+
 test("processing: only a ready, valid schedule with nothing unresolved; then final and closed to slot changes", async () => {
   const processing = (who) =>
     request(app)
@@ -640,6 +757,61 @@ test("processing: only a ready, valid schedule with nothing unresolved; then fin
   await expect(
     lifecycle.saveDraft(f.users.advisor, f.users.student._id, []),
   ).rejects.toMatchObject({ code: "INVALID_WORKFLOW_STATE" });
+});
+
+test("a mandatory retake is eligible and saves even outside its usual season and semester", async () => {
+  const [a, b] = f.entries;
+  const otherSeasons = ["WINTER", "SPRING", "SUMMER"].filter(
+    (s) => s !== f.term.season,
+  );
+  await M.Course.updateOne(
+    { _id: b.course },
+    { $set: { recommendedSemester: 9, offeringSeasons: [otherSeasons[0]] } },
+  );
+  await M.CourseEnrollment.create({
+    student: f.users.student._id,
+    course: b.course,
+    term: new mongoose.Types.ObjectId(),
+    status: "FAILED",
+    creditHours: 3,
+  });
+  const eligibility = async () =>
+    (
+      await request(app)
+        .get(`/api/students/${f.users.student._id}/course-eligibility`)
+        .set(auth(f.users.advisor))
+    ).body.data.offerings.find((o) => o.offering === String(b.offering));
+
+  expect(await eligibility()).toMatchObject({
+    eligible: true,
+    canSave: true,
+    reasons: [],
+  });
+  await lifecycle.saveDraft(f.users.advisor, f.users.student._id, [
+    draftEntry(a),
+    draftEntry(b),
+  ]);
+
+  // Once it is no longer mandatory (approved removal), the usual rules apply again.
+  await M.MandatoryRemovalRequest.create({
+    student: f.users.student._id,
+    term: f.term._id,
+    course: b.course,
+    reason: "MAKEUP_ELIGIBILITY",
+    status: "APPROVED",
+    statusUpdatedAt: new Date(),
+    requestedBy: f.users.advisor._id,
+  });
+  expect((await eligibility()).reasons.map((r) => r.code)).toEqual([
+    "NOT_ELIGIBLE_SEMESTER",
+    "NOT_ELIGIBLE_SEASON",
+  ]);
+  await expect(
+    lifecycle.saveDraft(f.users.advisor, f.users.student._id, [
+      draftEntry(a),
+      draftEntry(b),
+    ]),
+  ).rejects.toMatchObject({ code: "NOT_ELIGIBLE_SEMESTER" });
 });
 
 test("course eligibility gives each reason separately, and matches what saving rejects", async () => {
