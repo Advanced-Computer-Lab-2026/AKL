@@ -40,4 +40,6 @@ module.exports = Object.freeze({
   RelatedModel: values(['REQUEST', 'PAYMENT']),
   RequestStatus: values(['PENDING', 'APPROVED', 'REJECTED']),
   MandatoryRemovalReason: values(['MAKEUP_ELIGIBILITY', 'DEFERRAL_OVER_157_HOURS', 'DEFERRAL_RESTRICTED_PAIR']),
+  // A rejected plan goes back to DRAFT (Req 113), so there is no REJECTED status.
+  GraduationPlanStatus: values(['DRAFT', 'SUBMITTED', 'ACCEPTED']),
 });

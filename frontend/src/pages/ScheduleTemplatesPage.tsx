@@ -120,9 +120,9 @@ export function ScheduleTemplatesPage() {
       <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Delete tutorial"
-        description={`Delete tutorial ${pendingDelete?.templateIdentifier ?? ""}? This cannot be undone.`}
-        confirmLabel="Delete"
+        title="Delete tutorial?"
+        description={`Tutorial ${pendingDelete?.templateIdentifier ?? ""} will be deleted. This can't be undone.`}
+        confirmLabel="Delete tutorial"
         isBusy={isDeleting}
         error={deleteError}
         onConfirm={() => void confirmDelete()}

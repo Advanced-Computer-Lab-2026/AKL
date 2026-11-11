@@ -13,6 +13,7 @@
     "test": "jest",
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
+    "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
     "stripe:listen": "node src/scripts/stripeListen.js"
   },
   "keywords": [],

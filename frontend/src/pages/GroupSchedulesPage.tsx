@@ -132,12 +132,12 @@ export function GroupSchedulesPage() {
       <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Delete group schedule"
+        title="Delete group schedule?"
         description={
           pendingDelete &&
-          `Delete ${pendingDelete.major} semester ${pendingDelete.semester}, group ${pendingDelete.groupNumber}? This cannot be undone.`
+          `${pendingDelete.major} semester ${pendingDelete.semester}, group ${pendingDelete.groupNumber} will be deleted. This can't be undone.`
         }
-        confirmLabel="Delete"
+        confirmLabel="Delete schedule"
         isBusy={isDeleting}
         error={deleteError}
         onConfirm={() => void confirmDelete()}

@@ -1,4 +1,6 @@
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Pagination } from "@/components/Pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { ListPanel } from "@/components/ListPanel";
 
 import type { ImportErrors, RowError } from "../api";
@@ -37,6 +39,8 @@ interface ImportErrorListProps {
 /** Missing/unknown columns, then every row-level error with its line. */
 export function ImportErrorList({ errors }: ImportErrorListProps) {
   const { columnErrors, rowErrors } = errors;
+  const { pageItems, meta, setPage, setPageSize } =
+    useClientPagination(rowErrors);
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,12 +65,19 @@ export function ImportErrorList({ errors }: ImportErrorListProps) {
           <DataTable
             caption="Problems in the file, by line"
             columns={ROW_COLUMNS}
-            rows={rowErrors}
+            rows={pageItems}
             getRowKey={(error) =>
               `${error.row}-${error.column}-${error.message}`
             }
             minWidthClass="min-w-[44rem]"
           />
+          <div className="px-5 pb-5">
+            <Pagination
+              meta={meta}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </div>
         </ListPanel>
       )}
     </div>

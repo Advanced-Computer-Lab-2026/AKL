@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/Pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import type { CurrentCourse } from "../types";
 import { CourseCount } from "./CourseCount";
 import { CourseName } from "./CourseName";
@@ -17,6 +19,9 @@ interface CurrentCoursesListProps {
 }
 
 export function CurrentCoursesList({ courses }: CurrentCoursesListProps) {
+  const { pageItems, meta, setPage, setPageSize } =
+    useClientPagination(courses);
+
   return (
     <div className="flex flex-col gap-3">
       <CourseCount courses={courses} />
@@ -25,12 +30,21 @@ export function CurrentCoursesList({ courses }: CurrentCoursesListProps) {
           Not registered in any courses this term.
         </p>
       ) : (
-        <CourseTable
-          caption="Courses registered this term"
-          columns={COLUMNS}
-          courses={courses}
-          getKey={(course) => course.courseId}
-        />
+        <>
+          <CourseTable
+            caption="Courses registered this term"
+            columns={COLUMNS}
+            courses={pageItems}
+            getKey={(course) => course.courseId}
+          />
+          <div className="mt-4">
+            <Pagination
+              meta={meta}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </div>
+        </>
       )}
     </div>
   );

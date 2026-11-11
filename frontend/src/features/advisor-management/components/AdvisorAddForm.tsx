@@ -20,7 +20,7 @@ export function AdvisorAddForm() {
 
     try {
       const data = await addAdvisor(emailTrimmed, token!);
-      toast.success(`Successfully added ${data.fullName} as an advisor.`);
+      toast.success(`${data.fullName} was added as an advisor.`);
       setEmail("");
     } catch (e: unknown) {
       toast.error(

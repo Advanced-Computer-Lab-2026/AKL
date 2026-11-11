@@ -71,7 +71,6 @@ export function CourseImportView() {
           <div className="flex flex-wrap gap-2">
             <Button
               size="lg"
-              className="h-11"
               disabled={state.isImporting}
               aria-busy={state.isImporting}
               onClick={confirmImport}
@@ -84,7 +83,6 @@ export function CourseImportView() {
             <Button
               variant="outline"
               size="lg"
-              className="h-11"
               disabled={state.isImporting}
               onClick={reset}
             >
