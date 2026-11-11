@@ -58,8 +58,7 @@ export function DraftSchedulePage() {
           studentId={studentId}
           entries={schedule?.entries ?? []}
           heldSlotIds={schedule?.reservedSlots ?? []}
-          scheduledCourses={schedule?.courses ?? []}
-          doneHref={doneHref}
+          scheduledCourses={schedule?.courses ?? []}          doneHref={doneHref}
           // #61: mandatory courses start ticked and stay ticked.
           mandatoryCodes={
             mandatory.state.status === "ready"

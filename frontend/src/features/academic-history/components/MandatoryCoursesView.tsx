@@ -10,6 +10,7 @@ import { GRADE_LABEL, SEASON_LABEL, STATUS_LABEL, formatTerm } from "../labels";
 import type { CourseAttempt, MandatoryCourse } from "../types";
 import { CourseName } from "./CourseName";
 import { PrerequisiteList } from "./PrerequisiteList";
+import { RemovalCell } from "./RemovalCell";
 
 function StatusTag({ status }: { status: MandatoryCourse["latestStatus"] }) {
   return (
@@ -40,7 +41,7 @@ function AttemptList({ attempts }: { attempts: CourseAttempt[] }) {
   );
 }
 
-const COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
+const BASE_COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
   {
     key: "course",
     header: "Course",
@@ -88,6 +89,16 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
   );
+  const columns: readonly DataTableColumn<MandatoryCourse>[] = [
+    ...BASE_COLUMNS,
+    {
+      key: "removal",
+      header: "Removal",
+      cell: (course) => (
+        <RemovalCell studentId={studentId} course={course} onChanged={reload} />
+      ),
+    },
+  ];
 
   return (
     <ResourceContent
@@ -96,33 +107,32 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
       loadingLabel="Loading mandatory courses"
     >
       {({ mandatoryCourses, totalCreditHours }) => (
-        <div className="flex flex-col gap-4">
-          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <ListPanel
+          title="Mandatory Courses"
+          isTitleVisible={false}
+          description={`${mandatoryCourses.length} ${
+            mandatoryCourses.length === 1 ? "course" : "courses"
+          } · ${totalCreditHours} credit hours`}
+        >
+          <p className="flex items-start gap-2 px-5 pb-3 text-sm text-muted-foreground">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            Failed and unattended courses are mandatory unless an approved
-            removal applies.
+            Failed and unattended courses are mandatory unless a coordinator
+            approves a removal request for them.
           </p>
-          <ListPanel
-            title="Mandatory course candidates"
-            description={`${mandatoryCourses.length} ${
-              mandatoryCourses.length === 1 ? "course" : "courses"
-            } · ${totalCreditHours} credit hours`}
-          >
-            {mandatoryCourses.length === 0 ? (
-              <p className="px-5 pb-5 text-muted-foreground">
-                No failed or unattended courses.
-              </p>
-            ) : (
-              <DataTable
-                caption="Failed and unattended courses"
-                columns={COLUMNS}
-                rows={mandatoryCourses}
-                getRowKey={(course) => course.courseId}
-                minWidthClass="min-w-[56rem]"
-              />
-            )}
-          </ListPanel>
-        </div>
+          {mandatoryCourses.length === 0 ? (
+            <p className="px-5 pb-5 text-muted-foreground">
+              No failed or unattended courses.
+            </p>
+          ) : (
+            <DataTable
+              caption="Failed and unattended courses"
+              columns={columns}
+              rows={mandatoryCourses}
+              getRowKey={(course) => course.courseId}
+              minWidthClass="min-w-[56rem]"
+            />
+          )}
+        </ListPanel>
       )}
     </ResourceContent>
   );

@@ -348,6 +348,7 @@ COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 
   template               ObjectId -> scheduleTemplates ?     // STANDARD only: the assigned template (this IS the student's processed schedule)
   groupNumber            Number?                             // STANDARD only: denormalised group number of the template's group schedule
   entries                [ScheduleEntry]                     // copied (snapshot) from the template / built as the draft
+  approvedExtraHours     Number  default 0                   // ADVISING only: credit hours a coordinator approved above the 30-hour term cap (utils/creditHours.js)
   workflowStatus         String  required                    // NormalWorkflowStatus if STANDARD, AdvisingWorkflowStatus if ADVISING
   statusUpdatedAt        Date    required                    // "last update time" in the student lists; set automatically when the schedule is created or workflowStatus changes
                                  // The "blocking step" (what the workflow is waiting for) is NOT stored: derived from workflowStatus (see Q7)
@@ -364,6 +365,27 @@ COLLECTION schedules (Schedule)                       // Req 6, 30, 31 (read by 
     { term, scheduleType, workflowStatus }
     { term, template }
     { "entries.course" }
+
+COLLECTION mandatoryRemovalRequests (MandatoryRemovalRequest)   // an advisor's request to drop a course from an advising student's mandatory courses
+  student                ObjectId -> users required
+  term                   ObjectId -> academicTerms required
+  course                 ObjectId -> courses required
+  reason                 MandatoryRemovalReason required     // MAKEUP_ELIGIBILITY | DEFERRAL_OVER_157_HOURS | DEFERRAL_RESTRICTED_PAIR
+  note                   String?                             // max 1000
+  status                 RequestStatus required              // PENDING -> APPROVED | REJECTED, decided by a coordinator
+  statusUpdatedAt        Date    required                    // set on creation and on every decision
+  requestedBy            ObjectId -> users required
+  responseNote           String?                             // coordinator's note on the decision, max 1000
+  decidedBy              ObjectId -> users ?
+  decidedAt              Date?
+  RULES  MAKEUP_ELIGIBILITY   latest attempt FAILED; valid while the first makeup is untaken, or after it when the student has 1-2 failed courses and has not sat the second makeup
+         DEFERRAL_OVER_157_HOURS      student's completedCreditHours > 157
+         DEFERRAL_RESTRICTED_PAIR     another mandatory or drafted course shares the course's subject prefix (e.g. two MATH, two CSEN, two PHYS)
+         only an APPROVED request removes the course from the mandatory list (services/mandatoryCourses.service.js)
+         and from the student's unprocessed ADVISING draft (pulled from entries on approval)
+  INDEXES
+    { student, term, course }
+    { term, status }
 
 COLLECTION schedulingPreferences (SchedulingPreference)   // Req 57, 58
   student                ObjectId -> users required          // ADVISING students only

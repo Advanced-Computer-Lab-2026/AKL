@@ -79,7 +79,12 @@ const markReady = async (req, res) => {
 };
 
 const saveDraft = async (req, res) => {
-  const { workflowStatus } = await schedules.saveDraftSchedule(req.user, req.params.studentId, req.body.entries);
+  const { workflowStatus } = await schedules.saveDraftSchedule(
+    req.user,
+    req.params.studentId,
+    req.body.entries,
+    req.body.approvedExtraHours,
+  );
   res.json({ success: true, data: { workflowStatus } });
 };
 

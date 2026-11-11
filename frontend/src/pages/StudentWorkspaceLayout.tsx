@@ -1,5 +1,4 @@
-import * as React from "react";
-import { Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { Outlet, useParams } from "react-router";
 
 import { BackLink } from "@/components/BackLink";
 import { RecordTabs } from "@/components/RecordTabs";
@@ -25,19 +24,7 @@ const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
 };
 
 function BackToStudents({ role }: { role: Role }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  // Decided once, when the page opens: switching tabs replaces the history
-  // entry, so a later location key says nothing about where we came from.
-  const [cameFromApp] = React.useState(() => location.key !== "default");
-
-  // Opened from the list: go back so its search, filters and page are kept.
-  // Opened directly (no earlier page in the app): link to the list instead.
-  return cameFromApp ? (
-    <BackLink onClick={() => navigate(-1)}>Back to students</BackLink>
-  ) : (
-    <BackLink to={studentListPath(role)}>Back to students</BackLink>
-  );
+  return <BackLink to={studentListPath(role)}>Back to students</BackLink>;
 }
 
 interface StudentTabsProps {

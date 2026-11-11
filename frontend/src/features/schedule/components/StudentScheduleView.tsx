@@ -17,7 +17,6 @@ function formatStatus(status: string) {
 export function StudentScheduleView({ schedule }: StudentScheduleViewProps) {
   return (
     <SectionCard
-      title={schedule.student.fullName}
       aside={
         <span className="text-sm text-muted-foreground">
           {scheduleGroupLabel(schedule) && `${scheduleGroupLabel(schedule)} · `}

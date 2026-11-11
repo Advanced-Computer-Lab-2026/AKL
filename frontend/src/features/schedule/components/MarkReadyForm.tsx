@@ -1,4 +1,5 @@
-import { Alert } from "@/components/Alert";
+import { toast } from "sonner";
+
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,7 +28,7 @@ export function MarkReadyForm({
   onMarked,
 }: MarkReadyFormProps) {
   const { token } = useAuth();
-  const { isSaving, error, submit } = useFormSubmit();
+  const { isSaving, submit } = useFormSubmit();
   const issueCount =
     validation.status === "ready" ? validation.data.issues.length : 0;
   const isBlocked = validation.status !== "ready" || issueCount > 0;
@@ -43,7 +44,15 @@ export function MarkReadyForm({
   const handleClick = () => {
     if (!token || isBlocked) return;
     void submit(async () => {
-      await markScheduleReady(token, studentId);
+      try {
+        await markScheduleReady(token, studentId);
+      } catch (caught) {
+        toast.error(
+          caught instanceof Error ? caught.message : "Could not mark ready.",
+        );
+        return;
+      }
+      toast.success("Draft marked ready for student review.");
       onMarked();
     });
   };
@@ -57,7 +66,6 @@ export function MarkReadyForm({
           required course needs its lecture, tutorial and lab slots, and no
           validation issue may remain.
         </p>
-        <div aria-live="polite">{error && <Alert>{error}</Alert>}</div>
         <div className="flex flex-wrap items-center gap-3">
           <Button
             onClick={handleClick}

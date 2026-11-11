@@ -123,6 +123,12 @@ export function DraftScheduleForm({
           : "A course",
       };
     });
+  // Ticked courses the student may not take: the server refuses to save them,
+  // so each is listed with why (mandatory retakes are never here).
+  const ineligibleChosen = chosen.flatMap((option) => {
+    const reasons = ineligible.get(option.offering);
+    return reasons ? [{ option, reasons }] : [];
+  });
   // Catalogue hours are lecture + tutorial + lab, as on the server.
   const selectedHours = chosen.reduce(
     (sum, option) =>
@@ -293,6 +299,43 @@ export function DraftScheduleForm({
         </section>
       )}
 
+      {ineligibleChosen.length > 0 && (
+        <section
+          aria-label="Courses the student can't take"
+          className="flex shrink-0 flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+        >
+          <p>
+            The student isn't eligible for{" "}
+            {ineligibleChosen.length === 1 ? "this course" : "these courses"},
+            so the draft can't be saved until{" "}
+            {ineligibleChosen.length === 1 ? "it is" : "they are"} unticked.
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {ineligibleChosen.map(({ option, reasons }) => (
+              <li
+                key={option.offering}
+                className="flex items-center justify-between gap-3"
+              >
+                <span>
+                  <span className="font-medium">
+                    {option.courseCode} {option.courseName}
+                  </span>
+                  : {reasons.join("; ")}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toggle(option.offering, false)}
+                >
+                  Untick
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {incomplete && (
         <Alert variant="info" className="shrink-0">
           Unfinished: {incomplete} You can still save the draft and finish it
@@ -321,13 +364,13 @@ export function DraftScheduleForm({
           showCapacity
           canFilterSelected
           isHeld={(slotId) => heldSlotIds.includes(slotId)}
-          // Red outline while something blocks saving or would be rejected:
-          // an error in the red box (refused pick, refused save, overlap) or a
-          // ticked course the student isn't eligible for.
+          // Red outline while something blocks saving or would be rejected,
+          // each explained in a red box: a refused pick, refused save or
+          // overlap, an unpublished course, or a course the student can't take.
           hasError={
             Boolean(shownError) ||
             unavailable.length > 0 ||
-            chosen.some((option) => ineligible.has(option.offering))
+            ineligibleChosen.length > 0
           }
           // Only courses the student may take, unless "Show ineligible courses" is on.
           isRecommended={

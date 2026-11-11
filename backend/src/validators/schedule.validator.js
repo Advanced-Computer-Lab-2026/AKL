@@ -104,9 +104,18 @@ const listQuerySchema = z.object({
 /** PUT /api/students/:studentId/standard-schedule body. */
 const assignTemplateSchema = z.object({ templateId: objectId("Template") });
 
-/** PUT /api/students/:studentId/draft-schedule body. An empty list clears the draft. */
+/**
+ * PUT /api/students/:studentId/draft-schedule body. An empty list clears the draft.
+ * `approvedExtraHours` raises the credit cap; only a coordinator may send it.
+ */
 const saveDraftSchema = z.object({
   entries: z.array(draftEntrySchema, { error: "Entries must be a list of courses" }),
+  approvedExtraHours: z
+    .number({ error: "Extra hours must be a number" })
+    .int("Extra hours must be a whole number")
+    .min(0, "Extra hours cannot be negative")
+    .max(30, "Extra hours cannot exceed 30")
+    .optional(),
 });
 
 module.exports = {
