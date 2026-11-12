@@ -22,6 +22,12 @@ const redirectUriSchema = z
 const oauthUrlQuerySchema = z.object({
   provider: providerEnum.default(CalendarProvider.GOOGLE),
   redirectUri: redirectUriSchema,
+  loginHint: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email({ error: "Please enter a valid Gmail address" })
+    .optional(),
 });
 
 /**

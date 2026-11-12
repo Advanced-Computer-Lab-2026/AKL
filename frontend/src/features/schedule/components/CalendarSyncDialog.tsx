@@ -1,15 +1,16 @@
 import {
   CalendarCheck,
-  CalendarPlus,
   CheckCircle2,
   Loader2,
   RefreshCw,
+  ShieldCheck,
   Unlink,
 } from "lucide-react";
 import * as React from "react";
 
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
+import { TextField } from "@/components/TextField";
 import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
 
@@ -34,6 +35,8 @@ interface CalendarSyncDialogProps {
   syncDisabledReason: string | null;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function formatDateTime(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -55,6 +58,8 @@ export function CalendarSyncDialog({
   onStatusChange,
   syncDisabledReason,
 }: CalendarSyncDialogProps) {
+  const [gmailInput, setGmailInput] = React.useState("");
+  const [emailError, setEmailError] = React.useState<string | null>(null);
   const [busyAction, setBusyAction] = React.useState<
     "connect" | "sync" | "disconnect" | null
   >(null);
@@ -77,6 +82,13 @@ export function CalendarSyncDialog({
       : null);
   const isGoogleConnected = Boolean(googleConnection);
   const timezone = status?.universityTimezone ?? "Africa/Cairo";
+
+  // Pre-fill textbox if previously connected or keep user's entered email
+  React.useEffect(() => {
+    if (googleConnection?.connectedEmail) {
+      setGmailInput(googleConnection.connectedEmail);
+    }
+  }, [googleConnection?.connectedEmail]);
 
   // Listen for OAuth completion from the newly opened Google verification tab
   React.useEffect(() => {
@@ -153,13 +165,25 @@ export function CalendarSyncDialog({
     return () => window.clearInterval(timer);
   }, [busyAction, token, onStatusChange]);
 
-  const handleConnect = async () => {
+  const handleVerifyAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!token) return;
-    setBusyAction("connect");
-    setErrorMessage(null);
 
-    // Open the new tab synchronously on click so browsers never block it
-    const oauthTab = window.open("about:blank", "jadwal_google_oauth");
+    const trimmedEmail = gmailInput.trim().toLowerCase();
+    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+      setEmailError("Enter a valid Gmail address to verify.");
+      return;
+    }
+
+    setEmailError(null);
+    setErrorMessage(null);
+    setBusyAction("connect");
+
+    // Open a brand-new tab synchronously on submit so browsers never block it or reuse a stale OAuth error tab
+    const oauthTab = window.open("about:blank", "_blank");
+    if (oauthTab) {
+      oauthTab.name = "jadwal_google_oauth";
+    }
     oauthTabRef.current = oauthTab;
 
     try {
@@ -168,12 +192,13 @@ export function CalendarSyncDialog({
         token,
         "GOOGLE",
         redirectUri,
+        trimmedEmail,
       );
       if (oauthTab && !oauthTab.closed) {
-        oauthTab.location.href = authorizationUrl;
+        oauthTab.location.replace(authorizationUrl);
         oauthTab.focus();
       } else {
-        window.open(authorizationUrl, "jadwal_google_oauth");
+        window.open(authorizationUrl, "_blank");
       }
     } catch (err) {
       if (oauthTab && !oauthTab.closed) {
@@ -183,7 +208,7 @@ export function CalendarSyncDialog({
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "Couldn't start the Google Calendar connection.",
+          : "Couldn't start the Google account verification.",
       );
       setBusyAction(null);
     }
@@ -260,10 +285,6 @@ export function CalendarSyncDialog({
     }
   };
 
-  const syncButtonReason = !isGoogleConnected
-    ? "Connect your Google Calendar account first."
-    : syncDisabledReason;
-
   return (
     <Dialog
       open={open}
@@ -277,102 +298,117 @@ export function CalendarSyncDialog({
           calendar password.
         </Alert>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-foreground">
-            Calendar provider
-          </span>
-          <div className="flex flex-col items-start gap-1 rounded-xl border border-primary bg-secondary/40 px-3.5 py-3 text-left">
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-foreground">
-                Google Calendar
-              </span>
-              {isGoogleConnected && (
+        {isGoogleConnected && googleConnection ? (
+          <>
+            <div className="flex flex-col items-start gap-1 rounded-xl border border-primary bg-secondary/40 px-3.5 py-3 text-left">
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-foreground">
+                  Google Calendar
+                </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-passed px-2 py-0.5 text-xs font-medium text-passed-foreground">
                   <CheckCircle2 className="size-3" />
-                  Connected
+                  Verified
+                </span>
+              </div>
+              <span className="text-sm font-medium text-foreground">
+                {googleConnection.connectedEmail}
+              </span>
+              {googleConnection.lastSyncedAt && (
+                <span className="text-xs text-muted-foreground">
+                  Last synchronized:{" "}
+                  {formatDateTime(googleConnection.lastSyncedAt)} (
+                  {googleConnection.syncedEventsCount} recurring{" "}
+                  {googleConnection.syncedEventsCount === 1
+                    ? "event"
+                    : "events"}
+                  )
                 </span>
               )}
             </div>
-            <span className="text-xs text-muted-foreground">
-              {googleConnection?.connectedEmail
-                ? googleConnection.connectedEmail
-                : "Not connected yet"}
-            </span>
-            {googleConnection?.lastSyncedAt && (
-              <span className="text-xs text-muted-foreground">
-                Last synchronized:{" "}
-                {formatDateTime(googleConnection.lastSyncedAt)} (
-                {googleConnection.syncedEventsCount} recurring{" "}
-                {googleConnection.syncedEventsCount === 1 ? "event" : "events"})
-              </span>
-            )}
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-muted/40 p-4">
-          {isGoogleConnected ? (
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={busyAction !== null}
-              onClick={handleDisconnect}
-            >
-              {busyAction === "disconnect" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Unlink className="size-4" />
-              )}
-              Disconnect
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={busyAction !== null}
-              onClick={handleConnect}
-            >
-              {busyAction === "connect" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <CalendarPlus className="size-4" />
-              )}
-              {busyAction === "connect"
-                ? "Verifying in Google…"
-                : "Connect Google Calendar"}
-            </Button>
-          )}
+            <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-muted/40 p-4">
+              <Button
+                size="lg"
+                disabled={busyAction !== null}
+                onClick={handleDisconnect}
+                className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600/40"
+              >
+                {busyAction === "disconnect" ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Unlink className="size-4" />
+                )}
+                Disconnect
+              </Button>
 
-          <Tooltip
-            content={syncButtonReason}
-            className={
-              syncButtonReason !== null ? "cursor-not-allowed" : undefined
-            }
-          >
-            <Button
-              size="lg"
-              aria-disabled={syncButtonReason !== null || busyAction !== null}
-              onClick={() => {
-                if (syncButtonReason === null && busyAction === null) {
-                  void handleSync();
+              <Tooltip
+                content={syncDisabledReason}
+                className={
+                  syncDisabledReason !== null ? "cursor-not-allowed" : undefined
                 }
+              >
+                <Button
+                  size="lg"
+                  aria-disabled={
+                    syncDisabledReason !== null || busyAction !== null
+                  }
+                  onClick={() => {
+                    if (syncDisabledReason === null && busyAction === null) {
+                      void handleSync();
+                    }
+                  }}
+                  className="bg-green-600 text-white hover:bg-green-700 focus-visible:ring-green-600/40 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                >
+                  {busyAction === "sync" ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : googleConnection.lastSyncedAt ? (
+                    <RefreshCw className="size-4" />
+                  ) : (
+                    <CalendarCheck className="size-4" />
+                  )}
+                  {busyAction === "sync"
+                    ? "Synchronizing…"
+                    : googleConnection.lastSyncedAt
+                      ? "Re-synchronize"
+                      : "Sync Schedule"}
+                </Button>
+              </Tooltip>
+            </div>
+          </>
+        ) : (
+          <form
+            onSubmit={handleVerifyAccount}
+            noValidate
+            className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4"
+          >
+            <TextField
+              id="google-calendar-email"
+              label="Gmail account"
+              type="email"
+              placeholder="name@gmail.com"
+              autoComplete="email"
+              value={gmailInput}
+              disabled={busyAction !== null}
+              error={emailError ?? undefined}
+              onChange={(e) => {
+                setGmailInput(e.target.value);
+                if (emailError) setEmailError(null);
               }}
-              className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
-            >
-              {busyAction === "sync" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : googleConnection?.lastSyncedAt ? (
-                <RefreshCw className="size-4" />
-              ) : (
-                <CalendarCheck className="size-4" />
-              )}
-              {busyAction === "sync"
-                ? "Synchronizing…"
-                : googleConnection?.lastSyncedAt
-                  ? "Re-synchronize Schedule"
-                  : "Synchronize Schedule"}
-            </Button>
-          </Tooltip>
-        </div>
+            />
+            <div className="flex justify-end">
+              <Button type="submit" size="lg" disabled={busyAction !== null}>
+                {busyAction === "connect" ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="size-4" />
+                )}
+                {busyAction === "connect"
+                  ? "Verifying in Google…"
+                  : "Verify Account"}
+              </Button>
+            </div>
+          </form>
+        )}
 
         {syncResult && (
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5">
