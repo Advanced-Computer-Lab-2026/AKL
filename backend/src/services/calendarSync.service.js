@@ -61,8 +61,10 @@ const DAY_META = Object.freeze({
 
 const OAUTH_SCOPES = Object.freeze({
   [CalendarProvider.GOOGLE]: [
+    "openid",
+    "email",
+    "profile",
     "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/userinfo.email",
   ],
   [CalendarProvider.MICROSOFT]: [
     "offline_access",
@@ -218,7 +220,8 @@ const getAuthorizationUrl = async (student, { provider = CalendarProvider.GOOGLE
       response_type: "code",
       scope: OAUTH_SCOPES[CalendarProvider.GOOGLE].join(" "),
       access_type: "offline",
-      prompt: "consent",
+      prompt: "select_account consent",
+      include_granted_scopes: "true",
       state,
     });
     return {
@@ -281,27 +284,44 @@ const exchangeCodeForTokens = async ({ provider, code, redirectUri, studentEmail
       }),
     });
     if (!tokenRes.ok) {
-      throw new AppError("Failed to exchange Google OAuth authorization code.", 400, "OAUTH_TOKEN_EXCHANGE_FAILED");
+      const errBody = await tokenRes.json().catch(() => ({}));
+      const detail = errBody?.error_description || errBody?.error || "";
+      throw new AppError(
+        `Failed to exchange Google OAuth authorization code.${detail ? ` (${detail})` : ""}`,
+        400,
+        "OAUTH_TOKEN_EXCHANGE_FAILED",
+      );
     }
     const tokenData = await tokenRes.json();
-    let connectedEmail = studentEmail;
-    try {
-      const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
-        headers: { Authorization: `Bearer ${tokenData.access_token}` },
-      });
-      if (userRes.ok) {
-        const profile = await userRes.json();
-        if (profile.email) connectedEmail = profile.email;
+    let connectedEmail = null;
+
+    if (tokenData.id_token) {
+      const idPayload = jwt.decode(tokenData.id_token);
+      if (idPayload && typeof idPayload === "object" && idPayload.email) {
+        connectedEmail = String(idPayload.email).toLowerCase();
       }
-    } catch {
-      // Keep student email fallback if userinfo endpoint is unreachable
     }
+
+    if (!connectedEmail) {
+      try {
+        const userRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        });
+        if (userRes.ok) {
+          const profile = await userRes.json();
+          if (profile.email) connectedEmail = String(profile.email).toLowerCase();
+        }
+      } catch {
+        // Fallback below if userinfo endpoint is unreachable
+      }
+    }
+
     return {
       accessToken: tokenData.access_token,
       refreshToken: tokenData.refresh_token ?? null,
       tokenExpiresAt: new Date(Date.now() + Number(tokenData.expires_in || 3600) * 1000),
       scopes: tokenData.scope ? String(tokenData.scope).split(" ") : OAUTH_SCOPES[CalendarProvider.GOOGLE],
-      connectedEmail,
+      connectedEmail: connectedEmail || studentEmail,
     };
   }
 

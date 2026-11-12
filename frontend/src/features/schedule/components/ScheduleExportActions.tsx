@@ -18,7 +18,10 @@ import { completeCalendarOAuth, fetchCalendarConnectionStatus } from "../api";
 import { printSchedule } from "../print";
 import type { CalendarConnectionStatus, ScheduleView } from "../types";
 import { calendarSyncDisabledReason } from "../utils";
-import { CalendarSyncDialog } from "./CalendarSyncDialog";
+import {
+  CALENDAR_OAUTH_CHANNEL,
+  CalendarSyncDialog,
+} from "./CalendarSyncDialog";
 
 interface ScheduleExportActionsProps {
   /** The schedule to export, or null when there isn't one to export yet. */
@@ -126,27 +129,62 @@ export function ScheduleExportActions({
     nextParams.delete("code");
     nextParams.delete("state");
     nextParams.delete("scope");
+    nextParams.delete("authuser");
+    nextParams.delete("prompt");
     setSearchParams(nextParams, { replace: true });
 
     const redirectUri = `${window.location.origin}${window.location.pathname}`;
     completeCalendarOAuth(token, { code, state, redirectUri })
       .then((status) => {
+        if (typeof BroadcastChannel !== "undefined") {
+          const channel = new BroadcastChannel(CALENDAR_OAUTH_CHANNEL);
+          channel.postMessage({ type: "OAUTH_CONNECTED", status });
+          channel.close();
+        }
+        if (
+          (window.opener && !window.opener.closed) ||
+          window.name === "jadwal_google_oauth"
+        ) {
+          window.opener?.postMessage(
+            { type: "OAUTH_CONNECTED", status },
+            window.location.origin,
+          );
+          window.close();
+          return;
+        }
         if (!isCurrent) return;
         setCalendarStatus(status);
         setOauthMessage({
           variant: "success",
-          text: "Calendar connected via OAuth 2.0.",
+          text: `Connected Google Calendar${status.connectedEmail ? ` (${status.connectedEmail})` : ""}.`,
         });
         setIsCalendarDialogOpen(true);
       })
       .catch((err: unknown) => {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Couldn't complete the Google Calendar connection.";
+        if (typeof BroadcastChannel !== "undefined") {
+          const channel = new BroadcastChannel(CALENDAR_OAUTH_CHANNEL);
+          channel.postMessage({ type: "OAUTH_ERROR", error: message });
+          channel.close();
+        }
+        if (
+          (window.opener && !window.opener.closed) ||
+          window.name === "jadwal_google_oauth"
+        ) {
+          window.opener?.postMessage(
+            { type: "OAUTH_ERROR", error: message },
+            window.location.origin,
+          );
+          window.close();
+          return;
+        }
         if (!isCurrent) return;
         setOauthMessage({
           variant: "error",
-          text:
-            err instanceof Error
-              ? err.message
-              : "Couldn't complete the calendar OAuth connection.",
+          text: message,
         });
       })
       .finally(() => {
