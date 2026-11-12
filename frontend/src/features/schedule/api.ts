@@ -1,6 +1,10 @@
 import { apiRequest, apiRequestPage } from "@/lib/api";
 
 import type {
+  CalendarConnectionStatus,
+  CalendarOAuthUrlResponse,
+  CalendarProvider,
+  CalendarSyncResult,
   CourseEligibility,
   CreditHours,
   DraftEntryInput,
@@ -180,3 +184,64 @@ export function saveTemplate(
     { method: templateId ? "PATCH" : "POST", body, token },
   );
 }
+
+/** Req 116: current student's third-party calendar OAuth connection status. */
+export function fetchCalendarConnectionStatus(token: string) {
+  return apiRequest<CalendarConnectionStatus>("/schedules/me/calendar/status", {
+    token,
+  });
+}
+
+/** Req 116: OAuth 2.0 authorization URL for Google Calendar or Microsoft Outlook. */
+export function fetchCalendarOAuthUrl(
+  token: string,
+  provider: CalendarProvider,
+  redirectUri?: string,
+) {
+  const params = new URLSearchParams({ provider });
+  if (redirectUri) params.set("redirectUri", redirectUri);
+  return apiRequest<CalendarOAuthUrlResponse>(
+    `/schedules/me/calendar/oauth-url?${params.toString()}`,
+    { token },
+  );
+}
+
+/** Req 116: exchanges OAuth authorization code + state for stored tokens. */
+export function completeCalendarOAuth(
+  token: string,
+  body: { code: string; state: string; redirectUri?: string },
+) {
+  return apiRequest<CalendarConnectionStatus>(
+    "/schedules/me/calendar/callback",
+    {
+      method: "POST",
+      body,
+      token,
+    },
+  );
+}
+
+/** Req 116: synchronizes the student's processed schedule into recurring weekly events. */
+export function syncScheduleToCalendar(
+  token: string,
+  provider?: CalendarProvider,
+) {
+  return apiRequest<CalendarSyncResult>("/schedules/me/calendar/sync", {
+    method: "POST",
+    body: provider ? { provider } : {},
+    token,
+  });
+}
+
+/** Req 116: disconnects the student's third-party calendar account. */
+export function disconnectCalendar(token: string, provider?: CalendarProvider) {
+  const query = provider ? `?provider=${encodeURIComponent(provider)}` : "";
+  return apiRequest<CalendarConnectionStatus>(
+    `/schedules/me/calendar/connection${query}`,
+    {
+      method: "DELETE",
+      token,
+    },
+  );
+}
+

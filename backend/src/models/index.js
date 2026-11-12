@@ -29,4 +29,5 @@ module.exports = {
   MandatoryRemovalRequest: require("./MandatoryRemovalRequest.model"),
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
+  CalendarConnection: require("./CalendarConnection.model"),
 };

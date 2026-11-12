@@ -1,12 +1,24 @@
-import { Download, Loader2, Printer, type LucideIcon } from "lucide-react";
-import { Alert } from "@/components/Alert";
+import {
+  CalendarCheck,
+  CalendarPlus,
+  Download,
+  Loader2,
+  Printer,
+  type LucideIcon,
+} from "lucide-react";
 import * as React from "react";
+import { useSearchParams } from "react-router";
 
+import { Alert } from "@/components/Alert";
 import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 
+import { completeCalendarOAuth, fetchCalendarConnectionStatus } from "../api";
 import { printSchedule } from "../print";
-import type { ScheduleView } from "../types";
+import type { CalendarConnectionStatus, ScheduleView } from "../types";
+import { calendarSyncDisabledReason } from "../utils";
+import { CalendarSyncDialog } from "./CalendarSyncDialog";
 
 interface ScheduleExportActionsProps {
   /** The schedule to export, or null when there isn't one to export yet. */
@@ -62,16 +74,89 @@ function ActionButton({
   );
 }
 
-/** "Download" (PDF) and "Print" for the student's schedule. */
+/** "Download" (PDF), "Print", and "Sync Calendar" (OAuth 2.0, Req 116) for the student's schedule. */
 export function ScheduleExportActions({
   schedule,
   disabledReason,
 }: ScheduleExportActionsProps) {
+  const { token } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isDownloading, setIsDownloading] = React.useState(false);
   const [downloadError, setDownloadError] = React.useState<string | null>(null);
+  const [calendarStatus, setCalendarStatus] =
+    React.useState<CalendarConnectionStatus | null>(null);
+  const [isCalendarDialogOpen, setIsCalendarDialogOpen] = React.useState(false);
+  const [isCompletingOAuth, setIsCompletingOAuth] = React.useState(false);
+  const [oauthMessage, setOauthMessage] = React.useState<{
+    variant: "success" | "error";
+    text: string;
+  } | null>(null);
+
   const reason = schedule
     ? disabledReason
     : (disabledReason ?? "There is no schedule to export yet.");
+  const syncReason = calendarSyncDisabledReason(schedule, reason);
+
+  React.useEffect(() => {
+    if (!token) return;
+    let isCurrent = true;
+    fetchCalendarConnectionStatus(token)
+      .then((status) => {
+        if (isCurrent) setCalendarStatus(status);
+      })
+      .catch(() => {
+        // Non-blocking status check
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [token]);
+
+  React.useEffect(() => {
+    if (!token) return;
+    const code = searchParams.get("code");
+    const state = searchParams.get("state");
+    if (!code || !state) return;
+
+    let isCurrent = true;
+    setIsCompletingOAuth(true);
+    setOauthMessage(null);
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("code");
+    nextParams.delete("state");
+    nextParams.delete("scope");
+    setSearchParams(nextParams, { replace: true });
+
+    const redirectUri = `${window.location.origin}${window.location.pathname}`;
+    completeCalendarOAuth(token, { code, state, redirectUri })
+      .then((status) => {
+        if (!isCurrent) return;
+        setCalendarStatus(status);
+        setOauthMessage({
+          variant: "success",
+          text: "Calendar connected via OAuth 2.0.",
+        });
+        setIsCalendarDialogOpen(true);
+      })
+      .catch((err: unknown) => {
+        if (!isCurrent) return;
+        setOauthMessage({
+          variant: "error",
+          text:
+            err instanceof Error
+              ? err.message
+              : "Couldn't complete the calendar OAuth connection.",
+        });
+      })
+      .finally(() => {
+        if (isCurrent) setIsCompletingOAuth(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [token, searchParams, setSearchParams]);
 
   const download = async () => {
     if (!schedule) return;
@@ -91,6 +176,15 @@ export function ScheduleExportActions({
     <div className="flex flex-col items-end gap-1.5 print:hidden">
       <div className="flex flex-wrap gap-2">
         <ActionButton
+          icon={calendarStatus?.connected ? CalendarCheck : CalendarPlus}
+          label={
+            calendarStatus?.connected ? "Sync Calendar" : "Connect Calendar"
+          }
+          reason={syncReason}
+          isBusy={isCompletingOAuth}
+          onClick={() => setIsCalendarDialogOpen(true)}
+        />
+        <ActionButton
           icon={Download}
           label="Download"
           reason={reason}
@@ -105,6 +199,17 @@ export function ScheduleExportActions({
         />
       </div>
       {downloadError && <Alert>{downloadError}</Alert>}
+      {oauthMessage && (
+        <Alert variant={oauthMessage.variant}>{oauthMessage.text}</Alert>
+      )}
+      <CalendarSyncDialog
+        open={isCalendarDialogOpen}
+        onOpenChange={setIsCalendarDialogOpen}
+        token={token}
+        status={calendarStatus}
+        onStatusChange={setCalendarStatus}
+        syncDisabledReason={syncReason}
+      />
     </div>
   );
 }

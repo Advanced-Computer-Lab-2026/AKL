@@ -40,4 +40,5 @@ module.exports = Object.freeze({
   RelatedModel: values(['REQUEST', 'PAYMENT']),
   RequestStatus: values(['PENDING', 'APPROVED', 'REJECTED']),
   MandatoryRemovalReason: values(['MAKEUP_ELIGIBILITY', 'DEFERRAL_OVER_157_HOURS', 'DEFERRAL_RESTRICTED_PAIR']),
+  CalendarProvider: values(['GOOGLE', 'MICROSOFT']),
 });

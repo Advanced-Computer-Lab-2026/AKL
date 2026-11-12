@@ -599,3 +599,24 @@ Settlement adds the approved entries to an unprocessed schedule only once. Subse
 Graduation planning is owned by a separate feature; the coordinator assessment is an explicit integration record, not a guess from semester or GPA. Slot-change request storage has not landed; processing exposes a pending-request guard for integration with that feature. New APIs use existing `/api` prefix.
 
 Extra-hours settlement uses integer piastres; if a verified captured gateway payment can no longer be applied (deadline, eligibility or offering changed), it is refunded once to the student's wallet in the same transaction, the request is cancelled, and the reversal is recorded. Pending directory request type `EXTRA_HOURS` is derived from requests with `open=true`.
+
+## 8. Sprint 3: Third-party calendar OAuth and schedule synchronization (Req 116)
+
+- `CalendarProvider` enum: `GOOGLE | MICROSOFT`.
+- `CalendarSyncedEvent` embedded schema (`_id: false`): `{ slotGroup: ObjectId -> slotGroups (required), externalEventId: String (required) }`.
+- `calendarConnections` / `CalendarConnection`:
+  - `student`: `ObjectId -> users` (required)
+  - `provider`: `String`, enum `CalendarProvider` (required)
+  - `connectedEmail`: `String` (trimmed, lowercased)
+  - `calendarId`: `String` (default `"primary"`)
+  - `accessToken`: `String` (required, `select: false`)
+  - `refreshToken`: `String` (`select: false`)
+  - `tokenExpiresAt`: `Date`
+  - `scopes`: `[String]` (default `[]`)
+  - `lastSyncedTerm`: `ObjectId -> academicTerms`
+  - `lastSyncedAt`: `Date`
+  - `syncedEvents`: `[CalendarSyncedEvent]` (default `[]`)
+  - `timestamps: true`
+  - Unique index `{ student: 1, provider: 1 }`
+  - Security rule: The platform never requests or stores a calendar password. Only OAuth 2.0 tokens (`select: false`) are stored.
+

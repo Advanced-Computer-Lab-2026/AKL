@@ -10,6 +10,7 @@ const validate = require("../middleware/validate.middleware");
 const asyncHandler = require("../utils/asyncHandler");
 const { Role } = require("../models/enums");
 const controller = require("../controllers/schedule.controller");
+const calendarSyncController = require("../controllers/calendarSync.controller");
 const {
   createGroupSchema,
   updateGroupSchema,
@@ -19,6 +20,12 @@ const {
   saveDraftSchema,
   listQuerySchema,
 } = require("../validators/schedule.validator");
+const {
+  oauthUrlQuerySchema,
+  oauthCallbackSchema,
+  syncScheduleSchema,
+  disconnectQuerySchema,
+} = require("../validators/calendarSync.validator");
 
 const coordinator = requireRole(Role.COORDINATOR);
 const staff = requireRole(Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR);
@@ -82,6 +89,40 @@ router.get("/schedules/me", requireRole(Role.STUDENT), asyncHandler(controller.g
  * 404 NO_ACTIVE_TERM; 404 SCHEDULE_NOT_FOUND when the student has no schedule.
  */
 router.get("/schedules/me/swap-options", requireRole(Role.STUDENT), asyncHandler(controller.getMySwapOptions));
+
+/**
+ * Req 116: Third-party calendar OAuth 2.0 connection and processed schedule synchronization.
+ */
+router.get(
+  "/schedules/me/calendar/status",
+  requireRole(Role.STUDENT),
+  asyncHandler(calendarSyncController.getStatus),
+);
+router.get(
+  "/schedules/me/calendar/oauth-url",
+  requireRole(Role.STUDENT),
+  validate(oauthUrlQuerySchema, "query"),
+  asyncHandler(calendarSyncController.getOAuthUrl),
+);
+router.post(
+  "/schedules/me/calendar/callback",
+  requireRole(Role.STUDENT),
+  validate(oauthCallbackSchema),
+  asyncHandler(calendarSyncController.handleCallback),
+);
+router.post(
+  "/schedules/me/calendar/sync",
+  requireRole(Role.STUDENT),
+  validate(syncScheduleSchema),
+  asyncHandler(calendarSyncController.syncSchedule),
+);
+router.delete(
+  "/schedules/me/calendar/connection",
+  requireRole(Role.STUDENT),
+  validate(disconnectQuerySchema, "query"),
+  asyncHandler(calendarSyncController.disconnect),
+);
+
 router.get("/students/:studentId/schedule", staff, asyncHandler(controller.getStudentSchedule));
 
 module.exports = router;
