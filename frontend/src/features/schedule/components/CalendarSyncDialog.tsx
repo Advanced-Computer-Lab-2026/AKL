@@ -1,16 +1,15 @@
 import {
   CalendarCheck,
+  CalendarPlus,
   CheckCircle2,
   Loader2,
   RefreshCw,
-  ShieldCheck,
   Unlink,
 } from "lucide-react";
 import * as React from "react";
 
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
-import { TextField } from "@/components/TextField";
 import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
 
@@ -35,8 +34,6 @@ interface CalendarSyncDialogProps {
   syncDisabledReason: string | null;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function formatDateTime(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
@@ -58,8 +55,6 @@ export function CalendarSyncDialog({
   onStatusChange,
   syncDisabledReason,
 }: CalendarSyncDialogProps) {
-  const [gmailInput, setGmailInput] = React.useState("");
-  const [emailError, setEmailError] = React.useState<string | null>(null);
   const [busyAction, setBusyAction] = React.useState<
     "connect" | "sync" | "disconnect" | null
   >(null);
@@ -82,13 +77,6 @@ export function CalendarSyncDialog({
       : null);
   const isGoogleConnected = Boolean(googleConnection);
   const timezone = status?.universityTimezone ?? "Africa/Cairo";
-
-  // Pre-fill textbox if previously connected or keep user's entered email
-  React.useEffect(() => {
-    if (googleConnection?.connectedEmail) {
-      setGmailInput(googleConnection.connectedEmail);
-    }
-  }, [googleConnection?.connectedEmail]);
 
   // Listen for OAuth completion from the newly opened Google verification tab
   React.useEffect(() => {
@@ -165,21 +153,13 @@ export function CalendarSyncDialog({
     return () => window.clearInterval(timer);
   }, [busyAction, token, onStatusChange]);
 
-  const handleVerifyAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleConnect = async () => {
     if (!token) return;
 
-    const trimmedEmail = gmailInput.trim().toLowerCase();
-    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
-      setEmailError("Enter a valid Gmail address to verify.");
-      return;
-    }
-
-    setEmailError(null);
     setErrorMessage(null);
     setBusyAction("connect");
 
-    // Open a brand-new tab synchronously on submit so browsers never block it or reuse a stale OAuth error tab
+    // Open a brand-new tab synchronously on click so browsers never block it or reuse a stale OAuth error tab
     const oauthTab = window.open("about:blank", "_blank");
     if (oauthTab) {
       oauthTab.name = "jadwal_google_oauth";
@@ -192,7 +172,6 @@ export function CalendarSyncDialog({
         token,
         "GOOGLE",
         redirectUri,
-        trimmedEmail,
       );
       if (oauthTab && !oauthTab.closed) {
         oauthTab.location.replace(authorizationUrl);
@@ -208,7 +187,7 @@ export function CalendarSyncDialog({
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "Couldn't start the Google account verification.",
+          : "Couldn't start the Google Calendar connection.",
       );
       setBusyAction(null);
     }
@@ -376,38 +355,22 @@ export function CalendarSyncDialog({
             </div>
           </>
         ) : (
-          <form
-            onSubmit={handleVerifyAccount}
-            noValidate
-            className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4"
-          >
-            <TextField
-              id="google-calendar-email"
-              label="Gmail account"
-              type="email"
-              placeholder="name@gmail.com"
-              autoComplete="email"
-              value={gmailInput}
+          <div className="flex justify-end rounded-xl border border-border bg-muted/40 p-4">
+            <Button
+              size="lg"
               disabled={busyAction !== null}
-              error={emailError ?? undefined}
-              onChange={(e) => {
-                setGmailInput(e.target.value);
-                if (emailError) setEmailError(null);
-              }}
-            />
-            <div className="flex justify-end">
-              <Button type="submit" size="lg" disabled={busyAction !== null}>
-                {busyAction === "connect" ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <ShieldCheck className="size-4" />
-                )}
-                {busyAction === "connect"
-                  ? "Verifying in Google…"
-                  : "Verify Account"}
-              </Button>
-            </div>
-          </form>
+              onClick={handleConnect}
+            >
+              {busyAction === "connect" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CalendarPlus className="size-4" />
+              )}
+              {busyAction === "connect"
+                ? "Connecting in Google…"
+                : "Connect Google Calendar"}
+            </Button>
+          </div>
         )}
 
         {syncResult && (

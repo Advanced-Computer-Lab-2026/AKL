@@ -553,6 +553,67 @@ const buildRecurringEventsForSchedule = async (schedule, term) => {
 };
 
 /**
+ * Refreshes an expired Google OAuth access token using the stored refresh token.
+ *
+ * @param {Object} connection - CalendarConnection document including `refreshToken`.
+ * @returns {Promise<string | null>}
+ */
+const refreshGoogleAccessToken = async (connection) => {
+  if (
+    !connection.refreshToken ||
+    !env.googleCalendarClientId ||
+    !env.googleCalendarClientSecret
+  ) {
+    return null;
+  }
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.googleCalendarClientId,
+      client_secret: env.googleCalendarClientSecret,
+      refresh_token: connection.refreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!tokenRes.ok) return null;
+  const tokenData = await tokenRes.json();
+  if (!tokenData.access_token) return null;
+
+  connection.accessToken = tokenData.access_token;
+  connection.tokenExpiresAt = new Date(
+    Date.now() + Number(tokenData.expires_in || 3600) * 1000,
+  );
+  await CalendarConnection.updateOne(
+    { _id: connection._id },
+    {
+      $set: {
+        accessToken: connection.accessToken,
+        tokenExpiresAt: connection.tokenExpiresAt,
+      },
+    },
+  );
+  return connection.accessToken;
+};
+
+/**
+ * Extracts a readable error message from a failed Google Calendar API response.
+ *
+ * @param {Response} res
+ * @returns {Promise<string>}
+ */
+const readGoogleApiError = async (res) => {
+  try {
+    const body = await res.json();
+    const message = body?.error?.message || body?.error_description || body?.error;
+    if (message) return `HTTP ${res.status}: ${message}`;
+  } catch {
+    // Fallback to HTTP status
+  }
+  return `HTTP ${res.status} ${res.statusText || ""}`.trim();
+};
+
+/**
  * Pushes recurring events to the external calendar provider (or generates deterministic sandbox IDs
  * when using sandbox tokens), replacing any previously synced events for idempotency.
  *
@@ -565,11 +626,32 @@ const pushEventsToProvider = async (connection, events, term) => {
   const isSandboxToken = String(connection.accessToken || "").startsWith("sandbox_access_");
 
   if (!isSandboxToken && connection.provider === CalendarProvider.GOOGLE) {
+    if (
+      Array.isArray(connection.scopes) &&
+      connection.scopes.length > 0 &&
+      !connection.scopes.some((s) => s.includes("calendar"))
+    ) {
+      throw new AppError(
+        "Google Calendar permission was not granted. Disconnect and verify again while allowing calendar access.",
+        403,
+        "CALENDAR_PERMISSION_MISSING",
+      );
+    }
+
+    if (
+      connection.tokenExpiresAt &&
+      new Date(connection.tokenExpiresAt).getTime() <= Date.now() + 60_000
+    ) {
+      await refreshGoogleAccessToken(connection);
+    }
+
+    const calendarId = encodeURIComponent(connection.calendarId || "primary");
+
     // Best-effort cleanup of previously synced events so re-syncing does not duplicate calendar items
     for (const prev of connection.syncedEvents ?? []) {
       try {
         await fetch(
-          `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(connection.calendarId || "primary")}/events/${encodeURIComponent(prev.externalEventId)}`,
+          `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events/${encodeURIComponent(prev.externalEventId)}`,
           {
             method: "DELETE",
             headers: { Authorization: `Bearer ${connection.accessToken}` },
@@ -580,28 +662,46 @@ const pushEventsToProvider = async (connection, events, term) => {
       }
     }
 
+    const createGoogleEvent = (event) =>
+      fetch(`https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${connection.accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          summary: event.summary,
+          location: event.location,
+          description: event.description,
+          start: event.start,
+          end: event.end,
+          recurrence: event.recurrence,
+        }),
+      });
+
     const synced = [];
     for (const event of events) {
-      const res = await fetch(
-        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(connection.calendarId || "primary")}/events`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${connection.accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            summary: event.summary,
-            location: event.location,
-            description: event.description,
-            start: event.start,
-            end: event.end,
-            recurrence: event.recurrence,
-          }),
-        },
-      );
+      let res = await createGoogleEvent(event);
+      if (res.status === 401) {
+        const refreshed = await refreshGoogleAccessToken(connection);
+        if (refreshed) {
+          res = await createGoogleEvent(event);
+        }
+      }
       if (!res.ok) {
-        throw new AppError("Failed to create recurring event in Google Calendar.", 502, "CALENDAR_PROVIDER_ERROR");
+        const googleDetail = await readGoogleApiError(res);
+        console.error("Google Calendar event creation failed:", googleDetail, {
+          summary: event.summary,
+          start: event.start,
+          end: event.end,
+          recurrence: event.recurrence,
+        });
+        throw new AppError(
+          `Failed to create recurring event in Google Calendar (${googleDetail}).`,
+          502,
+          "CALENDAR_PROVIDER_ERROR",
+          { providerStatus: res.status, googleError: googleDetail },
+        );
       }
       const created = await res.json();
       synced.push({
