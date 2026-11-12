@@ -7,8 +7,11 @@ const router = require("express").Router();
 const authenticate = require("../middleware/auth.middleware");
 const requireRole = require("../middleware/role.middleware");
 const requireActiveAdvisor = require("../middleware/activeAdvisor.middleware");
+const validate = require("../middleware/validate.middleware");
 const { Role } = require("../models/enums");
+const { runDeadlineRemindersSchema } = require("../validators/advisingReminder.validator");
 const advisingStudentsController = require("../controllers/advisingStudents.controller");
+const advisingReminderController = require("../controllers/advisingReminder.controller");
 
 /**
  * GET /api/advising-students (Reqs 36, 37, 52): ONE list of every advising
@@ -51,6 +54,19 @@ router.get(
  * assigned advisor (`isMine`), this term's schedule status, derived blocking
  * step and last update. Reads `users` and the CURRENT term's `schedules` only.
  */
+/**
+ * POST /api/advising-students/deadline-reminders/run (Req 121): evaluates open
+ * advising schedules before the advising deadline and dispatches deduplicated
+ * reminder notifications to assigned Advisors and Coordinators.
+ */
+router.post(
+  "/deadline-reminders/run",
+  authenticate,
+  requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
+  validate(runDeadlineRemindersSchema),
+  advisingReminderController.runDeadlineReminders,
+);
+
 router.get(
   "/:studentId",
   authenticate,

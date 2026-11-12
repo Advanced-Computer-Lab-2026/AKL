@@ -11,6 +11,8 @@ const {
   EnrollmentStatus,
   ExamSitting,
   MandatoryRemovalReason,
+  NotificationType,
+  RelatedModel,
   RequestStatus,
   ScheduleType,
 } = require("../models/enums");
@@ -19,6 +21,7 @@ const { DEFAULT_LIMIT, DEFAULT_PAGE, MAX_LIMIT } = require("../config/constants"
 const { getCurrentTerm } = require("../utils/term");
 const { findAdvisingStudent } = require("./academicHistory.service");
 const { getMandatoryCourses } = require("./mandatoryCourses.service");
+const { notifyCoordinators } = require("./notification.service");
 
 const HOURS_FOR_DEFERRAL = 157;
 const MAX_FAILED_FOR_SECOND_MAKEUP = 2;
@@ -106,6 +109,12 @@ const createRemovalRequest = async (actor, studentId, courseId, { reason, note }
     status: RequestStatus.PENDING,
     statusUpdatedAt: new Date(),
     requestedBy: actor._id,
+  });
+  await notifyCoordinators({
+    type: NotificationType.MANDATORY_REMOVAL_ACTION_REQUIRED,
+    title: "Mandatory-course removal request requires action",
+    message: `A mandatory-course removal request for ${target.courseCode} (${student.fullName}, ${student.studentProfile?.studentId}) requires coordinator approval.`,
+    related: { model: RelatedModel.MANDATORY_REMOVAL_REQUEST, id: request._id },
   });
   return { id: String(request._id), reason: request.reason, status: request.status };
 };

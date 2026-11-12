@@ -72,4 +72,27 @@ module.exports = new Schema({
    * @type {AdvisorAssignment[]}
    */
   advisorHistory: { type: [AdvisorAssignment], default: [] },
+  /**
+   * Count of consecutive semesters the advising student has remained on probation (Req 118).
+   * @type {Number}
+   */
+  consecutiveProbationSemesters: { type: Number, min: 0, default: 0 },
+  /**
+   * Last AcademicTerm evaluated for consecutive probation progression (Req 118).
+   * @type {mongoose.Types.ObjectId|null}
+   */
+  lastProbationEvaluatedTerm: {
+    type: Schema.Types.ObjectId,
+    ref: "AcademicTerm",
+    default: null,
+  },
+  /**
+   * Last AcademicTerm for which a 2-consecutive-semester probation warning email was sent (Req 118).
+   * @type {mongoose.Types.ObjectId|null}
+   */
+  lastProbationWarningTerm: {
+    type: Schema.Types.ObjectId,
+    ref: "AcademicTerm",
+    default: null,
+  },
 });

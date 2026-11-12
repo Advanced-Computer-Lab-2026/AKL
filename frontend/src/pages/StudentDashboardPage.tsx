@@ -28,6 +28,16 @@ export function StudentDashboardPage() {
       />
       {profile.studentType === "ADVISING" && (
         <>
+          {profile.academicStanding === "PROBATION" &&
+            (profile.consecutiveProbationSemesters ?? 0) >= 2 && (
+              <Alert>
+                Academic Probation Warning: You have remained on academic
+                probation for {profile.consecutiveProbationSemesters} consecutive
+                semesters. Remaining on probation in the following semester may
+                result in academic termination. Please check your GUC email (
+                {user.email}) and meet with your assigned academic advisor.
+              </Alert>
+            )}
           <AdvisingCard
             reason={profile.advisingReason}
             advisor={profile.assignedAdvisor}

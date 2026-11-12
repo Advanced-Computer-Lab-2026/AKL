@@ -19,6 +19,8 @@ export interface StudentProfile {
   advisingReason?: string;
   /** ADVISING students only; null until an advisor is assigned */
   assignedAdvisor?: AssignedAdvisor | null;
+  /** ADVISING students only: consecutive semesters spent on probation (Req 118) */
+  consecutiveProbationSemesters?: number;
 }
 
 export interface AuthUser {

@@ -1,0 +1,124 @@
+import type { NotificationType } from "./types";
+
+export interface NotificationTypeBadge {
+  label: string;
+  badgeClass: string;
+}
+
+const URGENT_BADGE = "bg-pill-urgent text-pill-urgent-foreground";
+const PASSED_BADGE = "bg-passed text-passed-foreground";
+const NEUTRAL_BADGE = "bg-pill text-pill-foreground";
+
+const NOTIFICATION_TYPE_BADGES: Record<
+  NotificationType,
+  NotificationTypeBadge
+> = {
+  // Normal Student (Req 117)
+  SWAP_REQUEST_OPEN: {
+    label: "Swap Open",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  SWAP_COMPLETED: {
+    label: "Swap Completed",
+    badgeClass: PASSED_BADGE,
+  },
+  // Advising Student (Req 117)
+  ADVISING_SCHEDULE_READY_FOR_REVIEW: {
+    label: "Schedule Review",
+    badgeClass: URGENT_BADGE,
+  },
+  SLOT_CHANGE_DECIDED: {
+    label: "Slot Change Decision",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  SCHEDULE_PROCESSED: {
+    label: "Schedule Processed",
+    badgeClass: PASSED_BADGE,
+  },
+  SCHEDULE_REOPENED: {
+    label: "Schedule Reopened",
+    badgeClass: URGENT_BADGE,
+  },
+  EXTRA_HOURS_DECIDED: {
+    label: "Extra Hours Decision",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  PAYMENT_COMPLETED: {
+    label: "Payment Completed",
+    badgeClass: PASSED_BADGE,
+  },
+  CHARGE_DEFERRED: {
+    label: "Charge Deferred",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  REFUND_ISSUED: {
+    label: "Refund Issued",
+    badgeClass: PASSED_BADGE,
+  },
+  GRADUATION_PLAN_DECIDED: {
+    label: "Graduation Plan",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  EXIT_EXAM_DECIDED: {
+    label: "Exit Exam Decision",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  // Advisor (Req 119)
+  ADVISOR_STUDENT_ASSIGNED: {
+    label: "Student Assigned",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  SLOT_CHANGE_SUBMITTED: {
+    label: "Slot Change Request",
+    badgeClass: URGENT_BADGE,
+  },
+  SLOT_CHANGE_WITHDRAWN: {
+    label: "Slot Change Withdrawn",
+    badgeClass: NEUTRAL_BADGE,
+  },
+  // Coordinator (Req 120)
+  GRADUATION_PLAN_SUBMITTED: {
+    label: "Graduation Plan Action",
+    badgeClass: URGENT_BADGE,
+  },
+  EXIT_EXAM_ACTION_REQUIRED: {
+    label: "Exit Exam Action",
+    badgeClass: URGENT_BADGE,
+  },
+  MANDATORY_REMOVAL_ACTION_REQUIRED: {
+    label: "Removal Request Action",
+    badgeClass: URGENT_BADGE,
+  },
+  EXTRA_HOURS_ACTION_REQUIRED: {
+    label: "Extra Hours Action",
+    badgeClass: URGENT_BADGE,
+  },
+  FINANCIAL_REVERSAL_ACTION_REQUIRED: {
+    label: "Financial Reversal Action",
+    badgeClass: URGENT_BADGE,
+  },
+  // Advisor & Coordinator (Req 121)
+  ADVISING_DEADLINE_REMINDER: {
+    label: "Deadline Reminder",
+    badgeClass: URGENT_BADGE,
+  },
+};
+
+function formatFallbackType(type: string): string {
+  return type
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+export function getNotificationTypeBadge(type: string): NotificationTypeBadge {
+  if (type in NOTIFICATION_TYPE_BADGES) {
+    return NOTIFICATION_TYPE_BADGES[type as NotificationType];
+  }
+  return {
+    label: formatFallbackType(type || "Notification"),
+    badgeClass: NEUTRAL_BADGE,
+  };
+}
