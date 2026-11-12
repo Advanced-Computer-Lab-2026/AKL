@@ -13,4 +13,5 @@ module.exports = {
   ExamResult: require("./examResult.schema"),
   ActorSnapshot: require("./actorSnapshot.schema"),
   RelatedEntity: require("./relatedEntity.schema"),
+  CalendarSyncedEvent: require("./calendarSyncedEvent.schema"),
 };

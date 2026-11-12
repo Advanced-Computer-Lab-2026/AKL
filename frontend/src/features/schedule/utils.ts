@@ -24,6 +24,46 @@ export function groupLabel({ major, semester, groupNumber }: GroupSummary) {
   return `${major} · Semester ${semester} · Group ${groupNumber}`;
 }
 
+const PROCESSED_STANDARD_STATUSES = new Set([
+  "SCHEDULE_ASSIGNED",
+  "SWAP_COMPLETED",
+  "SWAP_WITHDRAWN",
+  "SWAP_EXPIRED",
+]);
+
+/**
+ * Req 116: Whether a student's schedule is finalized/processed and ready to be
+ * synchronized to a third-party calendar.
+ */
+export function isProcessedSchedule(
+  schedule: Pick<ScheduleView, "scheduleType" | "workflowStatus"> | null,
+) {
+  if (!schedule) return false;
+  if (schedule.scheduleType === "STANDARD") {
+    return PROCESSED_STANDARD_STATUSES.has(schedule.workflowStatus);
+  }
+  if (schedule.scheduleType === "ADVISING") {
+    return schedule.workflowStatus === "PROCESSED";
+  }
+  return false;
+}
+
+/**
+ * Explains why calendar synchronization is unavailable when a student has no
+ * schedule or when their schedule has not been processed yet; null when enabled.
+ */
+export function calendarSyncDisabledReason(
+  schedule: ScheduleView | null,
+  baseReason: string | null,
+) {
+  if (baseReason !== null) return baseReason;
+  if (!schedule) return "There is no schedule to synchronize yet.";
+  if (!isProcessedSchedule(schedule)) {
+    return "Only a processed schedule can be synchronized to your calendar.";
+  }
+  return null;
+}
+
 /** "Group 1 · Tutorial 2", or just the parts the schedule has; null when it has neither. */
 export function scheduleGroupLabel(
   schedule: Pick<ScheduleView, "groupNumber" | "tutorial">,
