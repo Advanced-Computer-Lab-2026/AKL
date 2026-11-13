@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
 import { SettingsMenu } from "@/components/SettingsMenu";
+import { NotificationMenu } from "@/features/notifications";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import {
   getNavItems,
@@ -96,6 +97,10 @@ export function AppSidebar({
             {subtitle}
           </span>
         </NavLink>
+        <NotificationMenu
+          side="right"
+          className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
+        />
         <SettingsMenu
           side="right"
           onLogout={onLogout}

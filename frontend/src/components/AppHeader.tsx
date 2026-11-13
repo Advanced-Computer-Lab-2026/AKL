@@ -1,5 +1,6 @@
 import { Logo } from "@/components/Logo";
 import { SettingsMenu } from "@/components/SettingsMenu";
+import { NotificationMenu } from "@/features/notifications";
 import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
@@ -34,7 +35,8 @@ export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) 
           </h1>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1 mr-12 md:mr-0">
+      <div className="flex shrink-0 items-center gap-1">
+        <NotificationMenu side="bottom" className="md:hidden" />
         <SettingsMenu side="bottom" onLogout={onLogout} className="md:hidden" />
       </div>
     </header>
