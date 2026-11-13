@@ -22,19 +22,17 @@ function loadNotifications(token: string, params: string) {
   const parsed = new URLSearchParams(params);
   const page = Number(parsed.get("page") || 1);
   const pageSize = Number(parsed.get("limit") || DEFAULT_LIST_PAGE_SIZE);
-  const unreadOnly = parsed.get("unreadOnly") === "true";
-  return fetchNotifications(token, page, pageSize, unreadOnly);
+  return fetchNotifications(token, page, pageSize, false);
 }
 
 export function NotificationsPage() {
   const { token, user } = useAuth();
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
-  const [unreadOnly, setUnreadOnly] = React.useState(false);
   const [busyAction, setBusyAction] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState("");
 
-  const queryKey = `page=${page}&limit=${pageSize}&unreadOnly=${unreadOnly}`;
+  const queryKey = `page=${page}&limit=${pageSize}`;
   const resource = useApiResource(loadNotifications, queryKey);
 
   React.useEffect(() => {
@@ -80,36 +78,6 @@ export function NotificationsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Filter notifications"
-            className="inline-flex rounded-full border border-border bg-card p-1"
-          >
-            <Button
-              type="button"
-              variant={unreadOnly ? "ghost" : "default"}
-              size="sm"
-              className="h-7 rounded-full px-3 text-xs"
-              onClick={() => {
-                setUnreadOnly(false);
-                setPage(1);
-              }}
-            >
-              All
-            </Button>
-            <Button
-              type="button"
-              variant={unreadOnly ? "default" : "ghost"}
-              size="sm"
-              className="h-7 rounded-full px-3 text-xs"
-              onClick={() => {
-                setUnreadOnly(true);
-                setPage(1);
-              }}
-            >
-              Unread only
-            </Button>
-          </div>
           {resource.state.status === "ready" &&
             resource.state.data.meta.total > 0 && (
               <Button
@@ -160,11 +128,7 @@ export function NotificationsPage() {
               >
                 {items.length === 0 && !isCorrectingPage ? (
                   <ListEmptyState
-                    message={
-                      unreadOnly
-                        ? "You don't have any unread notifications."
-                        : "You don't have any notifications yet."
-                    }
+                    message="You don't have any notifications yet."
                   />
                 ) : (
                   <ul className="divide-y divide-border px-5">

@@ -6,6 +6,7 @@ import { AuthContext } from "@/lib/auth-context";
 import {
   clearSession,
   readSession,
+  recordLastLogout,
   writeSession,
   type Session,
 } from "@/lib/session";
@@ -28,10 +29,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const activeToken = React.useRef(storedToken);
 
   const logout = React.useCallback(() => {
+    if (state.session?.user?.id) {
+      recordLastLogout(state.session.user.id);
+    }
     activeToken.current = null;
     clearSession();
     setState({ session: null, status: "ready" });
-  }, []);
+  }, [state.session]);
 
   React.useEffect(() => {
     setUnauthorizedHandler(logout);

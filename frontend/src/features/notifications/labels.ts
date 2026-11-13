@@ -1,4 +1,4 @@
-import type { NotificationType } from "./types";
+import type { NotificationImportance, NotificationType } from "./types";
 
 export interface NotificationTypeBadge {
   label: string;
@@ -122,3 +122,47 @@ export function getNotificationTypeBadge(type: string): NotificationTypeBadge {
     badgeClass: NEUTRAL_BADGE,
   };
 }
+
+const HIGH_IMPORTANCE_TYPES = new Set<string>([
+  "ADVISING_DEADLINE_REMINDER",
+  "ADVISING_SCHEDULE_READY_FOR_REVIEW",
+  "SCHEDULE_REOPENED",
+  "EXTRA_HOURS_ACTION_REQUIRED",
+  "MANDATORY_REMOVAL_ACTION_REQUIRED",
+  "EXIT_EXAM_ACTION_REQUIRED",
+  "FINANCIAL_REVERSAL_ACTION_REQUIRED",
+  "GRADUATION_PLAN_SUBMITTED",
+  "SLOT_CHANGE_SUBMITTED",
+]);
+
+const MEDIUM_IMPORTANCE_TYPES = new Set<string>([
+  "SWAP_COMPLETED",
+  "SCHEDULE_PROCESSED",
+  "SLOT_CHANGE_DECIDED",
+  "EXTRA_HOURS_DECIDED",
+  "GRADUATION_PLAN_DECIDED",
+  "EXIT_EXAM_DECIDED",
+  "REFUND_ISSUED",
+  "PAYMENT_COMPLETED",
+  "CHARGE_DEFERRED",
+]);
+
+export function getNotificationImportance(type: string): NotificationImportance {
+  if (HIGH_IMPORTANCE_TYPES.has(type)) return "HIGH";
+  if (MEDIUM_IMPORTANCE_TYPES.has(type)) return "MEDIUM";
+  return "LOW";
+}
+
+export function getNotificationImportanceWeight(type: string): number {
+  const importance = getNotificationImportance(type);
+  switch (importance) {
+    case "HIGH":
+      return 3;
+    case "MEDIUM":
+      return 2;
+    case "LOW":
+    default:
+      return 1;
+  }
+}
+

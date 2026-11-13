@@ -12,7 +12,7 @@ interface WeekScheduleCardProps {
 /** "This week" calendar plus today's list, for the signed-in student. */
 export function WeekScheduleCard({ schedule }: WeekScheduleCardProps) {
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] print:grid-cols-1">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] print:grid-cols-1 print:gap-0">
       <SectionCard
         title="This week"
         aside={

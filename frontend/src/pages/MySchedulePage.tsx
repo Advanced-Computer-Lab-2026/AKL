@@ -38,7 +38,7 @@ export function MySchedulePage() {
       : "Your weekly timetable.";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 print:gap-3">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-semibold">My Schedule</h2>

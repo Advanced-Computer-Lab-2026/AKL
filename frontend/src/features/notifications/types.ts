@@ -1,5 +1,7 @@
 import type { PageMeta } from "@/lib/api";
 
+export type NotificationImportance = "HIGH" | "MEDIUM" | "LOW";
+
 export type NotificationType =
   // Normal Student (Req 117)
   | "SWAP_REQUEST_OPEN"
