@@ -1,14 +1,13 @@
-import { Bell, PanelLeftClose } from "lucide-react";
+import { PanelLeftClose } from "lucide-react";
 import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
-import { UnreadBadge } from "@/components/UnreadBadge";
 import { SettingsMenu } from "@/components/SettingsMenu";
+import { NotificationMenu } from "@/features/notifications";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import {
   getNavItems,
   isHomeRoute,
-  NOTIFICATIONS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -37,7 +36,7 @@ export function AppSidebar({
   onCollapse,
 }: AppSidebarProps) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-8 overflow-hidden border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground md:flex">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-8 overflow-hidden border-r border-sidebar-border bg-sidebar px-5 py-7 text-sidebar-foreground md:flex print:hidden">
       <div className="flex items-center justify-between">
         <Logo surface="sidebar" className="px-3 pt-2" />
         <button
@@ -98,22 +97,10 @@ export function AppSidebar({
             {subtitle}
           </span>
         </NavLink>
-        <NavLink
-          to={NOTIFICATIONS_ROUTE}
-          aria-label="Notifications"
-          title="Notifications"
-          className={({ isActive }) =>
-            cn(
-              "relative rounded-md p-2 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
-              isActive
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "hover:bg-sidebar-accent/50",
-            )
-          }
-        >
-          <Bell aria-hidden="true" className="size-5" />
-          <UnreadBadge />
-        </NavLink>
+        <NotificationMenu
+          side="right"
+          className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
+        />
         <SettingsMenu
           side="right"
           onLogout={onLogout}

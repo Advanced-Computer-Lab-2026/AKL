@@ -222,6 +222,15 @@ const complete = (attempt, checkout) =>
         );
         await settlement.save({ session });
         await request.save({ session });
+        await require("./notification.service").notifyStudent({
+          studentId: request.student,
+          studentType: E.StudentType.ADVISING,
+          type: E.NotificationType.REFUND_ISSUED,
+          title: "Refund credited to wallet",
+          message: `Your gateway payment of ${(current.amountCents / 100).toFixed(2)} EGP could not activate extra-hours courses and has been refunded to your student wallet.`,
+          related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
+          session,
+        });
       }
       current.status = E.GatewayStatus.PAID;
     } else if (checkout.status === "expired") {

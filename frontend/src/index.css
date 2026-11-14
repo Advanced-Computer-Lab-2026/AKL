@@ -646,4 +646,20 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Prevent page-breaks splitting schedule timetable across multiple sheets */
+  section,
+  [data-slot="card"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

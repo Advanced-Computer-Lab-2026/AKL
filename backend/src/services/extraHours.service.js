@@ -3,6 +3,7 @@ const M = require("../models");
 const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const { recordTransaction } = require("./walletTransaction.service");
+const { notifyStudent, notifyCoordinators } = require("./notification.service");
 const { fail, transaction, audit, fence } = R;
 const getRequest = async (actor, id, session) => {
   const request = await M.ExtraHoursRequest.findById(id).session(session);
@@ -101,6 +102,13 @@ const create = (actor, body) =>
     await audit(actor, request, "SUBMITTED", body.note, session);
     await request.save({ session });
     await fence(schedule, actor, session);
+    await notifyCoordinators({
+      type: E.NotificationType.EXTRA_HOURS_ACTION_REQUIRED,
+      title: "Extra-hours request requires action",
+      message: `${student.fullName} (${student.studentProfile?.studentId}) has a pending request for ${request.requestedHours} extra credit hour(s).`,
+      related: { model: E.RelatedModel.EXTRA_HOURS_REQUEST, id: request._id },
+      session,
+    });
     return request;
   });
 const decide = (actor, id, body) =>
@@ -121,6 +129,21 @@ const decide = (actor, id, body) =>
     await audit(actor, request, body.decision, body.note, session);
     await request.save({ session });
     await fence(schedule, actor, session);
+    await notifyStudent({
+      studentId: request.student,
+      studentType: E.StudentType.ADVISING,
+      type: E.NotificationType.EXTRA_HOURS_DECIDED,
+      title:
+        body.decision === E.ExtraHoursDecision.APPROVED
+          ? "Extra-hours request approved"
+          : "Extra-hours request rejected",
+      message:
+        body.decision === E.ExtraHoursDecision.APPROVED
+          ? `Your request for ${request.requestedHours} extra credit hour(s) has been approved. Choose a payment or settlement method to activate your courses.`
+          : `Your request for ${request.requestedHours} extra credit hour(s) was rejected${body.note ? `: ${body.note}` : "."}`,
+      related: { model: E.RelatedModel.EXTRA_HOURS_REQUEST, id: request._id },
+      session,
+    });
     return request;
   });
 const withdraw = (actor, id) =>
@@ -219,6 +242,28 @@ const activate = async (actor, request, method, session, gatewayReference) => {
   await settlement.save({ session });
   await request.save({ session });
   await fence(schedule, actor, session);
+  const formattedEgp = (request.amountCents / 100).toFixed(2);
+  if (settlement.status === E.SettlementStatus.DEFERRED) {
+    await notifyStudent({
+      studentId: request.student,
+      studentType: E.StudentType.ADVISING,
+      type: E.NotificationType.CHARGE_DEFERRED,
+      title: "Extra-hours charge deferred",
+      message: `Your extra-hours charge of ${formattedEgp} EGP has been deferred to university installment ${settlement.installmentReference || ""}.`.trim(),
+      related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
+      session,
+    });
+  } else {
+    await notifyStudent({
+      studentId: request.student,
+      studentType: E.StudentType.ADVISING,
+      type: E.NotificationType.PAYMENT_COMPLETED,
+      title: "Extra-hours payment completed",
+      message: `Your payment of ${formattedEgp} EGP for ${request.requestedHours} extra credit hour(s) was completed via ${method === E.SettlementOption.WALLET ? "student wallet" : "payment gateway"}.`,
+      related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
+      session,
+    });
+  }
   return settlement;
 };
 const settle = (actor, id, method) =>
@@ -278,6 +323,27 @@ const cancel = (actor, id, note) =>
     await audit(actor, request, request.settlementStatus, note, session);
     await request.save({ session });
     await fence(schedule, actor, session);
+    await notifyStudent({
+      studentId: request.student,
+      studentType: E.StudentType.ADVISING,
+      type: E.NotificationType.EXTRA_HOURS_DECIDED,
+      title: "Extra-hours request cancelled",
+      message: `Your approved extra-hours request was cancelled${note ? `: ${note}` : "."}`,
+      related: { model: E.RelatedModel.EXTRA_HOURS_REQUEST, id: request._id },
+      session,
+    });
+    if (settlement?.status === E.SettlementStatus.REFUNDED) {
+      const formattedRefund = (settlement.amountCents / 100).toFixed(2);
+      await notifyStudent({
+        studentId: request.student,
+        studentType: E.StudentType.ADVISING,
+        type: E.NotificationType.REFUND_ISSUED,
+        title: "Refund credited to wallet",
+        message: `A refund of ${formattedRefund} EGP has been credited to your student wallet following the cancellation of your extra-hours request.`,
+        related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
+        session,
+      });
+    }
     return request;
   });
 const list = async (actor, query) => {

@@ -1,3 +1,4 @@
+import { Alert } from "@/components/Alert";
 import { DetailTile } from "@/components/DetailTile";
 import { LastUpdated } from "@/components/LastUpdated";
 import { SectionCard } from "@/components/SectionCard";
@@ -12,6 +13,10 @@ interface AdvisingInfoCardProps {
 
 /** Why the student is advised, who advises them, and where this term's schedule stands. */
 export function AdvisingInfoCard({ student }: AdvisingInfoCardProps) {
+  const hasTerminationRisk =
+    student.academicStanding === "PROBATION" &&
+    (student.consecutiveProbationSemesters ?? 0) >= 2;
+
   return (
     <SectionCard
       title="Advising"
@@ -23,7 +28,16 @@ export function AdvisingInfoCard({ student }: AdvisingInfoCardProps) {
         ) : undefined
       }
     >
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="flex flex-col gap-4">
+        {hasTerminationRisk && (
+          <Alert>
+            Warning: This student has remained on academic probation for{" "}
+            {student.consecutiveProbationSemesters} consecutive semesters and is
+            at risk of academic termination in the following semester (warning
+            email sent to {student.email}).
+          </Alert>
+        )}
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <DetailTile label="Advising reason">
           {student.advisingReason ? (
             formatEnumLabel(student.advisingReason)
@@ -67,6 +81,7 @@ export function AdvisingInfoCard({ student }: AdvisingInfoCardProps) {
           <LastUpdated iso={student.lastUpdatedAt} />
         </DetailTile>
       </dl>
+      </div>
     </SectionCard>
   );
 }
