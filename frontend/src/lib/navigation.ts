@@ -1,3 +1,27 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Award,
+  BookOpen,
+  Calendar,
+  CalendarClock,
+  CalendarDays,
+  CalendarRange,
+  ClipboardList,
+  ClockPlus,
+  FileMinus,
+  FileText,
+  GraduationCap,
+  Layers,
+  LayoutDashboard,
+  MessageSquare,
+  SlidersHorizontal,
+  UserCheck,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
+
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
   MY_ACADEMIC_HISTORY_PATH,
@@ -11,6 +35,8 @@ export interface NavItem {
   label: string;
   /** Route to open. Items without one are placeholders and do nothing yet. */
   to?: string;
+  /** Functional icon representing the button. */
+  icon: LucideIcon;
   /** Only shown to advising students. */
   advisingOnly?: boolean;
   /** Only shown to normal (not advising) students. */
@@ -32,47 +58,48 @@ export const ADMIN_OFFERINGS_ROUTE = "/admin/offerings";
  */
 const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
-    { label: "Extra hours", to: "/extra-hours", advisingOnly: true },
-    { label: "Dashboard", to: ROLE_HOME.STUDENT },
-    { label: "Courses", to: "/student/courses" },
+    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus, advisingOnly: true },
+    { label: "Dashboard", to: ROLE_HOME.STUDENT, icon: LayoutDashboard },
+    { label: "Courses", to: "/student/courses", icon: BookOpen },
     {
       label: "Academic history",
       to: MY_ACADEMIC_HISTORY_PATH,
+      icon: GraduationCap,
       advisingOnly: true,
     },
-    { label: "Transcript", to: MY_TRANSCRIPT_PATH, advisingOnly: true },
-    { label: "Preferences", to: MY_PREFERENCES_PATH, advisingOnly: true },
-    { label: "Wallet", to: MY_WALLET_PATH, advisingOnly: true },
-    { label: "My Schedule", to: "/student/schedule" },
-    { label: "Switch groups", to: MY_SWITCH_GROUPS_PATH, normalOnly: true },
-    { label: "Assignments" },
-    { label: "Grades" },
-    { label: "Messages" },
+    { label: "Transcript", to: MY_TRANSCRIPT_PATH, icon: FileText, advisingOnly: true },
+    { label: "Preferences", to: MY_PREFERENCES_PATH, icon: SlidersHorizontal, advisingOnly: true },
+    { label: "Wallet", to: MY_WALLET_PATH, icon: Wallet, advisingOnly: true },
+    { label: "My Schedule", to: "/student/schedule", icon: Calendar },
+    { label: "Switch groups", to: MY_SWITCH_GROUPS_PATH, icon: ArrowLeftRight, normalOnly: true },
+    { label: "Assignments", icon: ClipboardList },
+    { label: "Grades", icon: Award },
+    { label: "Messages", icon: MessageSquare },
   ],
   ADVISOR: [
-    { label: "Extra hours", to: "/extra-hours" },
-    { label: "Dashboard", to: ROLE_HOME.ADVISOR },
-    { label: "Advising Students", to: "/advisor/students" },
-    { label: "Messages" },
+    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus },
+    { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
+    { label: "Advising Students", to: "/advisor/students", icon: Users },
+    { label: "Messages", icon: MessageSquare },
   ],
   COORDINATOR: [
-    { label: "Extra hours", to: "/extra-hours" },
-    { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
-    { label: "Students", to: "/coordinator/students" },
-    { label: "Removal Requests", to: "/coordinator/removal-requests" },
-    { label: "Group Schedules", to: "/coordinator/group-schedules" },
-    { label: "Template Schedules", to: "/coordinator/schedule-templates" },
-    { label: "Advisors", to: "/coordinator/advisors" },
-    { label: "Assignment", to: "/coordinator/assignment" },
-    { label: "Courses" },
-    { label: "Messages" },
+    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus },
+    { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
+    { label: "Students", to: "/coordinator/students", icon: Users },
+    { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },
+    { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
+    { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
+    { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
+    { label: "Assignment", to: "/coordinator/assignment", icon: UserPlus },
+    { label: "Courses", icon: BookOpen },
+    { label: "Messages", icon: MessageSquare },
   ],
   ADMINISTRATOR: [
-    { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR },
-    { label: "Students", to: "/admin/students" },
-    { label: "Academic Terms", to: ADMIN_TERMS_ROUTE },
-    { label: "Courses", to: ADMIN_COURSES_ROUTE },
-    { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE },
+    { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR, icon: LayoutDashboard },
+    { label: "Students", to: "/admin/students", icon: Users },
+    { label: "Academic Terms", to: ADMIN_TERMS_ROUTE, icon: CalendarClock },
+    { label: "Courses", to: ADMIN_COURSES_ROUTE, icon: BookOpen },
+    { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE, icon: Layers },
   ],
 };
 
