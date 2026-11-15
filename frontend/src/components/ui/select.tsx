@@ -75,7 +75,7 @@ export function Select({
       <SelectPrimitive.Trigger
         aria-label={ariaLabel}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-control border border-input bg-card px-3 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60",
           className,
         )}
       >
@@ -90,13 +90,13 @@ export function Select({
           alignItemWithTrigger={false}
           className="z-50"
         >
-          <SelectPrimitive.Popup className="max-h-64 min-w-(--anchor-width) overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+          <SelectPrimitive.Popup className="max-h-64 min-w-(--anchor-width) overflow-y-auto rounded-container border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
             {options.map((option) => (
               <SelectPrimitive.Item
                 key={option.value}
                 value={option.value}
                 disabled={option.disabled}
-                className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                className="flex cursor-default items-center gap-2 rounded-control px-3 py-2 text-sm outline-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground"
               >
                 <SelectPrimitive.ItemText className="flex-1">
                   {option.label}
