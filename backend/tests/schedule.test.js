@@ -11,6 +11,13 @@ jest.mock("../src/models", () => ({
   Course: { find: jest.fn() },
   CourseOffering: { find: jest.fn() },
   ActivityLog: { create: jest.fn() },
+  // No graduation plan fixes the student's courses (graduationPlanLock.service.js).
+  GraduationPlan: {
+    findOne: jest.fn(() => {
+      const q = { select: () => q, session: () => q, lean: async () => null };
+      return q;
+    }),
+  },
 }));
 
 /** Chainable stand-in for a Mongoose query that resolves to `result`. */

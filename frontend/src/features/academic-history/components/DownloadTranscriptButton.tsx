@@ -59,7 +59,6 @@ export function DownloadTranscriptButton({
     <div className="flex flex-col items-start gap-2">
       <Button
         size="lg"
-        className="h-11"
         disabled={isDownloading}
         aria-busy={isDownloading}
         onClick={handleClick}

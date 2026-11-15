@@ -100,7 +100,7 @@ export function PreferencesForm({
       <Button
         type="submit"
         size="lg"
-        className="h-11 self-start"
+        className="self-start"
         disabled={form.isSaving}
         aria-busy={form.isSaving}
       >

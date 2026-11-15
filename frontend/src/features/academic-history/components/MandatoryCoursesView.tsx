@@ -2,8 +2,10 @@ import { Info } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { ListPanel } from "@/components/ListPanel";
+import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useClientPagination } from "@/hooks/useClientPagination";
 
 import { fetchMandatoryCourses, mandatoryCoursesPath } from "../api";
 import { GRADE_LABEL, SEASON_LABEL, STATUS_LABEL, formatTerm } from "../labels";
@@ -78,6 +80,37 @@ const BASE_COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
   },
 ];
 
+/** The failed and unattended courses, one page at a time. */
+function MandatoryTable({
+  courses,
+  columns,
+}: {
+  courses: MandatoryCourse[];
+  columns: readonly DataTableColumn<MandatoryCourse>[];
+}) {
+  const { pageItems, meta, setPage, setPageSize } =
+    useClientPagination(courses);
+
+  return (
+    <>
+      <DataTable
+        caption="Failed and unattended courses"
+        columns={columns}
+        rows={pageItems}
+        getRowKey={(course) => course.courseId}
+        minWidthClass="min-w-[56rem]"
+      />
+      <div className="px-5 py-4">
+        <Pagination
+          meta={meta}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      </div>
+    </>
+  );
+}
+
 interface MandatoryCoursesViewProps {
   /** Database id of the advising student */
   studentId: string;
@@ -124,13 +157,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
               No failed or unattended courses.
             </p>
           ) : (
-            <DataTable
-              caption="Failed and unattended courses"
-              columns={columns}
-              rows={mandatoryCourses}
-              getRowKey={(course) => course.courseId}
-              minWidthClass="min-w-[56rem]"
-            />
+            <MandatoryTable courses={mandatoryCourses} columns={columns} />
           )}
         </ListPanel>
       )}

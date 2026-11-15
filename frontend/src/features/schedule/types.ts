@@ -32,6 +32,11 @@ export interface ScheduleView {
   entries: TemplateEntry[];
   /** Slots this schedule holds a seat in (advising drafts hold seats once saved). */
   reservedSlots?: string[];
+  /**
+   * A submitted or accepted graduation plan fixes this term's courses: a
+   * reopened draft may change slots only. Null (or absent) when none does.
+   */
+  graduationPlanLock?: { status: "SUBMITTED" | "ACCEPTED" } | null;
   /** Ready for Student Review and not yet processed: slot changes may be requested. */
   canRequestSlotChange?: boolean;
   groupNumber: number | null;

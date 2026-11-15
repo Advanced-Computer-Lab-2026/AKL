@@ -58,7 +58,17 @@ export function DraftSchedulePage() {
           studentId={studentId}
           entries={schedule?.entries ?? []}
           heldSlotIds={schedule?.reservedSlots ?? []}
-          scheduledCourses={schedule?.courses ?? []}          doneHref={doneHref}
+          scheduledCourses={schedule?.courses ?? []}
+          doneHref={doneHref}
+          coursesFixedReason={
+            schedule?.graduationPlanLock
+              ? `This student's graduation plan is ${
+                  schedule.graduationPlanLock.status === "ACCEPTED"
+                    ? "accepted"
+                    : "awaiting the coordinator's decision"
+                }, so this term's courses can't change. You can still change their slots.`
+              : null
+          }
           // #61: mandatory courses start ticked and stay ticked.
           mandatoryCodes={
             mandatory.state.status === "ready"

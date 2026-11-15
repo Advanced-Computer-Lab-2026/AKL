@@ -19,6 +19,7 @@ const AppError = require("../utils/AppError");
 const { creditHoursOf } = require("../utils/creditHours");
 const { getCurrentTerm } = require("../utils/term");
 const { findClash } = require("./scheduleEntry.service");
+const { findLockingPlan } = require("./graduationPlanLock.service");
 
 const PRIMARY_SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
 const SLOT_FIELDS = [...PRIMARY_SLOT_FIELDS, "lectureSlot2", "tutorialSlot2", "labSlot2"];
@@ -253,12 +254,13 @@ const buildEntriesView = (entries, { slotById, courseById }) => {
 };
 
 const toView = async (schedule, student) => {
-  const [lookups, template] = await Promise.all([
+  const [lookups, template, lockingPlan] = await Promise.all([
     loadEntryLookups([schedule.entries]),
     // A normal student's template is their tutorial (e.g. "T2"); advising schedules have none.
     schedule.template
       ? ScheduleTemplate.findById(schedule.template).select("templateIdentifier").lean()
       : null,
+    schedule.scheduleType === ScheduleType.ADVISING ? findLockingPlan(student._id) : null,
   ]);
   const { courses, week, daysOff } = buildEntriesView(schedule.entries, lookups);
 
@@ -286,6 +288,9 @@ const toView = async (schedule, student) => {
     // Slots this schedule already holds a seat in: the draft editor lets them
     // be re-picked even when full, since changing them back costs no seat.
     reservedSlots: (schedule.reservedSlots ?? []).map(String),
+    // A submitted or accepted graduation plan fixes this term's courses: the
+    // draft editor may change slots only (graduationPlanLock.service.js).
+    graduationPlanLock: lockingPlan ? { status: lockingPlan.status } : null,
     // The student sees an advising schedule read-only once it is Ready for
     // Student Review; until it is processed, that state is the window for
     // pre-processing slot-change requests (whose request feature plugs in here).

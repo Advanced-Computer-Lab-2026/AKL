@@ -161,4 +161,6 @@ module.exports = Object.freeze({
     "DEFERRAL_RESTRICTED_PAIR",
   ]),
   CalendarProvider: values(["GOOGLE", "MICROSOFT"]),
+  // A rejected plan goes back to DRAFT (Req 113), so there is no REJECTED status.
+  GraduationPlanStatus: values(["DRAFT", "SUBMITTED", "ACCEPTED"]),
 });

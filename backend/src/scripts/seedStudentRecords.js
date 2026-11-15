@@ -64,6 +64,67 @@ const GRADE_POINTS = {
 
 /** Past terms, so transcripts have whole years to show. All end before the mock term starts. */
 const PAST_TERMS = {
+  // Older terms, only used by the senior-year students' longer histories (SENIOR_OUTCOMES).
+  S2122: {
+    academicYear: "2021-2022",
+    season: "SPRING",
+    ...toTermDates({
+      termStart: "2022-02-01",
+      termEnd: "2022-06-30",
+      teachingStart: "2022-02-10",
+      teachingEnd: "2022-06-10",
+      advisingDeadline: "2022-02-20",
+      swapDeadline: "2022-03-01",
+    }),
+  },
+  W2223: {
+    academicYear: "2022-2023",
+    season: "WINTER",
+    ...toTermDates({
+      termStart: "2022-09-01",
+      termEnd: "2023-01-31",
+      teachingStart: "2022-09-20",
+      teachingEnd: "2023-01-10",
+      advisingDeadline: "2022-10-15",
+      swapDeadline: "2022-10-31",
+    }),
+  },
+  S2223: {
+    academicYear: "2022-2023",
+    season: "SPRING",
+    ...toTermDates({
+      termStart: "2023-02-01",
+      termEnd: "2023-06-30",
+      teachingStart: "2023-02-10",
+      teachingEnd: "2023-06-10",
+      advisingDeadline: "2023-02-20",
+      swapDeadline: "2023-03-01",
+    }),
+  },
+  W2324: {
+    academicYear: "2023-2024",
+    season: "WINTER",
+    ...toTermDates({
+      termStart: "2023-09-01",
+      termEnd: "2024-01-31",
+      teachingStart: "2023-09-20",
+      teachingEnd: "2024-01-10",
+      advisingDeadline: "2023-10-15",
+      swapDeadline: "2023-10-31",
+    }),
+  },
+  S2324: {
+    academicYear: "2023-2024",
+    season: "SPRING",
+    ...toTermDates({
+      termStart: "2024-02-01",
+      termEnd: "2024-06-30",
+      teachingStart: "2024-02-10",
+      teachingEnd: "2024-06-10",
+      advisingDeadline: "2024-02-20",
+      swapDeadline: "2024-03-01",
+    }),
+  },
   W2425: {
     academicYear: "2024-2025",
     season: "WINTER",
@@ -299,6 +360,65 @@ const generateRecords = (student, curriculum) => {
   });
 };
 
+/**
+ * Senior-year students for graduation plans (Reqs 103-115): by email, the courses that did NOT go
+ * through the first time. Every other course of a semester before their current one is PASSED.
+ * - FAILED_ALL: failed every sitting. The second makeup only exists for a student with one or two
+ *   failed courses, so only Yasmin (one failed course) gets it.
+ * - FAILED_TWICE: failed the regular exam and the first makeup, for a student with three failed courses.
+ * - UNATTENDED: never taken, so it only appears under remaining courses.
+ * What each has left over for the graduation plan:
+ * - Ahmed: nothing from earlier semesters. Tarek: nothing either, but semester 10 alone (28h) is over his limit.
+ * - Yasmin: one failed course (CSEN 502), the exit-exam case.
+ * - Nermine: three failed semester 5 courses, too many for an exit exam.
+ * - Lina: one unattended semester 6 course (DMET 601).
+ * Course seasons are not touched; they come from the curriculum as seeded.
+ */
+const SENIOR_OUTCOMES = {
+  "ahmed.tawfik@student.guc.edu.eg": {},
+  "yasmin.hosny@student.guc.edu.eg": { "CSEN 502": "FAILED_ALL" },
+  "tarek.elsayed@student.guc.edu.eg": {},
+  "nermine.salah@student.guc.edu.eg": {
+    "DMET 501": "FAILED_TWICE",
+    "DMET 502": "FAILED_TWICE",
+    "MATH 501": "FAILED_TWICE",
+  },
+  "lina.farouk@student.guc.edu.eg": { "DMET 601": "UNATTENDED" },
+};
+
+/** The terms of a senior student's history, oldest first. The last one is the term before the current one. */
+const SENIOR_TERMS_OLDEST_FIRST = ["S2122", "W2223", "S2223", "W2324", "S2324", "W2425", "S2425", "W2526", "S2526"];
+
+/**
+ * Past records for a senior-year student in the RECORDS format: one term per semester before the
+ * current one, ending with the term before the current one, graded around their GPA.
+ */
+const generateSeniorRecords = (student, curriculum) => {
+  const random = randomFor(student.email);
+  const { currentSemester, gpa = 2.5 } = student.studentProfile;
+  const outcomes = SENIOR_OUTCOMES[student.email];
+  const past = currentSemester - 1;
+  const termOf = (semester) => SENIOR_TERMS_OLDEST_FIRST[SENIOR_TERMS_OLDEST_FIRST.length - past + semester - 1];
+  const passingGrade = () => nearestPassingGrade(gpa + (random() - 0.5) * 1.4);
+
+  return curriculum
+    .filter((course) => course.recommendedSemester <= past)
+    .sort((a, b) => a.recommendedSemester - b.recommendedSemester || a.code.localeCompare(b.code))
+    .map(({ code, recommendedSemester }) => {
+      const termKey = termOf(recommendedSemester);
+      switch (outcomes[code]) {
+        case "FAILED_ALL":
+          return [code, termKey, "FAILED", [["REGULAR", "F"], ["FIRST_MAKEUP", "F"], ["SECOND_MAKEUP", "F"]]];
+        case "FAILED_TWICE":
+          return [code, termKey, "FAILED", [["REGULAR", "F"], ["FIRST_MAKEUP", "F"]]];
+        case "UNATTENDED":
+          return [code, termKey, "UNATTENDED", []];
+        default:
+          return [code, termKey, "PASSED", [["REGULAR", passingGrade()]]];
+      }
+    });
+};
+
 /** The student's curriculum, the same courses academic history uses. */
 const findCurriculum = (profile) =>
   Course.find({ faculty: profile.faculty ?? "MET", majors: profile.major, isAvailable: true })
@@ -481,13 +601,18 @@ const main = async () => {
 
   for (const [index, student] of students.entries()) {
     const { email } = student;
-    const records = RECORDS[email] ?? generateRecords(student, await findCurriculum(student.studentProfile));
+    const curriculum = await findCurriculum(student.studentProfile);
+    const records =
+      RECORDS[email] ??
+      (SENIOR_OUTCOMES[email] ? generateSeniorRecords(student, curriculum) : generateRecords(student, curriculum));
     const count = await seedEnrollments(student, terms, records);
     console.log(`${email}: ${count} enrollments upserted${RECORDS[email] ? "" : " (generated)"}`);
     const hours = await syncCompletedHours(student);
     console.log(`${email}: completed hours set to ${hours}`);
 
-    const removals = REMOVAL_REQUESTS[email] ?? (await generatedRemovals(student, index));
+    // The senior students get no removal requests: their failed courses are what the exit exam is for.
+    const removals =
+      REMOVAL_REQUESTS[email] ?? (SENIOR_OUTCOMES[email] ? [] : await generatedRemovals(student, index));
     if (removals.length > 0) {
       const added = await seedRemovalRequests(student, currentTerm, coordinator, removals);
       console.log(`${email}: ${added} mandatory removal requests upserted`);

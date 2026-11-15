@@ -17,6 +17,8 @@ import {
 import {
   ADVISING_STUDENT_DETAILS_ROUTE,
   EXTRA_HOURS_REQUEST_ROUTE,
+  GRADUATION_PLAN_EDITOR_ROUTE,
+  GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
@@ -35,6 +37,8 @@ import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
 import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { GraduationPlanEditorPage } from "@/pages/GraduationPlanEditorPage";
+import { GraduationPlansPage } from "@/pages/GraduationPlansPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -117,6 +121,14 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
+          />
+          <Route
+            path={GRADUATION_PLANS_PATH}
+            element={<GraduationPlansPage />}
+          />
+          <Route
+            path={GRADUATION_PLAN_EDITOR_ROUTE}
+            element={<GraduationPlanEditorPage />}
           />
           <Route
             path={ADVISING_STUDENT_DETAILS_ROUTE}

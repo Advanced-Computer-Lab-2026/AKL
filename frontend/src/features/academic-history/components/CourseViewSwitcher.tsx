@@ -14,6 +14,8 @@ interface CourseViewSwitcherProps<Id extends string> {
   onSelect: (id: Id) => void;
   /** Prefix for the tab and panel ids, so the panel can point back at its tab. */
   idPrefix: string;
+  /** The word before the buttons; "Courses" by default. */
+  label?: string;
 }
 
 /**
@@ -25,6 +27,7 @@ export function CourseViewSwitcher<Id extends string>({
   selected,
   onSelect,
   idPrefix,
+  label = "Courses",
 }: CourseViewSwitcherProps<Id>) {
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const index = views.findIndex((view) => view.id === selected);
@@ -53,7 +56,7 @@ export function CourseViewSwitcher<Id extends string>({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span id={`${idPrefix}-label`} className="text-sm font-semibold">
-        Courses:
+        {label}:
       </span>
       <div
         role="tablist"

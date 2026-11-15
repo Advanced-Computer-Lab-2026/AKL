@@ -37,7 +37,7 @@ export function CsvFilePicker({
         type="button"
         size="lg"
         variant={variant}
-        className="h-11 self-start"
+        className="self-start"
         onClick={() => inputRef.current?.click()}
       >
         <FileUp />

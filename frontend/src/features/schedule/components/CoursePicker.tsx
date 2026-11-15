@@ -24,6 +24,8 @@ interface CoursePickerProps {
   isRecommended?: (option: OfferingOption) => boolean;
   /** Courses that must stay ticked (mandatory). */
   isLocked?: (option: OfferingOption) => boolean;
+  /** Courses that can be neither ticked nor unticked; their slots can still change. */
+  isFixed?: (option: OfferingOption) => boolean;
   /** Keeps chosen (and overlapping) lectures in every dropdown; for advising drafts. */
   showTakenSlots?: boolean;
   /** Keeps the search field open instead of behind a toggle button. */
@@ -60,6 +62,7 @@ export function CoursePicker({
   getExtra,
   isRecommended,
   isLocked,
+  isFixed,
   showTakenSlots = false,
   isSearchAlwaysVisible = false,
   isCompact = false,
@@ -219,6 +222,7 @@ export function CoursePicker({
                     }
                     extra={getExtra?.(option.offering)}
                     isLocked={isLocked?.(option)}
+                    isFixed={isFixed?.(option)}
                     showCapacity={showCapacity}
                     isHeld={isHeld}
                     ineligibleReasons={getIneligibleReasons?.(option)}                    takenBy={

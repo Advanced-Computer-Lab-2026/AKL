@@ -43,6 +43,8 @@ interface LectureRowProps {
   extra?: ExtraSlots;
   /** Mandatory course: stays ticked. */
   isLocked?: boolean;
+  /** The course set is fixed (e.g. by a graduation plan): only its slots can change. */
+  isFixed?: boolean;
   /** Slots already chosen elsewhere, other than this dropdown's own; they are hidden from its choices. */
   takenBy?: (index: number) => SlotOption[];
   /** Shows remaining seats and picks slots with toggle buttons instead of dropdowns. */
@@ -156,6 +158,7 @@ export function LectureRow({
   onPick,
   extra,
   isLocked,
+  isFixed = false,
   takenBy,
   showCapacity = false,
   isHeld = () => false,
@@ -206,7 +209,7 @@ export function LectureRow({
             type="checkbox"
             className="size-4 shrink-0 accent-primary"
             checked={isChosen}
-            disabled={isLocked}
+            disabled={isLocked || isFixed}
             aria-describedby={isIneligible ? `${id}-ineligible` : undefined}
             onChange={(event) => {
               onToggle(event.target.checked);
