@@ -1,9 +1,6 @@
 import { apiRequest, apiRequestPage, type PageMeta } from "@/lib/api";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
-/** Whether a student's remaining courses fit the next term (the server decides). */
-export type Readiness = "READY" | "EXIT_EXAM_POSSIBLE" | "NOT_READY";
-
 export interface GraduationCandidate {
   id: string;
   /** "56-50101" */
@@ -14,21 +11,20 @@ export interface GraduationCandidate {
   /** Major value ("CS", "DMET"). */
   major: string | null;
   currentSemester: number;
-  readiness: {
-    status: Readiness;
-    /** The term the plan is for: the one after the term in progress. */
-    targetTerm: { season: string; academicYear: string };
-    /** The student's standard hour allowance for a term; null where none is defined. */
-    allowedHours: number | null;
-    /** Hours of the remaining courses that can be placed in the next term. */
-    placeableHours: number;
-    overBy: number;
-    /** Remaining courses that cannot be placed (not offered that season, or prerequisites missing). */
-    blockedCount: number;
-  };
-  /** The plan this advisor can see for the student (their own draft, or a submitted one). */
-  plan: { id: string; status: "DRAFT" | "SUBMITTED" | "ACCEPTED" } | null;
+  /** This term's advising schedule is PROCESSED, so a plan can be made. */
+  scheduleProcessed: boolean;
+  /** Not processed because it was reopened. */
+  scheduleReopened: boolean;
+  /** The plan this advisor can see for the student (any status, including a previous advisor's draft). */
+  plan: {
+    id: string;
+    status: PlanStatus;
+    /** The coordinator's latest decision; REJECTED with status DRAFT means it came back. */
+    decision: "ACCEPTED" | "REJECTED" | null;
+  } | null;
 }
+
+export type PlanStatus = "DRAFT" | "SUBMITTED" | "ACCEPTED";
 
 export interface GraduationCandidatesMeta extends PageMeta {
   totalPages: number;
@@ -55,37 +51,71 @@ export function fetchGraduationCandidates(
   );
 }
 
+export interface PlanTermRef {
+  season: "WINTER" | "SPRING" | "SUMMER";
+  /** "2026-2027" */
+  academicYear: string;
+}
+
+/** A course assigned to one of the plan terms. */
+export interface PlanAssignment extends PlanTermRef {
+  courseId: string;
+}
+
+export interface PlanTerm extends PlanTermRef {
+  /** The term in progress: shown first, fixed to its processed schedule. */
+  isCurrent: boolean;
+  /** The semester the student is in during this term (Summer keeps the one before). */
+  semester: number;
+  /** The standard allowance for that semester; null where none is defined. */
+  standardHours: number | null;
+  /** Paid or deferred extra hours (term in progress only). */
+  extraHours: number;
+  allowedHours: number | null;
+  /** The courses of the processed schedule (term in progress only). */
+  registered: {
+    courseId: string;
+    courseCode: string;
+    name: string;
+    creditHours: number;
+  }[];
+}
+
+export type PrerequisiteState =
+  "PASSED" | "IN_PROGRESS" | "FAILED" | "UNATTENDED" | "NONE";
+
 export interface PlanCourse {
   courseId: string;
   courseCode: string;
   name: string;
   creditHours: number;
-  prerequisites: string[];
-  /** The student failed this course before, so an exit exam could cover it. */
-  previouslyFailed: boolean;
-  /** False when it can't go in the next term (see `problems`). */
-  canPlace: boolean;
-  problems: (
-    | { type: "NOT_OFFERED_IN_SEASON"; season: string }
-    | { type: "UNMET_PREREQUISITES"; courseCodes: string[] }
-  )[];
-}
-
-export interface StudentPlanReadiness {
-  status: Readiness;
-  targetTerm: { season: string; academicYear: string };
-  allowedHours: number | null;
-  placeableHours: number;
-  overBy: number;
-  blockedCount: number;
-  /** Every remaining course, with whether it can be placed. */
-  courses: PlanCourse[];
+  /** The semester the curriculum gives this course in. */
+  recommendedSemester: number;
+  /** The student failed or didn't attend it before. */
+  history: "FAILED" | "UNATTENDED" | null;
+  /** Mandatory per Reqs 61/63 (failed or unattended, not removed). */
+  isMandatory: boolean;
+  /** Keys ("SPRING 2026-2027") of the plan terms that offer it. */
+  offeredIn: string[];
+  prerequisites: {
+    courseId: string;
+    courseCode: string;
+    state: PrerequisiteState;
+  }[];
 }
 
 export interface GraduationPlan {
   id: string;
-  status: "DRAFT" | "SUBMITTED" | "ACCEPTED";
-  courseIds: string[];
+  status: PlanStatus;
+  assignments: PlanAssignment[];
+  submittedAt: string | null;
+  /** The coordinator's latest decision (Req 113). */
+  decision: {
+    outcome: "ACCEPTED" | "REJECTED";
+    note: string;
+    decidedAt: string | null;
+  } | null;
+  updatedAt: string;
 }
 
 export interface StudentGraduationPlan {
@@ -97,7 +127,16 @@ export interface StudentGraduationPlan {
     currentSemester: number;
   };
   plan: GraduationPlan | null;
-  readiness: StudentPlanReadiness;
+  /** The term in progress (fixed), then the three planned terms. */
+  terms: PlanTerm[];
+  /** Every remaining course. */
+  courses: PlanCourse[];
+  /** The most hours a term may hold (34). */
+  maxTermHours: number;
+  /** This term's advising schedule is PROCESSED; until then the plan can't be changed. */
+  scheduleProcessed: boolean;
+  /** It isn't processed because it was reopened (a draft plan was deleted then). */
+  scheduleReopened: boolean;
 }
 
 /** One student's plan (or null) with the check of every remaining course. */
@@ -108,16 +147,28 @@ export function fetchStudentPlan(token: string, studentId: string) {
   );
 }
 
-/** Creates the draft (Req 103) or, when one exists, replaces its courses (Req 104/106). */
+/** Creates the draft (Req 103) or, when one exists, replaces its assignments (Reqs 104, 106). */
 export function saveStudentPlan(
   token: string,
   studentId: string,
-  courseIds: string[],
+  assignments: PlanAssignment[],
   isNew: boolean,
 ) {
   return apiRequest<{ plan: GraduationPlan }>(
     `/graduation-plans/students/${encodeURIComponent(studentId)}`,
-    { token, method: isNew ? "POST" : "PUT", body: { courseIds } },
+    { token, method: isNew ? "POST" : "PUT", body: { assignments } },
+  );
+}
+
+/** Saves the draft with these assignments and submits it to the coordinator (Req 107). */
+export function submitStudentPlan(
+  token: string,
+  studentId: string,
+  assignments: PlanAssignment[],
+) {
+  return apiRequest<{ plan: GraduationPlan }>(
+    `/graduation-plans/students/${encodeURIComponent(studentId)}/submit`,
+    { token, method: "POST", body: { assignments } },
   );
 }
 

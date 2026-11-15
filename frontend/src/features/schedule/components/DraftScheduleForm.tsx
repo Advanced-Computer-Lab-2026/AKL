@@ -49,6 +49,11 @@ interface DraftScheduleFormProps {
   eligibility?: CourseEligibility | null;
   /** The saved schedule's courses, to name drafted courses whose offering is no longer listed. */
   scheduledCourses?: ScheduleView["courses"];
+  /**
+   * Why the draft's courses can't change (a submitted or accepted graduation
+   * plan fixes them); only slots can. Null when courses can change.
+   */
+  coursesFixedReason?: string | null;
 }
 
 /** Offering id -> picked slot ids; courses not in the draft are absent. */
@@ -76,6 +81,7 @@ export function DraftScheduleForm({
   heldSlotIds = [],
   eligibility = null,
   scheduledCourses = [],
+  coursesFixedReason = null,
 }: DraftScheduleFormProps) {
   // Offering id -> why the student can't take it at all: these block saving,
   // so such courses are hidden/greyed out (absent when they can).
@@ -178,6 +184,7 @@ export function DraftScheduleForm({
   );
 
   const toggle = (offering: string, isIncluded: boolean) => {
+    if (coursesFixedReason) return;
     setOverlapError(null);
     setPicks((current) => {
       const next = { ...current };
@@ -343,6 +350,12 @@ export function DraftScheduleForm({
         </Alert>
       )}
 
+      {coursesFixedReason && (
+        <Alert variant="info" className="shrink-0">
+          {coursesFixedReason}
+        </Alert>
+      )}
+
       {context}
 
       {creditHours && (
@@ -358,6 +371,7 @@ export function DraftScheduleForm({
           semester={0}
           onToggle={toggle}
           isLocked={isMandatory}
+          isFixed={coursesFixedReason ? () => true : undefined}
           showTakenSlots
           isSearchAlwaysVisible
           isCompact

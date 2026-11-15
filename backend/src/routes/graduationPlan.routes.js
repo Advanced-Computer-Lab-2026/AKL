@@ -13,9 +13,8 @@ const { candidatesQuerySchema, createPlanSchema } = require("../validators/gradu
 const controller = require("../controllers/graduationPlan.controller");
 
 /**
- * GET /api/graduation-plans/candidates: the advising students who may get a
- * graduation plan (semester 9 and up), each with a readiness check for their
- * last term and the plan the advisor can see. Query: q (student ID, name or
+ * GET /api/graduation-plans/candidates: the advisor's own advising students who
+ * may get a graduation plan (semester 9 and up), with the plan the advisor can see. Query: q (student ID, name or
  * GUC email), page, limit. Allowed: active ADVISOR.
  */
 router.get(
@@ -28,8 +27,8 @@ router.get(
 );
 
 /**
- * GET /api/graduation-plans/students/:studentId: one student's plan (or null)
- * and the readiness check. An advisor sees only their own plans; a coordinator
+ * GET /api/graduation-plans/students/:studentId: one student's plan (or null),
+ * the plan terms and every remaining course. An advisor sees only their own plans; a coordinator
  * only submitted ones. Allowed: ADVISOR, COORDINATOR.
  */
 router.get(
@@ -41,9 +40,11 @@ router.get(
 
 /**
  * POST /api/graduation-plans/students/:studentId (Req 103): creates a private
- * draft for the student's next term. Body: { courseIds?: string[] }. Allowed:
+ * draft for the three terms after the term in progress. Body: { assignments?: { courseId, season, academicYear }[] }. Allowed:
  * active ADVISOR. Errors: 400 NOT_ELIGIBLE_FOR_PLAN, COURSE_NOT_REMAINING,
- * COURSE_CANNOT_BE_PLACED; 404 STUDENT_NOT_FOUND; 409 PLAN_ALREADY_EXISTS.
+ * COURSE_ASSIGNED_TWICE, TERM_NOT_IN_PLAN, CURRENT_TERM_FIXED, COURSE_NOT_OFFERED,
+ * PREREQUISITES_NOT_MET, TERM_OVER_MAX_HOURS (a term above 34 h); 404 STUDENT_NOT_FOUND;
+ * 409 PLAN_ALREADY_EXISTS, SCHEDULE_NOT_PROCESSED (this term's schedule isn't processed).
  */
 router.post(
   "/students/:studentId",
@@ -56,9 +57,9 @@ router.post(
 
 /**
  * PUT /api/graduation-plans/students/:studentId (Reqs 104, 106): replaces the
- * courses of the advisor's own draft. Body: { courseIds: string[] }. Allowed:
- * active ADVISOR. Errors: 404 PLAN_NOT_FOUND; 409 PLAN_NOT_EDITABLE; course
- * errors as for POST.
+ * assignments of the advisor's own draft. Body: { assignments }. Allowed:
+ * active ADVISOR. Errors: 404 PLAN_NOT_FOUND; 409 PLAN_NOT_EDITABLE,
+ * SCHEDULE_NOT_PROCESSED; course errors as for POST.
  */
 router.put(
   "/students/:studentId",
@@ -67,6 +68,22 @@ router.put(
   requireActiveAdvisor,
   validate(createPlanSchema),
   controller.updatePlanForStudent,
+);
+
+/**
+ * POST /api/graduation-plans/students/:studentId/submit (Req 107): saves the
+ * advisor's draft with these assignments and submits it to the coordinator.
+ * Body: { assignments }. Allowed: active ADVISOR. Errors: 400 PLAN_INCOMPLETE
+ * (a remaining course is unassigned) and the course errors as for POST;
+ * 404 PLAN_NOT_FOUND; 409 PLAN_NOT_EDITABLE, SCHEDULE_NOT_PROCESSED.
+ */
+router.post(
+  "/students/:studentId/submit",
+  authenticate,
+  requireRole(Role.ADVISOR),
+  requireActiveAdvisor,
+  validate(createPlanSchema),
+  controller.submitPlanForStudent,
 );
 
 /**

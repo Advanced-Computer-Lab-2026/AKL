@@ -59,15 +59,15 @@ All seeded accounts use the same password: `SEED_PASSWORD`, or `Jadwal-Dev-2026!
 | `laila.mahmoud@student.guc.edu.eg` | Student, advising | Failed courses, no advisor yet |
 | `hana.tarek@student.guc.edu.eg` | Student, normal | Inactive, so login returns 403 |
 
-Senior-year advising students, for graduation plans (they are the only ones the Graduation Plans list shows, from semester 9 up). Each has a full history and a processed schedule for the current Winter term. The next term is Spring, so what is left over decides their readiness. Run `npm run seed` and then `npm run seed:records` (from `backend/`):
+Senior-year advising students, for graduation plans (the Graduation Plans list shows only the signed-in advisor's own students, from semester 9 up). Each has a full history and a processed schedule for the current Winter term. A plan covers the term in progress and the two after it (Winter, Spring, Summer). Run `npm run seed` and then `npm run seed:records` (from `backend/`):
 
-| Email | Student | Readiness |
+| Email | Student | What to try |
 |---|---|---|
-| `ahmed.tawfik@student.guc.edu.eg` | CS, semester 10, advised by Nada | Ready: CSEN 9045 and HUMA 1001 are left (8h of 24h) |
-| `lina.farouk@student.guc.edu.eg` | DMET, semester 10, advised by Nada | Ready: DMET 8491, HUMA 1001 and the unattended DMET 601 are left (12h of 24h) |
-| `yasmin.hosny@student.guc.edu.eg` | CS, semester 10, advised by Omar | Exit exam possible: one failed course (CSEN 502, failed all three sittings) is not offered in Spring |
-| `nermine.salah@student.guc.edu.eg` | DMET, semester 10, advised by Omar | Not ready: three failed courses (DMET 501, DMET 502, MATH 501) are not offered in Spring |
-| `tarek.elsayed@student.guc.edu.eg` | CS, semester 9, probation, advised by Nada | Not ready: all of semester 10 (28h) is left against his 18h limit |
+| `ahmed.tawfik@student.guc.edu.eg` | CS, semester 10, advised by Nada | CSEN 9045 and HUMA 1001 are left (8 h); 24 h allowed per term |
+| `lina.farouk@student.guc.edu.eg` | DMET, semester 10, advised by Nada | DMET 8491, HUMA 1001 and the unattended DMET 601 are left |
+| `yasmin.hosny@student.guc.edu.eg` | CS, semester 10, advised by Omar | One failed course left (CSEN 502) |
+| `nermine.salah@student.guc.edu.eg` | DMET, semester 10, advised by Omar | Three failed courses left (DMET 501, DMET 502, MATH 501) |
+| `tarek.elsayed@student.guc.edu.eg` | CS, semester 9, probation, advised by Nada | All of semester 10 (28 h) left; 18 h allowed per term, so the hours bar turns yellow above 18 and red above 34 |
 
 Seeded courses in odd semesters are offered in Winter, in even semesters in Spring (placeholder: the curriculum sheet has no season data).
 

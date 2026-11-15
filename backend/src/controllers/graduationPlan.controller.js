@@ -4,7 +4,14 @@
  */
 
 const asyncHandler = require("../utils/asyncHandler");
-const { createPlan, getStudentPlan, listCandidates, updatePlan, deletePlan } = require("../services/graduationPlan.service");
+const {
+  createPlan,
+  getStudentPlan,
+  listCandidates,
+  updatePlan,
+  submitPlan,
+  deletePlan,
+} = require("../services/graduationPlan.service");
 
 /** GET /api/graduation-plans/candidates */
 const getCandidates = asyncHandler(async (req, res) => {
@@ -21,13 +28,18 @@ const getPlanForStudent = asyncHandler(async (req, res) => {
 const createPlanForStudent = asyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
-    data: await createPlan(req.user, req.params.studentId, req.body.courseIds),
+    data: await createPlan(req.user, req.params.studentId, req.body.assignments),
   });
 });
 
 /** PUT /api/graduation-plans/students/:studentId */
 const updatePlanForStudent = asyncHandler(async (req, res) => {
-  res.json({ success: true, data: await updatePlan(req.user, req.params.studentId, req.body.courseIds) });
+  res.json({ success: true, data: await updatePlan(req.user, req.params.studentId, req.body.assignments) });
+});
+
+/** POST /api/graduation-plans/students/:studentId/submit */
+const submitPlanForStudent = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await submitPlan(req.user, req.params.studentId, req.body.assignments) });
 });
 
 /** DELETE /api/graduation-plans/students/:studentId */
@@ -36,4 +48,6 @@ const deletePlanForStudent = asyncHandler(async (req, res) => {
   res.json({ success: true, data: null });
 });
 
-module.exports = { deletePlanForStudent, updatePlanForStudent, getCandidates, getPlanForStudent, createPlanForStudent };
+module.exports = {
+  submitPlanForStudent,
+  deletePlanForStudent, updatePlanForStudent, getCandidates, getPlanForStudent, createPlanForStudent };

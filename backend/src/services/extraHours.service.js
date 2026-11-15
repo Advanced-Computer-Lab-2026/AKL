@@ -3,6 +3,7 @@ const M = require("../models");
 const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const { recordTransaction } = require("./walletTransaction.service");
+const { assertCoursesUnchanged } = require("./graduationPlanLock.service");
 const { fail, transaction, audit, fence } = R;
 const getRequest = async (actor, id, session) => {
   const request = await M.ExtraHoursRequest.findById(id).session(session);
@@ -209,6 +210,8 @@ const activate = async (actor, request, method, session, gatewayReference) => {
   // held from the draft save); only the others are added.
   const inDraft = new Set(schedule.entries.map((e) => String(e.course)));
   const added = request.entries.filter((e) => !inDraft.has(String(e.course)));
+  // A submitted or accepted graduation plan fixes this term's courses.
+  await assertCoursesUnchanged(schedule.student, schedule.entries, [...schedule.entries, ...added], session);
   schedule.entries.push(...added.map((e) => e.toObject()));
   // The added courses' slots take their seats like any assigned draft slot.
   await R.holdSeats(schedule, R.ids(added), session, added);

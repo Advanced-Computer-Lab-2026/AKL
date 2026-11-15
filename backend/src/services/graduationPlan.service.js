@@ -1,39 +1,81 @@
 /**
  * @file graduationPlan.service.js
- * @description Reqs 103-106: an advisor's graduation plan for one of their own
- * advising students' LAST term. Every remaining course is placed in the single
- * next term, after which the student graduates.
+ * @description Reqs 103-107, 113: an advisor's graduation plan for one of
+ * their own advising students. The plan shows the term in progress, fixed to
+ * the courses of the student's processed schedule, and covers the next Winter,
+ * Spring and Summer after it. Every remaining course is assigned to one of
+ * those three terms that offers it.
  *
- * Who is listed: the advisor's advising students from semester 9 up (the
- * curriculum has 10 semesters), so a junior never appears. Creating a plan is
- * always allowed for them; submitting (Req 107) will be blocked until the plan fits.
+ * A plan can be created, edited or submitted only once the student's schedule
+ * for the term in progress is PROCESSED (not a draft, not reopened).
+ * Statuses: DRAFT (private), SUBMITTED (read-only, awaiting the coordinator),
+ * ACCEPTED (read-only). A rejection returns the plan to DRAFT with the
+ * coordinator's decision kept, so it can be fixed and submitted again.
  *
- * A course can be placed in the next term only when it is offered in that
- * term's season and every prerequisite is already passed (there is no earlier
- * term in the plan). The term's hours must fit the student's standard
- * allowance. Exactly one blocked course that the student previously failed may
- * later be covered by an approved exit exam (Req 108), so it is flagged.
+ * Rules agreed with the requirement owner:
+ * - A course can go in a plan term when that term offers it: a published
+ *   offering for the term (Req 27) or the course's catalogue offering season
+ *   (Reqs 19, 54, 103).
+ * - Prerequisites: a PASSED or FAILED prerequisite counts as taken (a failed
+ *   prerequisite does not block). One the student is taking now counts for the
+ *   planned terms. One planned in an earlier plan term counts too. One that
+ *   was never taken or was UNATTENDED locks the course.
+ * - Hours: each planned term is allowed the student's standard allowance for
+ *   the semester they will be in (Req 59). 34 hours is the maximum per term
+ *   for everyone (Req 83).
+ * - A draft can be saved in any state except with a term above 34 hours (Req 106).
+ *   Submitting also needs every remaining course assigned (Req 107).
  */
 
-const { GraduationPlan, User } = require("../models");
-const { AdvisingStatus, GraduationPlanStatus, Role, Season, StudentType } = require("../models/enums");
+const {
+  AcademicTerm,
+  ActivityLog,
+  Course,
+  CourseEnrollment,
+  CourseOffering,
+  ExtraHoursRequest,
+  GraduationPlan,
+  Schedule,
+  User,
+} = require("../models");
+const {
+  AdvisingStatus,
+  AdvisingWorkflowStatus,
+  EnrollmentStatus,
+  GraduationPlanStatus,
+  PublicationStatus,
+  Role,
+  ScheduleType,
+  Season,
+  StudentType,
+} = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { DEFAULT_LIMIT, DEFAULT_PAGE } = require("../config/constants");
 const { getCurrentTerm } = require("../utils/term");
 const { allowance } = require("./extraHoursRules.service");
 const { findAdvisingStudent, getAcademicHistory } = require("./academicHistory.service");
+const { getMandatoryCourses } = require("./mandatoryCourses.service");
 
 /** First semester whose students may get a graduation plan. */
 const GRADUATION_MIN_SEMESTER = 9;
 
+/** The most hours any term of a graduation plan may hold (Req 83). */
+const MAX_TERM_HOURS = 34;
+
 /** A student has at most one of these at a time. */
 const ACTIVE_STATUSES = Object.freeze(Object.values(GraduationPlanStatus));
+/** Plans that fix the term's courses (graduationPlanLock.service.js). */
+const LOCKING_STATUSES = Object.freeze([GraduationPlanStatus.SUBMITTED, GraduationPlanStatus.ACCEPTED]);
 
-const READINESS = Object.freeze({
-  READY: "READY",
-  EXIT_EXAM_POSSIBLE: "EXIT_EXAM_POSSIBLE",
-  NOT_READY: "NOT_READY",
+/** What the student has done with a prerequisite, best first. */
+const PREREQ_STATE = Object.freeze({
+  PASSED: "PASSED",
+  IN_PROGRESS: "IN_PROGRESS",
+  FAILED: "FAILED",
+  UNATTENDED: "UNATTENDED",
+  NONE: "NONE",
 });
+const STATE_RANK = ["PASSED", "IN_PROGRESS", "FAILED", "UNATTENDED", "NONE"];
 
 const NEXT_SEASON = Object.freeze({
   [Season.WINTER]: Season.SPRING,
@@ -44,9 +86,6 @@ const NEXT_SEASON = Object.freeze({
 /**
  * The term after the given one. The academic year runs Winter, Spring, Summer,
  * so only moving on to the next Winter changes it ("2025-2026" -> "2026-2027").
- *
- * @param {{ season: string, academicYear: string }} term
- * @returns {{ season: string, academicYear: string }}
  */
 const nextTerm = ({ season, academicYear }) => {
   const next = NEXT_SEASON[season];
@@ -55,136 +94,388 @@ const nextTerm = ({ season, academicYear }) => {
   return { season: next, academicYear: `${start + 1}-${end + 1}` };
 };
 
-const sum = (courses) => courses.reduce((total, course) => total + course.creditHours, 0);
+/** The term in progress (shown, fixed) and the three planned terms after it. */
+const planTerms = (current) => {
+  const terms = [{ season: current.season, academicYear: current.academicYear }];
+  for (let i = 0; i < 3; i += 1) terms.push(nextTerm(terms[i]));
+  return terms;
+};
+
+/** "SPRING 2026-2027": one key per plan term. */
+const termKey = (term) => `${term.season} ${term.academicYear}`;
+
+const termLabel = (term) => `${term.season.charAt(0)}${term.season.slice(1).toLowerCase()} ${term.academicYear}`;
 
 /**
- * Pure rules: which remaining courses can go in the next term and whether the
- * student is ready.
- *
- * @param {Object} input
- * @param {Object[]} input.remaining - Remaining courses (academic history shape).
- * @param {Set<string>} input.passedIds - Ids of the passed courses.
- * @param {Set<string>} input.failedIds - Ids of courses the student has failed.
- * @param {string} input.season - The target term's season.
- * @param {number|null} input.allowedHours - The standard allowance, or null if undefined.
+ * The semester the student will be in during each plan term. Summer is not a
+ * semester of its own, so it keeps the semester before it.
  */
-const assess = ({ remaining, passedIds, failedIds, season, allowedHours }) => {
-  const courses = remaining.map((course) => {
-    const problems = [];
-    if (!course.offeringSeasons.includes(season)) {
-      problems.push({ type: "NOT_OFFERED_IN_SEASON", season });
-    }
-    const unmet = course.prerequisites.filter((p) => !passedIds.has(p.courseId));
-    if (unmet.length > 0) {
-      problems.push({ type: "UNMET_PREREQUISITES", courseCodes: unmet.map((p) => p.courseCode) });
-    }
-    return {
-      courseId: course.courseId,
-      courseCode: course.courseCode,
-      name: course.name,
-      creditHours: course.creditHours,
-      prerequisites: course.prerequisites.map((p) => p.courseCode),
-      previouslyFailed: failedIds.has(course.courseId),
-      canPlace: problems.length === 0,
-      problems,
-    };
+const semestersFor = (terms, currentSemester) => {
+  let semester = currentSemester;
+  return terms.map((term, index) => {
+    if (index > 0 && term.season !== Season.SUMMER) semester += 1;
+    return semester;
   });
-
-  const blocked = courses.filter((course) => !course.canPlace);
-  const placeableHours = sum(courses.filter((course) => course.canPlace));
-  const overBy = allowedHours === null ? 0 : Math.max(0, placeableHours - allowedHours);
-
-  let status = READINESS.NOT_READY;
-  if (blocked.length === 0 && overBy === 0) status = READINESS.READY;
-  else if (blocked.length === 1 && blocked[0].previouslyFailed && overBy === 0) {
-    status = READINESS.EXIT_EXAM_POSSIBLE;
-  }
-
-  return { status, allowedHours, placeableHours, overBy, blockedCount: blocked.length, courses };
 };
 
-/** What `selectedIds` achieves against the readiness: hours used and courses still unassigned. */
-const checkSelection = (readiness, selectedIds) => {
-  const selected = readiness.courses.filter((course) => selectedIds.has(course.courseId));
-  const selectedHours = sum(selected);
-  return {
-    selectedHours,
-    allowedHours: readiness.allowedHours,
-    overBy: readiness.allowedHours === null ? 0 : Math.max(0, selectedHours - readiness.allowedHours),
-    unassignedCourseIds: readiness.courses
-      .filter((course) => !selectedIds.has(course.courseId))
-      .map((course) => course.courseId),
-  };
-};
-
-/** The standard allowance of a student, or null where the requirements define none. */
-const allowedHoursOf = (profile) => {
+/** The standard allowance for a semester, or null where the requirements define none. */
+const standardHoursOf = (profile, semester) => {
   try {
-    return allowance(profile).standard;
+    return allowance({ ...profile, currentSemester: semester }).standard;
   } catch (err) {
     if (err.code === "ALLOWANCE_UNDEFINED") return null;
     throw err;
   }
 };
 
-/**
- * Loads a student's academic history and assesses the next term.
- *
- * @param {Object} student - Lean advising student (from findAdvisingStudent).
- * @returns {Promise<Object>} `{ targetTerm, ...assess() }`
- */
-const loadReadiness = async (student) => {
-  const [history, currentTerm] = await Promise.all([getAcademicHistory(student._id), getCurrentTerm()]);
-  const target = nextTerm(currentTerm);
-  const passedIds = new Set(
-    history.completedCourses.filter((c) => c.status === "PASSED").map((c) => c.courseId),
-  );
-  const failedIds = new Set(
-    history.completedCourses.filter((c) => c.status === "FAILED").map((c) => c.courseId),
-  );
-  return {
-    targetTerm: target,
-    ...assess({
-      remaining: history.remainingCourses,
-      passedIds,
-      failedIds,
-      season: target.season,
-      allowedHours: allowedHoursOf(student.studentProfile),
-    }),
-  };
+/** Whether a prerequisite counts as taken for a course in plan term `index`. */
+const prereqMet = (prereq, index, assignedIndex) => {
+  if (prereq.state === PREREQ_STATE.PASSED || prereq.state === PREREQ_STATE.FAILED) return true;
+  if (prereq.state === PREREQ_STATE.IN_PROGRESS && index > 0) return true;
+  return assignedIndex !== undefined && assignedIndex < index;
 };
 
-const toReadinessSummary = (readiness) => ({
-  status: readiness.status,
-  targetTerm: readiness.targetTerm,
-  allowedHours: readiness.allowedHours,
-  placeableHours: readiness.placeableHours,
-  overBy: readiness.overBy,
-  blockedCount: readiness.blockedCount,
-});
+/**
+ * Pure rules: the plan terms with their allowed hours, and each remaining
+ * course with the terms that offer it and the state of its prerequisites.
+ *
+ * @param {Object} input
+ * @param {{ season: string, academicYear: string }[]} input.terms
+ * @param {Object[]} input.remaining - Remaining courses (academic history shape).
+ * @param {Object[]} input.registered - Courses of the term in progress (the processed schedule).
+ * @param {Map<string, string>} input.stateByCourse - Course id -> best PREREQ_STATE.
+ * @param {Set<string>} input.mandatoryIds - Mandatory course ids (Reqs 61, 63).
+ * @param {Map<string, Set<string>>} input.publishedByTerm - Term key -> course ids with a published offering.
+ * @param {Object} input.profile - The student's profile (semester, standing, GPA).
+ * @param {number} input.extraHours - Paid or deferred extra hours for the term in progress.
+ * @param {boolean} [input.scheduleProcessed] - The term in progress has a PROCESSED schedule.
+ * @param {boolean} [input.scheduleReopened] - It isn't processed because it was reopened.
+ */
+const buildPlanView = ({
+  terms,
+  remaining,
+  registered,
+  stateByCourse,
+  mandatoryIds,
+  publishedByTerm,
+  profile,
+  extraHours,
+  scheduleProcessed = true,
+  scheduleReopened = false,
+}) => {
+  const registeredIds = new Set(registered.map((c) => c.courseId));
+  const semesters = semestersFor(terms, profile.currentSemester);
+  const planTermsView = terms.map((term, index) => {
+    const standardHours = standardHoursOf(profile, semesters[index]);
+    const extra = index === 0 ? extraHours : 0;
+    return {
+      ...term,
+      isCurrent: index === 0,
+      semester: semesters[index],
+      standardHours,
+      extraHours: extra,
+      allowedHours: standardHours === null ? null : standardHours + extra,
+      registered: index === 0 ? registered : [],
+    };
+  });
 
-const toPlan = (plan, readiness) => ({
+  const courses = remaining.filter((course) => !registeredIds.has(course.courseId)).map((course) => ({
+    courseId: course.courseId,
+    courseCode: course.courseCode,
+    name: course.name,
+    creditHours: course.creditHours,
+    recommendedSemester: course.recommendedSemester,
+    history: [PREREQ_STATE.FAILED, PREREQ_STATE.UNATTENDED].includes(stateByCourse.get(course.courseId))
+      ? stateByCourse.get(course.courseId)
+      : null,
+    isMandatory: mandatoryIds.has(course.courseId),
+    // The term in progress is fixed, so a course is only ever offered in a planned term.
+    // Summer can take any remaining course; Winter and Spring only their own
+    // catalogue courses or a published offering.
+    offeredIn: terms
+      .slice(1)
+      .filter(
+        (term) =>
+          term.season === "SUMMER" ||
+          course.offeringSeasons.includes(term.season) ||
+          publishedByTerm.get(termKey(term))?.has(course.courseId),
+      )
+      .map(termKey),
+    prerequisites: course.prerequisites.map((p) => ({
+      courseId: p.courseId,
+      courseCode: p.courseCode,
+      state: stateByCourse.get(p.courseId) ?? PREREQ_STATE.NONE,
+    })),
+  }));
+
+  return { terms: planTermsView, courses, maxTermHours: MAX_TERM_HOURS, scheduleProcessed, scheduleReopened };
+};
+
+/** Hours in each plan term: the courses registered now (first term) plus the assigned ones. */
+const hoursByTerm = (view, assignments) =>
+  view.terms.map(
+    (term) =>
+      term.registered.reduce((total, c) => total + c.creditHours, 0) +
+      assignments
+        .filter((a) => termKey(a) === termKey(term))
+        .reduce((total, a) => total + (view.courses.find((c) => c.courseId === a.courseId)?.creditHours ?? 0), 0),
+  );
+
+/**
+ * Checks each assignment: a remaining course, once, in a plan term that offers
+ * it, with its prerequisites taken or planned earlier. Then no term may go
+ * above 34 hours. Anything else (unfinished, over the allowance) may be saved.
+ *
+ * @returns {{ course: string, season: string, academicYear: string }[]} For the model.
+ */
+const validateAssignments = (view, assignments) => {
+  const keys = view.terms.map(termKey);
+  const byId = new Map(view.courses.map((course) => [course.courseId, course]));
+  const indexOf = new Map();
+  for (const a of assignments) {
+    const course = byId.get(a.courseId);
+    if (!course) {
+      throw new AppError("An assigned course is not one of the student's remaining courses.", 400, "COURSE_NOT_REMAINING");
+    }
+    if (indexOf.has(a.courseId)) {
+      throw new AppError(`${course.courseCode} is assigned more than once.`, 400, "COURSE_ASSIGNED_TWICE");
+    }
+    const index = keys.indexOf(termKey(a));
+    if (index === -1) throw new AppError(`${termLabel(a)} is not one of the plan's terms.`, 400, "TERM_NOT_IN_PLAN");
+    if (index === 0) {
+      throw new AppError(
+        `${termLabel(a)} is the term in progress; its courses come from the processed schedule.`,
+        400,
+        "CURRENT_TERM_FIXED",
+      );
+    }
+    indexOf.set(a.courseId, index);
+  }
+
+  for (const a of assignments) {
+    const course = byId.get(a.courseId);
+    const index = indexOf.get(a.courseId);
+    if (!course.offeredIn.includes(keys[index])) {
+      throw new AppError(`${course.courseCode} is not offered in ${termLabel(a)}.`, 400, "COURSE_NOT_OFFERED", {
+        courseId: a.courseId,
+      });
+    }
+    const missing = course.prerequisites.filter((p) => !prereqMet(p, index, indexOf.get(p.courseId)));
+    if (missing.length > 0) {
+      const codes = missing.map((p) => p.courseCode);
+      throw new AppError(`${course.courseCode} needs ${codes.join(", ")} first.`, 400, "PREREQUISITES_NOT_MET", {
+        courseId: a.courseId,
+        courseCodes: codes,
+      });
+    }
+  }
+
+  const hours = hoursByTerm(view, assignments);
+  const over = view.terms.findIndex((_, index) => index > 0 && hours[index] > MAX_TERM_HOURS);
+  if (over !== -1) {
+    throw new AppError(
+      `Can't save the draft: ${termLabel(view.terms[over])} is over the ${MAX_TERM_HOURS}-hour limit.`,
+      400,
+      "TERM_OVER_MAX_HOURS",
+      { hours: hours[over] },
+    );
+  }
+
+  return assignments.map((a) => ({ course: a.courseId, season: a.season, academicYear: a.academicYear }));
+};
+
+/** The best state of each course the student has a record of: enrollments plus the courses taken now. */
+const statesFrom = (enrollments, currentCourses) => {
+  const states = new Map();
+  const keep = (courseId, state) => {
+    const before = states.get(courseId);
+    if (!before || STATE_RANK.indexOf(state) < STATE_RANK.indexOf(before)) states.set(courseId, state);
+  };
+  for (const enrollment of enrollments) {
+    if (Object.values(PREREQ_STATE).includes(enrollment.status)) keep(String(enrollment.course), enrollment.status);
+  }
+  for (const course of currentCourses) keep(course.courseId, PREREQ_STATE.IN_PROGRESS);
+  return states;
+};
+
+/** Course ids with a published offering, per plan term that exists as an academic term. */
+const loadPublished = async (terms) => {
+  const found = await AcademicTerm.find({ $or: terms.map((t) => ({ season: t.season, academicYear: t.academicYear })) })
+    .select("season academicYear")
+    .lean();
+  const keyById = new Map(found.map((t) => [String(t._id), termKey(t)]));
+  const offerings = await CourseOffering.find({
+    term: { $in: found.map((t) => t._id) },
+    publicationStatus: PublicationStatus.PUBLISHED,
+  })
+    .select("course term")
+    .lean();
+  const published = new Map();
+  for (const offering of offerings) {
+    const key = keyById.get(String(offering.term));
+    if (!published.has(key)) published.set(key, new Set());
+    published.get(key).add(String(offering.course));
+  }
+  return published;
+};
+
+/** Extra hours the student paid for or deferred in the term in progress (Reqs 91, 92). */
+const loadActiveExtraHours = async (studentId, termId) => {
+  const requests = await ExtraHoursRequest.find({ student: studentId, term: termId, activatedAt: { $ne: null } })
+    .select("requestedHours")
+    .lean();
+  return requests.reduce((total, r) => total + (r.requestedHours ?? 0), 0);
+};
+
+/** The student's advising schedule for the term in progress, or null. */
+const findCurrentSchedule = (studentId, termId) =>
+  Schedule.findOne({ student: studentId, term: termId, scheduleType: ScheduleType.ADVISING })
+    .select("_id workflowStatus entries.course")
+    .lean();
+
+/** Whether a schedule that isn't processed got there by being reopened (Req 82). */
+const wasReopened = async (schedule) => {
+  if (!schedule || schedule.workflowStatus === AdvisingWorkflowStatus.PROCESSED) return false;
+  if (schedule.workflowStatus === AdvisingWorkflowStatus.REOPENED) return true;
+  return Boolean(await ActivityLog.exists({ entityId: schedule._id, action: "SCHEDULE_REOPEN" }));
+};
+
+/**
+ * Each student's advising schedule state in the term in progress:
+ * PROCESSED, REOPENED (reopened and not processed again) or NOT_PROCESSED.
+ */
+const scheduleStates = async (studentIds) => {
+  const states = new Map(studentIds.map((id) => [String(id), "NOT_PROCESSED"]));
+  const term = await getCurrentTerm();
+  if (!term) return states;
+  const schedules = await Schedule.find({
+    student: { $in: studentIds },
+    term: term._id,
+    scheduleType: ScheduleType.ADVISING,
+  })
+    .select("student workflowStatus")
+    .lean();
+  const unprocessed = schedules.filter((s) => s.workflowStatus !== AdvisingWorkflowStatus.PROCESSED);
+  const reopenLogged = new Set(
+    (
+      await ActivityLog.find({ entityId: { $in: unprocessed.map((s) => s._id) }, action: "SCHEDULE_REOPEN" })
+        .select("entityId")
+        .lean()
+    ).map((l) => String(l.entityId)),
+  );
+  for (const s of schedules) {
+    if (s.workflowStatus === AdvisingWorkflowStatus.PROCESSED) states.set(String(s.student), "PROCESSED");
+    else if (s.workflowStatus === AdvisingWorkflowStatus.REOPENED || reopenLogged.has(String(s._id))) {
+      states.set(String(s.student), "REOPENED");
+    }
+  }
+  return states;
+};
+
+/**
+ * The courses of the term in progress: the processed schedule's courses plus
+ * any course the student is enrolled in now.
+ */
+const loadCurrentCourses = async (history, schedule) => {
+  const byId = new Map(
+    history.currentCourses.map((c) => [
+      c.courseId,
+      { courseId: c.courseId, courseCode: c.courseCode, name: c.name, creditHours: c.creditHours },
+    ]),
+  );
+  const scheduled = [...new Set((schedule?.entries ?? []).map((e) => String(e.course)))].filter((id) => !byId.has(id));
+  if (scheduled.length > 0) {
+    const found = await Course.find({ _id: { $in: scheduled } })
+      .select("code name lectureHours tutorialHours labHours")
+      .lean();
+    for (const c of found) {
+      byId.set(String(c._id), {
+        courseId: String(c._id),
+        courseCode: c.code,
+        name: c.name,
+        // Catalogue hours are lecture + tutorial + lab, as everywhere else.
+        creditHours: (c.lectureHours || 0) + (c.tutorialHours || 0) + (c.labHours || 0),
+      });
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.courseCode.localeCompare(b.courseCode));
+};
+
+/** Loads everything the plan needs for one student. */
+const loadPlanView = async (student) => {
+  const [history, currentTerm, mandatory, enrollments] = await Promise.all([
+    getAcademicHistory(student._id),
+    getCurrentTerm(),
+    getMandatoryCourses(student._id),
+    CourseEnrollment.find({ student: student._id }).select("course status").lean(),
+  ]);
+  if (!currentTerm) throw new AppError("There is no academic term in progress.", 409, "NO_CURRENT_TERM");
+  const terms = planTerms(currentTerm);
+  const [publishedByTerm, extraHours, schedule] = await Promise.all([
+    loadPublished(terms),
+    loadActiveExtraHours(student._id, currentTerm._id),
+    findCurrentSchedule(student._id, currentTerm._id),
+  ]);
+  const [registered, scheduleReopened] = await Promise.all([
+    loadCurrentCourses(history, schedule),
+    wasReopened(schedule),
+  ]);
+  return buildPlanView({
+    terms,
+    remaining: history.remainingCourses,
+    registered,
+    stateByCourse: statesFrom(enrollments, registered),
+    mandatoryIds: new Set(mandatory.mandatoryCourses.map((c) => c.courseId)),
+    publishedByTerm,
+    profile: student.studentProfile,
+    extraHours,
+    scheduleProcessed: schedule?.workflowStatus === AdvisingWorkflowStatus.PROCESSED,
+    scheduleReopened,
+  });
+};
+
+/** Plans are made on top of a finished term: refuses while the schedule isn't PROCESSED. */
+const requireProcessedSchedule = (view) => {
+  if (!view.scheduleProcessed) {
+    throw new AppError(
+      view.scheduleReopened
+        ? "This term's schedule was reopened and isn't finalized yet. A graduation plan can be made once it's finalized again."
+        : "This term's schedule isn't finalized yet. A graduation plan can be made once it is.",
+      409,
+      "SCHEDULE_NOT_PROCESSED",
+    );
+  }
+};
+
+const toAssignments = (plan) =>
+  plan.assignments.map((a) => ({ courseId: String(a.course), season: a.season, academicYear: a.academicYear }));
+
+const toPlan = (plan) => ({
   id: String(plan._id),
   studentId: String(plan.student),
   status: plan.status,
-  targetTerm: { season: plan.targetSeason, academicYear: plan.targetAcademicYear },
-  courseIds: plan.courses.map(String),
+  assignments: toAssignments(plan),
+  submittedAt: plan.submittedAt ?? null,
+  decision: plan.decision?.outcome
+    ? { outcome: plan.decision.outcome, note: plan.decision.note ?? "", decidedAt: plan.decision.decidedAt ?? null }
+    : null,
   createdAt: plan.createdAt,
   updatedAt: plan.updatedAt,
-  check: checkSelection(readiness, new Set(plan.courses.map(String))),
 });
 
-/** An advisor sees their own plans in any status; a coordinator only plans that were submitted. */
-const canSeePlan = (actor, plan) =>
-  actor.role === Role.ADVISOR
-    ? String(plan.createdBy) === String(actor._id)
-    : plan.status !== GraduationPlanStatus.DRAFT;
+/**
+ * The student's current advisor sees the plan in any status, including a draft
+ * left by a previous advisor (they may keep it or delete it and start again).
+ * Advisors only reach a plan through findAssignedStudent. A coordinator sees
+ * only plans that were submitted.
+ */
+const canSeePlan = (actor, plan) => actor.role === Role.ADVISOR || plan.status !== GraduationPlanStatus.DRAFT;
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * The signed-in advisor's own advising students who may get a graduation plan (semester 9 and up), each with
- * their readiness and the plan the requester can see.
+ * The signed-in advisor's own advising students who may get a graduation plan
+ * (semester 9 and up), each with the plan the advisor can see.
  *
  * @param {Object} actor - The signed-in advisor.
  * @param {{ q?: string, page?: number, limit?: number }} query
@@ -203,23 +494,26 @@ const listCandidates = async (actor, { q, page = DEFAULT_PAGE, limit = DEFAULT_L
     filter.$or = [{ fullName: pattern }, { email: pattern }, { "studentProfile.studentId": pattern }];
   }
 
-  const [students, total] = await Promise.all([
-    User.find(filter)
-      .select("fullName email studentProfile")
-      .sort({ fullName: 1, _id: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(),
-    User.countDocuments(filter),
+  // Students whose schedule is finalized come first; the rest can't be planned
+  // yet and go to the bottom. An advisor has few candidates, so sort in memory.
+  // A submitted or accepted plan fixes the term's courses: a reopen can then only
+  // change slots, so the student still counts as finalized.
+  const all = await User.find(filter).select("fullName email studentProfile").sort({ fullName: 1, _id: 1 }).lean();
+  const [states, plans] = await Promise.all([
+    scheduleStates(all.map((s) => s._id)),
+    GraduationPlan.find({ student: { $in: all.map((s) => s._id) }, status: { $in: ACTIVE_STATUSES } }).lean(),
   ]);
+  const planOf = (student) => plans.find((p) => String(p.student) === String(student._id) && canSeePlan(actor, p));
+  const stateOf = (student) =>
+    LOCKING_STATUSES.includes(planOf(student)?.status) ? "PROCESSED" : states.get(String(student._id));
+  const ready = (s) => stateOf(s) === "PROCESSED";
+  const sorted = [...all.filter(ready), ...all.filter((s) => !ready(s))];
+  const total = sorted.length;
+  const students = sorted.slice((page - 1) * limit, page * limit);
 
-  const [readiness, plans] = await Promise.all([
-    Promise.all(students.map(loadReadiness)),
-    GraduationPlan.find({ student: { $in: students.map((s) => s._id) }, status: { $in: ACTIVE_STATUSES } }).lean(),
-  ]);
-
-  const data = students.map((student, index) => {
-    const plan = plans.find((p) => String(p.student) === String(student._id) && canSeePlan(actor, p));
+  const data = students.map((student) => {
+    const plan = planOf(student);
+    const scheduleState = stateOf(student);
     return {
       id: String(student._id),
       fullName: student.fullName,
@@ -227,58 +521,13 @@ const listCandidates = async (actor, { q, page = DEFAULT_PAGE, limit = DEFAULT_L
       studentId: student.studentProfile.studentId,
       major: student.studentProfile.major,
       currentSemester: student.studentProfile.currentSemester,
-      readiness: toReadinessSummary(readiness[index]),
-      plan: plan ? { id: String(plan._id), status: plan.status } : null,
+      scheduleProcessed: scheduleState === "PROCESSED",
+      scheduleReopened: scheduleState === "REOPENED",
+      plan: plan ? { id: String(plan._id), status: plan.status, decision: plan.decision?.outcome ?? null } : null,
     };
   });
 
   return { data, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
-};
-
-/**
- * The plan of one student that the requester may see, with the readiness check.
- *
- * @returns {Promise<{ plan: Object|null, readiness: Object }>}
- */
-const getStudentPlan = async (actor, studentId) => {
-  const student = await findAssignedStudent(actor, studentId);
-  const [readiness, plans] = await Promise.all([
-    loadReadiness(student),
-    GraduationPlan.find({ student: student._id, status: { $in: ACTIVE_STATUSES } }).lean(),
-  ]);
-  const plan = plans.find((p) => canSeePlan(actor, p));
-  return {
-    student: {
-      id: String(student._id),
-      fullName: student.fullName,
-      studentId: student.studentProfile.studentId,
-      major: student.studentProfile.major,
-      currentSemester: student.studentProfile.currentSemester,
-    },
-    plan: plan ? toPlan(plan, readiness) : null,
-    readiness,
-  };
-};
-
-/** Checks the chosen courses are remaining and placeable; returns them de-duplicated. */
-const validateSelection = (readiness, courseIds) => {
-  const byId = new Map(readiness.courses.map((course) => [course.courseId, course]));
-  const unique = [...new Set(courseIds)];
-  for (const id of unique) {
-    const course = byId.get(id);
-    if (!course) {
-      throw new AppError("A selected course is not one of the student's remaining courses.", 400, "COURSE_NOT_REMAINING");
-    }
-    if (!course.canPlace) {
-      throw new AppError(
-        `${course.courseCode} cannot be placed in the ${readiness.targetTerm.season.toLowerCase()} term.`,
-        400,
-        "COURSE_CANNOT_BE_PLACED",
-        { courseId: id, problems: course.problems },
-      );
-    }
-  }
-  return unique;
 };
 
 /** The student, only when the signed-in advisor is their current advisor. */
@@ -301,20 +550,41 @@ const requireActiveAdvisor = async (actor) => {
   }
 };
 
+const studentSummary = (student) => ({
+  id: String(student._id),
+  fullName: student.fullName,
+  studentId: student.studentProfile.studentId,
+  major: student.studentProfile.major,
+  currentSemester: student.studentProfile.currentSemester,
+});
+
 /**
- * Req 103/106: creates a private draft plan for the student's next term.
- * Placing too many hours is allowed in a draft; only submitting is blocked.
+ * The plan of one student that the requester may see, with the plan terms and
+ * every remaining course.
+ *
+ * @returns {Promise<{ student: Object, plan: Object|null, terms: Object[], courses: Object[], maxTermHours: number }>}
+ */
+const getStudentPlan = async (actor, studentId) => {
+  const student = await findAssignedStudent(actor, studentId);
+  const [view, plans] = await Promise.all([
+    loadPlanView(student),
+    GraduationPlan.find({ student: student._id, status: { $in: ACTIVE_STATUSES } }).lean(),
+  ]);
+  const plan = plans.find((p) => canSeePlan(actor, p));
+  return { student: studentSummary(student), plan: plan ? toPlan(plan) : null, ...view };
+};
+
+/**
+ * Req 103/106: creates a private draft plan.
  *
  * @param {Object} actor - The signed-in, active advisor.
  * @param {string} studentId
- * @param {string[]} [courseIds] - Remaining courses to place now.
- * @returns {Promise<{ plan: Object, readiness: Object }>}
- * @throws {AppError} 403 inactive advisor, 400/404 bad student, 400 NOT_ELIGIBLE_FOR_PLAN,
- *   400 COURSE_NOT_REMAINING / COURSE_CANNOT_BE_PLACED, 409 PLAN_ALREADY_EXISTS.
+ * @param {Object[]} [assignments] - `{ courseId, season, academicYear }` placed so far.
+ * @throws {AppError} 403 inactive or not the student's advisor, 400/404 bad student,
+ *   400 NOT_ELIGIBLE_FOR_PLAN, the assignment errors, 409 PLAN_ALREADY_EXISTS.
  */
-const createPlan = async (actor, studentId, courseIds = []) => {
+const createPlan = async (actor, studentId, assignments = []) => {
   await requireActiveAdvisor(actor);
-
   const student = await findAssignedStudent(actor, studentId);
   if (student.studentProfile.currentSemester < GRADUATION_MIN_SEMESTER) {
     throw new AppError(
@@ -323,62 +593,108 @@ const createPlan = async (actor, studentId, courseIds = []) => {
       "NOT_ELIGIBLE_FOR_PLAN",
     );
   }
-
   if (await GraduationPlan.exists({ student: student._id, status: { $in: ACTIVE_STATUSES } })) {
     throw new AppError("This student already has a graduation plan.", 409, "PLAN_ALREADY_EXISTS");
   }
-
-  const readiness = await loadReadiness(student);
-  const unique = validateSelection(readiness, courseIds);
-
+  const view = await loadPlanView(student);
+  requireProcessedSchedule(view);
   const plan = await GraduationPlan.create({
     student: student._id,
     createdBy: actor._id,
-    targetSeason: readiness.targetTerm.season,
-    targetAcademicYear: readiness.targetTerm.academicYear,
-    courses: unique,
+    assignments: validateAssignments(view, assignments),
   });
-
-  return { plan: toPlan(plan, readiness), readiness };
+  return { plan: toPlan(plan) };
 };
 
 /**
- * Req 104/106: replaces the courses of the advisor's own draft plan.
+ * Reqs 104/106: replaces the assignments of the student's draft plan.
  *
- * @throws {AppError} 404 PLAN_NOT_FOUND, 409 PLAN_NOT_EDITABLE (not a draft), plus the
- *   course errors of createPlan.
+ * @throws {AppError} 404 PLAN_NOT_FOUND, 409 PLAN_NOT_EDITABLE, plus the assignment errors.
  */
-const updatePlan = async (actor, studentId, courseIds = []) => {
+const updatePlan = async (actor, studentId, assignments = []) => {
   await requireActiveAdvisor(actor);
   const student = await findAssignedStudent(actor, studentId);
-  const plan = await GraduationPlan.findOne({
-    student: student._id,
-    createdBy: actor._id,
-    status: { $in: ACTIVE_STATUSES },
-  });
+  const plan = await GraduationPlan.findOne({ student: student._id, status: { $in: ACTIVE_STATUSES } });
   if (!plan) throw new AppError("No graduation plan found for this student.", 404, "PLAN_NOT_FOUND");
   if (plan.status !== GraduationPlanStatus.DRAFT) {
     throw new AppError("Only a draft plan can be edited.", 409, "PLAN_NOT_EDITABLE");
   }
-  const readiness = await loadReadiness(student);
-  plan.courses = validateSelection(readiness, courseIds);
+  const view = await loadPlanView(student);
+  requireProcessedSchedule(view);
+  plan.assignments = validateAssignments(view, assignments);
   await plan.save();
-  return { plan: toPlan(plan, readiness), readiness };
+  return { plan: toPlan(plan) };
 };
 
 /**
- * Req 105: deletes the advisor's own draft plan. A submitted plan cannot be deleted.
+ * Req 107: saves the student's draft with these assignments and submits it.
+ * Every remaining course must be assigned. The plan then becomes read-only
+ * while it awaits the coordinator's decision.
+ *
+ * @throws {AppError} 404 PLAN_NOT_FOUND, 409 PLAN_NOT_EDITABLE, 409 SCHEDULE_NOT_PROCESSED,
+ *   400 PLAN_INCOMPLETE, plus the assignment errors.
+ */
+const submitPlan = async (actor, studentId, assignments = []) => {
+  await requireActiveAdvisor(actor);
+  const student = await findAssignedStudent(actor, studentId);
+  const plan = await GraduationPlan.findOne({ student: student._id, status: { $in: ACTIVE_STATUSES } });
+  if (!plan) throw new AppError("Save the plan as a draft before submitting it.", 404, "PLAN_NOT_FOUND");
+  if (plan.status !== GraduationPlanStatus.DRAFT) {
+    throw new AppError("This plan was already submitted.", 409, "PLAN_NOT_EDITABLE");
+  }
+  const view = await loadPlanView(student);
+  requireProcessedSchedule(view);
+  const validated = validateAssignments(view, assignments);
+  const left = view.courses.length - validated.length;
+  if (left > 0) {
+    throw new AppError(
+      `Can't submit yet: ${left} remaining ${left === 1 ? "course isn't" : "courses aren't"} assigned to a term.`,
+      400,
+      "PLAN_INCOMPLETE",
+      { unassigned: left },
+    );
+  }
+  plan.assignments = validated;
+  plan.status = GraduationPlanStatus.SUBMITTED;
+  plan.submittedAt = new Date();
+  await plan.save();
+  return { plan: toPlan(plan) };
+};
+
+/**
+ * Req 113: the coordinator accepts or rejects a submitted plan. Acceptance
+ * makes it ACCEPTED (read-only). Rejection returns it to its advisor as a
+ * DRAFT, keeping the decision and note so they can fix it and submit again.
+ *
+ * @param {Object} actor - The coordinator.
+ * @param {string} planId
+ * @param {{ outcome: "ACCEPTED"|"REJECTED", note?: string }} decision
+ * @throws {AppError} 404 PLAN_NOT_FOUND, 409 PLAN_NOT_SUBMITTED, 400 NOTE_REQUIRED.
+ */
+const decidePlan = async (actor, planId, { outcome, note = "" }) => {
+  const plan = await GraduationPlan.findById(planId);
+  if (!plan) throw new AppError("No graduation plan found.", 404, "PLAN_NOT_FOUND");
+  if (plan.status !== GraduationPlanStatus.SUBMITTED) {
+    throw new AppError("Only a submitted plan can be accepted or rejected.", 409, "PLAN_NOT_SUBMITTED");
+  }
+  if (outcome === "REJECTED" && !note.trim()) {
+    throw new AppError("Say what needs fixing when rejecting a plan.", 400, "NOTE_REQUIRED");
+  }
+  plan.status = outcome === "ACCEPTED" ? GraduationPlanStatus.ACCEPTED : GraduationPlanStatus.DRAFT;
+  plan.decision = { outcome, note: note.trim(), decidedBy: actor._id, decidedAt: new Date() };
+  await plan.save();
+  return { plan: toPlan(plan) };
+};
+
+/**
+ * Req 105: deletes the student's draft plan, even one a previous advisor started. A submitted plan cannot be deleted.
  *
  * @throws {AppError} 403 STUDENT_NOT_ASSIGNED, 404 PLAN_NOT_FOUND, 409 PLAN_NOT_DELETABLE.
  */
 const deletePlan = async (actor, studentId) => {
   await requireActiveAdvisor(actor);
   const student = await findAssignedStudent(actor, studentId);
-  const plan = await GraduationPlan.findOne({
-    student: student._id,
-    createdBy: actor._id,
-    status: { $in: ACTIVE_STATUSES },
-  });
+  const plan = await GraduationPlan.findOne({ student: student._id, status: { $in: ACTIVE_STATUSES } });
   if (!plan) throw new AppError("No graduation plan found for this student.", 404, "PLAN_NOT_FOUND");
   if (plan.status !== GraduationPlanStatus.DRAFT) {
     throw new AppError("Only a draft plan can be deleted.", 409, "PLAN_NOT_DELETABLE");
@@ -388,13 +704,18 @@ const deletePlan = async (actor, studentId) => {
 
 module.exports = {
   GRADUATION_MIN_SEMESTER,
-  READINESS,
+  MAX_TERM_HOURS,
+  PREREQ_STATE,
   nextTerm,
-  assess,
-  checkSelection,
+  planTerms,
+  semestersFor,
+  buildPlanView,
+  validateAssignments,
   listCandidates,
   getStudentPlan,
   createPlan,
   updatePlan,
+  submitPlan,
+  decidePlan,
   deletePlan,
 };

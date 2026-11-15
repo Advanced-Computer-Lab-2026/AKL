@@ -27,7 +27,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   if (center) {
     return (
-      <header className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-end">
+      <header className="grid gap-x-6 gap-y-3 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:items-end">
         <div className="min-w-0">
           {(backHref || onBack) && (
             <div className="mb-2">
@@ -36,13 +36,15 @@ export function PageHeader({
               </BackLink>
             </div>
           )}
-          <h1 className="font-heading text-3xl font-semibold">{title}</h1>
+          <h1 className="font-heading text-3xl font-semibold xl:whitespace-nowrap">
+            {title}
+          </h1>
           {description && (
             <p className="mt-1 text-muted-foreground">{description}</p>
           )}
         </div>
-        <div className="sm:text-center">{center}</div>
-        <div className="sm:justify-self-end">{action}</div>
+        <div className="xl:text-center">{center}</div>
+        <div className="xl:justify-self-end">{action}</div>
       </header>
     );
   }

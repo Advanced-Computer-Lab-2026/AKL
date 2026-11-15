@@ -11,6 +11,8 @@ import {
   deleteStudentPlan,
   fetchStudentPlan,
   saveStudentPlan,
+  submitStudentPlan,
+  type PlanAssignment,
   type StudentGraduationPlan,
 } from "@/features/graduation-plans/api";
 import { PlanEditor } from "@/features/graduation-plans/components/PlanEditor";
@@ -18,7 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { GRADUATION_PLANS_PATH } from "@/lib/routes";
 
-/** Reqs 103–106: create a student's graduation plan, edit or delete the private draft. */
+/** Reqs 103–107: create a student's graduation plan, edit, delete or submit the private draft. */
 export function GraduationPlanEditorPage() {
   const { studentId = "" } = useParams();
   const { token } = useAuth();
@@ -32,6 +34,14 @@ export function GraduationPlanEditorPage() {
   const [isConfirmingDelete, setIsConfirmingDelete] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  // The assignments waiting for the submit confirmation; null when it's closed.
+  const [toSubmit, setToSubmit] = React.useState<PlanAssignment[] | null>(null);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  // Lives here so the editor, remounted after a save, stays on the same term.
+  const [selectedTermKey, setSelectedTermKey] = React.useState<string | null>(
+    null,
+  );
 
   React.useEffect(() => {
     if (!token) return undefined;
@@ -54,7 +64,7 @@ export function GraduationPlanEditorPage() {
     };
   }, [token, studentId, attempt]);
 
-  const save = async (courseIds: string[]) => {
+  const save = async (assignments: PlanAssignment[]) => {
     if (!token || !data) return;
     setIsSaving(true);
     setSaveError(null);
@@ -63,7 +73,7 @@ export function GraduationPlanEditorPage() {
       const { plan } = await saveStudentPlan(
         token,
         studentId,
-        courseIds,
+        assignments,
         data.plan === null,
       );
       // Reload so the editor starts from what the server saved.
@@ -81,6 +91,26 @@ export function GraduationPlanEditorPage() {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const submitPlan = async () => {
+    if (!token || !data || !toSubmit) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    setSaveMessage(null);
+    try {
+      const { plan } = await submitStudentPlan(token, studentId, toSubmit);
+      setToSubmit(null);
+      setData({ ...data, plan });
+      setAttempt((current) => current + 1);
+      setSaveMessage("Plan submitted. The coordinator can now review it.");
+    } catch (e) {
+      setSubmitError(
+        e instanceof ApiError ? e.message : "Couldn't submit the plan.",
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -105,7 +135,7 @@ export function GraduationPlanEditorPage() {
   };
 
   const student = data?.student;
-  const header = (center?: React.ReactNode) => (
+  const header = (center?: React.ReactNode, action?: React.ReactNode) => (
     <PageHeader
       backHref={GRADUATION_PLANS_PATH}
       backLabel="Graduation plans"
@@ -116,6 +146,7 @@ export function GraduationPlanEditorPage() {
           : undefined
       }
       center={center}
+      action={action}
     />
   );
 
@@ -149,13 +180,32 @@ export function GraduationPlanEditorPage() {
           errorMessage={saveError}
           savedAt={savedAt}
           onSave={save}
+          onSubmit={(assignments) => {
+            setSubmitError(null);
+            setToSubmit(assignments);
+          }}
           renderHeader={header}
+          selectedTermKey={selectedTermKey}
+          onSelectTerm={setSelectedTermKey}
           onDelete={() => {
             setDeleteError(null);
             setIsConfirmingDelete(true);
           }}
         />
       )}
+      <ConfirmDialog
+        open={toSubmit !== null}
+        onOpenChange={(open) => {
+          if (!open) setToSubmit(null);
+        }}
+        title="Submit graduation plan?"
+        description={`The plan for ${student?.fullName ?? "this student"} goes to the coordinator for a decision. It can't be changed or deleted while it waits.`}
+        confirmLabel="Submit plan"
+        confirmVariant="default"
+        isBusy={isSubmitting}
+        error={submitError}
+        onConfirm={() => void submitPlan()}
+      />
       <ConfirmDialog
         open={isConfirmingDelete}
         onOpenChange={setIsConfirmingDelete}

@@ -7,9 +7,18 @@ const candidatesQuerySchema = z.object({
   ...paginationQuery,
 });
 
-/** POST /api/graduation-plans/students/:studentId body: the courses placed in the plan so far. */
+/** POST/PUT /api/graduation-plans/students/:studentId body: the courses assigned to plan terms so far. */
 const createPlanSchema = z.object({
-  courseIds: z.array(objectId("Course")).max(50, "A plan cannot hold more than 50 courses").default([]),
+  assignments: z
+    .array(
+      z.object({
+        courseId: objectId("Course"),
+        season: z.enum(["WINTER", "SPRING", "SUMMER"]),
+        academicYear: z.string().regex(/^\d{4}-\d{4}$/, "academicYear must look like 2026-2027"),
+      }),
+    )
+    .max(60, "A plan cannot hold more than 60 courses")
+    .default([]),
 });
 
 module.exports = { candidatesQuerySchema, createPlanSchema };
