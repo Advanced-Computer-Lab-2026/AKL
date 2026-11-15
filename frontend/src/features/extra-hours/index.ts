@@ -1,5 +1,10 @@
 export { ExtraHoursWorkspace } from "./components/ExtraHoursWorkspace";
 export { ExtraHoursRequestDialog } from "./components/ExtraHoursRequestDialog";
+export {
+  ExtraHoursRequestFilterFields,
+  NO_REQUEST_FILTERS,
+  type ExtraHoursRequestFilters,
+} from "./components/ExtraHoursRequestFilterFields";
 export { ExtraHoursRequestForm } from "./components/ExtraHoursRequestForm";
 export {
   fetchExtraHoursRequests,
