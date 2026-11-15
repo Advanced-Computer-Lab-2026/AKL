@@ -15,6 +15,7 @@ import {
 } from "@/lib/navigation";
 import {
   ADVISING_STUDENT_DETAILS_ROUTE,
+  EXTRA_HOURS_REQUEST_ROUTE,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
@@ -54,6 +55,7 @@ import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
+import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -131,6 +133,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
             element={<DraftSchedulePage />}
+          />
+          <Route
+            path={EXTRA_HOURS_REQUEST_ROUTE}
+            element={<RequestExtraHoursPage />}
           />
         </Route>
       </Route>

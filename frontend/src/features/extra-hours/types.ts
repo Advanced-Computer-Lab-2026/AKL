@@ -58,21 +58,27 @@ export interface StudentMatch {
   /** "64-12345" */
   studentId: string | null;
 }
+/** A published offering of the current term, with its catalogue course. */
+export interface OptionOffering {
+  _id: string;
+  course: {
+    code: string;
+    name: string;
+    lectureHours: number;
+    tutorialHours: number;
+    labHours: number;
+  };
+}
+/** GET /extra-hours/students/:studentId/options */
 export interface Options {
-  student: { id: string; fullName: string };
-  term: { _id: string; season: string };
+  student: { id: string; fullName: string; studentId?: string };
+  term: { _id: string; academicYear?: string; season: string };
   schedule: { workflowStatus: string; entries: Entry[] } | null;
+  /** `standard` is already reduced on probation. */
   allowance: { standard: number; probation: boolean };
-  offerings: {
-    _id: string;
-    course: {
-      code: string;
-      name: string;
-      lectureHours: number;
-      tutorialHours: number;
-      labHours: number;
-    };
-  }[];
+  /** The coordinator's graduation evidence for this term, if any. */
+  assessment: { expectedGraduationDate: string | null } | null;
+  offerings: OptionOffering[];
   slots: {
     _id: string;
     offering: string;

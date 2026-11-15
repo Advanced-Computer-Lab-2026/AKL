@@ -12,6 +12,20 @@ export const getDetail = (token: string | null, id: string) =>
   apiRequest<Detail>(`/extra-hours/${id}`, { token });
 export const getOptions = (token: string | null, student: string) =>
   apiRequest<Options>(`/extra-hours/students/${student}/options`, { token });
+/** POST /extra-hours: an advisor's extra-hours request (#83). */
+export interface NewExtraHoursRequest {
+  studentId: string;
+  termId: string;
+  entries: { offering: string }[];
+  /** Must equal the selected courses' hours; the server checks. */
+  requestedHours: number;
+  note?: string;
+}
+export const submitExtraHoursRequest = (
+  token: string,
+  body: NewExtraHoursRequest,
+) =>
+  apiRequest<HoursRequest>("/extra-hours", { token, method: "POST", body });
 export const act = <T = unknown>(
   token: string | null,
   path: string,

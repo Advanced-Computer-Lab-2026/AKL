@@ -16,6 +16,7 @@ import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { extraHoursRequestPath } from "@/lib/routes";
 
 interface ReviewPanelProps {
   studentId: string;
@@ -104,8 +105,18 @@ function ScheduleBody({
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
       {canEditDraft && (
-        <div className="flex justify-end">
-          <Button render={<Link to="edit" />}>
+        <div className="flex flex-wrap justify-end gap-2">
+          {/* #83: only advisors submit extra-hours requests, for a draft. */}
+          {user?.role === "ADVISOR" && isDraft && (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link to={extraHoursRequestPath(studentId)} />}
+            >
+              Request extra hours
+            </Button>
+          )}
+          <Button nativeButton={false} render={<Link to="edit" />}>
             {isDraft ? "Edit draft" : "Create draft"}
           </Button>
         </div>
