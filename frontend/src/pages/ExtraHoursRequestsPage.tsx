@@ -22,7 +22,10 @@ import {
 import { useApiResource } from "@/hooks/useApiResource";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
-const COLUMNS: readonly DataTableColumn<ExtraHoursRequestRow>[] = [
+/** The list's columns; deciding a request from its dialog calls `onDecided`. */
+const requestColumns = (
+  onDecided: () => void,
+): readonly DataTableColumn<ExtraHoursRequestRow>[] => [
   {
     key: "student",
     header: "Student",
@@ -42,7 +45,9 @@ const COLUMNS: readonly DataTableColumn<ExtraHoursRequestRow>[] = [
     key: "decision",
     header: "Decision",
     isCardAside: true,
-    cell: (request) => <ExtraHoursRequestDialog request={request} />,
+    cell: (request) => (
+      <ExtraHoursRequestDialog request={request} onDecided={onDecided} />
+    ),
   },
   {
     key: "courses",
@@ -131,14 +136,14 @@ function RequestList({ filters, emptyMessage }: RequestListProps) {
         >
           <p className="px-5 pb-3 text-sm text-muted-foreground">
             Select a request&apos;s decision to see its courses, cost and
-            eligibility checks.
+            eligibility checks, and to approve or reject a pending one.
           </p>
           {requests.length === 0 ? (
             <ListEmptyState message={emptyMessage} />
           ) : (
             <DataTable
               caption="Extra-hours requests"
-              columns={COLUMNS}
+              columns={requestColumns(resource.reload)}
               rows={requests}
               getRowKey={(request) => request._id}
               minWidthClass="min-w-[56rem]"

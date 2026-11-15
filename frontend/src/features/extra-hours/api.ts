@@ -21,6 +21,17 @@ export const getOptions = (token: string | null, student: string) =>
 /** GET /extra-hours?page=…&limit=…: newest first, people populated (#84). */
 export const fetchExtraHoursRequests = (token: string, query: string) =>
   apiRequestPage<ExtraHoursRequestRow>(`/extra-hours?${query}`, { token });
+/** POST /extra-hours/:id/decision: the coordinator's decision, with a required note (#87). */
+export const decideExtraHoursRequest = (
+  token: string,
+  requestId: string,
+  decision: "APPROVED" | "REJECTED",
+  note: string,
+) =>
+  apiRequest<HoursRequest>(
+    `/extra-hours/${encodeURIComponent(requestId)}/decision`,
+    { token, method: "POST", body: { decision, note } },
+  );
 /** POST /extra-hours: an advisor's extra-hours request (#83). */
 export interface NewExtraHoursRequest {
   studentId: string;
