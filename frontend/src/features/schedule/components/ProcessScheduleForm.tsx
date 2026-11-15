@@ -92,7 +92,7 @@ export function ProcessScheduleForm({
         open={isConfirming}
         onOpenChange={setIsConfirming}
         title="Process this schedule?"
-        description="The schedule becomes final and the student is enrolled in its courses. The student can no longer request slot changes. Only a coordinator can reopen it, with a reason."
+        description="The schedule becomes final and the student is enrolled in its courses. The student can no longer request slot changes. An advisor or coordinator can reopen it, with a reason."
         confirmLabel={isSaving ? "Processing…" : "Process schedule"}
         confirmVariant="default"
         isBusy={isSaving}

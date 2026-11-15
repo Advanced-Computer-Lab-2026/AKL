@@ -52,6 +52,9 @@ export const ADMIN_COURSES_ROUTE = "/admin/courses";
 /** The Administrator's course offerings; new/edit pages live under it. */
 export const ADMIN_OFFERINGS_ROUTE = "/admin/offerings";
 
+/** The Coordinator's list of extra-hours requests (#84). */
+export const COORDINATOR_EXTRA_HOURS_ROUTE = "/coordinator/extra-hours";
+
 /**
  * Navigation per role, shared by the sidebar and the mobile nav.
  * To add a section: add one entry here and one <Route> in App.tsx.

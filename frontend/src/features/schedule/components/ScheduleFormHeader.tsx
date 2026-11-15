@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 interface ScheduleFormHeaderProps {
   title: string;
-  description: string;
+  description?: string;
   /** Where Cancel goes. */
   doneHref: string;
   /** Disables Save, e.g. while saving or when the picks clash. */

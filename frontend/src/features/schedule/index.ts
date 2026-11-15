@@ -2,6 +2,7 @@ export { AssignTemplateForm } from "./components/AssignTemplateForm";
 export { DraftScheduleForm } from "./components/DraftScheduleForm";
 export { MarkReadyForm } from "./components/MarkReadyForm";
 export { ProcessScheduleForm } from "./components/ProcessScheduleForm";
+export { ReopenScheduleForm } from "./components/ReopenScheduleForm";
 export { GroupForm } from "./components/GroupForm";
 export { DEFAULT_GROUP_SORT, GroupTable } from "./components/GroupTable";
 export { SchedulePreview } from "./components/SchedulePreview";
