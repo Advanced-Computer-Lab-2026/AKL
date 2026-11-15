@@ -8,9 +8,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
+import { getAdvisorOptions } from "@/features/advisor-management";
 import {
   ExtraHoursRequestDialog,
+  ExtraHoursRequestFilterFields,
   fetchExtraHoursRequests,
+  NO_REQUEST_FILTERS,
+  type ExtraHoursRequestFilters,
   formatEgp,
   SETTLEMENT_STATUS_LABEL,
   type ExtraHoursRequestRow,
@@ -149,8 +153,20 @@ function RequestList({ filters, emptyMessage }: RequestListProps) {
 /** #84–85: the coordinator's extra-hours requests, newest first, searchable by student ID. */
 export function ExtraHoursRequestsPage() {
   const [studentId, setStudentId] = React.useState("");
+  const [values, setValues] =
+    React.useState<ExtraHoursRequestFilters>(NO_REQUEST_FILTERS);
+  const advisors = useApiResource(getAdvisorOptions);
   const isPartialId = studentId !== "" && !STUDENT_ID_PATTERN.test(studentId);
-  const filters = studentId ? { studentId } : {};
+  // Only the filters in use go to the server.
+  const filters = Object.fromEntries(
+    Object.entries({ studentId, ...values }).filter(([, value]) => value),
+  );
+  const activeCount = Object.keys(filters).length;
+
+  const clear = () => {
+    setStudentId("");
+    setValues(NO_REQUEST_FILTERS);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -165,6 +181,21 @@ export function ExtraHoursRequestsPage() {
         maxLength={8}
         searchLabel="Search requests by student ID"
         placeholder="Student ID, e.g. 64-12345"
+        filters={{
+          activeCount,
+          onClear: clear,
+          panel: (
+            <ExtraHoursRequestFilterFields
+              values={values}
+              onChange={(key, value) =>
+                setValues((current) => ({ ...current, [key]: value }))
+              }
+              advisors={
+                advisors.state.status === "ready" ? advisors.state.data : []
+              }
+            />
+          ),
+        }}
       />
       {isPartialId ? (
         <Alert variant="info">
@@ -172,12 +203,12 @@ export function ExtraHoursRequestsPage() {
         </Alert>
       ) : (
         <RequestList
-          // A new search starts again at the first page.
-          key={studentId}
+          // New filters start again at the first page.
+          key={JSON.stringify(filters)}
           filters={filters}
           emptyMessage={
-            studentId
-              ? `No requests for student ${studentId}.`
+            activeCount > 0
+              ? "No requests match these filters."
               : "No extra-hours requests yet."
           }
         />
