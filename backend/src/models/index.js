@@ -30,4 +30,5 @@ module.exports = {
   GraduationPlan: require("./GraduationPlan.model"),
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
+  CalendarConnection: require("./CalendarConnection.model"),
 };

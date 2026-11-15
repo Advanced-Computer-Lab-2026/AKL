@@ -17,12 +17,12 @@ function formatStatus(status: string) {
 const REASONS = {
   loading: "Your schedule is still loading.",
   empty:
-    "You don't have a schedule yet, so there's nothing to download or print.",
+    "You don't have a schedule yet, so there's nothing to synchronize, download, or print.",
   error:
-    "Your schedule couldn't be loaded, so there's nothing to download or print.",
+    "Your schedule couldn't be loaded, so there's nothing to synchronize, download, or print.",
 } as const;
 
-/** The signed-in student's weekly schedule, with Download (PDF) and Print. */
+/** The signed-in student's weekly schedule, with Calendar Sync (OAuth 2.0), Download (PDF), and Print. */
 export function MySchedulePage() {
   const { state, reload } = useMySchedule();
   const schedule = state.status === "ready" ? state.schedule : null;
@@ -38,7 +38,7 @@ export function MySchedulePage() {
       : "Your weekly timetable.";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 print:gap-3">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-semibold">My Schedule</h2>

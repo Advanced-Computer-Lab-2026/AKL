@@ -58,7 +58,20 @@ ENUM Grade                 = Ap | A | Am | Bp | B | Bm | Cp | C | Cm | Dp | D | 
 ENUM PreferenceKind        = PREFERRED_DAY | AVOIDED_DAY | PREFERRED_TIME_RANGE | AVOIDED_TIME_RANGE
                            | PREFERRED_GROUP | DESIRED_DAY_OFF
 ENUM WalletTxType          = REFUND_CREDIT | PAYMENT_DEBIT
-ENUM RelatedModel          = REQUEST | PAYMENT                      // both collections arrive in later sprints
+ENUM RelatedModel          = REQUEST | PAYMENT | SCHEDULE | SWAP_REQUEST | SLOT_CHANGE_REQUEST
+                           | EXTRA_HOURS_REQUEST | MANDATORY_REMOVAL_REQUEST | GRADUATION_PLAN
+                           | EXIT_EXAM_REQUEST | FINANCIAL_REVERSAL_REQUEST | USER | TERM
+ENUM NotificationType      = SWAP_REQUEST_OPEN | SWAP_COMPLETED
+                           | ADVISING_SCHEDULE_READY_FOR_REVIEW | SLOT_CHANGE_DECIDED
+                           | SCHEDULE_PROCESSED | SCHEDULE_REOPENED | EXTRA_HOURS_DECIDED
+                           | PAYMENT_COMPLETED | CHARGE_DEFERRED | REFUND_ISSUED
+                           | GRADUATION_PLAN_DECIDED | EXIT_EXAM_DECIDED
+                           | ADVISOR_STUDENT_ASSIGNED | SLOT_CHANGE_SUBMITTED | SLOT_CHANGE_WITHDRAWN
+                           | GRADUATION_PLAN_SUBMITTED | EXIT_EXAM_ACTION_REQUIRED
+                           | MANDATORY_REMOVAL_ACTION_REQUIRED | EXTRA_HOURS_ACTION_REQUIRED
+                           | FINANCIAL_REVERSAL_ACTION_REQUIRED | ADVISING_DEADLINE_REMINDER
+ENUM EmailTemplate         = PASSWORD_RESET_OTP | ADVISOR_ADDED | ADVISOR_REMOVED
+                           | PROBATION_TERMINATION_WARNING | CUSTOM
 ```
 
 ---
@@ -78,6 +91,9 @@ TYPE StudentProfile                                   // embedded in users.stude
   studyGroup             String  required           // e.g. "T5"; shown on the student dashboard (Req 1)
   advisingReason         AdvisingReason?            // required for ADVISING students, absent for NORMAL (enforced in a pre-validate hook)
   advisorHistory         [AdvisorAssignment]        // ADVISING students only; must be empty for NORMAL students
+  consecutiveProbationSemesters Number = 0 min 0    // Req 118: count of consecutive semesters spent on probation
+  lastProbationEvaluatedTerm ObjectId -> academicTerms ? // Req 118: last term evaluated for probation progression
+  lastProbationWarningTerm   ObjectId -> academicTerms ? // Req 118: last term in which a termination warning email was sent
   VIRTUAL currentAdvisor = advisorHistory.find(entry => entry.endedAt == null)?.advisor
                                  // NOT STORED — Mongoose virtual populate path; replaces the old stored `assignedAdvisor`
                                  // field. Exactly one advisorHistory entry should have endedAt == null at a time.
@@ -176,15 +192,17 @@ COLLECTION passwordResetOtps (PasswordResetOtp)       // Req 2 (the OTP email it
     TTL     { expiresAt } expireAfterSeconds: 0
     { user, createdAt: -1 }
 
-COLLECTION notifications (Notification)               // Req 5
+COLLECTION notifications (Notification)               // Req 5, 117, 119, 120, 121
   recipient              ObjectId -> users required
-  type                   String  required                    // e.g. ADVISOR_ASSIGNED, SCHEDULE_READY (list grows per sprint)
+  type                   NotificationType required           // role- and studentType-scoped notification event
   title                  String  required
   message                String  required
   related                RelatedEntity?
   isRead                 Boolean = false
+  dedupeKey              String? = null                      // optional idempotency key for scheduled reminders (Req 121)
   INDEXES
     { recipient, isRead, createdAt: -1 }
+    unique  { dedupeKey } (partialFilterExpression: { dedupeKey: { $type: "string" } })
 
 COLLECTION mailingLists (MailingList)                 // added per Q2 — not tied to one numbered requirement
   name                   String  required
@@ -599,3 +617,24 @@ Settlement adds the approved entries to an unprocessed schedule only once. Subse
 Graduation planning is owned by a separate feature; the coordinator assessment is an explicit integration record, not a guess from semester or GPA. Slot-change request storage has not landed; processing exposes a pending-request guard for integration with that feature. New APIs use existing `/api` prefix.
 
 Extra-hours settlement uses integer piastres; if a verified captured gateway payment can no longer be applied (deadline, eligibility or offering changed), it is refunded once to the student's wallet in the same transaction, the request is cancelled, and the reversal is recorded. Pending directory request type `EXTRA_HOURS` is derived from requests with `open=true`.
+
+## 8. Sprint 3: Third-party calendar OAuth and schedule synchronization (Req 116)
+
+- `CalendarProvider` enum: `GOOGLE | MICROSOFT`.
+- `CalendarSyncedEvent` embedded schema (`_id: false`): `{ slotGroup: ObjectId -> slotGroups (required), externalEventId: String (required) }`.
+- `calendarConnections` / `CalendarConnection`:
+  - `student`: `ObjectId -> users` (required)
+  - `provider`: `String`, enum `CalendarProvider` (required)
+  - `connectedEmail`: `String` (trimmed, lowercased)
+  - `calendarId`: `String` (default `"primary"`)
+  - `accessToken`: `String` (required, `select: false`)
+  - `refreshToken`: `String` (`select: false`)
+  - `tokenExpiresAt`: `Date`
+  - `scopes`: `[String]` (default `[]`)
+  - `lastSyncedTerm`: `ObjectId -> academicTerms`
+  - `lastSyncedAt`: `Date`
+  - `syncedEvents`: `[CalendarSyncedEvent]` (default `[]`)
+  - `timestamps: true`
+  - Unique index `{ student: 1, provider: 1 }`
+  - Security rule: The platform never requests or stores a calendar password. Only OAuth 2.0 tokens (`select: false`) are stored.
+

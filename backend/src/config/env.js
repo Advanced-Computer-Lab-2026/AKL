@@ -47,6 +47,14 @@ const env = Object.freeze({
   smtpUser: process.env.SMTP_USER || undefined,
   smtpPass: process.env.SMTP_PASS || undefined,
   smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || undefined,
+  universityTimezone: process.env.UNIVERSITY_TIMEZONE || "Africa/Cairo",
+  googleCalendarClientId: process.env.GOOGLE_CALENDAR_CLIENT_ID || undefined,
+  googleCalendarClientSecret: process.env.GOOGLE_CALENDAR_CLIENT_SECRET || undefined,
+  googleCalendarRedirectUri: process.env.GOOGLE_CALENDAR_REDIRECT_URI || undefined,
+  microsoftCalendarClientId: process.env.MICROSOFT_CALENDAR_CLIENT_ID || undefined,
+  microsoftCalendarClientSecret: process.env.MICROSOFT_CALENDAR_CLIENT_SECRET || undefined,
+  microsoftCalendarRedirectUri: process.env.MICROSOFT_CALENDAR_REDIRECT_URI || undefined,
+  advisingReminderDaysBefore: Number(process.env.ADVISING_REMINDER_DAYS_BEFORE || 3),
 });
 
 /** Minimum JWT secret length; shorter secrets are too easy to brute-force. */

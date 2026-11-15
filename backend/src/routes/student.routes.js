@@ -14,6 +14,7 @@ const {
   createRemovalRequestSchema,
   decideRemovalRequestSchema,
 } = require("../validators/mandatoryRemoval.validator");
+const { runProbationWarningsSchema } = require("../validators/probationWarning.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
@@ -22,6 +23,7 @@ const schedulingPreferenceViewController = require("../controllers/schedulingPre
 const mandatoryCoursesController = require("../controllers/mandatoryCourses.controller");
 const creditHoursController = require("../controllers/creditHours.controller");
 const walletController = require("../controllers/wallet.controller");
+const probationWarningController = require("../controllers/probationWarning.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
@@ -120,6 +122,19 @@ router.get(
   authenticate,
   requireRole(Role.COORDINATOR),
   mandatoryCoursesController.listRequests,
+);
+
+/**
+ * POST /api/students/probation-warnings/run (Req 118): evaluates advising
+ * students' consecutive probation semesters for the term and sends a warning
+ * email to students remaining on probation for two consecutive semesters.
+ */
+router.post(
+  "/probation-warnings/run",
+  authenticate,
+  requireRole(...staff),
+  validate(runProbationWarningsSchema),
+  probationWarningController.runProbationWarnings,
 );
 
 router.get(

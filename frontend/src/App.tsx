@@ -10,11 +10,13 @@ import {
   ADMIN_COURSES_ROUTE,
   ADMIN_OFFERINGS_ROUTE,
   ADMIN_TERMS_ROUTE,
+  COORDINATOR_EXTRA_HOURS_ROUTE,
   NOTIFICATIONS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
   ADVISING_STUDENT_DETAILS_ROUTE,
+  EXTRA_HOURS_REQUEST_ROUTE,
   GRADUATION_PLAN_EDITOR_ROUTE,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
@@ -33,6 +35,7 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
+import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GraduationPlanEditorPage } from "@/pages/GraduationPlanEditorPage";
 import { GraduationPlansPage } from "@/pages/GraduationPlansPage";
@@ -58,6 +61,7 @@ import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
+import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -143,6 +147,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
             element={<DraftSchedulePage />}
+          />
+          <Route
+            path={EXTRA_HOURS_REQUEST_ROUTE}
+            element={<RequestExtraHoursPage />}
           />
         </Route>
       </Route>
@@ -271,6 +279,10 @@ export function App() {
                 <Route
                   path="/coordinator/removal-requests"
                   element={<RemovalRequestsPage />}
+                />
+                <Route
+                  path={COORDINATOR_EXTRA_HOURS_ROUTE}
+                  element={<ExtraHoursRequestsPage />}
                 />
                 <Route
                   path="/coordinator/advisors"

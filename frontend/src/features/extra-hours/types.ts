@@ -39,6 +39,49 @@ export interface HoursRequest {
   createdAt: string;
   history: { action: string; note?: string; at: string }[];
 }
+export type ExtraHoursDecision =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "WITHDRAWN"
+  | "CANCELLED";
+export type SettlementOption = "NONE" | "WALLET" | "GATEWAY" | "INSTALLMENT";
+export type SettlementStatus =
+  | "NOT_APPLICABLE"
+  | "AWAITING_PAYMENT_CHOICE"
+  | "PROCESSING"
+  | "PAID"
+  | "DEFERRED"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUNDED";
+/** A user the list populates: name, email and, for students, the GUC ID. */
+export interface PersonRef {
+  _id: string;
+  fullName: string;
+  email: string;
+  studentProfile?: { studentId?: string };
+}
+/** One row of GET /extra-hours, with student, advisor and decider populated (#84). */
+export interface ExtraHoursRequestRow {
+  _id: string;
+  student: PersonRef;
+  requestedBy: PersonRef | null;
+  decisionBy?: PersonRef | null;
+  decision: ExtraHoursDecision;
+  settlementOption: SettlementOption;
+  settlementStatus: SettlementStatus;
+  requestedHours: number;
+  /** The allowance and total checked when the request was submitted. */
+  standardAllowance: number;
+  totalHours: number;
+  graduatingWithinYear: boolean;
+  amountCents: number;
+  items: Item[];
+  responseNote?: string;
+  history: { action: string; note?: string; at: string }[];
+  createdAt: string;
+}
 export interface Detail {
   request: HoursRequest;
   settlement: {
@@ -58,21 +101,27 @@ export interface StudentMatch {
   /** "64-12345" */
   studentId: string | null;
 }
+/** A published offering of the current term, with its catalogue course. */
+export interface OptionOffering {
+  _id: string;
+  course: {
+    code: string;
+    name: string;
+    lectureHours: number;
+    tutorialHours: number;
+    labHours: number;
+  };
+}
+/** GET /extra-hours/students/:studentId/options */
 export interface Options {
-  student: { id: string; fullName: string };
-  term: { _id: string; season: string };
+  student: { id: string; fullName: string; studentId?: string };
+  term: { _id: string; academicYear?: string; season: string };
   schedule: { workflowStatus: string; entries: Entry[] } | null;
+  /** `standard` is already reduced on probation. */
   allowance: { standard: number; probation: boolean };
-  offerings: {
-    _id: string;
-    course: {
-      code: string;
-      name: string;
-      lectureHours: number;
-      tutorialHours: number;
-      labHours: number;
-    };
-  }[];
+  /** The coordinator's graduation evidence for this term, if any. */
+  assessment: { expectedGraduationDate: string | null } | null;
+  offerings: OptionOffering[];
   slots: {
     _id: string;
     offering: string;

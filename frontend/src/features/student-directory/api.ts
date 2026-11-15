@@ -10,6 +10,7 @@ export interface DirectoryStudentProfile {
   gpa: number | null;
   academicStanding: "PROBATION" | "GOOD_ACADEMIC_STANDING";
   advisingReason: string | null;
+  consecutiveProbationSemesters?: number;
   workflowStatus: string;
   /** Who the workflow is waiting on, and a sentence describing why. */
   blockingStep: {

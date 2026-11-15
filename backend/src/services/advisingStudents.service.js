@@ -389,6 +389,9 @@ const getAdvisingStudent = async (advisorId, studentId) => {
     completedCreditHours: profile.completedCreditHours ?? 0,
     academicStanding: profile.academicStanding ?? null,
     advisingReason: profile.advisingReason ?? null,
+    ...(profile.consecutiveProbationSemesters !== undefined
+      ? { consecutiveProbationSemesters: profile.consecutiveProbationSemesters }
+      : {}),
     isMine: assignedAdvisor?.id === String(advisorId),
     assignedAdvisor,
     // No schedule this term means the advising workflow hasn't started.

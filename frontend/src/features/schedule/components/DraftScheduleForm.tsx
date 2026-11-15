@@ -3,6 +3,7 @@ import { CircleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
@@ -100,6 +101,8 @@ export function DraftScheduleForm({
   const { token } = useAuth();
   // Back, Cancel and Save all return to the student's schedule tab.
   const leave = useLeaveEditor(doneHref);
+  // Cancel asks first, since it throws away the unsaved picks.
+  const [isConfirmingCancel, setIsConfirmingCancel] = React.useState(false);
   const [chosenPicks, setPicks] = React.useState(() => initialPicks(entries));
   const { isSaving, error, submit, reset } = useFormSubmit();
 
@@ -266,14 +269,26 @@ export function DraftScheduleForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <ScheduleFormHeader
         title="Student Draft Schedule"
-        description="Tick the student's courses, then click a lecture, tutorial and lab slot for each; click a picked slot again to remove it. You can save an unfinished draft and continue later; every course needs all of them before the draft can be released to the student."
         doneHref={doneHref}
         isSaveDisabled={isSaving}
         isSaving={isSaving}
         saveLabel="Save draft"
-        onCancel={leave}
+        onCancel={() => setIsConfirmingCancel(true)}
         onBack={leave}
         backLabel="Back to schedule"
+      />
+
+      <ConfirmDialog
+        open={isConfirmingCancel}
+        onOpenChange={setIsConfirmingCancel}
+        title="Cancel editing?"
+        description="Are you sure you want to cancel? Any changes to the draft since it was last saved will be lost."
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        onConfirm={() => {
+          setIsConfirmingCancel(false);
+          leave();
+        }}
       />
 
       {unavailable.length > 0 && (

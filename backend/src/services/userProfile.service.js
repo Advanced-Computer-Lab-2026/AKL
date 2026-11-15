@@ -97,6 +97,10 @@ const toUserProfile = (user, scheduleStatus) => {
     profile.studentProfile.assignedAdvisor = getCurrentAdvisor(
       student.advisorHistory,
     );
+    if (student.consecutiveProbationSemesters !== undefined) {
+      profile.studentProfile.consecutiveProbationSemesters =
+        student.consecutiveProbationSemesters;
+    }
   }
 
   return profile;

@@ -56,6 +56,17 @@ export function advisingStudentDetailsPath(studentId: string) {
   );
 }
 
+/** Route pattern for an advisor's extra-hours request (#83), for <Route path>. */
+export const EXTRA_HOURS_REQUEST_ROUTE = `${ADVISING_STUDENT_DETAILS_ROUTE}/extra-hours/new`;
+
+/** Link to the extra-hours request page for one advising student. */
+export function extraHoursRequestPath(studentId: string) {
+  return EXTRA_HOURS_REQUEST_ROUTE.replace(
+    ":studentId",
+    encodeURIComponent(studentId),
+  );
+}
+
 /** Link to one student's academic history, the first records tab (#54). */
 export function studentAcademicHistoryPath(
   role: StudentViewerRole,

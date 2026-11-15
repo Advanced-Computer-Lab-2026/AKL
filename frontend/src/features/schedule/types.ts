@@ -227,3 +227,70 @@ export interface DraftEntryInput {
   tutorialSlot: string | null;
   labSlot: string | null;
 }
+
+/** Req 116: Supported OAuth 2.0 third-party calendar providers. */
+export type CalendarProvider = "GOOGLE" | "MICROSOFT";
+
+export interface CalendarConnectionSummary {
+  provider: CalendarProvider;
+  connectedEmail: string | null;
+  lastSyncedAt: string | null;
+  lastSyncedTermId: string | null;
+  syncedEventsCount: number;
+}
+
+export interface CalendarConnectionStatus {
+  connected: boolean;
+  provider: CalendarProvider | null;
+  connectedEmail: string | null;
+  calendarId: string | null;
+  lastSyncedAt: string | null;
+  lastSyncedTermId: string | null;
+  syncedEventsCount: number;
+  connections: CalendarConnectionSummary[];
+  supportedProviders: CalendarProvider[];
+  universityTimezone: string;
+}
+
+export interface CalendarOAuthUrlResponse {
+  provider: CalendarProvider;
+  authorizationUrl: string;
+  state: string;
+  mode: "live" | "sandbox";
+}
+
+export interface CalendarSyncedEventItem {
+  slotGroupId: string;
+  summary: string;
+  location: string;
+  description: string;
+  start: { dateTime: string; timeZone: string };
+  end: { dateTime: string; timeZone: string };
+  recurrence: string[];
+  teachingPeriod: {
+    teachingStart: string;
+    teachingEnd: string;
+    timeZone: string;
+  };
+  courseCode: string;
+  courseName: string;
+  slotType: SlotType;
+  groupNumber: number;
+  day: Day;
+  startTime: string;
+  endTime: string;
+  room: string;
+  instructors: string[];
+}
+
+export interface CalendarSyncResult {
+  provider: CalendarProvider;
+  connectedEmail: string | null;
+  syncedEventsCount: number;
+  timeZone: string;
+  teachingStart: string;
+  teachingEnd: string;
+  lastSyncedAt: string;
+  events: CalendarSyncedEventItem[];
+}
+

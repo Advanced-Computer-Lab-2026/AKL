@@ -3,6 +3,7 @@ const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const { getCurrentTerm } = require("../utils/term");
 const { assertCoursesUnchanged, dropDraftPlanOnReopen } = require("./graduationPlanLock.service");
+const { notifyStudent } = require("./notification.service");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
   const student = await R.studentFor(studentId, session);
@@ -234,6 +235,39 @@ const change = (actor, studentId, action, note) =>
       note,
       session,
     );
+    if (action === "ready") {
+      await notifyStudent({
+        studentId: context.student._id,
+        studentType: context.student.studentProfile?.studentType,
+        type: E.NotificationType.ADVISING_SCHEDULE_READY_FOR_REVIEW,
+        title: "Advising schedule ready for review",
+        message:
+          "Your advising schedule has been marked Ready for Student Review. You can review your assigned slots or request a slot change before processing.",
+        related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
+        session,
+      });
+    } else if (action === "process") {
+      await notifyStudent({
+        studentId: context.student._id,
+        studentType: context.student.studentProfile?.studentType,
+        type: E.NotificationType.SCHEDULE_PROCESSED,
+        title: "Advising schedule processed",
+        message:
+          "Your advising schedule for the current term has been processed and finalized.",
+        related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
+        session,
+      });
+    } else if (action === "reopen") {
+      await notifyStudent({
+        studentId: context.student._id,
+        studentType: context.student.studentProfile?.studentType,
+        type: E.NotificationType.SCHEDULE_REOPENED,
+        title: "Advising schedule reopened",
+        message: `Your processed advising schedule has been reopened for updates${note ? `: ${note.trim()}` : "."}`,
+        related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
+        session,
+      });
+    }
     return schedule;
   });
 const saveDraft = (actor, studentId, entries) =>
