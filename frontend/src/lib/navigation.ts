@@ -26,6 +26,9 @@ export const ADMIN_COURSES_ROUTE = "/admin/courses";
 /** The Administrator's course offerings; new/edit pages live under it. */
 export const ADMIN_OFFERINGS_ROUTE = "/admin/offerings";
 
+/** The Coordinator's list of extra-hours requests (#84). */
+export const COORDINATOR_EXTRA_HOURS_ROUTE = "/coordinator/extra-hours";
+
 /**
  * Navigation per role, shared by the sidebar and the mobile nav.
  * To add a section: add one entry here and one <Route> in App.tsx.
@@ -60,6 +63,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR },
     { label: "Students", to: "/coordinator/students" },
     { label: "Removal Requests", to: "/coordinator/removal-requests" },
+    { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE },
     { label: "Group Schedules", to: "/coordinator/group-schedules" },
     { label: "Template Schedules", to: "/coordinator/schedule-templates" },
     { label: "Advisors", to: "/coordinator/advisors" },
