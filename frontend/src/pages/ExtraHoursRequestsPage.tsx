@@ -190,9 +190,8 @@ export function ExtraHoursRequestsPage() {
               onChange={(key, value) =>
                 setValues((current) => ({ ...current, [key]: value }))
               }
-              advisors={
-                advisors.state.status === "ready" ? advisors.state.data : []
-              }
+              advisors={advisors.state}
+              onRetryAdvisors={advisors.reload}
             />
           ),
         }}
