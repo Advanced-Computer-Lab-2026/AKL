@@ -39,6 +39,49 @@ export interface HoursRequest {
   createdAt: string;
   history: { action: string; note?: string; at: string }[];
 }
+export type ExtraHoursDecision =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "WITHDRAWN"
+  | "CANCELLED";
+export type SettlementOption = "NONE" | "WALLET" | "GATEWAY" | "INSTALLMENT";
+export type SettlementStatus =
+  | "NOT_APPLICABLE"
+  | "AWAITING_PAYMENT_CHOICE"
+  | "PROCESSING"
+  | "PAID"
+  | "DEFERRED"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUNDED";
+/** A user the list populates: name, email and, for students, the GUC ID. */
+export interface PersonRef {
+  _id: string;
+  fullName: string;
+  email: string;
+  studentProfile?: { studentId?: string };
+}
+/** One row of GET /extra-hours, with student, advisor and decider populated (#84). */
+export interface ExtraHoursRequestRow {
+  _id: string;
+  student: PersonRef;
+  requestedBy: PersonRef | null;
+  decisionBy?: PersonRef | null;
+  decision: ExtraHoursDecision;
+  settlementOption: SettlementOption;
+  settlementStatus: SettlementStatus;
+  requestedHours: number;
+  /** The allowance and total checked when the request was submitted. */
+  standardAllowance: number;
+  totalHours: number;
+  graduatingWithinYear: boolean;
+  amountCents: number;
+  items: Item[];
+  responseNote?: string;
+  history: { action: string; note?: string; at: string }[];
+  createdAt: string;
+}
 export interface Detail {
   request: HoursRequest;
   settlement: {

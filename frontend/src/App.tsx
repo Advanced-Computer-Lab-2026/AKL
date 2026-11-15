@@ -10,6 +10,7 @@ import {
   ADMIN_COURSES_ROUTE,
   ADMIN_OFFERINGS_ROUTE,
   ADMIN_TERMS_ROUTE,
+  COORDINATOR_EXTRA_HOURS_ROUTE,
   NOTIFICATIONS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
@@ -32,6 +33,7 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
+import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
@@ -265,6 +267,10 @@ export function App() {
                 <Route
                   path="/coordinator/removal-requests"
                   element={<RemovalRequestsPage />}
+                />
+                <Route
+                  path={COORDINATOR_EXTRA_HOURS_ROUTE}
+                  element={<ExtraHoursRequestsPage />}
                 />
                 <Route
                   path="/coordinator/advisors"

@@ -1,5 +1,11 @@
 import { apiRequest, apiRequestPage, apiDownload } from "@/lib/api";
-import type { HoursRequest, Detail, Options, StudentMatch } from "./types";
+import type {
+  HoursRequest,
+  Detail,
+  ExtraHoursRequestRow,
+  Options,
+  StudentMatch,
+} from "./types";
 /** Advising students whose name, email or student ID contains `query` (at most 10). */
 export const searchStudents = (token: string | null, query: string) =>
   apiRequest<StudentMatch[]>(
@@ -12,6 +18,9 @@ export const getDetail = (token: string | null, id: string) =>
   apiRequest<Detail>(`/extra-hours/${id}`, { token });
 export const getOptions = (token: string | null, student: string) =>
   apiRequest<Options>(`/extra-hours/students/${student}/options`, { token });
+/** GET /extra-hours?page=…&limit=…: newest first, people populated (#84). */
+export const fetchExtraHoursRequests = (token: string, query: string) =>
+  apiRequestPage<ExtraHoursRequestRow>(`/extra-hours?${query}`, { token });
 /** POST /extra-hours: an advisor's extra-hours request (#83). */
 export interface NewExtraHoursRequest {
   studentId: string;
@@ -24,8 +33,7 @@ export interface NewExtraHoursRequest {
 export const submitExtraHoursRequest = (
   token: string,
   body: NewExtraHoursRequest,
-) =>
-  apiRequest<HoursRequest>("/extra-hours", { token, method: "POST", body });
+) => apiRequest<HoursRequest>("/extra-hours", { token, method: "POST", body });
 export const act = <T = unknown>(
   token: string | null,
   path: string,
