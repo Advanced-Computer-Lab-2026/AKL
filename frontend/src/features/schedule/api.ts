@@ -35,6 +35,14 @@ export function processSchedule(token: string, studentId: string) {
   );
 }
 
+/** Req 82: returns a processed advising schedule to Draft, hidden from the student. */
+export function reopenSchedule(token: string, studentId: string, note: string) {
+  return apiRequest<unknown>(
+    `/extra-hours/students/${encodeURIComponent(studentId)}/reopen`,
+    { token, method: "POST", body: { note } },
+  );
+}
+
 /** Every issue that would block processing an advising student's schedule. */
 export function fetchScheduleValidation(token: string, studentId: string) {
   return apiRequest<ScheduleValidation>(

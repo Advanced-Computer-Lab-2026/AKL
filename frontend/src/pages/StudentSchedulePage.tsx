@@ -8,6 +8,7 @@ import {
   fetchStudentSchedule,
   MarkReadyForm,
   ProcessScheduleForm,
+  ReopenScheduleForm,
   ScheduleValidationCard,
   StudentScheduleView,
 } from "@/features/schedule";
@@ -84,6 +85,10 @@ function ScheduleBody({
     (schedule.workflowStatus === "DRAFT" ||
       schedule.workflowStatus === "REOPENED");
   const canMarkReady = isStaffEditor && isDraft;
+  const canReopen =
+    isStaffEditor &&
+    schedule?.scheduleType === "ADVISING" &&
+    schedule.workflowStatus === "PROCESSED";
   // Before processing: a draft, or released but not yet processed.
   const canValidate =
     isStaffEditor &&
@@ -128,6 +133,10 @@ function ScheduleBody({
           }
           onChanged={reload}
         />
+      )}
+
+      {canReopen && (
+        <ReopenScheduleForm studentId={studentId} onReopened={reload} />
       )}
 
       {canAssign && !isAdvising && state.status !== "loading" && (
