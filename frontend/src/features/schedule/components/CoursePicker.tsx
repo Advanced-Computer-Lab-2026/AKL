@@ -28,7 +28,7 @@ interface CoursePickerProps {
   showTakenSlots?: boolean;
   /** Keeps the search field open instead of behind a toggle button. */
   isSearchAlwaysVisible?: boolean;
-  /** Shows about four courses and scrolls the rest, so content below stays on screen. */
+  /** Below xl, shows about four courses and scrolls the rest, so content below stays on screen; from xl the list fills the container. */
   isCompact?: boolean;
   /** Shows each slot's remaining seats and a "View slots" panel per chosen course. */
   showCapacity?: boolean;
@@ -198,17 +198,12 @@ export function CoursePicker({
                   : "No courses match your search."}
             </Alert>
           ) : (
-            <div
-              className={
-                isCompact ? undefined : "xl:relative xl:min-h-72 xl:flex-1"
-              }
-            >
+            <div className="xl:relative xl:min-h-72 xl:flex-1">
               <ul
-                className={`flex min-h-0 flex-col gap-2 overflow-y-auto pr-1 ${
-                  // 4 unticked rows (3.625rem each) + 3 gaps (0.5rem) = 16rem.
-                  isCompact
-                    ? "max-h-64 overscroll-contain"
-                    : "xl:absolute xl:inset-0"
+                className={`flex min-h-0 flex-col gap-2 overflow-y-auto pr-1 xl:absolute xl:inset-0 ${
+                  // Below xl: 4 unticked rows (3.625rem each) + 3 gaps (0.5rem)
+                  // = 16rem. From xl the list fills the rest of the container.
+                  isCompact ? "max-h-64 overscroll-contain xl:max-h-none" : ""
                 }`}
               >
                 {visibleOptions.map((option) => (
