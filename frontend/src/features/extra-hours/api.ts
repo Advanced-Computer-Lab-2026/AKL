@@ -51,6 +51,12 @@ export const downloadSettlementPdf = (token: string, requestId: string) =>
   apiDownload(`/extra-hours/${encodeURIComponent(requestId)}/receipt`, {
     token,
   });
+/** POST /extra-hours/:id/withdraw: the requesting advisor withdraws a pending request (#96). */
+export const withdrawExtraHoursRequest = (token: string, requestId: string) =>
+  apiRequest<HoursRequest>(
+    `/extra-hours/${encodeURIComponent(requestId)}/withdraw`,
+    { token, method: "POST" },
+  );
 /** GET /students/me/wallet: the balance a wallet payment draws from ("7600.00"). */
 export const fetchMyWalletBalance = (token: string) =>
   apiRequest<{ balance: string; currency: string }>("/students/me/wallet", {
