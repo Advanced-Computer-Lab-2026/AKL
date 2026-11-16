@@ -98,6 +98,8 @@ export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
 export const MY_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
+/** An advising student's approved extra-hours requests (#88). */
+export const MY_EXTRA_HOURS_PATH = `${ROLE_HOME.STUDENT}/extra-hours`;
 
 /** A normal student's whole-schedule swap options (Req 34). */
 export const MY_SWITCH_GROUPS_PATH = `${ROLE_HOME.STUDENT}/switch-groups`;

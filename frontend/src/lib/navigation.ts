@@ -27,6 +27,7 @@ import {
   COORDINATOR_GRADUATION_PLANS_PATH,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
+  MY_EXTRA_HOURS_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
@@ -63,7 +64,7 @@ export const COORDINATOR_EXTRA_HOURS_ROUTE = "/coordinator/extra-hours";
  */
 const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
-    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus, advisingOnly: true },
+    { label: "Extra hours", to: MY_EXTRA_HOURS_PATH, icon: ClockPlus, advisingOnly: true },
     { label: "Dashboard", to: ROLE_HOME.STUDENT, icon: LayoutDashboard },
     { label: "Courses", to: "/student/courses", icon: BookOpen },
     {

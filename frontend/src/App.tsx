@@ -25,6 +25,7 @@ import {
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_WALLET_PATH,
+  MY_EXTRA_HOURS_PATH,
   MY_SWITCH_GROUPS_PATH,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
@@ -66,6 +67,7 @@ import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
+import { MyExtraHoursPage } from "@/pages/MyExtraHoursPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -107,6 +109,7 @@ export function App() {
           />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
           <Route path={MY_WALLET_PATH} element={<WalletPage />} />
+          <Route path={MY_EXTRA_HOURS_PATH} element={<MyExtraHoursPage />} />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
