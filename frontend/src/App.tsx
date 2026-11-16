@@ -172,7 +172,16 @@ export function App() {
       {STAFF_ROLES.map((role) => (
         <Route key={role} element={<ProtectedRoute roles={[role]} />}>
           <Route element={<AppShell />}>
-            <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
+            <Route
+              path={ROLE_HOME[role]}
+              element={
+                role === "COORDINATOR" ? (
+                  <CoordinatorDashboardPage />
+                ) : (
+                  <StaffDashboardPage />
+                )
+              }
+            />
             {(role === "COORDINATOR" || role === "ADMINISTRATOR") && (
               <>
                 <Route

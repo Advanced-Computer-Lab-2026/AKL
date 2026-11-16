@@ -5,7 +5,11 @@
  * schedule's status automatically changes its blocking step.
  */
 
-const { AdvisingWorkflowStatus, Role, ScheduleType } = require("../models/enums");
+const {
+  AdvisingWorkflowStatus,
+  Role,
+  ScheduleType,
+} = require("../models/enums");
 
 /**
  * One entry per AdvisingWorkflowStatus: who the schedule is waiting on (`by`,
@@ -59,7 +63,11 @@ const ADVISING_BLOCKERS = Object.freeze({
 });
 
 /** The parties a schedule can wait on (the values accepted by `?blockingStep=`). */
-const BLOCKING_PARTIES = Object.freeze([Role.STUDENT, Role.ADVISOR, Role.COORDINATOR]);
+const BLOCKING_PARTIES = Object.freeze([
+  Role.STUDENT,
+  Role.ADVISOR,
+  Role.COORDINATOR,
+]);
 
 /** True when the student has a current advisor (an advisorHistory entry that hasn't ended). */
 const hasCurrentAdvisor = (student) =>
@@ -109,7 +117,8 @@ const getStatusesBlockedBy = (by) => {
     )
     .map(([status]) => status);
 
-  const notStartedBlocker = ADVISING_BLOCKERS[AdvisingWorkflowStatus.NOT_STARTED];
+  const notStartedBlocker =
+    ADVISING_BLOCKERS[AdvisingWorkflowStatus.NOT_STARTED];
   const notStarted =
     notStartedBlocker.withAdvisor.by === by
       ? "withAdvisor"

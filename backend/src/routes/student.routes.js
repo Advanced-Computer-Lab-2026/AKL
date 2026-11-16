@@ -15,6 +15,7 @@ const {
   decideRemovalRequestSchema,
 } = require("../validators/mandatoryRemoval.validator");
 const { runProbationWarningsSchema } = require("../validators/probationWarning.validator");
+const { coordinatorDashboardQuerySchema } = require("../validators/coordinatorDashboard.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
@@ -24,6 +25,7 @@ const mandatoryCoursesController = require("../controllers/mandatoryCourses.cont
 const creditHoursController = require("../controllers/creditHours.controller");
 const walletController = require("../controllers/wallet.controller");
 const probationWarningController = require("../controllers/probationWarning.controller");
+const coordinatorDashboardController = require("../controllers/coordinatorDashboard.controller");
 
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
@@ -253,6 +255,19 @@ router.patch(
   requireRole(Role.COORDINATOR),
   validate(decideRemovalRequestSchema),
   mandatoryCoursesController.decideRemoval,
+);
+
+/**
+ * GET /api/students/pending-work-dashboard (Req 122): Coordinator pending-work dashboard
+ * showing system-derived workflow statuses, blocking steps, and requests awaiting action,
+ * grouped by student type, request type, and advisor.
+ */
+router.get(
+  "/pending-work-dashboard",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  validate(coordinatorDashboardQuerySchema, "query"),
+  coordinatorDashboardController.getDashboard,
 );
 
 router.get(
