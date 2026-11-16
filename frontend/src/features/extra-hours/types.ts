@@ -82,15 +82,24 @@ export interface ExtraHoursRequestRow {
   history: { action: string; note?: string; at: string }[];
   createdAt: string;
 }
+/** How an approved request was paid or deferred (one per request). */
+export interface Settlement {
+  /** The transaction reference (gateway session, or our own for the wallet). */
+  reference: string;
+  method: SettlementOption;
+  status: SettlementStatus;
+  amountCents?: number;
+  /** When it was paid or the deferral confirmed. */
+  settledAt?: string;
+  /** Deferred only: the installment it was added to, and when that is due. */
+  installmentReference?: string;
+  dueDate?: string;
+  /** When a payment was refunded or a deferred charge cancelled. */
+  reversedAt?: string;
+}
 export interface Detail {
   request: HoursRequest;
-  settlement: {
-    reference: string;
-    method: string;
-    status: string;
-    installmentReference?: string;
-    dueDate?: string;
-  } | null;
+  settlement: Settlement | null;
   attempts: { _id: string; status: string; createdAt: string }[];
 }
 /** An advising student found by the staff search. */

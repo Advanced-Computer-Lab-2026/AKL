@@ -46,6 +46,11 @@ export const settleExtraHoursRequest = (
     method: "POST",
     body: { method },
   });
+/** GET /extra-hours/:id/receipt: the paid receipt or deferred confirmation PDF (#94). */
+export const downloadSettlementPdf = (token: string, requestId: string) =>
+  apiDownload(`/extra-hours/${encodeURIComponent(requestId)}/receipt`, {
+    token,
+  });
 /** GET /students/me/wallet: the balance a wallet payment draws from ("7600.00"). */
 export const fetchMyWalletBalance = (token: string) =>
   apiRequest<{ balance: string; currency: string }>("/students/me/wallet", {
