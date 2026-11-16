@@ -10,7 +10,11 @@ export function isStudentViewerRole(role: Role): role is StudentViewerRole {
 
 /** A student's records page, as seen by staff: /advisor/students/:studentId/<page> */
 export type StudentRecordPage =
-  "academic-history" | "transcript" | "preferences" | "mandatory-courses";
+  | "academic-history"
+  | "transcript"
+  | "preferences"
+  | "mandatory-courses"
+  | "extra-hours";
 
 /** Route pattern, for <Route path>. */
 export function studentRecordRoute(
@@ -104,6 +108,7 @@ export const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
   "transcript",
   "mandatory-courses",
   "preferences",
+  "extra-hours",
 ];
 
 /** Where a staff role lists students (the administrator's list is under users). */

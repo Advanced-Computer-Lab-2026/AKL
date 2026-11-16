@@ -1,15 +1,12 @@
 export { ExtraHoursWorkspace } from "./components/ExtraHoursWorkspace";
-export { ExtraHoursRequestDialog } from "./components/ExtraHoursRequestDialog";
+export { ExtraHoursRequestFilterFields } from "./components/ExtraHoursRequestFilterFields";
 export {
-  ExtraHoursRequestFilterFields,
   NO_REQUEST_FILTERS,
   type ExtraHoursRequestFilters,
-} from "./components/ExtraHoursRequestFilterFields";
+} from "./requestFilters";
 export { ExtraHoursRequestForm } from "./components/ExtraHoursRequestForm";
-export {
-  fetchExtraHoursRequests,
-  getOptions as fetchExtraHoursOptions,
-} from "./api";
-export { SETTLEMENT_STATUS_LABEL } from "./labels";
+export { ExtraHoursRequestList } from "./components/ExtraHoursRequestList";
+export { StudentExtraHoursView } from "./components/StudentExtraHoursView";
+export { getOptions as fetchExtraHoursOptions } from "./api";
 export { formatEgp } from "./requestRules";
-export type { ExtraHoursRequestRow, HoursRequest } from "./types";
+export type { HoursRequest } from "./types";

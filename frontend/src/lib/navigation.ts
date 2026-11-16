@@ -82,14 +82,12 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Messages", icon: MessageSquare },
   ],
   ADVISOR: [
-    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus },
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
     { label: "Advising Students", to: "/advisor/students", icon: Users },
     { label: "Graduation Plans", to: GRADUATION_PLANS_PATH, icon: GraduationCap },
     { label: "Messages", icon: MessageSquare },
   ],
   COORDINATOR: [
-    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus },
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
     { label: "Students", to: "/coordinator/students", icon: Users },
     { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },

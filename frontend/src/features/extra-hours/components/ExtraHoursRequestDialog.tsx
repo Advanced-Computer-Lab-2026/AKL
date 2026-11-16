@@ -11,6 +11,8 @@ import { ExtraHoursRequestDetails } from "./ExtraHoursRequestDetails";
 
 interface ExtraHoursRequestDialogProps {
   request: ExtraHoursRequestRow;
+  /** Only the coordinator approves or rejects; others see the details only. */
+  canDecide: boolean;
   /** Reloads the list after a decision. */
   onDecided: () => void;
 }
@@ -21,6 +23,7 @@ interface ExtraHoursRequestDialogProps {
  */
 export function ExtraHoursRequestDialog({
   request,
+  canDecide,
   onDecided,
 }: ExtraHoursRequestDialogProps) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -59,6 +62,7 @@ export function ExtraHoursRequestDialog({
         <ExtraHoursRequestDetails
           request={request}
           aside={
+            canDecide &&
             request.decision === "PENDING" && (
               <ExtraHoursDecisionForm
                 requestId={request._id}
