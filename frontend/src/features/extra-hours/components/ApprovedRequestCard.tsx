@@ -1,13 +1,18 @@
 import { ListPanel } from "@/components/ListPanel";
 import { StatusPill } from "@/components/StatusPill";
 
-import { SETTLEMENT_STATUS_LABEL, SETTLEMENT_STATUS_TONE } from "../labels";
+import {
+  DECISION_LABEL,
+  DECISION_TONE,
+  SETTLEMENT_STATUS_LABEL,
+  SETTLEMENT_STATUS_TONE,
+} from "../labels";
 import { formatEgp } from "../requestRules";
-import type { ExtraHoursRequestRow } from "../types";
+import type { ExtraHoursRequestRow, Settlement } from "../types";
 import { CostBreakdownTable } from "./CostBreakdownTable";
-import { SettlementActions } from "./SettlementActions";
 import { RequestHistoryDisclosure } from "./RequestHistoryDisclosure";
-import { SettlementDocumentButton } from "./SettlementDocumentButton";
+import { SettlementActions } from "./SettlementActions";
+import { SettlementSummary } from "./SettlementSummary";
 
 /** "15 Nov 2026" */
 const formatDate = (iso: string) =>
@@ -19,33 +24,43 @@ const formatDate = (iso: string) =>
 
 interface ApprovedRequestCardProps {
   request: ExtraHoursRequestRow;
+  /** Its payment or deferred charge; null until it is settled. */
+  settlement: Settlement | null;
   /** Called once the student settles it, so the list can reload. */
   onSettled: () => void;
 }
 
 /**
- * #88: one coordinator-approved request as the student sees it: its courses
- * with credit hours, price per hour and subtotals, and the total cost.
+ * One of the student's requests: its courses with credit hours, price per
+ * hour and subtotals, and the total cost (#88); how to settle it (#90–92);
+ * how it was settled, with its receipt (#94, #97); and its history (#95).
  */
 export function ApprovedRequestCard({
   request,
+  settlement,
   onSettled,
 }: ApprovedRequestCardProps) {
-  const approvedAt = request.history.find(
-    (entry) => entry.action === "APPROVED",
+  const isRejected = request.decision === "REJECTED";
+  const decidedAt = request.history.find(
+    (entry) => entry.action === "APPROVED" || entry.action === "REJECTED",
   )?.at;
+  const decided = isRejected ? "Rejected" : "Approved";
   const hours = request.requestedHours;
 
   return (
     <ListPanel
       title={`${hours} extra ${hours === 1 ? "hour" : "hours"}`}
-      description={
-        approvedAt ? `Approved ${formatDate(approvedAt)}` : "Approved"
-      }
+      description={decidedAt ? `${decided} ${formatDate(decidedAt)}` : decided}
       aside={
-        <StatusPill tone={SETTLEMENT_STATUS_TONE[request.settlementStatus]}>
-          {SETTLEMENT_STATUS_LABEL[request.settlementStatus]}
-        </StatusPill>
+        isRejected ? (
+          <StatusPill tone={DECISION_TONE.REJECTED}>
+            {DECISION_LABEL.REJECTED}
+          </StatusPill>
+        ) : (
+          <StatusPill tone={SETTLEMENT_STATUS_TONE[request.settlementStatus]}>
+            {SETTLEMENT_STATUS_LABEL[request.settlementStatus]}
+          </StatusPill>
+        )
       }
       footer={
         <p className="flex justify-between gap-3 font-semibold">
@@ -68,15 +83,13 @@ export function ApprovedRequestCard({
           onSettled={onSettled}
         />
       )}
-      {/* Paid or deferred, including later refunds and cancellations. */}
-      {request.settlementOption !== "NONE" &&
-        request.settlementStatus !== "PROCESSING" && (
-          <SettlementDocumentButton
-            requestId={request._id}
-            amountCents={request.amountCents}
-            settlementOption={request.settlementOption}
-          />
-        )}
+      {settlement && (
+        <SettlementSummary
+          requestId={request._id}
+          amountCents={request.amountCents}
+          settlement={settlement}
+        />
+      )}
       <RequestHistoryDisclosure request={request} />
     </ListPanel>
   );

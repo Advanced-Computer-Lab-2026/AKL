@@ -2,18 +2,15 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
 
-import { fetchExtraHoursRequests } from "../api";
+import { fetchMyExtraHours } from "../api";
 import { ApprovedRequestCard } from "./ApprovedRequestCard";
 
-/** A student has few requests; the server caps a page at 100. */
-const APPROVED_QUERY = "decision=APPROVED&page=1&limit=100";
-
-/** #88: the signed-in advising student's approved extra-hours requests, newest first. */
+/**
+ * #88, #97: the signed-in advising student's extra-hours requests, newest
+ * first, each with its cost and, once settled, its payment or deferred charge.
+ */
 export function MyExtraHoursView() {
-  const { state, reload } = useApiResource(
-    fetchExtraHoursRequests,
-    APPROVED_QUERY,
-  );
+  const { state, reload } = useApiResource(fetchMyExtraHours);
 
   return (
     <ResourceContent
@@ -21,17 +18,18 @@ export function MyExtraHoursView() {
       onRetry={reload}
       loadingLabel="Loading your extra hours"
     >
-      {({ items: requests }) =>
-        requests.length === 0 ? (
+      {(records) =>
+        records.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card">
-            <ListEmptyState message="You have no approved extra-hours requests." />
+            <ListEmptyState message="You have no extra-hours requests yet." />
           </div>
         ) : (
           <div className="flex flex-col gap-6">
-            {requests.map((request) => (
+            {records.map(({ request, settlement }) => (
               <ApprovedRequestCard
                 key={request._id}
                 request={request}
+                settlement={settlement}
                 onSettled={reload}
               />
             ))}

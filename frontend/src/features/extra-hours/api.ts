@@ -4,6 +4,7 @@ import type {
   Detail,
   ExtraHoursRequestRow,
   Options,
+  Settlement,
   StudentMatch,
 } from "./types";
 /** Advising students whose name, email or student ID contains `query` (at most 10). */
@@ -57,6 +58,36 @@ export const withdrawExtraHoursRequest = (token: string, requestId: string) =>
     `/extra-hours/${encodeURIComponent(requestId)}/withdraw`,
     { token, method: "POST" },
   );
+/** One of the student's requests, with its payment or deferred charge if any. */
+export interface MyRequestRecord {
+  request: ExtraHoursRequestRow;
+  /** Null until it is paid or deferred, and for a failed card payment. */
+  settlement: Settlement | null;
+}
+
+/**
+ * #88, #97: the signed-in student's extra-hours requests, newest first (the
+ * server never shows a student pending or withdrawn ones), each with its
+ * payment or deferred charge. There is no settlements list, so the settled
+ * ones' details are loaded too; a student has only a few.
+ */
+export async function fetchMyExtraHours(
+  token: string,
+): Promise<MyRequestRecord[]> {
+  const { items } = await apiRequestPage<ExtraHoursRequestRow>(
+    "/extra-hours?page=1&limit=100",
+    { token },
+  );
+  return Promise.all(
+    items.map(async (request) => ({
+      request,
+      settlement:
+        request.settlementOption === "NONE"
+          ? null
+          : (await getDetail(token, request._id)).settlement,
+    })),
+  );
+}
 /** GET /students/me/wallet: the balance a wallet payment draws from ("7600.00"). */
 export const fetchMyWalletBalance = (token: string) =>
   apiRequest<{ balance: string; currency: string }>("/students/me/wallet", {

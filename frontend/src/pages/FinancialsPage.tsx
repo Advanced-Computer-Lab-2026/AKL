@@ -13,7 +13,8 @@ const TABS = [
 
 /**
  * An advising student's money in one place: the wallet balance and history
- * (#89) and the extra-hours charges (#88), one tab each.
+ * (#89), and the extra-hours charges with their payments and deferred
+ * charges (#88, #97), one tab each.
  */
 export function FinancialsPage() {
   const { user } = useAuth();
@@ -28,10 +29,7 @@ export function FinancialsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Financials"
-        description="Your wallet, and the extra credit hours your coordinator approved with what they cost."
-      />
+      <PageHeader title="Financials" />
       <RecordTabs label="Financials" tabs={TABS} />
       <Outlet />
     </div>
