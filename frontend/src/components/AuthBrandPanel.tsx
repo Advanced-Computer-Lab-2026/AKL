@@ -1,5 +1,3 @@
-import "@fontsource-variable/noto-naskh-arabic";
-
 import * as React from "react";
 
 import { Logo } from "@/components/Logo";
@@ -262,7 +260,7 @@ export function AuthBrandPanel() {
         <span
           lang="ar"
           dir="rtl"
-          className="font-['Noto_Naskh_Arabic_Variable',serif] text-3xl leading-none font-semibold lg:text-6xl xl:text-7xl"
+          className="font-['Noto_Naskh_Arabic_Variable','Noto_Naskh_Arabic',serif] text-3xl leading-none font-semibold lg:text-6xl xl:text-7xl"
         >
           جدول
         </span>
