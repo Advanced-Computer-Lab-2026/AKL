@@ -228,8 +228,8 @@ export function StudentDetailsPage() {
           } ${state.student.fullName}'s account?`}
           description={
             state.student.isActive
-              ? "Are you sure you want to deactivate this account? The student will no longer be able to sign in."
-              : "Are you sure you want to activate this account? The student will be able to sign in."
+              ? "The student will no longer be able to sign in."
+              : "The student will be able to sign in again."
           }
           confirmLabel={
             state.student.isActive ? "Deactivate account" : "Activate account"

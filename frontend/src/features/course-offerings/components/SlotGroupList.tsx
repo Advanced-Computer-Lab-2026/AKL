@@ -1,6 +1,8 @@
 import { Pencil, Trash2 } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Pagination } from "@/components/Pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { Button } from "@/components/ui/button";
 
 import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
@@ -12,11 +14,8 @@ interface SlotGroupListProps {
   onDelete: (slotId: string) => void;
 }
 
-export function SlotGroupList({
-  slots,
-  onEdit,
-  onDelete,
-}: SlotGroupListProps) {
+export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
+  const { pageItems, meta, setPage, setPageSize } = useClientPagination(slots);
   const columns: DataTableColumn<SlotGroup>[] = [
     {
       key: "type",
@@ -113,12 +112,19 @@ export function SlotGroupList({
   ];
 
   return (
-    <DataTable
-      caption="Course Timetable Slots"
-      columns={columns}
-      rows={slots}
-      getRowKey={(s) => s.id || (s as unknown as Record<string, string>)._id}
-      tableFixed
-    />
+    <div className="flex flex-col gap-3">
+      <DataTable
+        caption="Course Timetable Slots"
+        columns={columns}
+        rows={pageItems}
+        getRowKey={(s) => s.id || (s as unknown as Record<string, string>)._id}
+        tableFixed
+      />
+      <Pagination
+        meta={meta}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
+    </div>
   );
 }

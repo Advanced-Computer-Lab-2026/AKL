@@ -132,10 +132,10 @@ export function SlotGroupForm({
         if (offeringId) {
           if (isEditing && slotId) {
             await updateSlotGroup(token, offeringId, slotId, input);
-            toast.success("Slot updated successfully.");
+            toast.success("Slot updated.");
           } else {
             await createSlotGroup(token, offeringId, input);
-            toast.success("Slot added successfully.");
+            toast.success("Slot added.");
           }
         }
         onDone(input);

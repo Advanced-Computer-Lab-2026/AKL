@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { Pagination } from "@/components/Pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 
 import {
   GRADE_LABEL,
@@ -61,6 +63,8 @@ interface CompletedCoursesListProps {
 
 /** Every finished attempt, in term order (the server sorts them). */
 export function CompletedCoursesList({ courses }: CompletedCoursesListProps) {
+  const { pageItems, meta, setPage, setPageSize } =
+    useClientPagination(courses);
   const passed = courses.filter((course) => course.status === "PASSED");
 
   return (
@@ -73,14 +77,23 @@ export function CompletedCoursesList({ courses }: CompletedCoursesListProps) {
           No completed courses yet.
         </p>
       ) : (
-        <CourseTable
-          caption="Completed courses with grades"
-          columns={COLUMNS}
-          courses={courses}
-          getKey={({ courseId, term }) =>
-            `${courseId}-${term?.academicYear}-${term?.season}`
-          }
-        />
+        <>
+          <CourseTable
+            caption="Completed courses with grades"
+            columns={COLUMNS}
+            courses={pageItems}
+            getKey={({ courseId, term }) =>
+              `${courseId}-${term?.academicYear}-${term?.season}`
+            }
+          />
+          <div className="mt-4">
+            <Pagination
+              meta={meta}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </div>
+        </>
       )}
     </div>
   );

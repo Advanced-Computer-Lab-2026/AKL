@@ -1,4 +1,6 @@
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Pagination } from "@/components/Pagination";
+import { useClientPagination } from "@/hooks/useClientPagination";
 import { ListPanel } from "@/components/ListPanel";
 import { StatusPill } from "@/components/StatusPill";
 
@@ -54,6 +56,9 @@ interface ImportPlanTableProps {
 
 /** Each course in the file and whether it is (or will be) created or updated. */
 export function ImportPlanTable({ plan, title }: ImportPlanTableProps) {
+  const { pageItems, meta, setPage, setPageSize } = useClientPagination(
+    plan.courses,
+  );
   return (
     <ListPanel
       title={title}
@@ -62,9 +67,16 @@ export function ImportPlanTable({ plan, title }: ImportPlanTableProps) {
       <DataTable
         caption={title}
         columns={COLUMNS}
-        rows={plan.courses}
+        rows={pageItems}
         getRowKey={(course) => String(course.row)}
       />
+      <div className="px-5 pb-5">
+        <Pagination
+          meta={meta}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      </div>
     </ListPanel>
   );
 }

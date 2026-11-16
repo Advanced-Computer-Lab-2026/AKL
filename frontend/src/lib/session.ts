@@ -55,7 +55,10 @@ const TOASTED_PREFIX = "jadwal.toasted_";
 
 export function recordLastLogout(userId: string) {
   try {
-    localStorage.setItem(`${LAST_LOGOUT_PREFIX}${userId}`, new Date().toISOString());
+    localStorage.setItem(
+      `${LAST_LOGOUT_PREFIX}${userId}`,
+      new Date().toISOString(),
+    );
     sessionStorage.removeItem(`${TOASTED_PREFIX}${userId}`);
   } catch {
     // Storage blocked.
@@ -73,7 +76,10 @@ export function getLastLogout(userId: string): Date | null {
   }
 }
 
-export function hasBeenToastedInSession(userId: string, notificationId: string): boolean {
+export function hasBeenToastedInSession(
+  userId: string,
+  notificationId: string,
+): boolean {
   try {
     const raw = sessionStorage.getItem(`${TOASTED_PREFIX}${userId}`);
     if (!raw) return false;
@@ -96,4 +102,3 @@ export function markAsToastedInSession(userId: string, notificationId: string) {
     // Storage blocked.
   }
 }
-

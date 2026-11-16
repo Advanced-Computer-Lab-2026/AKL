@@ -35,6 +35,32 @@ export function studentRecordPath(
 /** Route pattern for an advising student's details (Req 39), for <Route path>. */
 export const ADVISING_STUDENT_DETAILS_ROUTE = `${ROLE_HOME.ADVISOR}/students/:studentId`;
 
+/** The advisor's list of students who may get a graduation plan (Req 103). */
+export const GRADUATION_PLANS_PATH = `${ROLE_HOME.ADVISOR}/graduation-plans`;
+
+/** One student's graduation plan editor (Reqs 103, 104, 106). */
+export const GRADUATION_PLAN_EDITOR_ROUTE = `${GRADUATION_PLANS_PATH}/:studentId`;
+
+export function graduationPlanEditorPath(studentId: string) {
+  return GRADUATION_PLAN_EDITOR_ROUTE.replace(
+    ":studentId",
+    encodeURIComponent(studentId),
+  );
+}
+
+/** The coordinator's submitted graduation plans (Reqs 110-112). */
+export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
+
+/** One submission of a plan, for the coordinator to review and decide (Req 113). */
+export const GRADUATION_PLAN_REVIEW_ROUTE = `${COORDINATOR_GRADUATION_PLANS_PATH}/:submissionId`;
+
+export function graduationPlanReviewPath(submissionId: string) {
+  return GRADUATION_PLAN_REVIEW_ROUTE.replace(
+    ":submissionId",
+    encodeURIComponent(submissionId),
+  );
+}
+
 /** Link to one advising student's details. */
 export function advisingStudentDetailsPath(studentId: string) {
   return ADVISING_STUDENT_DETAILS_ROUTE.replace(

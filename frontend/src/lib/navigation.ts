@@ -24,6 +24,8 @@ import {
 
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
+  COORDINATOR_GRADUATION_PLANS_PATH,
+  GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
@@ -83,6 +85,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Extra hours", to: "/extra-hours", icon: ClockPlus },
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
     { label: "Advising Students", to: "/advisor/students", icon: Users },
+    { label: "Graduation Plans", to: GRADUATION_PLANS_PATH, icon: GraduationCap },
     { label: "Messages", icon: MessageSquare },
   ],
   COORDINATOR: [
@@ -90,6 +93,8 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
     { label: "Students", to: "/coordinator/students", icon: Users },
     { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },
+    { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
+    { label: "Graduation Plans", to: COORDINATOR_GRADUATION_PLANS_PATH, icon: GraduationCap },
     { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
     { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },

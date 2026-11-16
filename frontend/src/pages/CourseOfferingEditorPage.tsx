@@ -49,9 +49,13 @@ export function CourseOfferingEditorPage() {
     useState<PublicationStatus>("UNPUBLISHED");
   const [slots, setSlots] = useState<SlotGroup[]>([]);
   const [draftSlots, setDraftSlots] = useState<SlotGroupInput[]>([]);
-  const [availableCourses, setAvailableCourses] = useState<CatalogueCourse[]>([]);
+  const [availableCourses, setAvailableCourses] = useState<CatalogueCourse[]>(
+    [],
+  );
   const [availableTerms, setAvailableTerms] = useState<AcademicTerm[]>([]);
-  const [availableInstructors, setAvailableInstructors] = useState<InstructorOption[]>([]);
+  const [availableInstructors, setAvailableInstructors] = useState<
+    InstructorOption[]
+  >([]);
   const [loading, setLoading] = useState(true);
 
   const [editingSlot, setEditingSlot] = useState<SlotGroup | null>(null);
@@ -67,7 +71,8 @@ export function CourseOfferingEditorPage() {
 
   // Determine back navigation link that preserves the term
   const offeringTermId = offering?.term
-    ? offering.term.id || (offering.term as unknown as Record<string, string>)._id
+    ? offering.term.id ||
+      (offering.term as unknown as Record<string, string>)._id
     : "";
   const effectiveTerm = termQuery || offeringTermId;
   const backHref = effectiveTerm
@@ -88,9 +93,11 @@ export function CourseOfferingEditorPage() {
     ])
       .then(([coursesPage, termsData, instructorsData, offeringData]) => {
         if (isCancelled) return;
-        const sortedCourses = (coursesPage.items || []).slice().sort((a, b) =>
-          a.code.localeCompare(b.code, undefined, { numeric: true })
-        );
+        const sortedCourses = (coursesPage.items || [])
+          .slice()
+          .sort((a, b) =>
+            a.code.localeCompare(b.code, undefined, { numeric: true }),
+          );
         setAvailableCourses(sortedCourses);
         setAvailableTerms(termsData || []);
         setAvailableInstructors(instructorsData || []);
@@ -103,7 +110,8 @@ export function CourseOfferingEditorPage() {
       })
       .catch((err: unknown) => {
         if (!isCancelled) {
-          const msg = err instanceof Error ? err.message : "Failed to load data";
+          const msg =
+            err instanceof Error ? err.message : "Failed to load data";
           toast.error(msg);
           setLoading(false);
         }
@@ -121,7 +129,8 @@ export function CourseOfferingEditorPage() {
       setOffering(updated);
       setSlots(updated.slots || []);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to refresh slots";
+      const msg =
+        err instanceof Error ? err.message : "Failed to refresh slots";
       toast.error(msg);
     }
   };
@@ -136,7 +145,8 @@ export function CourseOfferingEditorPage() {
 
     if (!token || !offering) return;
     setPublishing(true);
-    const id = offering.id || (offering as unknown as Record<string, string>)._id;
+    const id =
+      offering.id || (offering as unknown as Record<string, string>)._id;
     const isCurrentlyPublished = offering.publicationStatus === "PUBLISHED";
     try {
       if (isCurrentlyPublished) {
@@ -152,12 +162,14 @@ export function CourseOfferingEditorPage() {
                 ? "UNPUBLISHED"
                 : "PUBLISHED",
             }
-          : null
+          : null,
       );
       await reloadSlotsOnly();
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Failed to change publication status";
+        err instanceof Error
+          ? err.message
+          : "Failed to change publication status";
       toast.error(msg);
     } finally {
       setPublishing(false);
@@ -166,10 +178,11 @@ export function CourseOfferingEditorPage() {
 
   const handleDeleteOffering = async () => {
     if (!token || !offering) return;
-    const id = offering.id || (offering as unknown as Record<string, string>)._id;
+    const id =
+      offering.id || (offering as unknown as Record<string, string>)._id;
     try {
       await deleteCourseOffering(token, id);
-      toast.success("Course offering deleted successfully.");
+      toast.success("Course offering deleted.");
       navigate(backHref);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Failed to delete offering";
@@ -183,7 +196,7 @@ export function CourseOfferingEditorPage() {
     if (!token || !offeringId) return;
     try {
       await deleteSlotGroup(token, offeringId, slotId);
-      toast.success("Slot deleted successfully.");
+      toast.success("Slot deleted.");
       await reloadSlotsOnly();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Failed to delete slot";
@@ -194,9 +207,7 @@ export function CourseOfferingEditorPage() {
   };
 
   const handleDraftDeleteSlot = (slotId: string) => {
-    setDraftSlots((prev) =>
-      prev.filter((_, idx) => `draft-${idx}` !== slotId)
-    );
+    setDraftSlots((prev) => prev.filter((_, idx) => `draft-${idx}` !== slotId));
     toast.success("Draft slot removed.");
   };
 
@@ -209,7 +220,7 @@ export function CourseOfferingEditorPage() {
             id: `draft-${idx}`,
             assignedCount: 0,
             remainingCapacity: d.maxCapacity,
-          }) as unknown as SlotGroup
+          }) as unknown as SlotGroup,
       );
 
   const {
@@ -243,11 +254,7 @@ export function CourseOfferingEditorPage() {
               : "New Course Offering"}
             <StatusPill
               className="ml-3 align-middle"
-              tone={
-                effectivePublicationStatus === "PUBLISHED"
-                  ? "on"
-                  : "off"
-              }
+              tone={effectivePublicationStatus === "PUBLISHED" ? "on" : "off"}
             >
               {effectivePublicationStatus === "PUBLISHED"
                 ? "Published"
@@ -342,7 +349,7 @@ export function CourseOfferingEditorPage() {
                   if (editingSlot && editingSlot.id.startsWith("draft-")) {
                     const idx = parseInt(
                       editingSlot.id.replace("draft-", ""),
-                      10
+                      10,
                     );
                     setDraftSlots((prev) => {
                       const updated = [...prev];
@@ -421,15 +428,17 @@ export function CourseOfferingEditorPage() {
         }}
         title={
           pendingDelete?.kind === "offering"
-            ? "Delete Course Offering?"
-            : "Delete Timetable Slot?"
+            ? "Delete course offering?"
+            : "Delete timetable slot?"
         }
         description={
           pendingDelete?.kind === "offering"
-            ? `Are you sure you want to delete the offering for ${offering?.course?.code || "this course"}? This action cannot be undone.`
-            : "Are you sure you want to delete this slot? Slots with assigned students cannot be deleted."
+            ? `The offering for ${offering?.course?.code || "this course"} will be deleted. This can't be undone.`
+            : "The slot will be deleted. Slots with assigned students can't be deleted."
         }
-        confirmLabel="Delete"
+        confirmLabel={
+          pendingDelete?.kind === "offering" ? "Delete offering" : "Delete slot"
+        }
         confirmVariant="destructive"
         onConfirm={() => {
           if (pendingDelete?.kind === "offering") {

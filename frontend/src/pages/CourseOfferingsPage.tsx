@@ -30,13 +30,16 @@ export function CourseOfferingsPage() {
   const currentTermQuery = searchParams.get("term") || "";
 
   const [terms, setTerms] = React.useState<AcademicTerm[]>([]);
-  const [selectedTermId, setSelectedTermId] = React.useState<string>(currentTermQuery);
+  const [selectedTermId, setSelectedTermId] =
+    React.useState<string>(currentTermQuery);
   const [offerings, setOfferings] = React.useState<CourseOffering[]>([]);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [loadingTerms, setLoadingTerms] = React.useState(true);
   const [loadingOfferings, setLoadingOfferings] = React.useState(true);
-  const [pendingDelete, setPendingDelete] = React.useState<CourseOffering | null>(null);
-  const [viewingOffering, setViewingOffering] = React.useState<CourseOffering | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    React.useState<CourseOffering | null>(null);
+  const [viewingOffering, setViewingOffering] =
+    React.useState<CourseOffering | null>(null);
 
   // 1. Fetch available academic terms
   React.useEffect(() => {
@@ -91,13 +94,21 @@ export function CourseOfferingsPage() {
 
   const handleDelete = async () => {
     if (!token || !pendingDelete) return;
-    const id = pendingDelete.id || (pendingDelete as unknown as Record<string, string>)._id;
+    const id =
+      pendingDelete.id ||
+      (pendingDelete as unknown as Record<string, string>)._id;
     try {
       await deleteCourseOffering(token, id);
-      setOfferings((prev) => prev.filter((o) => (o.id || (o as unknown as Record<string, string>)._id) !== id));
-      toast.success("Course offering deleted successfully.");
+      setOfferings((prev) =>
+        prev.filter(
+          (o) => (o.id || (o as unknown as Record<string, string>)._id) !== id,
+        ),
+      );
+      toast.success("Course offering deleted.");
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete offering");
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't delete the offering.",
+      );
     } finally {
       setPendingDelete(null);
     }
@@ -241,9 +252,9 @@ export function CourseOfferingsPage() {
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete Course Offering?"
-        description={`Are you sure you want to delete the offering for ${pendingDelete?.course.code ?? "this course"}? This action cannot be undone.`}
-        confirmLabel="Delete"
+        title="Delete course offering?"
+        description={`The offering for ${pendingDelete?.course.code ?? "this course"} will be deleted. This can't be undone.`}
+        confirmLabel="Delete offering"
         confirmVariant="destructive"
         onConfirm={() => void handleDelete()}
       />
@@ -252,7 +263,9 @@ export function CourseOfferingsPage() {
       <OfferingDetailsDialog
         offering={viewingOffering}
         onClose={() => setViewingOffering(null)}
-        editHref={(id) => `${ADMIN_OFFERINGS_ROUTE}/${id}?term=${selectedTermId}`}
+        editHref={(id) =>
+          `${ADMIN_OFFERINGS_ROUTE}/${id}?term=${selectedTermId}`
+        }
       />
     </div>
   );
