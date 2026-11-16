@@ -6,6 +6,7 @@ import { formatEgp } from "../requestRules";
 import type { ExtraHoursRequestRow } from "../types";
 import { CostBreakdownTable } from "./CostBreakdownTable";
 import { SettlementActions } from "./SettlementActions";
+import { SettlementDocumentButton } from "./SettlementDocumentButton";
 
 /** "15 Nov 2026" */
 const formatDate = (iso: string) =>
@@ -66,6 +67,15 @@ export function ApprovedRequestCard({
           onSettled={onSettled}
         />
       )}
+      {/* Paid or deferred, including later refunds and cancellations. */}
+      {request.settlementOption !== "NONE" &&
+        request.settlementStatus !== "PROCESSING" && (
+          <SettlementDocumentButton
+            requestId={request._id}
+            amountCents={request.amountCents}
+            settlementOption={request.settlementOption}
+          />
+        )}
     </ListPanel>
   );
 }
