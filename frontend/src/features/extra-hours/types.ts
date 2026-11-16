@@ -62,6 +62,14 @@ export interface PersonRef {
   email: string;
   studentProfile?: { studentId?: string };
 }
+/** One event in a request's life, e.g. SUBMITTED, APPROVED, PAID (#95). */
+export interface HistoryEntry {
+  /** User id of whoever did it. */
+  actor?: string;
+  action: string;
+  note?: string;
+  at: string;
+}
 /** One row of GET /extra-hours, with student, advisor and decider populated (#84). */
 export interface ExtraHoursRequestRow {
   _id: string;
@@ -79,7 +87,8 @@ export interface ExtraHoursRequestRow {
   amountCents: number;
   items: Item[];
   responseNote?: string;
-  history: { action: string; note?: string; at: string }[];
+  /** Oldest first: who did what, when, with any note (#95). */
+  history: HistoryEntry[];
   createdAt: string;
 }
 /** How an approved request was paid or deferred (one per request). */

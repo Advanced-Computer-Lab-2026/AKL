@@ -23,6 +23,24 @@ export const DECISION_TONE: Record<ExtraHoursDecision, PillTone> = {
   CANCELLED: "muted",
 };
 
+/**
+ * #95: what each history entry means. Approval leaves the request awaiting
+ * the student's payment choice, so it says so; PAID depends on the method.
+ */
+export const HISTORY_ACTION_LABEL: Record<string, string> = {
+  SUBMITTED: "Submitted",
+  APPROVED: "Approved · awaiting payment choice",
+  REJECTED: "Rejected",
+  WITHDRAWN: "Withdrawn",
+  PAID: "Paid",
+  DEFERRED: "Deferred to the next installment",
+  GATEWAY_STARTED: "Card payment started",
+  GATEWAY_FAILED: "Card payment failed",
+  GATEWAY_CANCELLED: "Card payment cancelled",
+  CANCELLED: "Cancelled",
+  REFUNDED: "Refunded to the wallet",
+};
+
 export const SETTLEMENT_OPTION_LABEL: Record<SettlementOption, string> = {
   NONE: "Not chosen",
   WALLET: "Wallet",
