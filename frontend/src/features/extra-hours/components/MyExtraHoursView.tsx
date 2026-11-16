@@ -29,7 +29,11 @@ export function MyExtraHoursView() {
         ) : (
           <div className="flex flex-col gap-6">
             {requests.map((request) => (
-              <ApprovedRequestCard key={request._id} request={request} />
+              <ApprovedRequestCard
+                key={request._id}
+                request={request}
+                onSettled={reload}
+              />
             ))}
           </div>
         )

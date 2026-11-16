@@ -5,6 +5,7 @@ import { SETTLEMENT_STATUS_LABEL, SETTLEMENT_STATUS_TONE } from "../labels";
 import { formatEgp } from "../requestRules";
 import type { ExtraHoursRequestRow } from "../types";
 import { CostBreakdownTable } from "./CostBreakdownTable";
+import { SettlementActions } from "./SettlementActions";
 
 /** "15 Nov 2026" */
 const formatDate = (iso: string) =>
@@ -16,13 +17,18 @@ const formatDate = (iso: string) =>
 
 interface ApprovedRequestCardProps {
   request: ExtraHoursRequestRow;
+  /** Called once the student settles it, so the list can reload. */
+  onSettled: () => void;
 }
 
 /**
  * #88: one coordinator-approved request as the student sees it: its courses
  * with credit hours, price per hour and subtotals, and the total cost.
  */
-export function ApprovedRequestCard({ request }: ApprovedRequestCardProps) {
+export function ApprovedRequestCard({
+  request,
+  onSettled,
+}: ApprovedRequestCardProps) {
   const approvedAt = request.history.find(
     (entry) => entry.action === "APPROVED",
   )?.at;
@@ -53,6 +59,13 @@ export function ApprovedRequestCard({ request }: ApprovedRequestCardProps) {
         </p>
       )}
       <CostBreakdownTable items={request.items} />
+      {request.settlementStatus === "AWAITING_PAYMENT_CHOICE" && (
+        <SettlementActions
+          requestId={request._id}
+          amountCents={request.amountCents}
+          onSettled={onSettled}
+        />
+      )}
     </ListPanel>
   );
 }
