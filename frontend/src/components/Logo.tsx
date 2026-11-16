@@ -13,21 +13,24 @@ const ADWAL_PATH =
 interface LogoProps {
   surface?: "page" | "sidebar";
   className?: string;
+  iconOnly?: boolean;
 }
 
 /**
  * The Jadwal wordmark. Letters take the current text colour; the jeem dot is
  * tan on light surfaces and sage on dark ones, set per palette in index.css.
- * Size it with a height class, e.g. "h-8".
+ * Size it with a height class, e.g. "h-8". When `iconOnly` is true, renders
+ * only the "J" emblem with the jeem dot.
  */
-export function Logo({ surface = "page", className }: LogoProps) {
+export function Logo({ surface = "page", className, iconOnly = false }: LogoProps) {
   return (
     <svg
-      viewBox="-42 -14 452 180"
+      viewBox={iconOnly ? "-38 -10 116 174" : "-42 -14 452 180"}
       role="img"
       aria-label="Jadwal"
       className={cn(
-        "block h-8 w-auto shrink-0",
+        "block shrink-0",
+        iconOnly ? "h-7 w-auto" : "h-8 w-auto",
         surface === "sidebar"
           ? "text-sidebar-foreground [--dot:var(--sidebar-logo-dot)]"
           : "text-foreground [--dot:var(--logo-dot)]",
@@ -44,7 +47,7 @@ export function Logo({ surface = "page", className }: LogoProps) {
         strokeLinejoin="round"
       />
       <polygon points={JEEM_DOT_POINTS} fill="var(--dot)" />
-      <path d={ADWAL_PATH} fill="currentColor" />
+      {!iconOnly && <path d={ADWAL_PATH} fill="currentColor" />}
     </svg>
   );
 }
