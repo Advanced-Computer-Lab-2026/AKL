@@ -36,7 +36,10 @@ export function PageHeader({
               </BackLink>
             </div>
           )}
-          <h1 className="font-heading text-3xl font-semibold xl:whitespace-nowrap">
+          <h1
+            data-page-title
+            className="w-fit max-w-full font-heading text-3xl font-semibold xl:whitespace-nowrap"
+          >
             {title}
           </h1>
           {description && (
@@ -59,7 +62,12 @@ export function PageHeader({
             </BackLink>
           </div>
         )}
-        <h1 className="font-heading text-3xl font-semibold">{title}</h1>
+        <h1
+          data-page-title
+          className="w-fit max-w-full font-heading text-3xl font-semibold"
+        >
+          {title}
+        </h1>
         {description && (
           <p className="mt-1 text-muted-foreground">{description}</p>
         )}

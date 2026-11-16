@@ -34,7 +34,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap",
+        "inline-flex rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors duration-(--motion-medium) motion-reduce:transition-none",
         TONE_CLASSES[tone],
         className,
       )}

@@ -1,6 +1,6 @@
 import { Check, X } from "lucide-react";
 import * as React from "react";
-import { useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
@@ -30,6 +30,9 @@ const ACCEPT_BUTTON =
 /** Req 113: the coordinator reviews one submission of a plan and, while it awaits a decision, accepts or rejects it with a note. */
 export function GraduationPlanReviewPage() {
   const { submissionId = "" } = useParams();
+  // The student's name from the list, shown while the plan loads.
+  const pendingTitle = (useLocation().state as { title?: string } | null)
+    ?.title;
   const { token } = useAuth();
   const [data, setData] = React.useState<StudentGraduationPlan | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -94,7 +97,7 @@ export function GraduationPlanReviewPage() {
     <PageHeader
       backHref={COORDINATOR_GRADUATION_PLANS_PATH}
       backLabel="Graduation plans"
-      title={student ? student.fullName : "Graduation plan"}
+      title={student?.fullName ?? pendingTitle ?? "Graduation plan"}
       description={
         student
           ? `${student.studentId ?? ""} · ${student.major ? formatMajor(student.major) : "No major"} · Semester ${student.currentSemester}`

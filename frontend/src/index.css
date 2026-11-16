@@ -516,6 +516,68 @@
     }
 }
 
+/*
+ * Motion. Three speeds and one easing for the whole app: fast for feedback
+ * (hover, press), medium for state changes (panels, pills, rows), slow for
+ * arrivals (a page, a title travelling between pages). Use them as
+ * duration-(--motion-fast) etc. Entrances are motion-safe: only, so they are
+ * off for users who ask for reduced motion.
+ */
+:root {
+    --motion-fast: 150ms;
+    --motion-medium: 250ms;
+    --motion-slow: 400ms;
+    --ease-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme {
+    /* A page settling in after a sidebar navigation (AppShell). */
+    --animate-page-in: page-in var(--motion-slow) var(--ease-arrive) backwards;
+    /* A list row arriving; DataTable staggers the first few with a delay. */
+    --animate-row-in: row-in var(--motion-medium) var(--ease-arrive) backwards;
+
+    @keyframes page-in {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+    }
+
+    @keyframes row-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+}
+
+/*
+ * View transitions (lib/viewTransition.ts, TransitionLink). The page
+ * cross-fades; identical pixels such as the sidebar stay still. The page title
+ * is a shared element: a list row's name borrows its name for one navigation
+ * and glides into the next page's heading.
+ */
+[data-page-title] {
+    view-transition-name: page-title;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--motion-medium);
+}
+
+::view-transition-group(page-title) {
+    animation-duration: var(--motion-slow);
+    animation-timing-function: var(--ease-arrive);
+}
+
+/* Keep the text's proportions while it changes size, instead of stretching it. */
+::view-transition-old(page-title),
+::view-transition-new(page-title) {
+    width: auto;
+    height: 100%;
+}
+
 /* public/jadwal-loader.js names the Google Fonts family; the app self-hosts it. */
 .jl .jl-status {
   font-family: var(--font-sans);

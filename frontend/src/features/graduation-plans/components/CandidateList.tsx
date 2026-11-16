@@ -1,8 +1,7 @@
-import { Link } from "react-router";
-
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
+import { TransitionLink } from "@/components/TransitionLink";
 import { formatMajor } from "@/features/advising-students/labels";
 
 import type { GraduationCandidate } from "../api";
@@ -30,12 +29,15 @@ export function CandidateList({
       cell: (student) => (
         <div className="min-w-0">
           {student.scheduleProcessed ? (
-            <Link
+            <TransitionLink
               to={getStudentHref(student.id)}
-              className="rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              state={{ title: student.fullName }}
+              sourceId={student.id}
+              data-transition-source={student.id}
+              className="inline-block rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <Highlight text={student.fullName} search={search} />
-            </Link>
+            </TransitionLink>
           ) : (
             <span className="font-semibold">
               <Highlight text={student.fullName} search={search} />
@@ -96,13 +98,15 @@ export function CandidateList({
       // A plan opens only once this term's schedule is finalized.
       cell: (student) =>
         student.scheduleProcessed ? (
-          <Link
+          <TransitionLink
             to={getStudentHref(student.id)}
+            state={{ title: student.fullName }}
+            sourceId={student.id}
             className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             {student.plan ? "Open plan" : "Start plan"}
             <span className="sr-only"> {student.fullName}</span>
-          </Link>
+          </TransitionLink>
         ) : (
           <span className="text-muted-foreground">Can't open yet</span>
         ),

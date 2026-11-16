@@ -59,7 +59,7 @@ export function FilterPopover({
           sideOffset={8}
           className="z-50 w-[min(46rem,calc(100vw-2rem))]"
         >
-          <Popover.Popup className="max-h-[min(80vh,42rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-lg outline-none">
+          <Popover.Popup className="max-h-[min(80vh,42rem)] overflow-y-auto rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-lg outline-none origin-(--transform-origin) transition-[opacity,scale] duration-(--motion-fast) ease-(--ease-arrive) data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none">
             <Popover.Title className="sr-only">Filters</Popover.Title>
             {children}
             <div className="mt-5 flex justify-end">

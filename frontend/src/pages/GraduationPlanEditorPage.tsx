@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -23,6 +23,9 @@ import { GRADUATION_PLANS_PATH } from "@/lib/routes";
 /** Reqs 103–107: create a student's graduation plan, edit, delete or submit the private draft. */
 export function GraduationPlanEditorPage() {
   const { studentId = "" } = useParams();
+  // The student's name from the list, shown while the plan loads.
+  const pendingTitle = (useLocation().state as { title?: string } | null)
+    ?.title;
   const { token } = useAuth();
   const [data, setData] = React.useState<StudentGraduationPlan | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -139,7 +142,7 @@ export function GraduationPlanEditorPage() {
     <PageHeader
       backHref={GRADUATION_PLANS_PATH}
       backLabel="Graduation plans"
-      title={student ? student.fullName : "Graduation plan"}
+      title={student?.fullName ?? pendingTitle ?? "Graduation plan"}
       description={
         student
           ? `${student.studentId ?? ""} · ${student.major ? formatMajor(student.major) : "No major"} · Semester ${student.currentSemester}`

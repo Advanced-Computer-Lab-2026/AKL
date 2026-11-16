@@ -7,6 +7,7 @@ import { MobileNav } from "@/components/MobileNav";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth-types";
+import { finishRouteTransition } from "@/lib/viewTransition";
 
 const SIDEBAR_STORAGE_KEY = "jadwal-sidebar-mode";
 
@@ -41,6 +42,9 @@ export function AppShell() {
       return next;
     });
   }, []);
+
+  // The new route is on the page: a view transition waiting for it can go on.
+  React.useLayoutEffect(finishRouteTransition, [pathname]);
 
   if (!user) return null;
 
@@ -79,7 +83,11 @@ export function AppShell() {
           role={user.role}
           studentType={user.studentProfile?.studentType}
         />
-        <main className="min-w-0 flex-1">
+        {/* Keyed by section (e.g. /advisor/students), so the entrance plays when the sidebar changes page, not within one. */}
+        <main
+          key={pathname.split("/").slice(0, 3).join("/")}
+          className="min-w-0 flex-1 motion-safe:animate-page-in"
+        >
           <Outlet />
         </main>
       </div>

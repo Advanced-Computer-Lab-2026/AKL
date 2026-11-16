@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Link } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -12,6 +11,7 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { SelectField } from "@/components/SelectField";
+import { TransitionLink } from "@/components/TransitionLink";
 import { Button } from "@/components/ui/button";
 import { getAdvisorOptions } from "@/features/advisor-management";
 import { formatMajor } from "@/features/advising-students/labels";
@@ -41,10 +41,13 @@ const columnsFor = (
     key: "student",
     header: "Student",
     isRowHeader: true,
-    cell: ({ student }) =>
+    cell: ({ id, student }) =>
       student ? (
         <div className="min-w-0">
-          <span className="font-semibold whitespace-nowrap">
+          <span
+            data-transition-source={id}
+            className="inline-block font-semibold whitespace-nowrap"
+          >
             <Highlight text={student.fullName} search={search} />
           </span>
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -123,13 +126,15 @@ const columnsFor = (
     className: "text-right text-sm whitespace-nowrap",
     cell: ({ id, student, status }) =>
       student ? (
-        <Link
+        <TransitionLink
           to={graduationPlanReviewPath(id)}
+          state={{ title: student.fullName }}
+          sourceId={id}
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           {status === "SUBMITTED" ? "Review" : "View"}
           <span className="sr-only"> {student.fullName}&apos;s plan</span>
-        </Link>
+        </TransitionLink>
       ) : null,
   },
 ];
