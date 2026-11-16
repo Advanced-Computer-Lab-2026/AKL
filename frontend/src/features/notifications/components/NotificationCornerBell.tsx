@@ -31,7 +31,7 @@ const POLL_MS = 60_000;
 
 /**
  * Top-right non-invasive corner bell button present on every screen.
- * Toggles a miniwindow overlay showing the top 5 unread notifications sorted by importance.
+ * Toggles a miniwindow overlay showing the top 4 unread notifications sorted by importance.
  * Also monitors for offline high-importance notifications and surfaces a toast once per session.
  */
 export function NotificationCornerBell() {
@@ -163,8 +163,8 @@ export function NotificationCornerBell() {
     window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
   };
 
-  // Top 5 unread notifications
-  const topFiveUnread = unreadNotifications.slice(0, 5);
+  // Top 4 unread notifications
+  const topFourUnread = unreadNotifications.slice(0, 4);
 
   // Do not render the notifications corner button on the notifications page specifically
   if (pathname === NOTIFICATIONS_ROUTE) {
@@ -201,7 +201,7 @@ export function NotificationCornerBell() {
       <NotificationOverlay
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        unreadNotifications={topFiveUnread}
+        unreadNotifications={topFourUnread}
         unreadCount={unreadCount}
         onMarkRead={handleMarkRead}
         onMarkAllRead={handleMarkAllRead}
