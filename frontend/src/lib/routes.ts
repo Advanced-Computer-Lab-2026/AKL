@@ -48,6 +48,19 @@ export function graduationPlanEditorPath(studentId: string) {
   );
 }
 
+/** The coordinator's submitted graduation plans (Reqs 110-112). */
+export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
+
+/** One submission of a plan, for the coordinator to review and decide (Req 113). */
+export const GRADUATION_PLAN_REVIEW_ROUTE = `${COORDINATOR_GRADUATION_PLANS_PATH}/:submissionId`;
+
+export function graduationPlanReviewPath(submissionId: string) {
+  return GRADUATION_PLAN_REVIEW_ROUTE.replace(
+    ":submissionId",
+    encodeURIComponent(submissionId),
+  );
+}
+
 /** Link to one advising student's details. */
 export function advisingStudentDetailsPath(studentId: string) {
   return ADVISING_STUDENT_DETAILS_ROUTE.replace(

@@ -14,6 +14,8 @@ const {
   deletePlan,
   getStudentPlan,
   listCandidates,
+  getSubmissionView,
+  listSubmittedPlans,
   submitPlan,
   updatePlan,
 } = require("../src/services/graduationPlan.service");
@@ -666,5 +668,104 @@ describe("advisor reassignment", () => {
     expect((await getStudentPlan(f.otherAdvisor, id())).plan).toMatchObject({ status: "SUBMITTED" });
     await expect(updatePlan(f.otherAdvisor, id(), [])).rejects.toMatchObject({ code: "PLAN_NOT_EDITABLE" });
     await expect(deletePlan(f.otherAdvisor, id())).rejects.toMatchObject({ code: "PLAN_NOT_DELETABLE" });
+  });
+});
+
+describe("coordinator: submitted plans and decisions", () => {
+  const all = () => [at(f.springA, SP), at(f.springB, SP), at(f.winterOnly, WI2)];
+  const submitSenior = async () => {
+    await plan([]);
+    return (await submitPlan(f.advisor, String(f.senior._id), all())).plan;
+  };
+
+  it("lists submitted and accepted plans with the submitting advisor, never drafts", async () => {
+    await plan([]);
+    expect((await listSubmittedPlans({})).data).toEqual([]);
+    await M.GraduationPlan.deleteMany({});
+    const submitted = await submitSenior();
+    const { data, meta } = await listSubmittedPlans({});
+    expect(meta.total).toBe(1);
+    expect(data[0]).toMatchObject({
+      planId: submitted.id,
+      status: "SUBMITTED",
+      courseCount: 3,
+      student: { id: String(f.senior._id), studentId: "55-90001", fullName: "Senior Sam" },
+      advisor: { id: String(f.advisor._id), fullName: "Adv One", email: "adv1@guc.edu.eg" },
+    });
+    // A rejected submission stays listed; submitting again adds a new one, listed first.
+    await decidePlan(f.coordinator, data[0].id, { outcome: "REJECTED", note: "Too heavy." });
+    expect((await listSubmittedPlans({})).data.map((r) => r.status)).toEqual(["REJECTED"]);
+    await submitPlan(f.advisor, String(f.senior._id), all());
+    const both = await listSubmittedPlans({});
+    expect(both.data.map((r) => r.status)).toEqual(["SUBMITTED", "REJECTED"]);
+    expect((await listSubmittedPlans({ status: "REJECTED" })).data).toHaveLength(1);
+
+    // The rejected submission keeps its own snapshot and note.
+    const old = await getSubmissionView(both.data[1].id);
+    expect(old.plan).toMatchObject({
+      status: "DRAFT",
+      decision: { outcome: "REJECTED", note: "Too heavy." },
+      submittedBy: { fullName: "Adv One" },
+    });
+    expect(old.plan.assignments).toHaveLength(3);
+    // Deciding it again is refused; the new submission can be decided.
+    await expect(decidePlan(f.coordinator, both.data[1].id, { outcome: "ACCEPTED" })).rejects.toMatchObject({
+      code: "PLAN_NOT_SUBMITTED",
+    });
+    await decidePlan(f.coordinator, both.data[0].id, { outcome: "ACCEPTED" });
+    expect((await listSubmittedPlans({})).data.map((r) => r.status)).toEqual(["ACCEPTED", "REJECTED"]);
+  });
+
+  it("filters by status, advisor and submission date, and searches by student ID or advisor", async () => {
+    const submitted = await submitSenior();
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await listSubmittedPlans({ status: "ACCEPTED" })).data).toHaveLength(0);
+    expect((await listSubmittedPlans({ status: "SUBMITTED" })).data).toHaveLength(1);
+    expect((await listSubmittedPlans({ advisor: String(f.otherAdvisor._id) })).data).toHaveLength(0);
+    expect((await listSubmittedPlans({ advisor: String(f.advisor._id) })).data).toHaveLength(1);
+    expect((await listSubmittedPlans({ submittedFrom: today, submittedTo: today })).data).toHaveLength(1);
+    expect((await listSubmittedPlans({ submittedTo: "2020-01-01" })).data).toHaveLength(0);
+    for (const q of ["55-90001", "senior sam", "sam@student", "adv one", "ADV1@guc"]) {
+      expect((await listSubmittedPlans({ q })).data).toHaveLength(1);
+    }
+    expect((await listSubmittedPlans({ q: "adv two" })).data).toHaveLength(0);
+    await decidePlan(f.coordinator, submitted.id, { outcome: "ACCEPTED" });
+    expect((await listSubmittedPlans({ status: "ACCEPTED" })).data[0]).toMatchObject({ status: "ACCEPTED" });
+  });
+
+  it("works over HTTP for the coordinator only, and decides with a note", async () => {
+    const submitted = await submitSenior();
+    expect((await request(app).get("/api/graduation-plans").set(tokenFor(f.advisor))).status).toBe(403);
+    const list = await request(app).get("/api/graduation-plans?q=55-90001&status=SUBMITTED").set(tokenFor(f.coordinator));
+    expect(list.status).toBe(200);
+    expect(list.body.meta.total).toBe(1);
+
+    const noNote = await request(app)
+      .post(`/api/graduation-plans/submissions/${submitted.id}/decision`)
+      .set(tokenFor(f.coordinator))
+      .send({ outcome: "REJECTED", note: "  " });
+    expect(noNote.status).toBe(400);
+
+    const rejected = await request(app)
+      .post(`/api/graduation-plans/submissions/${submitted.id}/decision`)
+      .set(tokenFor(f.coordinator))
+      .send({ outcome: "REJECTED", note: "Move one course to Summer." });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.data.plan).toMatchObject({
+      status: "DRAFT",
+      decision: { outcome: "REJECTED", note: "Move one course to Summer." },
+    });
+
+    // Submitted again: it awaits a new decision, then is accepted.
+    await submitPlan(f.advisor, String(f.senior._id), all());
+    const view = await getStudentPlan(f.coordinator, String(f.senior._id));
+    expect(view.plan).toMatchObject({ status: "SUBMITTED", decision: null, submittedBy: { fullName: "Adv One" } });
+    const accepted = await request(app)
+      .post(`/api/graduation-plans/submissions/${submitted.id}/decision`)
+      .set(tokenFor(f.coordinator))
+      .send({ outcome: "ACCEPTED" });
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.data.plan.status).toBe("ACCEPTED");
+    expect(await M.Notification.countDocuments({ type: "GRADUATION_PLAN_DECIDED" })).toBe(2);
   });
 });

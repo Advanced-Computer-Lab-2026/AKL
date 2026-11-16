@@ -7,11 +7,7 @@ import type { PlanStatus } from "../api";
  * told apart by the coordinator's decision.
  */
 export type PlanState =
-  | "NOT_STARTED"
-  | "DRAFT"
-  | "REJECTED"
-  | "SUBMITTED"
-  | "ACCEPTED";
+  "NOT_STARTED" | "DRAFT" | "REJECTED" | "SUBMITTED" | "ACCEPTED";
 
 export function planStateOf(
   plan: {
@@ -30,16 +26,26 @@ const LABELS: Record<PlanState, string> = {
   NOT_STARTED: "Not started",
   DRAFT: "Draft",
   REJECTED: "Rejected, back to draft",
-  SUBMITTED: "Awaiting coordinator",
+  SUBMITTED: "Published",
   ACCEPTED: "Accepted",
 };
 
-/** The plan's status, the same on the list and the plan page. */
-export function PlanStatusPill({ state }: { state: PlanState }) {
+/**
+ * The plan's status, the same on the list and the plan page. `label` replaces
+ * the text, e.g. "Rejected" for the coordinator, who sees the submission.
+ */
+export function PlanStatusPill({
+  state,
+  label,
+}: {
+  state: PlanState;
+  label?: string;
+}) {
   if (state === "SUBMITTED") {
     return (
-      <StatusPill className="bg-pill-urgent text-pill-urgent-foreground">
-        {LABELS[state]}
+      // Published: the palette's lake (info blue), apart from green Accepted and red Rejected.
+      <StatusPill className="bg-[var(--jd-lake-100)] text-[var(--jd-lake-800)] dark:bg-[var(--jd-lake-700)] dark:text-[var(--jd-lake-50)]">
+        {label ?? LABELS[state]}
       </StatusPill>
     );
   }
@@ -51,5 +57,5 @@ export function PlanStatusPill({ state }: { state: PlanState }) {
         : state === "REJECTED"
           ? "off"
           : "default";
-  return <StatusPill tone={tone}>{LABELS[state]}</StatusPill>;
+  return <StatusPill tone={tone}>{label ?? LABELS[state]}</StatusPill>;
 }

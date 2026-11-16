@@ -109,6 +109,8 @@ export interface GraduationPlan {
   status: PlanStatus;
   assignments: PlanAssignment[];
   submittedAt: string | null;
+  /** The advisor who submitted it, once submitted. */
+  submittedBy: { id: string; fullName: string; email: string } | null;
   /** The coordinator's latest decision (Req 113). */
   decision: {
     outcome: "ACCEPTED" | "REJECTED";
@@ -177,5 +179,52 @@ export function deleteStudentPlan(token: string, studentId: string) {
   return apiRequest<null>(
     `/graduation-plans/students/${encodeURIComponent(studentId)}`,
     { token, method: "DELETE" },
+  );
+}
+
+/** One submission of a plan, a row of the coordinator's list (Reqs 110-112). */
+export interface SubmittedPlanRow {
+  /** The submission's id. */
+  id: string;
+  /** The advisor's working plan it was submitted from. */
+  planId: string;
+  status: "SUBMITTED" | "ACCEPTED" | "REJECTED";
+  submittedAt: string | null;
+  decidedAt: string | null;
+  courseCount: number;
+  student: {
+    id: string;
+    fullName: string;
+    email: string;
+    studentId: string | null;
+    major: string | null;
+    currentSemester: number | null;
+  } | null;
+  /** The advisor who submitted the plan. */
+  advisor: { id: string; fullName: string; email: string } | null;
+}
+
+/** Every submission for the coordinator; `query` holds q, status, advisor, dates, page and limit. */
+export const fetchSubmittedPlans = (token: string, query: string) =>
+  apiRequestPage<SubmittedPlanRow>(`/graduation-plans?${query}`, { token });
+
+/** Req 113: one submission as submitted, on the plan terms. A rejected one reads as a draft with a REJECTED decision. */
+export function fetchSubmission(token: string, submissionId: string) {
+  return apiRequest<StudentGraduationPlan>(
+    `/graduation-plans/submissions/${encodeURIComponent(submissionId)}`,
+    { token },
+  );
+}
+
+/** Req 113: accepts or rejects a submission awaiting a decision; a note is required to reject. */
+export function decideSubmittedPlan(
+  token: string,
+  submissionId: string,
+  outcome: "ACCEPTED" | "REJECTED",
+  note: string,
+) {
+  return apiRequest<{ plan: GraduationPlan }>(
+    `/graduation-plans/submissions/${encodeURIComponent(submissionId)}/decision`,
+    { token, method: "POST", body: { outcome, note } },
   );
 }

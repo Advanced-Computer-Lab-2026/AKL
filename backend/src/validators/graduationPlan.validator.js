@@ -1,5 +1,17 @@
 const { z } = require("zod");
 const { objectId, paginationQuery } = require("./common");
+const { isDateOnly } = require("../utils/termDates");
+
+/** An optional "YYYY-MM-DD" filter date; an empty value means no filter. */
+const optionalDate = (label) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => value || undefined)
+    .refine((value) => value === undefined || isDateOnly(value), {
+      error: `${label} must be a real date (YYYY-MM-DD)`,
+    });
 
 /** GET /api/graduation-plans/candidates query. */
 const candidatesQuerySchema = z.object({
@@ -21,4 +33,33 @@ const createPlanSchema = z.object({
     .default([]),
 });
 
-module.exports = { candidatesQuerySchema, createPlanSchema };
+/**
+ * GET /api/graduation-plans query (Reqs 110-112): q matches a student ID or the
+ * advisor's name or GUC email; status, advisor and the submission date range filter.
+ */
+const submittedPlansQuerySchema = z
+  .object({
+    q: z.string().trim().max(100).optional(),
+    status: z.enum(["SUBMITTED", "ACCEPTED", "REJECTED"]).optional().catch(undefined),
+    advisor: objectId("Advisor").optional(),
+    submittedFrom: optionalDate("Submitted from"),
+    submittedTo: optionalDate("Submitted to"),
+    ...paginationQuery,
+  })
+  .refine((query) => !query.submittedFrom || !query.submittedTo || query.submittedFrom <= query.submittedTo, {
+    error: "Submitted from must be on or before submitted to",
+    path: ["submittedTo"],
+  });
+
+/** POST /api/graduation-plans/:planId/decision body (Req 113). */
+const decidePlanSchema = z
+  .object({
+    outcome: z.enum(["ACCEPTED", "REJECTED"], { error: "Outcome must be ACCEPTED or REJECTED" }),
+    note: z.string().trim().max(1000, "The note can be at most 1000 characters").default(""),
+  })
+  .refine((body) => body.outcome === "ACCEPTED" || body.note.length > 0, {
+    error: "Say what needs fixing when rejecting a plan",
+    path: ["note"],
+  });
+
+module.exports = { candidatesQuerySchema, createPlanSchema, submittedPlansQuerySchema, decidePlanSchema };
