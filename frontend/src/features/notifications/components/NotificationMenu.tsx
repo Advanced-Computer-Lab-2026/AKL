@@ -8,6 +8,7 @@ import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
+import { getNotificationPopupsEnabled } from "@/lib/preferences";
 import {
   getLastLogout,
   hasBeenToastedInSession,
@@ -79,7 +80,7 @@ export function NotificationMenu({
       setUnreadNotifications(sorted);
 
       // Offline high-importance notifications toast
-      if (user?.id) {
+      if (user?.id && getNotificationPopupsEnabled()) {
         const lastLogout = getLastLogout(user.id);
         const offlineHighImportance = sorted.filter((n) => {
           if (getNotificationImportance(n.type) !== "HIGH") return false;

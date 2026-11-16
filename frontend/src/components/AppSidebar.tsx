@@ -1,9 +1,7 @@
 import * as React from "react";
-import { Pin, PinOff } from "lucide-react";
 import { NavLink } from "react-router";
 
 import { Logo } from "@/components/Logo";
-import { SettingsMenu } from "@/components/SettingsMenu";
 import { NotificationMenu } from "@/features/notifications";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import {
@@ -11,9 +9,10 @@ import {
   isHomeRoute,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
+import type { SidebarMode } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 
-export type SidebarMode = "auto" | "extended" | "minimized";
+export type { SidebarMode };
 
 const ACTIVE_CLASSES =
   "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
@@ -25,51 +24,6 @@ interface AppSidebarProps {
   name: string;
   subtitle: string;
   mode: SidebarMode;
-  onCycleMode: () => void;
-  onLogout: () => void;
-}
-
-/** Stylized circular "A" icon representing Automatic (hover-responsive) mode. */
-function AutoModeIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M8 16L12 7.5L16 16" />
-      <path d="M9.5 13H14.5" />
-    </svg>
-  );
-}
-
-function getModeConfig(mode: SidebarMode) {
-  switch (mode) {
-    case "auto":
-      return {
-        icon: AutoModeIcon,
-        label: "Sidebar: Automatic (hover to expand). Click to lock extended.",
-        tooltip: "Sidebar: Automatic (hover to expand) — Click to lock extended",
-      };
-    case "extended":
-      return {
-        icon: Pin,
-        label: "Sidebar: Locked extended. Click to lock minimized.",
-        tooltip: "Sidebar: Locked extended — Click to lock minimized",
-      };
-    case "minimized":
-      return {
-        icon: PinOff,
-        label: "Sidebar: Locked minimized. Click to return to automatic mode.",
-        tooltip: "Sidebar: Locked minimized — Click for automatic mode",
-      };
-  }
 }
 
 function getInitials(name: string) {
@@ -85,8 +39,6 @@ export function AppSidebar({
   name,
   subtitle,
   mode,
-  onCycleMode,
-  onLogout,
 }: AppSidebarProps) {
   const [isHovered, setIsHovered] = React.useState(false);
   const [isFocused, setIsFocused] = React.useState(false);
@@ -95,20 +47,10 @@ export function AppSidebar({
   const isExtended =
     mode === "extended" || (mode === "auto" && (isHovered || isFocused));
 
-  // Secondary controls (lock button, notification, theme) appear when maximized in any mode, or in minimized mode only.
+  // Secondary controls (notification) appear when maximized in any mode, or in minimized mode only.
   const showControls = isExtended || mode === "minimized";
 
-  const { icon: ModeIcon, label: modeLabel, tooltip: modeTooltip } =
-    getModeConfig(mode);
-
   const initials = React.useMemo(() => getInitials(name), [name]);
-
-  const handleModeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    // Blur button so clicks don't leave lingering focus that keeps the overlay open after mouse leaves
-    e.currentTarget.blur();
-    setIsFocused(false);
-    onCycleMode();
-  };
 
   return (
     <aside
@@ -139,7 +81,7 @@ export function AppSidebar({
           : "shadow-none",
       )}
     >
-      {/* Header: Logo and Mode lock toggle */}
+      {/* Header: Logo */}
       <div
         className={cn(
           "flex items-center pb-4",
@@ -151,20 +93,6 @@ export function AppSidebar({
           iconOnly={!isExtended}
           className={cn(isExtended ? "h-8 w-auto px-1" : "mx-auto h-7 w-auto")}
         />
-        {showControls && (
-          <button
-            type="button"
-            onClick={handleModeClick}
-            aria-label={modeLabel}
-            title={modeTooltip}
-            className={cn(
-              "rounded-lg p-2 text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-muted focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
-              mode === "extended" && "bg-sidebar-muted",
-            )}
-          >
-            <ModeIcon className="size-5 shrink-0" />
-          </button>
-        )}
       </div>
 
       {/* Navigation items: Functional icons as placeholders when minimized, text next to icons when extended */}
@@ -247,11 +175,6 @@ export function AppSidebar({
             side="right"
             className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
           />
-          <SettingsMenu
-            side="right"
-            onLogout={onLogout}
-            className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
-          />
         </div>
       ) : (
         <div className="mt-auto flex flex-col items-center gap-2 py-1">
@@ -276,17 +199,10 @@ export function AppSidebar({
             </div>
           </NavLink>
           {showControls && (
-            <>
-              <NotificationMenu
-                side="right"
-                className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-muted"
-              />
-              <SettingsMenu
-                side="right"
-                onLogout={onLogout}
-                className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-muted"
-              />
-            </>
+            <NotificationMenu
+              side="right"
+              className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-muted"
+            />
           )}
         </div>
       )}

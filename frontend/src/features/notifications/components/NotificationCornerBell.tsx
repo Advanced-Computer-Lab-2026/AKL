@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
+import { getNotificationPopupsEnabled } from "@/lib/preferences";
 import {
   getLastLogout,
   hasBeenToastedInSession,
@@ -68,7 +69,7 @@ export function NotificationCornerBell() {
       setUnreadNotifications(sorted);
 
       // Requirement 3: Check for high-importance notifications received while logged out
-      if (user?.id) {
+      if (user?.id && getNotificationPopupsEnabled()) {
         const lastLogout = getLastLogout(user.id);
         const offlineHighImportance = sorted.filter((n) => {
           if (getNotificationImportance(n.type) !== "HIGH") return false;

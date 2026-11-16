@@ -2,46 +2,19 @@ import * as React from "react";
 import { Outlet, useLocation } from "react-router";
 
 import { AppHeader } from "@/components/AppHeader";
-import { AppSidebar, type SidebarMode } from "@/components/AppSidebar";
+import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth-types";
+import { useSidebarMode } from "@/lib/preferences";
+import { cn } from "@/lib/utils";
 import { finishRouteTransition } from "@/lib/viewTransition";
-
-const SIDEBAR_STORAGE_KEY = "jadwal-sidebar-mode";
 
 /** Sidebar + header layout for every logged-in page. */
 export function AppShell() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
-
-  // Mode defaults to "auto" (minimizes automatically, overlays on hover).
-  // Accessible modes: "auto" -> "extended" -> "minimized" -> "auto".
-  const [mode, setMode] = React.useState<SidebarMode>(() => {
-    try {
-      const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY) as SidebarMode;
-      if (stored === "auto" || stored === "extended" || stored === "minimized") {
-        return stored;
-      }
-    } catch {}
-    return "auto";
-  });
-
-  const handleCycleMode = React.useCallback(() => {
-    setMode((prev) => {
-      const next: SidebarMode =
-        prev === "auto"
-          ? "extended"
-          : prev === "extended"
-            ? "minimized"
-            : "auto";
-      try {
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, next);
-      } catch {}
-      return next;
-    });
-  }, []);
+  const { mode } = useSidebarMode();
 
   // The new route is on the page: a view transition waiting for it can go on.
   React.useLayoutEffect(finishRouteTransition, [pathname]);
@@ -58,8 +31,6 @@ export function AppShell() {
         name={user.fullName}
         subtitle={subtitle}
         mode={mode}
-        onCycleMode={handleCycleMode}
-        onLogout={logout}
       />
 
       {/*

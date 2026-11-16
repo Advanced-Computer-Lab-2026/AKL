@@ -1,6 +1,9 @@
+import { useLocation } from "react-router";
+
 import { Logo } from "@/components/Logo";
-import { SettingsMenu } from "@/components/SettingsMenu";
+import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationMenu } from "@/features/notifications";
+import { PROFILE_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
@@ -16,10 +19,13 @@ function greeting(hour = new Date().getHours()) {
 }
 
 /**
- * The dashboard greeting. On small screens the sidebar is hidden, so the header
- * also carries the logo and the settings menu there.
+ * The dashboard greeting and top-right actions. On small screens the sidebar is
+ * hidden, so the header also carries the logo, notifications, and logout there.
  */
 export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) {
+  const { pathname } = useLocation();
+  const isProfilePage = pathname === PROFILE_ROUTE;
+
   return (
     <header
       className={cn(
@@ -35,9 +41,9 @@ export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) 
           </h1>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-2">
         <NotificationMenu side="bottom" className="md:hidden" />
-        <SettingsMenu side="bottom" onLogout={onLogout} className="md:hidden" />
+        {!isProfilePage && <LogoutButton onLogout={onLogout} />}
       </div>
     </header>
   );
