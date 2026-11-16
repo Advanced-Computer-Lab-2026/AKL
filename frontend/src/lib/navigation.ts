@@ -30,7 +30,7 @@ import {
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
-  MY_WALLET_PATH,
+  MY_FINANCIALS_PATH,
 } from "@/lib/routes";
 
 export interface NavItem {
@@ -63,7 +63,6 @@ export const COORDINATOR_EXTRA_HOURS_ROUTE = "/coordinator/extra-hours";
  */
 const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   STUDENT: [
-    { label: "Extra hours", to: "/extra-hours", icon: ClockPlus, advisingOnly: true },
     { label: "Dashboard", to: ROLE_HOME.STUDENT, icon: LayoutDashboard },
     { label: "Courses", to: "/student/courses", icon: BookOpen },
     {
@@ -74,7 +73,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "Transcript", to: MY_TRANSCRIPT_PATH, icon: FileText, advisingOnly: true },
     { label: "Preferences", to: MY_PREFERENCES_PATH, icon: SlidersHorizontal, advisingOnly: true },
-    { label: "Wallet", to: MY_WALLET_PATH, icon: Wallet, advisingOnly: true },
+    { label: "Financials", to: MY_FINANCIALS_PATH, icon: Wallet, advisingOnly: true },
     { label: "My Schedule", to: "/student/schedule", icon: Calendar },
     { label: "Switch groups", to: MY_SWITCH_GROUPS_PATH, icon: ArrowLeftRight, normalOnly: true },
     { label: "Assignments", icon: ClipboardList },

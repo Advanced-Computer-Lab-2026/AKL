@@ -30,6 +30,18 @@ export const SETTLEMENT_OPTION_LABEL: Record<SettlementOption, string> = {
   INSTALLMENT: "Next installment",
 };
 
+/** Waiting on the student stands out; settled is done; failed is an error. */
+export const SETTLEMENT_STATUS_TONE: Record<SettlementStatus, PillTone> = {
+  NOT_APPLICABLE: "muted",
+  AWAITING_PAYMENT_CHOICE: "active",
+  PROCESSING: "default",
+  PAID: "on",
+  DEFERRED: "on",
+  FAILED: "off",
+  CANCELLED: "muted",
+  REFUNDED: "muted",
+};
+
 export const SETTLEMENT_STATUS_LABEL: Record<SettlementStatus, string> = {
   NOT_APPLICABLE: "Not applicable",
   AWAITING_PAYMENT_CHOICE: "Awaiting payment choice",
