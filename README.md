@@ -59,6 +59,18 @@ All seeded accounts use the same password: `SEED_PASSWORD`, or `Jadwal-Dev-2026!
 | `laila.mahmoud@student.guc.edu.eg` | Student, advising | Failed courses, no advisor yet |
 | `hana.tarek@student.guc.edu.eg` | Student, normal | Inactive, so login returns 403 |
 
+Senior-year advising students, for graduation plans (the Graduation Plans list shows only the signed-in advisor's own students, from semester 9 up). Each has a full history and a processed schedule for the current Winter term. A plan covers the term in progress and the two after it (Winter, Spring, Summer). Run `npm run seed` and then `npm run seed:records` (from `backend/`):
+
+| Email | Student | What to try |
+|---|---|---|
+| `ahmed.tawfik@student.guc.edu.eg` | CS, semester 10, advised by Nada | CSEN 9045 and HUMA 1001 are left (8 h); 24 h allowed per term |
+| `lina.farouk@student.guc.edu.eg` | DMET, semester 10, advised by Nada | DMET 8491, HUMA 1001 and the unattended DMET 601 are left |
+| `yasmin.hosny@student.guc.edu.eg` | CS, semester 10, advised by Omar | One failed course left (CSEN 502) |
+| `nermine.salah@student.guc.edu.eg` | DMET, semester 10, advised by Omar | Three failed courses left (DMET 501, DMET 502, MATH 501) |
+| `tarek.elsayed@student.guc.edu.eg` | CS, semester 9, probation, advised by Nada | All of semester 10 (28 h) left; 18 h allowed per term, so the hours bar turns yellow above 18 and red above 34 |
+
+Seeded courses in odd semesters are offered in Winter, in even semesters in Spring (placeholder: the curriculum sheet has no season data).
+
 To add accounts (for example the evaluation set), add entries to `backend/src/scripts/seedData.js`.
 
 ### Rules

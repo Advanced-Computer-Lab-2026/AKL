@@ -1,6 +1,7 @@
 import type * as React from "react";
 import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router";
+
+import { TransitionLink } from "@/components/TransitionLink";
 
 const CLASS =
   "inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground";
@@ -20,9 +21,9 @@ export function BackLink({ to, onClick, children = "Back" }: BackLinkProps) {
     </>
   );
   return to ? (
-    <Link to={to} className={CLASS}>
+    <TransitionLink to={to} className={CLASS}>
       {content}
-    </Link>
+    </TransitionLink>
   ) : (
     <button type="button" onClick={onClick} className={CLASS}>
       {content}

@@ -1,9 +1,11 @@
 import type { Role } from "@/lib/auth-types";
+import { COORDINATOR_EXTRA_HOURS_ROUTE } from "@/lib/navigation";
 import {
   advisingStudentDetailsPath,
   MY_ACADEMIC_HISTORY_PATH,
+  MY_EXTRA_HOURS_PATH,
+  MY_FINANCIALS_PATH,
   MY_SWITCH_GROUPS_PATH,
-  MY_WALLET_PATH,
   studentPagePath,
 } from "@/lib/routes";
 
@@ -30,11 +32,11 @@ export function getNotificationTargetHref(
       case "SCHEDULE_REOPENED":
         return "/student/schedule";
       case "EXTRA_HOURS_DECIDED":
-        return "/extra-hours";
       case "PAYMENT_COMPLETED":
       case "CHARGE_DEFERRED":
+        return MY_EXTRA_HOURS_PATH;
       case "REFUND_ISSUED":
-        return MY_WALLET_PATH;
+        return MY_FINANCIALS_PATH;
       case "GRADUATION_PLAN_DECIDED":
       case "EXIT_EXAM_DECIDED":
         return MY_ACADEMIC_HISTORY_PATH;
@@ -68,7 +70,7 @@ export function getNotificationTargetHref(
       case "MANDATORY_REMOVAL_ACTION_REQUIRED":
         return "/coordinator/removal-requests";
       case "EXTRA_HOURS_ACTION_REQUIRED":
-        return "/extra-hours";
+        return COORDINATOR_EXTRA_HOURS_ROUTE;
       case "GRADUATION_PLAN_SUBMITTED":
       case "EXIT_EXAM_ACTION_REQUIRED":
       case "FINANCIAL_REVERSAL_ACTION_REQUIRED":

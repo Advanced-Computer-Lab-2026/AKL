@@ -4,21 +4,30 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
+import { MyExtraHoursView } from "@/features/extra-hours";
+import { WalletView } from "@/features/wallet";
 import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import {
   ADMIN_COURSES_ROUTE,
   ADMIN_OFFERINGS_ROUTE,
   ADMIN_TERMS_ROUTE,
+  COORDINATOR_EXTRA_HOURS_ROUTE,
   NOTIFICATIONS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
   ADVISING_STUDENT_DETAILS_ROUTE,
+  COORDINATOR_GRADUATION_PLANS_PATH,
+  EXTRA_HOURS_REQUEST_ROUTE,
+  GRADUATION_PLAN_EDITOR_ROUTE,
+  GRADUATION_PLAN_REVIEW_ROUTE,
+  GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
-  MY_WALLET_PATH,
+  MY_FINANCIALS_PATH,
+  OLD_WALLET_PATH,
   MY_SWITCH_GROUPS_PATH,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
@@ -31,8 +40,12 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
-import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
+import { CoordinatorGraduationPlansPage } from "@/pages/CoordinatorGraduationPlansPage";
+import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { GraduationPlanEditorPage } from "@/pages/GraduationPlanEditorPage";
+import { GraduationPlanReviewPage } from "@/pages/GraduationPlanReviewPage";
+import { GraduationPlansPage } from "@/pages/GraduationPlansPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -50,11 +63,12 @@ import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
 import { StudentWorkspaceLayout } from "@/pages/StudentWorkspaceLayout";
-import { WalletPage } from "@/pages/WalletPage";
+import { FinancialsPage } from "@/pages/FinancialsPage";
 import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
+import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -95,7 +109,14 @@ export function App() {
             element={<MyRecordsPage page="transcript" />}
           />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
-          <Route path={MY_WALLET_PATH} element={<WalletPage />} />
+          <Route path={MY_FINANCIALS_PATH} element={<FinancialsPage />}>
+            <Route index element={<WalletView />} />
+            <Route path="extra-hours" element={<MyExtraHoursView />} />
+          </Route>
+          <Route
+            path={OLD_WALLET_PATH}
+            element={<Navigate to={MY_FINANCIALS_PATH} replace />}
+          />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
@@ -116,6 +137,14 @@ export function App() {
             element={<AdvisingStudentsPage />}
           />
           <Route
+            path={GRADUATION_PLANS_PATH}
+            element={<GraduationPlansPage />}
+          />
+          <Route
+            path={GRADUATION_PLAN_EDITOR_ROUTE}
+            element={<GraduationPlanEditorPage />}
+          />
+          <Route
             path={ADVISING_STUDENT_DETAILS_ROUTE}
             element={<StudentWorkspaceLayout />}
           >
@@ -132,6 +161,10 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
             element={<DraftSchedulePage />}
+          />
+          <Route
+            path={EXTRA_HOURS_REQUEST_ROUTE}
+            element={<RequestExtraHoursPage />}
           />
         </Route>
       </Route>
@@ -269,6 +302,18 @@ export function App() {
                 <Route
                   path="/coordinator/removal-requests"
                   element={<RemovalRequestsPage />}
+                />
+                <Route
+                  path={COORDINATOR_EXTRA_HOURS_ROUTE}
+                  element={<ExtraHoursRequestsPage />}
+                />
+                <Route
+                  path={COORDINATOR_GRADUATION_PLANS_PATH}
+                  element={<CoordinatorGraduationPlansPage />}
+                />
+                <Route
+                  path={GRADUATION_PLAN_REVIEW_ROUTE}
+                  element={<GraduationPlanReviewPage />}
                 />
                 <Route
                   path="/coordinator/advisors"

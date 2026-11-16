@@ -6,19 +6,9 @@ import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
+import { saveFile } from "@/lib/saveFile";
 
 import { downloadTranscriptPdf, type HistoryTarget } from "../api";
-
-/** Hands a downloaded file to the browser's "save" flow. */
-function saveFile(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // Give the browser a moment to start the download before freeing the file.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 interface DownloadTranscriptButtonProps {
   target: HistoryTarget;
@@ -59,7 +49,6 @@ export function DownloadTranscriptButton({
     <div className="flex flex-col items-start gap-2">
       <Button
         size="lg"
-        className="h-11"
         disabled={isDownloading}
         aria-busy={isDownloading}
         onClick={handleClick}

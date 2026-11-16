@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   /** What will happen, in plain words. */
   description: React.ReactNode;
   confirmLabel: string;
+  /** The dismiss button's text. */
+  cancelLabel?: string;
   confirmVariant?: "default" | "destructive";
   /** Disables the buttons while the action runs. */
   isBusy?: boolean;
@@ -26,6 +28,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
   confirmVariant = "destructive",
   isBusy = false,
   error,
@@ -42,7 +45,7 @@ export function ConfirmDialog({
             disabled={isBusy}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {cancelLabel}
           </Button>
           <Button
             variant={confirmVariant}

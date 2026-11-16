@@ -1,0 +1,152 @@
+import * as React from "react";
+
+import { useAuth } from "@/hooks/useAuth";
+import { useFormSubmit } from "@/hooks/useFormSubmit";
+
+import { submitExtraHoursRequest } from "../api";
+import {
+  courseHours,
+  hourLimit,
+  isGraduatingWithinYear,
+  RATE_CENTS,
+} from "../requestRules";
+import type { HoursRequest, OptionOffering, Options } from "../types";
+
+/** One course the advisor may ask extra hours for. */
+export interface RequestCourse {
+  offering: OptionOffering;
+  hours: number;
+  /** Already ticked in the draft: it adds no hours to the schedule's total. */
+  isInDraft: boolean;
+  /** Failed or not attended before: charged at the higher rate. */
+  isRepeated: boolean;
+  rateCents: number;
+}
+
+interface UseExtraHoursRequestArgs {
+  studentId: string;
+  options: Options;
+  /** Offerings the student may take; null lists every offering. */
+  eligibleOfferings: ReadonlySet<string> | null;
+  /** Codes of courses the student failed or did not attend. */
+  repeatedCodes: ReadonlySet<string>;
+  onSubmitted: (request: HoursRequest) => void;
+}
+
+/** Why the selection can't be sent yet, or null when it can. */
+function selectionProblem(
+  count: number,
+  total: number,
+  allowance: number,
+  limit: number,
+) {
+  if (count === 0) return "Choose at least one course.";
+  if (total <= allowance)
+    return `The schedule would total ${total} h, within the ${allowance} h allowance. Add these courses to the draft instead.`;
+  if (total > limit)
+    return `The schedule would total ${total} h, over the ${limit} h limit. Choose fewer courses.`;
+  return null;
+}
+
+/** Selection, totals and submission of an advisor's extra-hours request (#83). */
+export function useExtraHoursRequest({
+  studentId,
+  options,
+  eligibleOfferings,
+  repeatedCodes,
+  onSubmitted,
+}: UseExtraHoursRequestArgs) {
+  const { token } = useAuth();
+  const [selected, setSelected] = React.useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  const [note, setNote] = React.useState("");
+  const { isSaving, error, submit } = useFormSubmit();
+
+  const drafted = new Set(
+    options.schedule?.entries.map((entry) => entry.offering) ?? [],
+  );
+  const courses: RequestCourse[] = options.offerings
+    .filter(
+      ({ _id }) =>
+        drafted.has(_id) || !eligibleOfferings || eligibleOfferings.has(_id),
+    )
+    .map((offering) => {
+      const isRepeated = repeatedCodes.has(offering.course.code);
+      return {
+        offering,
+        hours: courseHours(offering),
+        isInDraft: drafted.has(offering._id),
+        isRepeated,
+        rateCents: isRepeated ? RATE_CENTS.REPEATED : RATE_CENTS.NEW,
+      };
+    })
+    // Drafted courses first: they are usually what pushes it over the allowance.
+    .sort(
+      (a, b) =>
+        Number(b.isInDraft) - Number(a.isInDraft) ||
+        a.offering.course.code.localeCompare(b.offering.course.code),
+    );
+
+  const chosen = courses.filter((c) => selected.has(c.offering._id));
+  const draftHours = courses
+    .filter((c) => c.isInDraft)
+    .reduce((sum, c) => sum + c.hours, 0);
+  const addedHours = chosen
+    .filter((c) => !c.isInDraft)
+    .reduce((sum, c) => sum + c.hours, 0);
+  const totalHours = draftHours + addedHours;
+  const requestedHours = chosen.reduce((sum, c) => sum + c.hours, 0);
+  const amountCents = chosen.reduce((sum, c) => sum + c.hours * c.rateCents, 0);
+  const allowance = options.allowance.standard;
+  const graduatingWithinYear = isGraduatingWithinYear(
+    options.assessment?.expectedGraduationDate,
+  );
+  const limit = hourLimit(allowance, graduatingWithinYear);
+  const problem = selectionProblem(chosen.length, totalHours, allowance, limit);
+
+  const toggle = (offeringId: string, isOn: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (isOn) next.add(offeringId);
+      else next.delete(offeringId);
+      return next;
+    });
+
+  const send = () => {
+    if (!token || problem) return;
+    void submit(async () => {
+      const request = await submitExtraHoursRequest(token, {
+        studentId,
+        termId: options.term._id,
+        entries: chosen.map((c) => ({ offering: c.offering._id })),
+        requestedHours,
+        ...(note.trim() ? { note: note.trim() } : {}),
+      });
+      onSubmitted(request);
+    });
+  };
+
+  return {
+    courses,
+    chosen,
+    selected,
+    toggle,
+    note,
+    setNote,
+    hours: {
+      allowance,
+      limit,
+      graduatingWithinYear,
+      draft: draftHours,
+      total: totalHours,
+      requested: requestedHours,
+    },
+    amountCents,
+    problem,
+    isSaving,
+    /** Why the server refused the request. */
+    error,
+    send,
+  };
+}

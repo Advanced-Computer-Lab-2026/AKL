@@ -2,6 +2,7 @@ const M = require("../models");
 const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const { getCurrentTerm } = require("../utils/term");
+const { assertCoursesUnchanged, dropDraftPlanOnReopen } = require("./graduationPlanLock.service");
 const { notifyStudent } = require("./notification.service");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
@@ -176,6 +177,10 @@ const change = (actor, studentId, action, note) =>
         },
         { session },
       );
+      // A draft graduation plan was built on this term's courses, which may now
+      // change, so it goes. A submitted or accepted plan stays and limits the
+      // reopened schedule to slot changes (graduationPlanLock.service.js).
+      await dropDraftPlanOnReopen(schedule.student, session);
       schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
       schedule.processedAt = undefined;
       schedule.processedBy = undefined;
@@ -314,6 +319,8 @@ const saveDraft = (actor, studentId, entries) =>
       // validation and block marking it ready, not saving.
       R.DRAFT_SAVE_ALLOWED,
     );
+    // A submitted or accepted graduation plan fixes this term's courses.
+    await assertCoursesUnchanged(studentId, schedule.entries, checked.entries, session);
     schedule.entries = checked.entries;
     schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
     await validate(
