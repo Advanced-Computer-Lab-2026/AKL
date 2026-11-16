@@ -97,9 +97,12 @@ export function studentAcademicHistoryPath(
 export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
-export const MY_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
-/** An advising student's approved extra-hours requests (#88). */
-export const MY_EXTRA_HOURS_PATH = `${ROLE_HOME.STUDENT}/extra-hours`;
+/** An advising student's money: the wallet tab (#89) is the root. */
+export const MY_FINANCIALS_PATH = `${ROLE_HOME.STUDENT}/financials`;
+/** The financials tab with the student's approved extra-hours requests (#88). */
+export const MY_EXTRA_HOURS_PATH = `${MY_FINANCIALS_PATH}/extra-hours`;
+/** Where the wallet used to be; it redirects to the financials page. */
+export const OLD_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
 
 /** A normal student's whole-schedule swap options (Req 34). */
 export const MY_SWITCH_GROUPS_PATH = `${ROLE_HOME.STUDENT}/switch-groups`;

@@ -4,6 +4,8 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
+import { MyExtraHoursView } from "@/features/extra-hours";
+import { WalletView } from "@/features/wallet";
 import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import {
@@ -24,8 +26,8 @@ import {
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
-  MY_WALLET_PATH,
-  MY_EXTRA_HOURS_PATH,
+  MY_FINANCIALS_PATH,
+  OLD_WALLET_PATH,
   MY_SWITCH_GROUPS_PATH,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
@@ -61,13 +63,12 @@ import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
 import { StudentWorkspaceLayout } from "@/pages/StudentWorkspaceLayout";
-import { WalletPage } from "@/pages/WalletPage";
+import { FinancialsPage } from "@/pages/FinancialsPage";
 import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
-import { MyExtraHoursPage } from "@/pages/MyExtraHoursPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -108,8 +109,14 @@ export function App() {
             element={<MyRecordsPage page="transcript" />}
           />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
-          <Route path={MY_WALLET_PATH} element={<WalletPage />} />
-          <Route path={MY_EXTRA_HOURS_PATH} element={<MyExtraHoursPage />} />
+          <Route path={MY_FINANCIALS_PATH} element={<FinancialsPage />}>
+            <Route index element={<WalletView />} />
+            <Route path="extra-hours" element={<MyExtraHoursView />} />
+          </Route>
+          <Route
+            path={OLD_WALLET_PATH}
+            element={<Navigate to={MY_FINANCIALS_PATH} replace />}
+          />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
