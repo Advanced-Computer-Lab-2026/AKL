@@ -32,6 +32,20 @@ export const decideExtraHoursRequest = (
     `/extra-hours/${encodeURIComponent(requestId)}/decision`,
     { token, method: "POST", body: { decision, note } },
   );
+/**
+ * POST /extra-hours/:id/settle: the student pays from the wallet or defers to
+ * the next installment (#91, #92). Either one activates the hours and courses.
+ */
+export const settleExtraHoursRequest = (
+  token: string,
+  requestId: string,
+  method: "WALLET" | "INSTALLMENT",
+) =>
+  apiRequest<unknown>(`/extra-hours/${encodeURIComponent(requestId)}/settle`, {
+    token,
+    method: "POST",
+    body: { method },
+  });
 /** POST /extra-hours: an advisor's extra-hours request (#83). */
 export interface NewExtraHoursRequest {
   studentId: string;
