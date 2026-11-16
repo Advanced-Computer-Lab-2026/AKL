@@ -3,11 +3,13 @@ import * as React from "react";
 
 import { Dialog } from "@/components/Dialog";
 import { StatusPill } from "@/components/StatusPill";
+import { useAuth } from "@/hooks/useAuth";
 
 import { DECISION_LABEL, DECISION_TONE } from "../labels";
 import type { ExtraHoursRequestRow } from "../types";
 import { ExtraHoursDecisionForm } from "./ExtraHoursDecisionForm";
 import { ExtraHoursRequestDetails } from "./ExtraHoursRequestDetails";
+import { WithdrawRequestForm } from "./WithdrawRequestForm";
 
 interface ExtraHoursRequestDialogProps {
   request: ExtraHoursRequestRow;
@@ -19,17 +21,27 @@ interface ExtraHoursRequestDialogProps {
 
 /**
  * The request's decision; selecting it opens the request's details (#84) and,
- * while it is pending, the coordinator's decision form (#87).
+ * while it is pending, the coordinator's decision form (#87) or, for the
+ * advisor who submitted it, the option to withdraw it (#96).
  */
 export function ExtraHoursRequestDialog({
   request,
   canDecide,
   onDecided,
 }: ExtraHoursRequestDialogProps) {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
   const [isDeciding, setIsDeciding] = React.useState(false);
   const { student } = request;
   const studentId = student.studentProfile?.studentId;
+  const isPending = request.decision === "PENDING";
+  // #96: only the advisor who submitted it, and only before a decision.
+  const canWithdraw =
+    !canDecide && isPending && request.requestedBy?._id === user?.id;
+  const finish = () => {
+    setIsOpen(false);
+    onDecided();
+  };
 
   return (
     <>
@@ -62,17 +74,19 @@ export function ExtraHoursRequestDialog({
         <ExtraHoursRequestDetails
           request={request}
           aside={
-            canDecide &&
-            request.decision === "PENDING" && (
+            canDecide && isPending ? (
               <ExtraHoursDecisionForm
                 requestId={request._id}
                 onBusyChange={setIsDeciding}
-                onDecided={() => {
-                  setIsOpen(false);
-                  onDecided();
-                }}
+                onDecided={finish}
               />
-            )
+            ) : canWithdraw ? (
+              <WithdrawRequestForm
+                requestId={request._id}
+                onBusyChange={setIsDeciding}
+                onWithdrawn={finish}
+              />
+            ) : null
           }
         />
       </Dialog>
