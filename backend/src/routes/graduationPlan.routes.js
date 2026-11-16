@@ -9,7 +9,12 @@ const requireRole = require("../middleware/role.middleware");
 const requireActiveAdvisor = require("../middleware/activeAdvisor.middleware");
 const validate = require("../middleware/validate.middleware");
 const { Role } = require("../models/enums");
-const { candidatesQuerySchema, createPlanSchema } = require("../validators/graduationPlan.validator");
+const {
+  candidatesQuerySchema,
+  createPlanSchema,
+  decidePlanSchema,
+  submittedPlansQuerySchema,
+} = require("../validators/graduationPlan.validator");
 const controller = require("../controllers/graduationPlan.controller");
 
 /**
@@ -24,6 +29,49 @@ router.get(
   requireActiveAdvisor,
   validate(candidatesQuerySchema, "query"),
   controller.getCandidates,
+);
+
+/**
+ * GET /api/graduation-plans (Reqs 110-112): every submission of a graduation
+ * plan (awaiting a decision, accepted or rejected), awaiting first. A student
+ * can have several. Drafts stay private to their advisor. Query: q (part of a
+ * student ID or of the advisor's name or GUC email), status (SUBMITTED |
+ * ACCEPTED | REJECTED), advisor (id), submittedFrom / submittedTo (YYYY-MM-DD,
+ * inclusive), page, limit. Allowed: COORDINATOR.
+ */
+router.get(
+  "/",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  validate(submittedPlansQuerySchema, "query"),
+  controller.getSubmittedPlans,
+);
+
+/**
+ * GET /api/graduation-plans/submissions/:submissionId (Req 113): one submission
+ * as submitted, on the plan terms. Allowed: COORDINATOR. Errors: 404 PLAN_NOT_FOUND.
+ */
+router.get(
+  "/submissions/:submissionId",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  controller.getSubmission,
+);
+
+/**
+ * POST /api/graduation-plans/submissions/:submissionId/decision (Req 113):
+ * accepts or rejects a submission awaiting a decision. Body: { outcome:
+ * ACCEPTED | REJECTED, note } (note required to reject). Acceptance makes the
+ * plan read-only; rejection returns it to its advisor as a draft with the note.
+ * Allowed: COORDINATOR. Errors: 400 VALIDATION_ERROR, NOTE_REQUIRED; 404
+ * PLAN_NOT_FOUND; 409 PLAN_NOT_SUBMITTED.
+ */
+router.post(
+  "/submissions/:submissionId/decision",
+  authenticate,
+  requireRole(Role.COORDINATOR),
+  validate(decidePlanSchema),
+  controller.decideSubmittedPlan,
 );
 
 /**

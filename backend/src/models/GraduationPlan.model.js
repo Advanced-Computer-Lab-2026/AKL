@@ -32,6 +32,8 @@ const graduationPlanSchema = new mongoose.Schema(
     },
     status: { type: String, enum: values("GraduationPlanStatus"), required: true, default: "DRAFT" },
     submittedAt: Date,
+    /** The advisor who submitted it (Req 110): the student's advisor at the time, who may not be its creator. */
+    submittedBy: ref("User"),
     /** The coordinator's latest decision (Req 113); a rejection also sets status back to DRAFT. */
     decision: {
       outcome: { type: String, enum: ["ACCEPTED", "REJECTED"] },
@@ -45,5 +47,6 @@ const graduationPlanSchema = new mongoose.Schema(
 
 graduationPlanSchema.index({ student: 1, status: 1 });
 graduationPlanSchema.index({ createdBy: 1, status: 1 });
+graduationPlanSchema.index({ status: 1, submittedAt: -1 });
 
 module.exports = mongoose.model("GraduationPlan", graduationPlanSchema, "graduationPlans");

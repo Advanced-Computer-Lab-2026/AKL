@@ -8,6 +8,9 @@ const {
   createPlan,
   getStudentPlan,
   listCandidates,
+  listSubmittedPlans,
+  getSubmissionView,
+  decidePlan,
   updatePlan,
   submitPlan,
   deletePlan,
@@ -17,6 +20,22 @@ const {
 const getCandidates = asyncHandler(async (req, res) => {
   const { data, meta } = await listCandidates(req.user, req.query);
   res.json({ success: true, data, meta });
+});
+
+/** GET /api/graduation-plans (Reqs 110-112) */
+const getSubmittedPlans = asyncHandler(async (req, res) => {
+  const { data, meta } = await listSubmittedPlans(req.query);
+  res.json({ success: true, data, meta });
+});
+
+/** GET /api/graduation-plans/submissions/:submissionId (Req 113) */
+const getSubmission = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await getSubmissionView(req.params.submissionId) });
+});
+
+/** POST /api/graduation-plans/submissions/:submissionId/decision (Req 113) */
+const decideSubmittedPlan = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await decidePlan(req.user, req.params.submissionId, req.body) });
 });
 
 /** GET /api/graduation-plans/students/:studentId */
@@ -49,5 +68,8 @@ const deletePlanForStudent = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  getSubmittedPlans,
+  getSubmission,
+  decideSubmittedPlan,
   submitPlanForStudent,
   deletePlanForStudent, updatePlanForStudent, getCandidates, getPlanForStudent, createPlanForStudent };

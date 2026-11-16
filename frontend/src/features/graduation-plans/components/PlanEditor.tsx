@@ -32,11 +32,16 @@ interface PlanEditorProps {
   /** When the plan was last saved in this visit (ms). */
   savedAt: number | null;
   /** Called with every assigned course and its term. */
-  onSave: (assignments: PlanAssignment[]) => void;
+  onSave?: (assignments: PlanAssignment[]) => void;
   /** Asks to submit the plan with these assignments (the page confirms first). */
-  onSubmit: (assignments: PlanAssignment[]) => void;
+  onSubmit?: (assignments: PlanAssignment[]) => void;
   /** Asks to delete the draft (the page confirms first). */
-  onDelete: () => void;
+  onDelete?: () => void;
+  /**
+   * The coordinator's review (Req 113): the plan is read-only and these
+   * buttons (Accept, Reject) take the header's action spot.
+   */
+  reviewActions?: React.ReactNode;
   /** The term tab shown, kept by the page so a save doesn't jump back to the first term. */
   selectedTermKey: string | null;
   onSelectTerm: (key: string) => void;
@@ -183,7 +188,9 @@ export function PlanEditor({
   selectedTermKey,
   onSelectTerm,
   renderHeader,
+  reviewActions,
 }: PlanEditorProps) {
+  const isReview = reviewActions !== undefined;
   const {
     plan,
     terms,
@@ -211,7 +218,7 @@ export function PlanEditor({
 
   const state = planStateOf(plan);
   const isDraft = plan === null || plan.status === "DRAFT";
-  const canEdit = scheduleProcessed && isDraft;
+  const canEdit = !isReview && scheduleProcessed && isDraft;
   const saved = toAssignmentMap(savedAssignments);
   const hasChanges =
     saved.size !== assignments.size ||
@@ -267,7 +274,7 @@ export function PlanEditor({
       );
       return;
     }
-    onSave(toAssignments(assignments, terms));
+    onSave?.(toAssignments(assignments, terms));
   };
 
   const unassigned = courses.length - assignments.size;
@@ -285,7 +292,7 @@ export function PlanEditor({
       );
       return;
     }
-    onSubmit(toAssignments(assignments, terms));
+    onSubmit?.(toAssignments(assignments, terms));
   };
 
   const savedTime =
@@ -296,8 +303,14 @@ export function PlanEditor({
           minute: "2-digit",
         });
   const statusLine = (() => {
+    if (isReview) {
+      const by = plan?.submittedBy ? ` by ${plan.submittedBy.fullName}` : "";
+      return `Submitted ${formatDate(plan?.submittedAt) ?? ""}${by}`.trim();
+    }
     if (state === "SUBMITTED") {
-      return `Submitted ${formatDate(plan?.submittedAt) ?? ""}`.trim();
+      const by =
+        isReview && plan?.submittedBy ? ` by ${plan.submittedBy.fullName}` : "";
+      return `Submitted ${formatDate(plan?.submittedAt) ?? ""}${by}`.trim();
     }
     if (state === "ACCEPTED") {
       return `Accepted ${formatDate(plan?.decision?.decidedAt) ?? ""}`.trim();
@@ -329,13 +342,18 @@ export function PlanEditor({
             {termName(planned[0])} – {termName(planned[planned.length - 1])}
           </h2>
           <div className="flex flex-wrap items-center gap-2 xl:justify-center">
-            <PlanStatusPill state={state} />
+            <PlanStatusPill
+              state={state}
+              label={isReview && state === "REJECTED" ? "Rejected" : undefined}
+            />
             <p role="status" className="text-sm text-muted-foreground">
               {statusLine}
             </p>
           </div>
         </div>,
-        isDraft && plan ? (
+        isReview ? (
+          reviewActions
+        ) : isDraft && plan ? (
           <div className="flex flex-wrap items-center gap-2 xl:justify-end">
             <Button
               type="button"
@@ -363,14 +381,14 @@ export function PlanEditor({
         ) : undefined,
       )}
 
-      {!scheduleProcessed && isDraft && (
+      {!isReview && !scheduleProcessed && isDraft && (
         <Alert variant="info">
           {scheduleReopened
             ? "This term's schedule was reopened and isn't finalized yet. A graduation plan can be made once it's finalized again."
             : `This term's schedule isn't finalized yet. A graduation plan can be ${plan ? "changed or submitted" : "made"} once it is.`}
         </Alert>
       )}
-      {state === "SUBMITTED" && (
+      {state === "SUBMITTED" && !isReview && (
         <Alert variant="info">
           Waiting for the coordinator's decision. The plan can't be changed
           until then.
@@ -393,7 +411,9 @@ export function PlanEditor({
           {plan?.decision?.decidedAt
             ? ` on ${formatDate(plan.decision.decidedAt)}`
             : ""}
-          . Fix it and submit it again.
+          {isReview
+            ? ". It went back to the advisor as a draft."
+            : ". Fix it and submit it again."}
           {plan?.decision?.note && (
             <span className="mt-1 block">
               <span className="font-semibold">Coordinator's note:</span>{" "}

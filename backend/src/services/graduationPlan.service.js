@@ -27,6 +27,7 @@
  *   Submitting also needs every remaining course assigned (Req 107).
  */
 
+const mongoose = require("mongoose");
 const {
   AcademicTerm,
   ActivityLog,
@@ -35,6 +36,7 @@ const {
   CourseOffering,
   ExtraHoursRequest,
   GraduationPlan,
+  GraduationPlanSubmission,
   Schedule,
   User,
 } = require("../models");
@@ -43,6 +45,7 @@ const {
   AdvisingWorkflowStatus,
   EnrollmentStatus,
   GraduationPlanStatus,
+  GraduationPlanSubmissionStatus,
   PublicationStatus,
   Role,
   ScheduleType,
@@ -55,6 +58,10 @@ const { getCurrentTerm } = require("../utils/term");
 const { allowance } = require("./extraHoursRules.service");
 const { findAdvisingStudent, getAcademicHistory } = require("./academicHistory.service");
 const { getMandatoryCourses } = require("./mandatoryCourses.service");
+const {
+  emitGraduationPlanDecisionNotification,
+  emitGraduationPlanSubmittedNotification,
+} = require("./notification.service");
 
 /** First semester whose students may get a graduation plan. */
 const GRADUATION_MIN_SEMESTER = 9;
@@ -450,12 +457,20 @@ const requireProcessedSchedule = (view) => {
 const toAssignments = (plan) =>
   plan.assignments.map((a) => ({ courseId: String(a.course), season: a.season, academicYear: a.academicYear }));
 
+/** Who submitted a plan; older plans have no submittedBy, so their creator. Needs both populated. */
+const submitterOf = (plan) => {
+  if (plan.status === GraduationPlanStatus.DRAFT && !plan.submittedAt) return null;
+  const by = plan.submittedBy?.fullName ? plan.submittedBy : plan.createdBy?.fullName ? plan.createdBy : null;
+  return by ? { id: String(by._id), fullName: by.fullName, email: by.email } : null;
+};
+
 const toPlan = (plan) => ({
   id: String(plan._id),
   studentId: String(plan.student),
   status: plan.status,
   assignments: toAssignments(plan),
   submittedAt: plan.submittedAt ?? null,
+  submittedBy: submitterOf(plan),
   decision: plan.decision?.outcome
     ? { outcome: plan.decision.outcome, note: plan.decision.note ?? "", decidedAt: plan.decision.decidedAt ?? null }
     : null,
@@ -568,7 +583,10 @@ const getStudentPlan = async (actor, studentId) => {
   const student = await findAssignedStudent(actor, studentId);
   const [view, plans] = await Promise.all([
     loadPlanView(student),
-    GraduationPlan.find({ student: student._id, status: { $in: ACTIVE_STATUSES } }).lean(),
+    GraduationPlan.find({ student: student._id, status: { $in: ACTIVE_STATUSES } })
+      .populate({ path: "submittedBy", select: "fullName email" })
+      .populate({ path: "createdBy", select: "fullName email" })
+      .lean(),
   ]);
   const plan = plans.find((p) => canSeePlan(actor, p));
   return { student: studentSummary(student), plan: plan ? toPlan(plan) : null, ...view };
@@ -657,33 +675,60 @@ const submitPlan = async (actor, studentId, assignments = []) => {
   plan.assignments = validated;
   plan.status = GraduationPlanStatus.SUBMITTED;
   plan.submittedAt = new Date();
+  plan.submittedBy = actor._id;
+  // A rejected plan that is submitted again awaits a new decision.
+  plan.decision = undefined;
   await plan.save();
+  // Every submission is kept, with its own decision, for the coordinator (Req 110).
+  await GraduationPlanSubmission.create({
+    plan: plan._id,
+    student: student._id,
+    submittedBy: actor._id,
+    submittedAt: plan.submittedAt,
+    assignments: plan.assignments,
+  });
+  await notifySafely(() => emitGraduationPlanSubmittedNotification({ student, planId: plan._id }));
   return { plan: toPlan(plan) };
 };
 
 /**
- * Req 113: the coordinator accepts or rejects a submitted plan. Acceptance
- * makes it ACCEPTED (read-only). Rejection returns it to its advisor as a
- * DRAFT, keeping the decision and note so they can fix it and submit again.
+ * Req 113: the coordinator accepts or rejects a submission. Acceptance makes
+ * the plan ACCEPTED (read-only). Rejection returns it to its advisor as a
+ * DRAFT, with the decision and note, so they can fix it and submit again. The
+ * submission keeps its outcome either way.
  *
  * @param {Object} actor - The coordinator.
- * @param {string} planId
+ * @param {string} id - The submission's id, or the plan's id (its latest submission).
  * @param {{ outcome: "ACCEPTED"|"REJECTED", note?: string }} decision
  * @throws {AppError} 404 PLAN_NOT_FOUND, 409 PLAN_NOT_SUBMITTED, 400 NOTE_REQUIRED.
  */
-const decidePlan = async (actor, planId, { outcome, note = "" }) => {
-  const plan = await GraduationPlan.findById(planId);
-  if (!plan) throw new AppError("No graduation plan found.", 404, "PLAN_NOT_FOUND");
-  if (plan.status !== GraduationPlanStatus.SUBMITTED) {
+const decidePlan = async (actor, id, { outcome, note = "" }) => {
+  const submission =
+    (await GraduationPlanSubmission.findById(id)) ??
+    (await GraduationPlanSubmission.findOne({ plan: id }).sort({ submittedAt: -1 }));
+  if (!submission) throw new AppError("No graduation plan found.", 404, "PLAN_NOT_FOUND");
+  const plan = await GraduationPlan.findById(submission.plan);
+  if (
+    submission.status !== GraduationPlanSubmissionStatus.SUBMITTED ||
+    !plan ||
+    plan.status !== GraduationPlanStatus.SUBMITTED
+  ) {
     throw new AppError("Only a submitted plan can be accepted or rejected.", 409, "PLAN_NOT_SUBMITTED");
   }
   if (outcome === "REJECTED" && !note.trim()) {
     throw new AppError("Say what needs fixing when rejecting a plan.", 400, "NOTE_REQUIRED");
   }
+  const decidedAt = new Date();
+  submission.status = outcome;
+  submission.decision = { note: note.trim(), decidedBy: actor._id, decidedAt };
   plan.status = outcome === "ACCEPTED" ? GraduationPlanStatus.ACCEPTED : GraduationPlanStatus.DRAFT;
-  plan.decision = { outcome, note: note.trim(), decidedBy: actor._id, decidedAt: new Date() };
+  plan.decision = { outcome, note: note.trim(), decidedBy: actor._id, decidedAt };
+  await submission.save();
   await plan.save();
-  return { plan: toPlan(plan) };
+  await notifySafely(() =>
+    emitGraduationPlanDecisionNotification({ studentId: plan.student, decision: outcome, planId: plan._id }),
+  );
+  return { plan: toPlan(plan), submissionId: String(submission._id) };
 };
 
 /**
@@ -702,6 +747,150 @@ const deletePlan = async (actor, studentId) => {
   await plan.deleteOne();
 };
 
+/** A failed notification must not undo the plan change it reports. */
+const notifySafely = async (send) => {
+  try {
+    await send();
+  } catch {
+    // Notifications are best effort.
+  }
+};
+
+/**
+ * Reqs 110-112: every submission of a graduation plan, for the coordinator:
+ * awaiting a decision, accepted or rejected. A student may have several (a
+ * rejected plan can be fixed and submitted again). Drafts stay private.
+ * Submissions awaiting a decision come first, newest first.
+ *
+ * @param {Object} query
+ * @param {string} [query.q] - Part of a student's ID, name or email, or of the advisor's name or GUC email.
+ * @param {"SUBMITTED"|"ACCEPTED"|"REJECTED"} [query.status]
+ * @param {string} [query.advisor] - The submitting advisor's id.
+ * @param {string} [query.submittedFrom] - "YYYY-MM-DD", inclusive.
+ * @param {string} [query.submittedTo] - "YYYY-MM-DD", inclusive.
+ */
+const listSubmittedPlans = async ({
+  q,
+  status,
+  advisor,
+  submittedFrom,
+  submittedTo,
+  page = DEFAULT_PAGE,
+  limit = DEFAULT_LIMIT,
+} = {}) => {
+  const filter = {};
+  if (status) filter.status = status;
+  // aggregate() doesn't cast strings to ObjectIds.
+  if (advisor) filter.submittedBy = new mongoose.Types.ObjectId(advisor);
+  if (submittedFrom || submittedTo) {
+    filter.submittedAt = {};
+    if (submittedFrom) filter.submittedAt.$gte = new Date(`${submittedFrom}T00:00:00.000Z`);
+    if (submittedTo) {
+      filter.submittedAt.$lt = new Date(new Date(`${submittedTo}T00:00:00.000Z`).getTime() + 86400000);
+    }
+  }
+  if (q) {
+    const pattern = new RegExp(escapeRegex(q), "i");
+    const [students, advisors] = await Promise.all([
+      // Req 112 asks for the student ID; the student's name and email are matched too.
+      User.find({
+        role: Role.STUDENT,
+        $or: [{ "studentProfile.studentId": pattern }, { fullName: pattern }, { email: pattern }],
+      })
+        .select("_id")
+        .lean(),
+      User.find({ role: Role.ADVISOR, $or: [{ fullName: pattern }, { email: pattern }] }).select("_id").lean(),
+    ]);
+    filter.$or = [
+      { student: { $in: students.map((u) => u._id) } },
+      { submittedBy: { $in: advisors.map((u) => u._id) } },
+    ];
+  }
+
+  const [submissions, total] = await Promise.all([
+    GraduationPlanSubmission.aggregate([
+      { $match: filter },
+      // Awaiting a decision first, then newest first.
+      { $addFields: { awaiting: { $cond: [{ $eq: ["$status", GraduationPlanSubmissionStatus.SUBMITTED] }, 0, 1] } } },
+      { $sort: { awaiting: 1, submittedAt: -1, _id: -1 } },
+      { $skip: (page - 1) * limit },
+      { $limit: limit },
+    ]),
+    GraduationPlanSubmission.countDocuments(filter),
+  ]);
+  const people = await User.find({
+    _id: { $in: [...submissions.map((x) => x.student), ...submissions.map((x) => x.submittedBy)] },
+  })
+    .select("fullName email studentProfile")
+    .lean();
+  const byId = new Map(people.map((u) => [String(u._id), u]));
+
+  const data = submissions.map((submission) => {
+    const student = byId.get(String(submission.student));
+    const by = byId.get(String(submission.submittedBy));
+    return {
+      id: String(submission._id),
+      planId: String(submission.plan),
+      status: submission.status,
+      submittedAt: submission.submittedAt,
+      decidedAt: submission.decision?.decidedAt ?? null,
+      courseCount: submission.assignments.length,
+      student: student
+        ? {
+            id: String(student._id),
+            fullName: student.fullName,
+            email: student.email,
+            studentId: student.studentProfile?.studentId ?? null,
+            major: student.studentProfile?.major ?? null,
+            currentSemester: student.studentProfile?.currentSemester ?? null,
+          }
+        : null,
+      advisor: by ? { id: String(by._id), fullName: by.fullName, email: by.email } : null,
+    };
+  });
+  return { data, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+
+/**
+ * Req 113: one submission as submitted, laid out on the plan terms like the
+ * advisor's plan, for the coordinator to review. A rejected submission reads
+ * as a draft with a REJECTED decision, like the plan it went back to.
+ *
+ * @throws {AppError} 404 PLAN_NOT_FOUND.
+ */
+const getSubmissionView = async (submissionId) => {
+  const submission = await GraduationPlanSubmission.findById(submissionId)
+    .populate({ path: "submittedBy", select: "fullName email" })
+    .lean();
+  if (!submission) throw new AppError("No graduation plan found.", 404, "PLAN_NOT_FOUND");
+  const student = await findAdvisingStudent(submission.student);
+  const view = await loadPlanView(student);
+  const by = submission.submittedBy;
+  const decided = submission.status !== GraduationPlanSubmissionStatus.SUBMITTED;
+  return {
+    student: studentSummary(student),
+    plan: {
+      id: String(submission._id),
+      planId: String(submission.plan),
+      studentId: String(submission.student),
+      status: submission.status === GraduationPlanSubmissionStatus.REJECTED ? GraduationPlanStatus.DRAFT : submission.status,
+      assignments: toAssignments(submission),
+      submittedAt: submission.submittedAt,
+      submittedBy: by ? { id: String(by._id), fullName: by.fullName, email: by.email } : null,
+      decision: decided
+        ? {
+            outcome: submission.status,
+            note: submission.decision?.note ?? "",
+            decidedAt: submission.decision?.decidedAt ?? null,
+          }
+        : null,
+      createdAt: submission.createdAt,
+      updatedAt: submission.updatedAt,
+    },
+    ...view,
+  };
+};
+
 module.exports = {
   GRADUATION_MIN_SEMESTER,
   MAX_TERM_HOURS,
@@ -712,6 +901,8 @@ module.exports = {
   buildPlanView,
   validateAssignments,
   listCandidates,
+  listSubmittedPlans,
+  getSubmissionView,
   getStudentPlan,
   createPlan,
   updatePlan,

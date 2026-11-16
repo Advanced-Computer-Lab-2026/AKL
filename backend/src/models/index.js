@@ -28,6 +28,7 @@ module.exports = {
   CourseEnrollment: require("./CourseEnrollment.model"),
   MandatoryRemovalRequest: require("./MandatoryRemovalRequest.model"),
   GraduationPlan: require("./GraduationPlan.model"),
+  GraduationPlanSubmission: require("./GraduationPlanSubmission.model"),
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
   CalendarConnection: require("./CalendarConnection.model"),

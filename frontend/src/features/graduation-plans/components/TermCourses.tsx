@@ -157,7 +157,8 @@ export function TermCourses({
       header: "Notes",
       className: "text-sm text-muted-foreground",
       cell: (row) => {
-        if (row.kind === "registered") return "In this term's finalized schedule";
+        if (row.kind === "registered")
+          return "In this term's finalized schedule";
         if (row.notes.length === 0 && !row.lockedBecause) return "—";
         return (
           <ul className="flex flex-col gap-1">

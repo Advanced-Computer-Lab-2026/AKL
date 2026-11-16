@@ -1,5 +1,6 @@
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
+  COORDINATOR_GRADUATION_PLANS_PATH,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
@@ -66,6 +67,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Students", to: "/coordinator/students" },
     { label: "Removal Requests", to: "/coordinator/removal-requests" },
     { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE },
+    { label: "Graduation Plans", to: COORDINATOR_GRADUATION_PLANS_PATH },
     { label: "Group Schedules", to: "/coordinator/group-schedules" },
     { label: "Template Schedules", to: "/coordinator/schedule-templates" },
     { label: "Advisors", to: "/coordinator/advisors" },
