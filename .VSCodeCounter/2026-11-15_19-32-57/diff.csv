@@ -1,0 +1,290 @@
+"filename", "language", "JavaScript", "TypeScript JSX", "TypeScript", "Markdown", "PostCSS", "HTML", "JSON", "comment", "blank", "total"
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\README.md", "Markdown", 0, 0, 0, 29, 0, 0, 0, 0, 11, 40
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\docs\DevelopmentPlan-Req116-122.md", "Markdown", 0, 0, 0, 327, 0, 0, 0, 0, 58, 385
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\docs\ExtraHoursHandoff.md", "Markdown", 0, 0, 0, 88, 0, 0, 0, 0, 37, 125
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\docs\SchemaPlan.md", "Markdown", 0, 0, 0, 74, 0, 0, 0, 0, 10, 84
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\package-lock.json", "JSON", 0, 0, 0, 0, 0, 0, 435, 0, 0, 435
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\package.json", "JSON", 0, 0, 0, 0, 0, 0, 6, 0, 0, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\app.js", "JavaScript", 4, 0, 0, 0, 0, 0, 0, 1, 0, 5
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\config\env.js", "JavaScript", 11, 0, 0, 0, 0, 0, 0, 0, 1, 12
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\advisingReminder.controller.js", "JavaScript", 17, 0, 0, 0, 0, 0, 0, 4, 4, 25
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\advisor.controller.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\calendarSync.controller.js", "JavaScript", 38, 0, 0, 0, 0, 0, 0, 4, 8, 50
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\coordinatorDashboard.controller.js", "JavaScript", 18, 0, 0, 0, 0, 0, 0, 4, 4, 26
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\creditHours.controller.js", "JavaScript", 10, 0, 0, 0, 0, 0, 0, 7, 5, 22
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\extraHours.controller.js", "JavaScript", 51, 0, 0, 0, 0, 0, 0, 0, 1, 52
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\mandatoryCourses.controller.js", "JavaScript", 16, 0, 0, 0, 0, 0, 0, 4, 4, 24
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\probationWarning.controller.js", "JavaScript", 17, 0, 0, 0, 0, 0, 0, 4, 4, 25
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\controllers\schedule.controller.js", "JavaScript", 20, 0, 0, 0, 0, 0, 0, 1, 3, 24
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\AdvisingAssessment.model.js", "JavaScript", 17, 0, 0, 0, 0, 0, 0, 1, 1, 19
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\CalendarConnection.model.js", "JavaScript", 27, 0, 0, 0, 0, 0, 0, 53, 5, 85
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\Course.model.js", "JavaScript", -9, 0, 0, 0, 0, 0, 0, -1, -1, -11
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\ExtraHoursRequest.model.js", "JavaScript", 70, 0, 0, 0, 0, 0, 0, 1, 1, 72
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\ExtraHoursSettlement.model.js", "JavaScript", 26, 0, 0, 0, 0, 0, 0, 1, 1, 28
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\GatewayAttempt.model.js", "JavaScript", 22, 0, 0, 0, 0, 0, 0, 1, 1, 24
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\MandatoryRemovalRequest.model.js", "JavaScript", 20, 0, 0, 0, 0, 0, 0, 8, 5, 33
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\Notification.model.js", "JavaScript", 8, 0, 0, 0, 0, 0, 0, 4, 0, 12
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\Schedule.model.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\UniversityInstallment.model.js", "JavaScript", 21, 0, 0, 0, 0, 0, 0, 1, 1, 23
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\enums\index.js", "JavaScript", 123, 0, 0, 0, 0, 0, 0, 5, 0, 128
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\index.js", "JavaScript", 7, 0, 0, 0, 0, 0, 0, 0, 1, 8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\schemas\calendarSyncedEvent.schema.js", "JavaScript", 8, 0, 0, 0, 0, 0, 0, 17, 3, 28
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\schemas\index.js", "JavaScript", 1, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\schemas\scheduleEntry.schema.js", "JavaScript", 3, 0, 0, 0, 0, 0, 0, 4, 0, 7
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\models\schemas\studentProfile.schema.js", "JavaScript", 11, 0, 0, 0, 0, 0, 0, 12, 0, 23
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\routes\advisingStudents.routes.js", "JavaScript", 10, 0, 0, 0, 0, 0, 0, 5, 1, 16
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\routes\extraHours.routes.js", "JavaScript", 41, 0, 0, 0, 0, 0, 0, 1, 1, 43
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\routes\index.js", "JavaScript", 1, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\routes\schedule.routes.js", "JavaScript", 39, 0, 0, 0, 0, 0, 0, 14, 2, 55
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\routes\student.routes.js", "JavaScript", 61, 0, 0, 0, 0, 0, 0, 39, 7, 107
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seed.js", "JavaScript", 6, 0, 0, 0, 0, 0, 0, 0, 0, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seedCatalogue.js", "JavaScript", 6, 0, 0, 0, 0, 0, 0, 11, -1, 16
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seedData.js", "JavaScript", 794, 0, 0, 0, 0, 0, 0, 5, 11, 810
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seedExtraHours.js", "JavaScript", 43, 0, 0, 0, 0, 0, 0, 0, 1, 44
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seedExtraHoursData.js", "JavaScript", 157, 0, 0, 0, 0, 0, 0, 2, 1, 160
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seedSchedule.js", "JavaScript", 22, 0, 0, 0, 0, 0, 0, 5, 4, 31
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\seedStudentRecords.js", "JavaScript", 388, 0, 0, 0, 0, 0, 0, 80, 43, 511
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\setScheduleStatus.js", "JavaScript", 92, 0, 0, 0, 0, 0, 0, 27, 16, 135
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\scripts\stripeListen.js", "JavaScript", 41, 0, 0, 0, 0, 0, 0, 2, 1, 44
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\academicHistory.service.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 1, 1, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\advisingLifecycle.service.js", "JavaScript", 322, 0, 0, 0, 0, 0, 0, 38, 1, 361
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\advisingReminder.service.js", "JavaScript", 162, 0, 0, 0, 0, 0, 0, 26, 21, 209
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\advisingStudents.service.js", "JavaScript", 3, 0, 0, 0, 0, 0, 0, 0, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\advisor.service.js", "JavaScript", 22, 0, 0, 0, 0, 0, 0, 2, 1, 25
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\calendarSync.service.js", "JavaScript", 682, 0, 0, 0, 0, 0, 0, 123, 70, 875
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\coordinatorDashboard.service.js", "JavaScript", 308, 0, 0, 0, 0, 0, 0, 32, 34, 374
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\course.service.js", "JavaScript", -2, 0, 0, 0, 0, 0, 0, 0, 0, -2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\courseDetails.service.js", "JavaScript", 3, 0, 0, 0, 0, 0, 0, 0, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\courseEligibility.service.js", "JavaScript", 64, 0, 0, 0, 0, 0, 0, 16, 6, 86
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\courseImport.service.js", "JavaScript", 8, 0, 0, 0, 0, 0, 0, 0, 0, 8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\courseOffering.service.js", "JavaScript", 121, 0, 0, 0, 0, 0, 0, 12, 12, 145
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\creditHours.service.js", "JavaScript", 39, 0, 0, 0, 0, 0, 0, 20, 9, 68
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\eligibleCourses.service.js", "JavaScript", 57, 0, 0, 0, 0, 0, 0, 21, 8, 86
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\email.service.js", "JavaScript", 13, 0, 0, 0, 0, 0, 0, 0, 0, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\extraHours.service.js", "JavaScript", 422, 0, 0, 0, 0, 0, 0, 4, 1, 427
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\extraHoursGateway.service.js", "JavaScript", 325, 0, 0, 0, 0, 0, 0, 5, 1, 331
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\extraHoursRules.service.js", "JavaScript", 603, 0, 0, 0, 0, 0, 0, 64, 1, 668
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\extraHoursSupport.service.js", "JavaScript", 155, 0, 0, 0, 0, 0, 0, 1, 1, 157
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\groupSchedule.service.js", "JavaScript", 15, 0, 0, 0, 0, 0, 0, 1, 1, 17
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\mandatoryCourses.service.js", "JavaScript", 24, 0, 0, 0, 0, 0, 0, 5, 0, 29
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\mandatoryRemoval.service.js", "JavaScript", 165, 0, 0, 0, 0, 0, 0, 40, 19, 224
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\notification.service.js", "JavaScript", 397, 0, 0, 0, 0, 0, 0, 78, 29, 504
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\probationWarning.service.js", "JavaScript", 98, 0, 0, 0, 0, 0, 0, 20, 14, 132
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\schedule.service.js", "JavaScript", -7, 0, 0, 0, 0, 0, 0, 16, -3, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\scheduleEntry.service.js", "JavaScript", 4, 0, 0, 0, 0, 0, 0, 0, 0, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\scheduleSwap.service.js", "JavaScript", 74, 0, 0, 0, 0, 0, 0, 29, 15, 118
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\scheduleTemplate.service.js", "JavaScript", 33, 0, 0, 0, 0, 0, 0, 3, 1, 37
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\student.service.js", "JavaScript", 18, 0, 0, 0, 0, 0, 0, 1, 1, 20
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\transcript.service.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 1, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\userProfile.service.js", "JavaScript", 4, 0, 0, 0, 0, 0, 0, 0, 0, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\services\walletTransaction.service.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\utils\creditHours.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 5, 3, 10
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\utils\pendingRequests.js", "JavaScript", 172, 0, 0, 0, 0, 0, 0, -3, 15, 184
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\utils\sortAndPage.js", "JavaScript", 23, 0, 0, 0, 0, 0, 0, 13, 6, 42
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\advisingReminder.validator.js", "JavaScript", 12, 0, 0, 0, 0, 0, 0, 4, 4, 20
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\calendarSync.validator.js", "JavaScript", 43, 0, 0, 0, 0, 0, 0, 17, 9, 69
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\coordinatorDashboard.validator.js", "JavaScript", 35, 0, 0, 0, 0, 0, 0, 4, 4, 43
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\courseOffering.validator.js", "JavaScript", 3, 0, 0, 0, 0, 0, 0, 0, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\extraHours.validator.js", "JavaScript", 61, 0, 0, 0, 0, 0, 0, 0, 1, 62
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\mandatoryRemoval.validator.js", "JavaScript", 11, 0, 0, 0, 0, 0, 0, 2, 4, 17
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\probationWarning.validator.js", "JavaScript", 11, 0, 0, 0, 0, 0, 0, 4, 4, 19
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\src\validators\schedule.validator.js", "JavaScript", 9, 0, 0, 0, 0, 0, 0, 4, 0, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\advisingReminder.test.js", "JavaScript", 159, 0, 0, 0, 0, 0, 0, 5, 20, 184
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\advisingStudents.test.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\advisor.test.js", "JavaScript", 19, 0, 0, 0, 0, 0, 0, 0, 5, 24
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\calendarSync.test.js", "JavaScript", 276, 0, 0, 0, 0, 0, 0, 2, 24, 302
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\coordinatorDashboard.test.js", "JavaScript", 258, 0, 0, 0, 0, 0, 0, 10, 33, 301
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\course.catalogue.test.js", "JavaScript", 5, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\course.import.test.js", "JavaScript", 1, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\courseOffering.test.js", "JavaScript", 227, 0, 0, 0, 0, 0, 0, 3, 39, 269
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\eligibleCourses.test.js", "JavaScript", 45, 0, 0, 0, 0, 0, 0, 0, 8, 53
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\extraHours.integration.cjs", "JavaScript", 1161, 0, 0, 0, 0, 0, 0, 56, 57, 1274
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\mandatoryRemoval.routes.test.js", "JavaScript", 65, 0, 0, 0, 0, 0, 0, 0, 17, 82
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\mandatoryRemoval.test.js", "JavaScript", 137, 0, 0, 0, 0, 0, 0, 1, 40, 178
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\notificationTriggers.test.js", "JavaScript", 258, 0, 0, 0, 0, 0, 0, 5, 33, 296
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\pendingRequests.test.js", "JavaScript", 18, 0, 0, 0, 0, 0, 0, -1, -4, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\probationWarning.test.js", "JavaScript", 142, 0, 0, 0, 0, 0, 0, 4, 18, 164
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\schedule.test.js", "JavaScript", 40, 0, 0, 0, 0, 0, 0, 0, 4, 44
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\scheduleSwap.test.js", "JavaScript", 231, 0, 0, 0, 0, 0, 0, 4, 29, 264
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\seedCatalogue.test.js", "JavaScript", 23, 0, 0, 0, 0, 0, 0, 0, 1, 24
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\student.creditHours.test.js", "JavaScript", 155, 0, 0, 0, 0, 0, 0, 5, 29, 189
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\student.mandatoryCourses.test.js", "JavaScript", 22, 0, 0, 0, 0, 0, 0, 0, 3, 25
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\backend\tests\student.transcript.test.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 1, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\docs\DevelopmentPlan-Req116-122.md", "Markdown", 0, 0, 0, 273, 0, 0, 0, 0, 40, 313
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\docs\Notes.md", "Markdown", 0, 0, 0, 9, 0, 0, 0, 0, 1, 10
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\docs\react-conventions.md", "Markdown", 0, 0, 0, 1, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\index.html", "HTML", 0, 0, 0, 0, 0, 13, 0, 0, 0, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\public\jadwal-loader.js", "JavaScript", 146, 0, 0, 0, 0, 0, 0, 21, 16, 183
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\App.tsx", "TypeScript JSX", 0, 22, 0, 0, 0, 0, 0, -1, 1, 22
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\AccountStatusBadge.tsx", "TypeScript JSX", 0, 11, 0, 0, 0, 0, 0, 1, 3, 15
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\Alert.tsx", "TypeScript JSX", 0, 3, 0, 0, 0, 0, 0, 4, 2, 9
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\AppHeader.tsx", "TypeScript JSX", 0, -11, 0, 0, 0, 0, 0, 0, -1, -12
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\AppShell.tsx", "TypeScript JSX", 0, -6, 0, 0, 0, 0, 0, 0, -1, -7
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\AppSidebar.tsx", "TypeScript JSX", 0, -11, 0, 0, 0, 0, 0, 0, 0, -11
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\AuthProvider.tsx", "TypeScript JSX", 0, 4, 0, 0, 0, 0, 0, 0, 0, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\BackLink.tsx", "TypeScript JSX", 0, 26, 0, 0, 0, 0, 0, 2, 4, 32
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\DataTable.tsx", "TypeScript JSX", 0, 3, 0, 0, 0, 0, 0, 1, 0, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\DateField.tsx", "TypeScript JSX", 0, 43, 0, 0, 0, 0, 0, 2, 4, 49
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\DetailTile.tsx", "TypeScript JSX", 0, 15, 0, 0, 0, 0, 0, 5, 3, 23
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\DiamondMark.tsx", "TypeScript JSX", 0, 15, 0, 0, 0, 0, 0, 4, 3, 22
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\FloatingAlert.tsx", "TypeScript JSX", 0, -48, 0, 0, 0, 0, 0, 0, -5, -53
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\IconLoader.tsx", "TypeScript JSX", 0, 39, 0, 0, 0, 0, 0, 3, 3, 45
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\LastUpdated.tsx", "TypeScript JSX", 0, 25, 0, 0, 0, 0, 0, 2, 3, 30
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\PageHeader.tsx", "TypeScript JSX", 0, 7, 0, 0, 0, 0, 0, 2, 0, 9
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\Pagination.tsx", "TypeScript JSX", 0, 3, 0, 0, 0, 0, 0, 0, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\RecordTabs.tsx", "TypeScript JSX", 0, 4, 0, 0, 0, 0, 0, 2, 0, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\ResourceContent.tsx", "TypeScript JSX", 0, -8, 0, 0, 0, 0, 0, 0, 0, -8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\SelectField.tsx", "TypeScript JSX", 0, -6, 0, 0, 0, 0, 0, 0, 0, -6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\SettingsMenu.tsx", "TypeScript JSX", 0, 1, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\Spinner.tsx", "TypeScript JSX", 0, -13, 0, 0, 0, 0, 0, 1, -2, -14
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\StatusPill.tsx", "TypeScript JSX", 0, 13, 0, 0, 0, 0, 0, 1, 0, 14
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\UnreadBadge.tsx", "TypeScript JSX", 0, 36, 0, 0, 0, 0, 0, 1, 6, 43
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\ui\date-picker.tsx", "TypeScript JSX", 0, 12, 0, 0, 0, 0, 0, 1, 0, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\ui\select.tsx", "TypeScript JSX", 0, 104, 0, 0, 0, 0, 0, 4, 7, 115
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\components\ui\sonner.tsx", "TypeScript JSX", 0, 4, 0, 0, 0, 0, 0, 2, 0, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\api.ts", "TypeScript", 0, 0, 39, 0, 0, 0, 0, 4, 4, 47
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\AcademicHistoryView.tsx", "TypeScript JSX", 0, -8, 0, 0, 0, 0, 0, 0, 0, -8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\AcademicSummaryCard.tsx", "TypeScript JSX", 0, -7, 0, 0, 0, 0, 0, 0, 0, -7
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\CourseTable.tsx", "TypeScript JSX", 0, 11, 0, 0, 0, 0, 0, 4, 0, 15
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\MandatoryCoursesView.tsx", "TypeScript JSX", 0, 10, 0, 0, 0, 0, 0, 0, 0, 10
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\RemainingCoursesList.tsx", "TypeScript JSX", 0, -3, 0, 0, 0, 0, 0, 0, 0, -3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\RemovalCell.tsx", "TypeScript JSX", 0, 87, 0, 0, 0, 0, 0, 2, 8, 97
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\RemovalRequestDialog.tsx", "TypeScript JSX", 0, 98, 0, 0, 0, 0, 0, 2, 8, 108
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\RemovalStatusDialog.tsx", "TypeScript JSX", 0, 116, 0, 0, 0, 0, 0, 2, 8, 126
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\TranscriptTermSection.tsx", "TypeScript JSX", 0, 3, 0, 0, 0, 0, 0, 1, 0, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\TranscriptView.tsx", "TypeScript JSX", 0, -8, 0, 0, 0, 0, 0, 0, 0, -8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\components\TranscriptYear.tsx", "TypeScript JSX", 0, 8, 0, 0, 0, 0, 0, 2, 0, 10
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\index.ts", "TypeScript", 0, 0, 4, 0, 0, 0, 0, 0, 0, 4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-history\types.ts", "TypeScript", 0, 0, 30, 0, 0, 0, 0, 4, 4, 38
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-terms\components\TermDatesSection.tsx", "TypeScript JSX", 0, -6, 0, 0, 0, 0, 0, 0, 0, -6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\academic-terms\components\TermTable.tsx", "TypeScript JSX", 0, 1, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\api.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 1, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\components\AdvisingDetailField.tsx", "TypeScript JSX", 0, -16, 0, 0, 0, 0, 0, -1, -3, -20
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\components\AdvisingInfoCard.tsx", "TypeScript JSX", 0, 14, 0, 0, 0, 0, 0, 0, 0, 14
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\components\LastUpdated.tsx", "TypeScript JSX", 0, -23, 0, 0, 0, 0, 0, -2, -3, -28
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\components\StudentIdentity.tsx", "TypeScript JSX", 0, -3, 0, 0, 0, 0, 0, 0, 0, -3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\components\StudentList.tsx", "TypeScript JSX", 0, -42, 0, 0, 0, 0, 0, -2, 0, -44
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advising-students\labels.ts", "TypeScript", 0, 0, -25, 0, 0, 0, 0, -2, -3, -30
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advisor-management\api.ts", "TypeScript", 0, 0, 11, 0, 0, 0, 0, 2, 1, 14
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advisor-management\components\AdvisorAddForm.tsx", "TypeScript JSX", 0, -9, 0, 0, 0, 0, 0, 0, -3, -12
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advisor-management\components\AdvisorAssignmentForm.tsx", "TypeScript JSX", 0, 51, 0, 0, 0, 0, 0, 0, 2, 53
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advisor-management\components\AdvisorRemoveForm.tsx", "TypeScript JSX", 0, 22, 0, 0, 0, 0, 0, 1, 0, 23
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\advisor-management\components\StudentAssignmentPage.tsx", "TypeScript JSX", 0, 1, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\api.ts", "TypeScript", 0, 0, 32, 0, 0, 0, 0, 0, 7, 39
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\components\GroupByAdvisorSection.tsx", "TypeScript JSX", 0, 137, 0, 0, 0, 0, 0, 2, 9, 148
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\components\GroupByRequestTypeSection.tsx", "TypeScript JSX", 0, 114, 0, 0, 0, 0, 0, 0, 9, 123
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\components\GroupByStudentTypeSection.tsx", "TypeScript JSX", 0, 310, 0, 0, 0, 0, 0, 4, 12, 326
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\components\PendingWorkTable.tsx", "TypeScript JSX", 0, 188, 0, 0, 0, 0, 0, 0, 5, 193
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\index.ts", "TypeScript", 0, 0, 7, 0, 0, 0, 0, 0, 1, 8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\labels.ts", "TypeScript", 0, 0, 120, 0, 0, 0, 0, 2, 5, 127
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\coordinator-dashboard\types.ts", "TypeScript", 0, 0, 133, 0, 0, 0, 0, 0, 14, 147
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\CourseCatalogue.tsx", "TypeScript JSX", 0, 1, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\CourseForm.tsx", "TypeScript JSX", 0, -2, 0, 0, 0, 0, 0, 0, 0, -2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\CourseIdentitySection.tsx", "TypeScript JSX", 0, 61, 0, 0, 0, 0, 0, 0, 1, 62
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\CourseOfferingSection.tsx", "TypeScript JSX", 0, -63, 0, 0, 0, 0, 0, 0, -4, -67
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\CourseTable.tsx", "TypeScript JSX", 0, 5, 0, 0, 0, 0, 0, 0, 0, 5
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\PrerequisitePicker.tsx", "TypeScript JSX", 0, -7, 0, 0, 0, 0, 0, 0, 0, -7
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\components\PrerequisiteSuggestions.tsx", "TypeScript JSX", 0, 36, 0, 0, 0, 0, 0, 8, 3, 47
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\types.ts", "TypeScript", 0, 0, 5, 0, 0, 0, 0, 0, 0, 5
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-catalogue\validation.ts", "TypeScript", 0, 0, 21, 0, 0, 0, 0, 0, 2, 23
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-import\csvFormat.ts", "TypeScript", 0, 0, -2, 0, 0, 0, 0, 0, 0, -2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\api.ts", "TypeScript", 0, 0, 2, 0, 0, 0, 0, 0, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\components\CourseOfferingForm.tsx", "TypeScript JSX", 0, -15, 0, 0, 0, 0, 0, 10, -1, -6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\components\CourseOfferingList.tsx", "TypeScript JSX", 0, 106, 0, 0, 0, 0, 0, 0, 0, 106
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\components\OfferingDetailsDialog.tsx", "TypeScript JSX", 0, 193, 0, 0, 0, 0, 0, 0, 20, 213
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\components\SlotGroupForm.tsx", "TypeScript JSX", 0, 63, 0, 0, 0, 0, 0, 1, 5, 69
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\components\SlotGroupList.tsx", "TypeScript JSX", 0, 48, 0, 0, 0, 0, 0, 0, 2, 50
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\curriculumHours.ts", "TypeScript", 0, 0, 142, 0, 0, 0, 0, 17, 15, 174
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\index.ts", "TypeScript", 0, 0, 3, 0, 0, 0, 0, 0, 0, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\labels.ts", "TypeScript", 0, 0, 19, 0, 0, 0, 0, 0, 4, 23
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\types.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\course-offerings\validation.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\api.ts", "TypeScript", 0, 0, 30, 0, 0, 0, 0, 1, 1, 32
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\components\ExtraHoursWorkspace.tsx", "TypeScript JSX", 0, 208, 0, 0, 0, 0, 0, 0, 1, 209
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\components\RequestDetails.tsx", "TypeScript JSX", 0, 185, 0, 0, 0, 0, 0, 0, 1, 186
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\components\StudentActions.tsx", "TypeScript JSX", 0, 237, 0, 0, 0, 0, 0, 4, 1, 242
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\hooks\useExtraHours.ts", "TypeScript", 0, 0, 67, 0, 0, 0, 0, 0, 1, 68
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\index.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 0, 1, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\extra-hours\types.ts", "TypeScript", 0, 0, 89, 0, 0, 0, 0, 2, 1, 92
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\api.ts", "TypeScript", 0, 0, 13, 0, 0, 0, 0, 0, 0, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\components\NotificationCornerBell.tsx", "TypeScript JSX", 0, 174, 0, 0, 0, 0, 0, 14, 25, 213
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\components\NotificationMenu.tsx", "TypeScript JSX", 0, 310, 0, 0, 0, 0, 0, 10, 26, 346
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\components\NotificationOverlay.tsx", "TypeScript JSX", 0, 184, 0, 0, 0, 0, 0, 0, 14, 198
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\components\NotificationRow.tsx", "TypeScript JSX", 0, 86, 0, 0, 0, 0, 0, 0, 7, 93
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\index.ts", "TypeScript", 0, 0, 8, 0, 0, 0, 0, 0, 1, 9
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\labels.ts", "TypeScript", 0, 0, 153, 0, 0, 0, 0, 5, 11, 169
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\types.ts", "TypeScript", 0, 0, 53, 0, 0, 0, 0, 5, 7, 65
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\notifications\utils.ts", "TypeScript", 0, 0, 77, 0, 0, 0, 0, 4, 7, 88
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\api.ts", "TypeScript", 0, 0, 105, 0, 0, 0, 0, 12, 15, 132
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\AssignTemplateForm.tsx", "TypeScript JSX", 0, 16, 0, 0, 0, 0, 0, 1, 0, 17
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\CalendarSyncDialog.tsx", "TypeScript JSX", 0, 388, 0, 0, 0, 0, 0, 5, 27, 420
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\CoursePicker.tsx", "TypeScript JSX", 0, 146, 0, 0, 0, 0, 0, 15, 2, 163
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\CreditHoursSummary.tsx", "TypeScript JSX", 0, 79, 0, 0, 0, 0, 0, 3, 5, 87
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\DraftContextPanel.tsx", "TypeScript JSX", 0, -78, 0, 0, 0, 0, 0, -7, -7, -92
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\DraftScheduleForm.tsx", "TypeScript JSX", 0, 251, 0, 0, 0, 0, 0, 31, 5, 287
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\GroupForm.tsx", "TypeScript JSX", 0, 62, 0, 0, 0, 0, 0, 0, 4, 66
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\GroupTable.tsx", "TypeScript JSX", 0, 42, 0, 0, 0, 0, 0, 2, -2, 42
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\LectureRow.tsx", "TypeScript JSX", 0, 211, 0, 0, 0, 0, 0, 26, 6, 243
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\MarkReadyForm.tsx", "TypeScript JSX", 0, 40, 0, 0, 0, 0, 0, 5, 1, 46
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\OfferingRow.tsx", "TypeScript JSX", 0, 26, 0, 0, 0, 0, 0, 3, 1, 30
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\ProcessScheduleForm.tsx", "TypeScript JSX", 0, 89, 0, 0, 0, 0, 0, 8, 8, 105
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\ScheduleExportActions.tsx", "TypeScript JSX", 0, 134, 0, 0, 0, 0, 0, 1, 7, 142
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\ScheduleFormHeader.tsx", "TypeScript JSX", 0, 10, 0, 0, 0, 0, 0, 3, 0, 13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\SchedulePreview.tsx", "TypeScript JSX", 0, 4, 0, 0, 0, 0, 0, 2, 0, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\ScheduleValidationCard.tsx", "TypeScript JSX", 0, 122, 0, 0, 0, 0, 0, 8, 8, 138
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\StudentScheduleView.tsx", "TypeScript JSX", 0, -1, 0, 0, 0, 0, 0, 0, 0, -1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\SwapCarousel.tsx", "TypeScript JSX", 0, 146, 0, 0, 0, 0, 0, 15, 16, 177
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\SwapOptionCard.tsx", "TypeScript JSX", 0, 22, 0, 0, 0, 0, 0, 1, 4, 27
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\TemplateForm.tsx", "TypeScript JSX", 0, 54, 0, 0, 0, 0, 0, 2, 3, 59
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\TemplateTable.tsx", "TypeScript JSX", 0, 28, 0, 0, 0, 0, 0, 2, -2, 28
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\components\WeekGrid.tsx", "TypeScript JSX", 0, 26, 0, 0, 0, 0, 0, 1, 1, 28
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\hooks\useLeaveEditor.ts", "TypeScript", 0, 0, 11, 0, 0, 0, 0, 8, 2, 21
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\hooks\useSwapOptions.ts", "TypeScript", 0, 0, 54, 0, 0, 0, 0, 4, 11, 69
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\index.ts", "TypeScript", 0, 0, 35, 0, 0, 0, 0, 0, 0, 35
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\pdf\schedulePdf.ts", "TypeScript", 0, 0, 6, 0, 0, 0, 0, 0, 0, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\types.ts", "TypeScript", 0, 0, 140, 0, 0, 0, 0, 30, 14, 184
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\schedule\utils.ts", "TypeScript", 0, 0, 84, 0, 0, 0, 0, 18, 11, 113
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\scheduling-preferences\components\MyPreferencesView.tsx", "TypeScript JSX", 0, -11, 0, 0, 0, 0, 0, 0, -2, -13
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\scheduling-preferences\components\PreferenceItemEditor.tsx", "TypeScript JSX", 0, -3, 0, 0, 0, 0, 0, 0, 0, -3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\scheduling-preferences\components\PreferenceList.tsx", "TypeScript JSX", 0, 4, 0, 0, 0, 0, 0, 0, -1, 3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\scheduling-preferences\components\StudentPreferencesView.tsx", "TypeScript JSX", 0, -16, 0, 0, 0, 0, 0, 0, 0, -16
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\student-courses\components\CourseDetailsDialog.tsx", "TypeScript JSX", 0, -3, 0, 0, 0, 0, 0, 0, 0, -3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\student-courses\components\SlotSection.tsx", "TypeScript JSX", 0, -3, 0, 0, 0, 0, 0, 0, 0, -3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\student-directory\api.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\student-directory\components\StudentDirectoryFilters.tsx", "TypeScript JSX", 0, 1, 0, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\student-directory\components\StudentDirectoryTable.tsx", "TypeScript JSX", 0, -30, 0, 0, 0, 0, 0, -1, 0, -31
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\features\student-directory\labels.ts", "TypeScript", 0, 0, -4, 0, 0, 0, 0, 0, 0, -4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\hooks\useApiResource.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\hooks\useDismissLoadingScreen.ts", "TypeScript", 0, 0, 13, 0, 0, 0, 0, 2, 5, 20
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\hooks\useServerSortedPage.ts", "TypeScript", 0, 0, 37, 0, 0, 0, 0, 5, 5, 47
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\index.css", "PostCSS", 0, 0, 0, 0, 356, 0, 0, 31, 9, 396
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\lib\auth-types.ts", "TypeScript", 0, 0, 1, 0, 0, 0, 0, 1, 0, 2
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\lib\navigation.ts", "TypeScript", 0, 0, 8, 0, 0, 0, 0, 1, 0, 9
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\lib\relativeTime.ts", "TypeScript", 0, 0, 25, 0, 0, 0, 0, 2, 4, 31
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\lib\routes.ts", "TypeScript", 0, 0, 20, 0, 0, 0, 0, 7, 4, 31
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\lib\session.ts", "TypeScript", 0, 0, 40, 0, 0, 0, 0, 2, 6, 48
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\AdvisingStudentDetailsPage.tsx", "TypeScript JSX", 0, -59, 0, 0, 0, 0, 0, 2, -4, -61
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\AdvisingStudentsPage.tsx", "TypeScript JSX", 0, -8, 0, 0, 0, 0, 0, 0, 0, -8
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\CoordinatorDashboardPage.tsx", "TypeScript JSX", 0, 393, 0, 0, 0, 0, 0, 8, 27, 428
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\CourseImportPage.tsx", "TypeScript JSX", 0, -5, 0, 0, 0, 0, 0, 0, -1, -6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\CourseOfferingEditorPage.tsx", "TypeScript JSX", 0, 108, 0, 0, 0, 0, 0, 1, 8, 117
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\CourseOfferingsPage.tsx", "TypeScript JSX", 0, 157, 0, 0, 0, 0, 0, 6, 16, 179
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\DraftSchedulePage.tsx", "TypeScript JSX", 0, 20, 0, 0, 0, 0, 0, 2, 0, 22
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\ExtraHoursPage.tsx", "TypeScript JSX", 0, 4, 0, 0, 0, 0, 0, 0, 1, 5
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\ForgotPasswordPage.tsx", "TypeScript JSX", 0, -4, 0, 0, 0, 0, 0, 0, 0, -4
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\GroupSchedulesPage.tsx", "TypeScript JSX", 0, 48, 0, 0, 0, 0, 0, 0, 1, 49
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\MySchedulePage.tsx", "TypeScript JSX", 0, 5, 0, 0, 0, 0, 0, 0, 1, 6
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\NotificationsPage.tsx", "TypeScript JSX", 0, -12, 0, 0, 0, 0, 0, 0, 5, -7
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\Profile.tsx", "TypeScript JSX", 0, -11, 0, 0, 0, 0, 0, 0, 0, -11
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\RemovalRequestsPage.tsx", "TypeScript JSX", 0, 196, 0, 0, 0, 0, 0, 3, 7, 206
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\ScheduleTemplatesPage.tsx", "TypeScript JSX", 0, 44, 0, 0, 0, 0, 0, 0, 3, 47
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentAssignmentPage.tsx", "TypeScript JSX", 0, 111, 0, 0, 0, 0, 0, 4, 12, 127
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentCoursesPage.tsx", "TypeScript JSX", 0, -3, 0, 0, 0, 0, 0, 0, 0, -3
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentDashboardPage.tsx", "TypeScript JSX", 0, 10, 0, 0, 0, 0, 0, 0, 0, 10
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentDetailsPage.tsx", "TypeScript JSX", 0, -39, 0, 0, 0, 0, 0, 0, -2, -41
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentDirectoryPage.tsx", "TypeScript JSX", 0, -15, 0, 0, 0, 0, 0, 0, 0, -15
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentRecordsPage.tsx", "TypeScript JSX", 0, -52, 0, 0, 0, 0, 0, -2, -4, -58
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentSchedulePage.tsx", "TypeScript JSX", 0, 68, 0, 0, 0, 0, 0, 7, 5, 80
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\StudentWorkspaceLayout.tsx", "TypeScript JSX", 0, 140, 0, 0, 0, 0, 0, 14, 18, 172
+"c:\Users\adelh\OneDrive\Desktop\Projects\Web\AKL\frontend\src\pages\SwitchGroupsPage.tsx", "TypeScript JSX", 0, 111, 0, 0, 0, 0, 0, 6, 14, 131
+"Total", "-", 10174, 6106, 1612, 801, 356, 13, 441, 1496, 1507, 22506

@@ -31,6 +31,7 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
+import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
@@ -138,7 +139,16 @@ export function App() {
       {STAFF_ROLES.map((role) => (
         <Route key={role} element={<ProtectedRoute roles={[role]} />}>
           <Route element={<AppShell />}>
-            <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
+            <Route
+              path={ROLE_HOME[role]}
+              element={
+                role === "COORDINATOR" ? (
+                  <CoordinatorDashboardPage />
+                ) : (
+                  <StaffDashboardPage />
+                )
+              }
+            />
             {(role === "COORDINATOR" || role === "ADMINISTRATOR") && (
               <>
                 <Route
