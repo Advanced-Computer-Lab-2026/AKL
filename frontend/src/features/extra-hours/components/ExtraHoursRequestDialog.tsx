@@ -6,17 +6,25 @@ import { StatusPill } from "@/components/StatusPill";
 
 import { DECISION_LABEL, DECISION_TONE } from "../labels";
 import type { ExtraHoursRequestRow } from "../types";
+import { ExtraHoursDecisionForm } from "./ExtraHoursDecisionForm";
 import { ExtraHoursRequestDetails } from "./ExtraHoursRequestDetails";
 
 interface ExtraHoursRequestDialogProps {
   request: ExtraHoursRequestRow;
+  /** Reloads the list after a decision. */
+  onDecided: () => void;
 }
 
-/** The request's decision; selecting it opens the request's details (#84). */
+/**
+ * The request's decision; selecting it opens the request's details (#84) and,
+ * while it is pending, the coordinator's decision form (#87).
+ */
 export function ExtraHoursRequestDialog({
   request,
+  onDecided,
 }: ExtraHoursRequestDialogProps) {
   const [isOpen, setIsOpen] = React.useState(false);
+  const [isDeciding, setIsDeciding] = React.useState(false);
   const { student } = request;
   const studentId = student.studentProfile?.studentId;
 
@@ -37,15 +45,32 @@ export function ExtraHoursRequestDialog({
         />
       </button>
       <Dialog
+        medium
         open={isOpen}
-        onOpenChange={setIsOpen}
+        onOpenChange={(next) => {
+          if (!isDeciding) setIsOpen(next);
+        }}
         overline={
           studentId ? `${student.fullName} · ${studentId}` : student.fullName
         }
         title="Extra-hours request"
         subtitle={`${DECISION_LABEL[request.decision]} · ${request.requestedHours} h`}
       >
-        <ExtraHoursRequestDetails request={request} />
+        <ExtraHoursRequestDetails
+          request={request}
+          aside={
+            request.decision === "PENDING" && (
+              <ExtraHoursDecisionForm
+                requestId={request._id}
+                onBusyChange={setIsDeciding}
+                onDecided={() => {
+                  setIsOpen(false);
+                  onDecided();
+                }}
+              />
+            )
+          }
+        />
       </Dialog>
     </>
   );
