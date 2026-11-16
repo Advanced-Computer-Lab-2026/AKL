@@ -37,7 +37,7 @@ export function Dialog({
   medium,
   children,
 }: DialogProps) {
-  const maxWidth = wide ? "max-w-6xl" : medium ? "max-w-3xl" : "max-w-md";
+  const maxWidth = wide ? "max-w-6xl" : medium ? "max-w-4xl" : "max-w-md";
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal>

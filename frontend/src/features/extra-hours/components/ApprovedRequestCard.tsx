@@ -6,6 +6,7 @@ import { formatEgp } from "../requestRules";
 import type { ExtraHoursRequestRow } from "../types";
 import { CostBreakdownTable } from "./CostBreakdownTable";
 import { SettlementActions } from "./SettlementActions";
+import { RequestHistoryDisclosure } from "./RequestHistoryDisclosure";
 import { SettlementDocumentButton } from "./SettlementDocumentButton";
 
 /** "15 Nov 2026" */
@@ -76,6 +77,7 @@ export function ApprovedRequestCard({
             settlementOption={request.settlementOption}
           />
         )}
+      <RequestHistoryDisclosure request={request} />
     </ListPanel>
   );
 }

@@ -3,13 +3,10 @@ import type * as React from "react";
 
 import { StatusPill } from "@/components/StatusPill";
 
-import {
-  DECISION_LABEL,
-  SETTLEMENT_OPTION_LABEL,
-  SETTLEMENT_STATUS_LABEL,
-} from "../labels";
+import { SETTLEMENT_OPTION_LABEL, SETTLEMENT_STATUS_LABEL } from "../labels";
 import { formatEgp, hourLimit, MAX_EXTRA_HOURS } from "../requestRules";
 import type { ExtraHoursRequestRow } from "../types";
+import { RequestHistory } from "./RequestHistory";
 
 /** "12 Nov 2026" */
 const formatDate = (iso: string) =>
@@ -70,21 +67,26 @@ export function ExtraHoursRequestDetails({
     (entry) => entry.action === "SUBMITTED",
   )?.note;
   const isDecided = request.decision !== "PENDING";
+  // "Deferred to next installment" already names its method; paid ones don't.
+  const showMethod =
+    request.settlementOption !== "NONE" &&
+    request.settlementOption !== "INSTALLMENT";
 
   return (
-    <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2">
-      <div className="flex flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+    <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2 sm:gap-8">
+      <div className="flex flex-col gap-4 sm:gap-6">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
           <Fact label="Advisor">{request.requestedBy?.fullName ?? "—"}</Fact>
           <Fact label="Submitted">{formatDate(request.createdAt)}</Fact>
           <Fact label="Settlement" className="col-span-2">
             {SETTLEMENT_STATUS_LABEL[request.settlementStatus]}
-            {request.settlementOption !== "NONE" &&
+            {showMethod &&
               ` · ${SETTLEMENT_OPTION_LABEL[request.settlementOption]}`}
           </Fact>
         </dl>
 
-        {advisorNote && (
+        {/* Once decided, the history shows this note with the submission. */}
+        {advisorNote && !isDecided && (
           <p className="whitespace-pre-line">
             <span className="font-semibold">Advisor&apos;s note: </span>
             {advisorNote}
@@ -122,7 +124,7 @@ export function ExtraHoursRequestDetails({
         </section>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 sm:gap-6 sm:border-l sm:border-border sm:pl-8">
         <section
           aria-label="Eligibility checks"
           className="flex flex-col gap-2"
@@ -146,19 +148,11 @@ export function ExtraHoursRequestDetails({
           </ul>
         </section>
 
+        {/* #95: once decided, the history shows the decision and everything after it. */}
         {isDecided && (
-          <section aria-label="Decision" className="flex flex-col gap-1">
-            <h3 className="font-semibold">Decision</h3>
-            <p>
-              {DECISION_LABEL[request.decision]}
-              {request.decisionBy && ` by ${request.decisionBy.fullName}`}
-              {request.responseNote ? ":" : "."}
-            </p>
-            {request.responseNote && (
-              <p className="whitespace-pre-line text-muted-foreground">
-                {request.responseNote}
-              </p>
-            )}
+          <section aria-label="History" className="flex flex-col gap-2">
+            <h3 className="font-semibold">History</h3>
+            <RequestHistory request={request} />
           </section>
         )}
 
