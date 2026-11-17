@@ -2,8 +2,9 @@ import { TriangleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { DAYS, type ScheduleSession, type ScheduleView } from "../types";
+import { type ScheduleSession, type ScheduleView } from "../types";
 import {
+  visibleScheduleDays,
   courseSlot,
   DAY_LABEL,
   hourRange,
@@ -60,6 +61,7 @@ export function WeekGrid({
   const { start, end } = hourRange(schedule);
   const hours = Array.from({ length: end - start }, (_, i) => start + i);
   const today = todayKey();
+  const days = visibleScheduleDays(schedule);
 
   const hourCount = hours.length;
   const percent = (value: number) => `${(value / hourCount) * 100}%`;
@@ -69,7 +71,7 @@ export function WeekGrid({
       <div className="flex min-h-0 min-w-[640px] flex-1 flex-col">
         <div className="flex shrink-0">
           <div className="w-12 shrink-0" />
-          {DAYS.map((day) => (
+          {days.map((day) => (
             <div key={day} className="flex flex-1 justify-center">
               <span
                 className={cn(
@@ -96,7 +98,7 @@ export function WeekGrid({
               </div>
             ))}
           </div>
-          {DAYS.map((day) => {
+          {days.map((day) => {
             const lanes = layoutLanes(schedule.week[day]);
             return (
               <div

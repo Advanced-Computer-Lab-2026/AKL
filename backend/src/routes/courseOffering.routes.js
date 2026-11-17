@@ -6,6 +6,15 @@ const validator = require("../validators/courseOffering.validator");
 const courseOfferingController = require("../controllers/courseOffering.controller");
 
 const router = express.Router();
+const asyncHandler = require('../utils/asyncHandler');
+const copy = require('../services/courseOfferingCopy.service');
+const requestValidator = require('../validators/scheduleRequest.validator');
+router.post('/duplicate', authenticate, requireRole('ADMINISTRATOR'), validate(requestValidator.duplicate),
+  asyncHandler(async (req, res) => res.status(201).json({ success: true, data: await copy.duplicateOfferings(req.user, req.body) })));
+router.get('/:id/conflicts', authenticate, requireRole('ADMINISTRATOR'), asyncHandler(async (req, res) => {
+  const offering = await require('../services/courseOffering.service').getOfferingById(req.params.id);
+  res.json({ success: true, data: await copy.findOfferingConflicts(offering.term._id || offering.term, [req.params.id]) });
+}));
 
 router
   .route("/")

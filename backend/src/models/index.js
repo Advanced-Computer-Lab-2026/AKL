@@ -4,6 +4,8 @@
  */
 
 module.exports = {
+  ScheduleSwapRequest: require("./ScheduleSwapRequest.model"),
+  SlotChangeRequest: require("./SlotChangeRequest.model"),
   ExtraHoursRequest: require("./ExtraHoursRequest.model"),
   AdvisingAssessment: require("./AdvisingAssessment.model"),
   UniversityInstallment: require("./UniversityInstallment.model"),

@@ -1,3 +1,4 @@
+import { SlotChangeRequestsPanel } from "@/features/schedule/components/SlotChangeRequestsPanel";
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
@@ -93,6 +94,7 @@ export function MySchedulePage() {
       )}
 
       {schedule && <WeekScheduleCard schedule={schedule} />}
+      {schedule?.scheduleType === "ADVISING" && <SlotChangeRequestsPanel schedule={schedule} onChanged={reload} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { SlotChangeRequestsPanel } from "@/features/schedule/components/SlotChangeRequestsPanel";
 import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -116,6 +117,14 @@ function ScheduleBody({
         ) : (
           <Alert>{state.message}</Alert>
         ))}
+
+      {isStaffEditor && isAdvising && schedule && (
+        <SlotChangeRequestsPanel
+          schedule={schedule}
+          studentId={studentId}
+          onChanged={reload}
+        />
+      )}
 
       {canValidate && (
         // Remounts (re-checks) when the workflow status changes, e.g. after marking ready.

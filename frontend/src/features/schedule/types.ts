@@ -7,7 +7,7 @@ export const DAYS = [
   "THURSDAY",
 ] as const;
 
-export type Day = (typeof DAYS)[number];
+export type Day = (typeof DAYS)[number] | "FRIDAY";
 
 export interface ScheduleSession {
   courseCode: string;

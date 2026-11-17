@@ -12,6 +12,7 @@ const { mongoose, values, ref, audit } = require("./modelUtils");
  */
 const academicTermSchema = new mongoose.Schema(
   {
+    offeringCopyRevision: { type: Number, default: 0 },
     /**
      * The academic year (e.g., "2023-2024").
      * @type {String}

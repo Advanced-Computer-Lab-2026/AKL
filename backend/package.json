@@ -10,10 +10,11 @@
     "seed:records": "node src/scripts/seedStudentRecords.js",
     "wallet:add": "node src/scripts/addWalletTransaction.js",
     "schedule:status": "node src/scripts/setScheduleStatus.js",
-    "test": "jest",
+    "test": "jest --runInBand && npm run test:scheduling",
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
-    "stripe:listen": "node src/scripts/stripeListen.js"
+    "stripe:listen": "node src/scripts/stripeListen.js",
+    "test:scheduling": "node --test tests/schedulingRequests.integration.cjs"
   },
   "keywords": [],
   "author": "",
