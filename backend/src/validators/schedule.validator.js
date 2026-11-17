@@ -5,6 +5,7 @@
 
 const { z } = require("zod");
 const { Major, PublicationStatus } = require("../models/enums");
+const { paginationQuery } = require("./common");
 
 const objectId = (label) =>
   z.string({ error: `${label} is required` }).regex(/^[a-f\d]{24}$/i, { error: `${label} is not a valid ID` });
@@ -101,6 +102,18 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
+const scheduleHistoryQuerySchema = z.object({
+  ...paginationQuery,
+  studentId: objectId("Student ID").optional(),
+  q: z.string().trim().max(100).optional(),
+  action: z.enum(["PROCESSED", "REOPENED"]).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+}).refine(
+  ({ from, to }) => !from || !to || from <= to,
+  { message: "From date must be on or before the to date.", path: ["to"] },
+);
+
 /** PUT /api/students/:studentId/standard-schedule body. */
 const assignTemplateSchema = z.object({ templateId: objectId("Template") });
 
@@ -120,4 +133,5 @@ module.exports = {
   updateTemplateSchema,
   assignTemplateSchema,
   listQuerySchema,
+  scheduleHistoryQuerySchema,
 };

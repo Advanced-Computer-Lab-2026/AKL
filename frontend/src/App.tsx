@@ -17,8 +17,10 @@ import {
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
+  ADMIN_SCHEDULES_PATH,
   ADVISING_STUDENT_DETAILS_ROUTE,
   COORDINATOR_GRADUATION_PLANS_PATH,
+  COORDINATOR_SCHEDULE_HISTORY_PATH,
   EXTRA_HOURS_REQUEST_ROUTE,
   GRADUATION_PLAN_EDITOR_ROUTE,
   GRADUATION_PLAN_REVIEW_ROUTE,
@@ -33,6 +35,7 @@ import {
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdminSchedulesPage } from "@/pages/AdminSchedulesPage";
 import { AdvisingStudentDetailsPage } from "@/pages/AdvisingStudentDetailsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
@@ -40,6 +43,7 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
+import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
 import { CoordinatorGraduationPlansPage } from "@/pages/CoordinatorGraduationPlansPage";
 import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
@@ -54,6 +58,7 @@ import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { Profile } from "@/pages/Profile";
 import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
+import { ScheduleHistoryPage } from "@/pages/ScheduleHistoryPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
@@ -202,6 +207,10 @@ export function App() {
                 >
                   <Route index element={<StudentDetailsPage />} />
                   <Route path="schedule" element={<StudentSchedulePage />} />
+                  <Route
+                    path="schedule-history"
+                    element={<ScheduleHistoryPage />}
+                  />
                   {role === "COORDINATOR" &&
                     STUDENT_RECORD_PAGES.map((page) => (
                       <Route
@@ -215,6 +224,10 @@ export function App() {
             )}
             {role === "COORDINATOR" && (
               <>
+                <Route
+                  path={COORDINATOR_SCHEDULE_HISTORY_PATH}
+                  element={<ScheduleHistoryPage />}
+                />
                 <Route
                   path="/coordinator/students/:studentId/schedule/edit"
                   element={<DraftSchedulePage />}
@@ -255,6 +268,19 @@ export function App() {
             )}
             {role === "ADMINISTRATOR" && (
               <>
+                <Route
+                  path={ADMIN_SCHEDULES_PATH}
+                  element={<AdminSchedulesPage />}
+                >
+                  <Route
+                    index
+                    element={<Navigate to="history" replace />}
+                  />
+                  <Route
+                    path="history"
+                    element={<ScheduleHistoryPage />}
+                  />
+                </Route>
                 <Route
                   path={ADMIN_TERMS_ROUTE}
                   element={<AcademicTermsPage />}
