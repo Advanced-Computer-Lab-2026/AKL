@@ -218,6 +218,92 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
     .set(auth(f.users.coordinator));
   expect(reversedDateRange.status).toBe(400);
 });
+
+test("coordinators and administrators can page through extra-hours financial records", async () => {
+  const r = await approved();
+  await M.GatewayAttempt.create({
+    request: r._id,
+    student: f.users.student._id,
+    reference: "failed-gateway-attempt",
+    amountCents: r.amountCents,
+    status: "FAILED",
+  });
+  const settlement = await service.settle(f.users.student, r._id, "WALLET");
+
+  const coordinatorPages = await Promise.all(
+    [1, 2].map((page) =>
+      request(app)
+        .get(`/api/extra-hours/financial-records?page=${page}&limit=1`)
+        .set(auth(f.users.coordinator)),
+    ),
+  );
+  expect(coordinatorPages.map((response) => response.body.meta)).toEqual([
+    { page: 1, limit: 1, total: 2 },
+    { page: 2, limit: 1, total: 2 },
+  ]);
+  const records = coordinatorPages.flatMap((response) => response.body.data);
+  expect(records.map((record) => record.status).sort()).toEqual([
+    "FAILED",
+    "PAID",
+  ]);
+  expect(records.find((record) => record.status === "PAID")).toMatchObject({
+    student: {
+      fullName: f.users.student.fullName,
+      studentId: f.users.student.studentProfile.studentId,
+    },
+    request: {
+      id: String(r._id),
+      requestedHours: r.requestedHours,
+    },
+    amountCents: r.amountCents,
+    settlementOption: "WALLET",
+    reference: settlement.reference,
+    status: "PAID",
+  });
+
+  const searchFinancialRecords = (query) =>
+    request(app)
+      .get(`/api/extra-hours/financial-records?${query}`)
+      .set(auth(f.users.coordinator));
+  const byStudentId = await searchFinancialRecords(
+    `q=${f.users.student.studentProfile.studentId}`,
+  );
+  expect(byStudentId.body.meta.total).toBe(2);
+  const byRequestId = await searchFinancialRecords(`q=${r._id}`);
+  expect(byRequestId.body.meta.total).toBe(2);
+  const byReferenceAndStatus = await searchFinancialRecords(
+    "q=failed-gateway-attempt&settlementOption=GATEWAY&status=FAILED",
+  );
+  expect(byReferenceAndStatus.body.meta.total).toBe(1);
+  expect(byReferenceAndStatus.body.data[0].reference).toBe(
+    "failed-gateway-attempt",
+  );
+  const recentDates = `from=${new Date(Date.now() - 60000).toISOString().slice(0, 10)}&to=${new Date(Date.now() + 60000).toISOString().slice(0, 10)}`;
+  const byDate = await searchFinancialRecords(recentDates);
+  expect(byDate.body.meta.total).toBe(2);
+  const reversedDates = await searchFinancialRecords(
+    "from=2026-11-18&to=2026-11-17",
+  );
+  expect(reversedDates.status).toBe(400);
+
+  const administrator = await M.User.create({
+    email: "financial-records.admin@guc.edu.eg",
+    fullName: "Financial Records Admin",
+    role: E.Role.ADMINISTRATOR,
+    passwordHash: "integration-test",
+  });
+  const administratorList = await request(app)
+    .get("/api/extra-hours/financial-records?limit=10")
+    .set(auth(administrator));
+  expect(administratorList.status).toBe(200);
+  expect(administratorList.body.meta.total).toBe(2);
+
+  const forbidden = await request(app)
+    .get("/api/extra-hours/financial-records")
+    .set(auth(f.users.student));
+  expect(forbidden.status).toBe(403);
+});
+
 test("a course already ticked in the draft past the allowance can be requested; payment keeps its entry and seat", async () => {
   // The draft holds the four allowed courses plus the extra one, over the limit.
   await lifecycle.saveDraft(f.users.advisor, f.users.student._id, [
@@ -276,9 +362,27 @@ test("defer activates immediately, never debits wallet, and cancellation never c
   const s = await service.settle(f.users.student, r._id, "INSTALLMENT");
   expect(s.status).toBe("DEFERRED");
   expect(s.installmentReference).toMatch(/extra-hours-demo/);
+  const financialRecords = await request(app)
+    .get(
+      `/api/extra-hours/financial-records?q=${encodeURIComponent(s.installmentReference)}&settlementOption=INSTALLMENT&status=DEFERRED`,
+    )
+    .set(auth(f.users.coordinator));
+  expect(financialRecords.body.data[0]).toMatchObject({
+    settlementOption: "INSTALLMENT",
+    reference: s.installmentReference,
+    status: "DEFERRED",
+  });
   expect(await M.WalletTransaction.countDocuments()).toBe(1);
   await service.cancel(f.users.coordinator, r._id, "Cancelled course");
   await service.cancel(f.users.coordinator, r._id, "Retry");
+  const cancelledFinancialRecords = await request(app)
+    .get("/api/extra-hours/financial-records")
+    .set(auth(f.users.coordinator));
+  expect(cancelledFinancialRecords.body.data[0]).toMatchObject({
+    settlementOption: "INSTALLMENT",
+    reference: s.installmentReference,
+    status: "CANCELLED",
+  });
   expect(await M.WalletTransaction.countDocuments()).toBe(1);
   expect((await M.Schedule.findById(f.schedule._id)).entries).toHaveLength(4);
 });

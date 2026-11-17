@@ -18,7 +18,11 @@ import {
 } from "@/lib/navigation";
 import {
   ADMIN_SCHEDULES_PATH,
+  ADMIN_EXTRA_HOURS_FINANCIAL_RECORDS_PATH,
+  ADMIN_FINANCE_PATH,
   ADVISING_STUDENT_DETAILS_ROUTE,
+  COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH,
+  COORDINATOR_FINANCE_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
   EXTRA_HOURS_REQUEST_ROUTE,
@@ -46,6 +50,8 @@ import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
 import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
 import { CoordinatorGraduationPlansPage } from "@/pages/CoordinatorGraduationPlansPage";
 import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
+import { ExtraHoursFinancialRecordsPage } from "@/pages/ExtraHoursFinancialRecordsPage";
+import { FinancePage } from "@/pages/FinancePage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { GraduationPlanEditorPage } from "@/pages/GraduationPlanEditorPage";
 import { GraduationPlanReviewPage } from "@/pages/GraduationPlanReviewPage";
@@ -225,6 +231,37 @@ export function App() {
             {role === "COORDINATOR" && (
               <>
                 <Route
+                  path={COORDINATOR_FINANCE_PATH}
+                  element={
+                    <FinancePage
+                      recordsPath={COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH}
+                    />
+                  }
+                >
+                  <Route
+                    index
+                    element={
+                      <Navigate
+                        to="extra-hours-financial-records"
+                        replace
+                      />
+                    }
+                  />
+                  <Route
+                    path="extra-hours-financial-records"
+                    element={<ExtraHoursFinancialRecordsPage />}
+                  />
+                </Route>
+                <Route
+                  path="/coordinator/extra-hours/financial-records"
+                  element={
+                    <Navigate
+                      to={COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH}
+                      replace
+                    />
+                  }
+                />
+                <Route
                   path={COORDINATOR_SCHEDULE_HISTORY_PATH}
                   element={<ScheduleHistoryPage />}
                 />
@@ -268,6 +305,37 @@ export function App() {
             )}
             {role === "ADMINISTRATOR" && (
               <>
+                <Route
+                  path={ADMIN_FINANCE_PATH}
+                  element={
+                    <FinancePage
+                      recordsPath={ADMIN_EXTRA_HOURS_FINANCIAL_RECORDS_PATH}
+                    />
+                  }
+                >
+                  <Route
+                    index
+                    element={
+                      <Navigate
+                        to="extra-hours-financial-records"
+                        replace
+                      />
+                    }
+                  />
+                  <Route
+                    path="extra-hours-financial-records"
+                    element={<ExtraHoursFinancialRecordsPage />}
+                  />
+                </Route>
+                <Route
+                  path="/admin/extra-hours/financial-records"
+                  element={
+                    <Navigate
+                      to={ADMIN_EXTRA_HOURS_FINANCIAL_RECORDS_PATH}
+                      replace
+                    />
+                  }
+                />
                 <Route
                   path={ADMIN_SCHEDULES_PATH}
                   element={<AdminSchedulesPage />}
