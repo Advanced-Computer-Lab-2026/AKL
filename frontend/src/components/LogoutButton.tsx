@@ -7,19 +7,14 @@ import { cn } from "@/lib/utils";
 
 interface LogoutButtonProps {
   onLogout: () => void;
-  iconOnly?: boolean;
   className?: string;
 }
 
 /**
- * Logout button that opens a small warning confirmation overlay
+ * Red, prominent logout button that opens a small warning confirmation overlay
  * asking "Are you sure you want to logout?" before logging out.
  */
-export function LogoutButton({
-  onLogout,
-  iconOnly = false,
-  className,
-}: LogoutButtonProps) {
+export function LogoutButton({ onLogout, className }: LogoutButtonProps) {
   const [open, setOpen] = React.useState(false);
 
   const handleConfirmLogout = () => {
@@ -33,19 +28,18 @@ export function LogoutButton({
         render={
           <Button
             type="button"
-            variant="outline"
-            size={iconOnly ? "icon" : "default"}
+            variant="default"
             aria-label="Log out"
             title="Log out"
             className={cn(
-              "gap-2 text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive",
+              "h-11 gap-2.5 rounded-lg bg-failed px-6 text-base font-semibold text-failed-foreground shadow-xs hover:bg-failed/90 focus-visible:ring-failed/40",
               className,
             )}
           />
         }
       >
-        <LogOut className="size-4 shrink-0" />
-        {!iconOnly && <span>Log out</span>}
+        <LogOut className="size-5 shrink-0" />
+        <span>Log out</span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
@@ -56,7 +50,7 @@ export function LogoutButton({
         >
           <Popover.Popup className="w-72 rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-xl outline-none">
             <div className="flex items-start gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-pill-urgent text-pill-urgent-foreground">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-failed/15 text-failed">
                 <AlertTriangle className="size-4" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
@@ -79,9 +73,9 @@ export function LogoutButton({
               </Button>
               <Button
                 type="button"
-                variant="destructive"
                 size="sm"
                 onClick={handleConfirmLogout}
+                className="bg-failed font-semibold text-failed-foreground hover:bg-failed/90"
               >
                 <LogOut className="size-3.5" />
                 Log out

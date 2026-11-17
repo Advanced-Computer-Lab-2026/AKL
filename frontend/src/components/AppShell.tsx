@@ -12,7 +12,7 @@ import { finishRouteTransition } from "@/lib/viewTransition";
 
 /** Sidebar + header layout for every logged-in page. */
 export function AppShell() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { pathname } = useLocation();
   const { mode } = useSidebarMode();
 
@@ -48,7 +48,6 @@ export function AppShell() {
         <AppHeader
           firstName={user.fullName.split(" ")[0] ?? user.fullName}
           isDashboard={pathname === ROLE_HOME[user.role]}
-          onLogout={logout}
         />
         <MobileNav
           role={user.role}
