@@ -150,11 +150,21 @@ const log = async (actor, schedule, action, note, session) =>
         entityId: schedule._id,
         student: schedule.student,
         term: schedule.term,
-        details: { note },
+        details: {
+          note,
+          ...(action === "SCHEDULE_PROCESS" || action === "SCHEDULE_REOPEN"
+            ? { scheduleVersion: schedule.processingVersion }
+            : {}),
+        },
       },
     ],
     { session },
   );
+const processCount = (schedule, session) =>
+  M.ActivityLog.countDocuments({
+    entityId: schedule._id,
+    action: "SCHEDULE_PROCESS",
+  }).session(session);
 const change = (actor, studentId, action, note) =>
   R.transaction(async (session) => {
     const context = await load(actor, studentId, session);
@@ -164,6 +174,10 @@ const change = (actor, studentId, action, note) =>
         R.fail("Only a processed advising schedule can be reopened.");
       if (!note?.trim())
         R.fail("A reopening reason is required.", "VALIDATION_ERROR", 400);
+      schedule.processingVersion = Math.max(
+        schedule.processingVersion || 0,
+        await processCount(schedule, session),
+      );
       // Drafts hold their seats, so the reopened draft keeps the seats the
       // processed schedule held; editing it then adjusts them (syncSeats).
       // Legacy processed schedules predate reservedSlots: their entries held the seats.
@@ -203,6 +217,11 @@ const change = (actor, studentId, action, note) =>
         schedule.readyForReviewAt = new Date();
         schedule.readyForReviewBy = actor._id;
       } else {
+        schedule.processingVersion =
+          Math.max(
+            schedule.processingVersion || 0,
+            await processCount(schedule, session),
+          ) + 1;
         // Saved drafts already hold their seats; this covers drafts saved
         // before drafts held seats, and is a no-op otherwise.
         await R.syncSeats(schedule, schedule.entries, session);

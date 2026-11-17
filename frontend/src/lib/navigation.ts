@@ -12,6 +12,7 @@ import {
   FileMinus,
   FileText,
   GraduationCap,
+  History,
   Layers,
   LayoutDashboard,
   MessageSquare,
@@ -25,6 +26,8 @@ import {
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
   COORDINATOR_GRADUATION_PLANS_PATH,
+  COORDINATOR_SCHEDULE_HISTORY_PATH,
+  ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
@@ -92,6 +95,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },
     { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
     { label: "Graduation Plans", to: COORDINATOR_GRADUATION_PLANS_PATH, icon: GraduationCap },
+    { label: "Schedule History", to: COORDINATOR_SCHEDULE_HISTORY_PATH, icon: History },
     { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
     { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
@@ -105,6 +109,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Academic Terms", to: ADMIN_TERMS_ROUTE, icon: CalendarClock },
     { label: "Courses", to: ADMIN_COURSES_ROUTE, icon: BookOpen },
     { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE, icon: Layers },
+    { label: "Schedules", to: ADMIN_SCHEDULES_PATH, icon: History },
   ],
 };
 

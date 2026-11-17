@@ -54,6 +54,9 @@ export function graduationPlanEditorPath(studentId: string) {
 
 /** The coordinator's submitted graduation plans (Reqs 110-112). */
 export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
+export const COORDINATOR_SCHEDULE_HISTORY_PATH = `${ROLE_HOME.COORDINATOR}/schedule-history`;
+export const ADMIN_SCHEDULES_PATH = `${ROLE_HOME.ADMINISTRATOR}/schedules`;
+export const ADMIN_SCHEDULE_HISTORY_PATH = `${ADMIN_SCHEDULES_PATH}/history`;
 
 /** One submission of a plan, for the coordinator to review and decide (Req 113). */
 export const GRADUATION_PLAN_REVIEW_ROUTE = `${COORDINATOR_GRADUATION_PLANS_PATH}/:submissionId`;
@@ -129,7 +132,7 @@ export function studentListPath(role: Role) {
 export function studentPagePath(
   role: Role,
   studentId: string,
-  page?: "schedule",
+  page?: "schedule" | "schedule-history",
 ) {
   const root = `${studentListPath(role)}/${encodeURIComponent(studentId)}`;
   return page ? `${root}/${page}` : root;

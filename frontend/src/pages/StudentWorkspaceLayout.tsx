@@ -53,6 +53,15 @@ function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
           label: "Schedule",
           to: studentPagePath(role, studentId, "schedule"),
         },
+        ...((role === "COORDINATOR" || role === "ADMINISTRATOR") &&
+        isAdvising
+          ? [
+              {
+                label: "Schedule history",
+                to: studentPagePath(role, studentId, "schedule-history"),
+              },
+            ]
+          : []),
         ...(canSeeRecords
           ? STUDENT_RECORD_PAGES.map((page) => ({
               label: RECORD_TAB_LABEL[page],
