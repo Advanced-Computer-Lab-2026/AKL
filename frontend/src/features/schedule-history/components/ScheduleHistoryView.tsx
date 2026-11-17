@@ -1,5 +1,7 @@
 import * as React from "react";
+import { Download } from "lucide-react";
 
+import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { DateRangeField } from "@/components/DateRangeField";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -9,19 +11,27 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { SelectField } from "@/components/SelectField";
+import { Spinner } from "@/components/Spinner";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
+import { ApiError } from "@/lib/api";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { formatFullDateTime } from "@/lib/relativeTime";
+import { saveFile } from "@/lib/saveFile";
 
-import { fetchScheduleHistory, type ScheduleHistoryRow } from "../api";
+import {
+  downloadScheduleHistoryPdf,
+  fetchScheduleHistory,
+  type ScheduleHistoryRow,
+} from "../api";
 
 interface ScheduleHistoryViewProps {
   studentId?: string;
 }
 
-export function ScheduleHistoryView({
-  studentId,
-}: ScheduleHistoryViewProps) {
+export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
+  const { token } = useAuth();
   const [filters, setFilters] = React.useState({
     q: "",
     action: "",
@@ -30,20 +40,58 @@ export function ScheduleHistoryView({
   });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
-  const params = new URLSearchParams(Object.entries({
-    q: filters.q,
-    action: filters.action,
-    from: filters.from,
-    to: filters.to,
-    page: String(page),
-    limit: String(pageSize),
-  }).filter(([, value]) => value));
+  const [isExporting, setIsExporting] = React.useState(false);
+  const [exportError, setExportError] = React.useState<string | null>(null);
+  const params = new URLSearchParams(
+    Object.entries({
+      q: filters.q,
+      action: filters.action,
+      from: filters.from,
+      to: filters.to,
+      page: String(page),
+      limit: String(pageSize),
+    }).filter(([, value]) => value),
+  );
   if (studentId) params.set("studentId", studentId);
   const resource = useApiResource(fetchScheduleHistory, `?${params}`);
+  const exportParams = new URLSearchParams(
+    Object.entries({
+      q: filters.q,
+      action: filters.action,
+      from: filters.from,
+      to: filters.to,
+    }).filter(([, value]) => value),
+  );
+  if (studentId) exportParams.set("studentId", studentId);
+  const exportQueryString = exportParams.toString();
+  const exportQuery = exportQueryString ? `?${exportQueryString}` : "";
   const setSearch = React.useCallback((q: string) => {
     setFilters((current) => ({ ...current, q }));
     setPage(1);
   }, []);
+  const exportHistory = async () => {
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      const { blob, fileName } = await downloadScheduleHistoryPdf(
+        token,
+        exportQuery,
+      );
+      saveFile(
+        blob,
+        fileName ??
+          `schedule-history-${studentId ? "student" : "all-students"}.pdf`,
+      );
+    } catch (caught) {
+      setExportError(
+        caught instanceof ApiError
+          ? caught.message
+          : "The PDF couldn't be downloaded. Please try again.",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
   const clearFilters = () => {
     setFilters({ q: "", action: "", from: "", to: "" });
     setPage(1);
@@ -166,6 +214,17 @@ export function ScheduleHistoryView({
             title="Schedule history"
             isTitleVisible={Boolean(studentId)}
             description={`${meta.total} ${meta.total === 1 ? "action" : "actions"}`}
+            aside={
+              <Button
+                variant="outline"
+                disabled={isExporting}
+                aria-busy={isExporting}
+                onClick={exportHistory}
+              >
+                {isExporting ? <Spinner /> : <Download />}
+                {isExporting ? "Preparing PDF…" : "Export PDF"}
+              </Button>
+            }
             footer={
               meta.total > 0 ? (
                 <Pagination
@@ -179,6 +238,11 @@ export function ScheduleHistoryView({
               ) : undefined
             }
           >
+            {exportError && (
+              <div className="px-5 pb-3">
+                <Alert>{exportError}</Alert>
+              </div>
+            )}
             {items.length === 0 ? (
               <ListEmptyState message="No schedule processing or reopening history yet." />
             ) : (

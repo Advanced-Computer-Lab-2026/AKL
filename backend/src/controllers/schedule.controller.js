@@ -7,6 +7,7 @@ const groups = require("../services/groupSchedule.service");
 const templates = require("../services/scheduleTemplate.service");
 const schedules = require("../services/schedule.service");
 const scheduleHistory = require("../services/scheduleHistory.service");
+const scheduleHistoryPdf = require("../services/scheduleHistoryPdf.service");
 const swaps = require("../services/scheduleSwap.service");
 const { sendList } = require("../utils/sortAndPage");
 
@@ -79,6 +80,21 @@ const getScheduleHistory = async (req, res) => {
   res.json({ success: true, ...result });
 };
 
+const exportScheduleHistory = async (req, res) => {
+  const { rows, student } = await scheduleHistory.listForExport(
+    req.user,
+    req.query,
+  );
+  const pdf = await scheduleHistoryPdf.buildScheduleHistoryPdf(rows, {
+    ...req.query,
+    student,
+  });
+  res
+    .type("application/pdf")
+    .attachment(scheduleHistoryPdf.scheduleHistoryFileName(req.query.studentId))
+    .send(pdf);
+};
+
 const markReady = async (req, res) => {
   await schedules.markReadyForStudentReview(req.user, req.params.studentId);
   res.json({ success: true, data: { workflowStatus: "READY_FOR_STUDENT_REVIEW" } });
@@ -95,6 +111,7 @@ const saveDraft = async (req, res) => {
 
 module.exports = {
   getScheduleHistory,
+  exportScheduleHistory,
   saveDraft,
   markReady,
   createGroup,

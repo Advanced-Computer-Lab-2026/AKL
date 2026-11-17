@@ -17,6 +17,7 @@ const E = require("../src/models/enums");
 const app = require("../src/app");
 const seed = require("../src/scripts/seedExtraHoursData");
 const service = require("../src/services/extraHours.service");
+const scheduleHistory = require("../src/services/scheduleHistory.service");
 const lifecycle = require("../src/services/advisingLifecycle.service");
 let repl, f;
 
@@ -175,6 +176,42 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
       (row) => row.staff.email === f.users.coordinator.email,
     ),
   ).toBe(true);
+
+  const allHistoryPdf = await request(app)
+    .get("/api/schedules/history/export")
+    .set(auth(f.users.coordinator));
+  expect(allHistoryPdf.status).toBe(200);
+  expect(allHistoryPdf.headers["content-type"]).toMatch(/application\/pdf/);
+  expect(allHistoryPdf.headers["content-disposition"]).toContain(
+    "schedule-history-all-students.pdf",
+  );
+  expect(allHistoryPdf.body.subarray(0, 5).toString()).toBe("%PDF-");
+
+  const studentHistoryPdf = await request(app)
+    .get(
+      `/api/schedules/history/export?studentId=${f.users.student._id}&action=REOPENED`,
+    )
+    .set(auth(f.users.coordinator));
+  expect(studentHistoryPdf.status).toBe(200);
+  expect(studentHistoryPdf.headers["content-type"]).toMatch(/application\/pdf/);
+  expect(studentHistoryPdf.headers["content-disposition"]).toContain(
+    "schedule-history-student.pdf",
+  );
+  expect(studentHistoryPdf.body.subarray(0, 5).toString()).toBe("%PDF-");
+  const studentExport = await scheduleHistory.listForExport(
+    f.users.coordinator,
+    { studentId: String(f.users.student._id), action: "REOPENED" },
+  );
+  expect(studentExport.student).toEqual({
+    fullName: f.users.student.fullName,
+    studentId: "99-90001",
+  });
+  expect(studentExport.rows).toHaveLength(1);
+
+  const forbiddenPdf = await request(app)
+    .get("/api/schedules/history/export")
+    .set(auth(f.users.student));
+  expect(forbiddenPdf.status).toBe(403);
 
   const reversedDateRange = await request(app)
     .get("/api/schedules/history?from=2026-11-18&to=2026-11-17")

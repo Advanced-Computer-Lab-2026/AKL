@@ -1,5 +1,5 @@
 import type { Role } from "@/lib/auth-types";
-import { apiRequestPage } from "@/lib/api";
+import { apiDownload, apiRequestPage } from "@/lib/api";
 
 export type ScheduleHistoryAction = "PROCESSED" | "REOPENED";
 
@@ -25,4 +25,11 @@ export function fetchScheduleHistory(token: string, query: string) {
   return apiRequestPage<ScheduleHistoryRow>(`/schedules/history${query}`, {
     token,
   });
+}
+
+export function downloadScheduleHistoryPdf(
+  token: string | null,
+  query: string,
+) {
+  return apiDownload(`/schedules/history/export${query}`, { token });
 }
