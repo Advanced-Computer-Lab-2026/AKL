@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Alert } from "@/components/Alert";
 import { toast } from "sonner";
-import { SelectField } from "@/components/SelectField";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
@@ -9,24 +8,12 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api";
 import { fetchScheduleOptions } from "../api";
-import type {
-  ScheduleView,
-  SlotChangeRequestList,
-  SlotType,
-  TemplateEntry,
-} from "../types";
+import type { ScheduleView, SlotChangeRequestList } from "../types";
 import { SlotChangeRequestCard } from "./SlotChangeRequestCard";
+import { SlotChangeRequestForm } from "./SlotChangeRequestForm";
 import { WithdrawScheduleRequestButton } from "./WithdrawScheduleRequestButton";
 import { SlotChangeDecisionForm } from "./SlotChangeDecisionForm";
 const path = "/schedules/me/change-requests";
-const fields: [keyof TemplateEntry, SlotType, string][] = [
-  ["lectureSlot", "LECTURE", "Lecture"],
-  ["lectureSlot2", "LECTURE", "Lecture 2"],
-  ["tutorialSlot", "TUTORIAL", "Tutorial"],
-  ["tutorialSlot2", "TUTORIAL", "Tutorial 2"],
-  ["labSlot", "LAB", "Lab"],
-  ["labSlot2", "LAB", "Lab 2"],
-];
 async function load(token: string, studentId?: string) {
   const data = await apiRequest<SlotChangeRequestList>(
     studentId ? `/students/${studentId}/schedule/change-requests` : path,
@@ -46,8 +33,6 @@ export function SlotChangeRequestsPanel({
 }) {
   const { token } = useAuth();
   const { state, reload } = useApiResource(load, studentId);
-  const [pick, setPick] = useState("");
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function act(url: string, body?: unknown, successMessage?: string) {
@@ -56,8 +41,6 @@ export function SlotChangeRequestsPanel({
     setError("");
     try {
       await apiRequest(url, { token, method: "POST", body });
-      setPick("");
-      setNote("");
       if (successMessage) toast.success(successMessage);
       reload();
       onChanged();
@@ -92,37 +75,58 @@ export function SlotChangeRequestsPanel({
   const previous = data.requests.filter(
     (request) => request.status !== "PENDING",
   );
-  const choices = (schedule?.entries ?? []).flatMap((entry, i) =>
-    fields.flatMap(([field, type, name]) =>
-      entry[field]
-        ? [
-            {
-              id: `${i}-${field}`,
-              courseId: entry.course ?? schedule?.courses[i]?.course.id,
-              componentType: type,
-              currentSlotId: entry[field],
-              label: `${schedule?.courses.find((c) => c.course.id === entry.course)?.course.code ?? schedule?.courses[i]?.course.code} · ${name}`,
-            },
-          ]
-        : [],
-    ),
+  const refreshButton = (
+    <Button variant="outline" disabled={busy} onClick={reload}>
+      Refresh requests
+    </Button>
   );
-  return (
-    <SectionCard
-      title={studentId ? "Review slot-change requests" : "Slot change requests"}
-      className="print:hidden"
-      aside={
-        <Button variant="outline" disabled={busy} onClick={reload}>
-          Refresh requests
-        </Button>
-      }
-    >
+  // Students can collapse the whole section; staff keep the review card open.
+  // A plain function (not a component), so the form keeps its state across renders.
+  const frame = (children: ReactNode) =>
+    studentId ? (
+        <SectionCard
+          title="Review slot-change requests"
+          className="print:hidden"
+          aside={refreshButton}
+        >
+          {children}
+        </SectionCard>
+      ) : (
+        <details
+          open
+          className="group rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6 print:hidden"
+        >
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <h2 className="flex items-center gap-2 font-heading text-xl font-semibold">
+              <span
+                aria-hidden
+                className="inline-block transition-transform group-open:rotate-90"
+              >
+                ▸
+              </span>
+              Slot change requests
+              {pending.length > 0 && (
+                <span className="text-sm font-normal text-muted-foreground">
+                  ({pending.length} pending)
+                </span>
+              )}
+            </h2>
+          </summary>
+          <div className="mt-4 flex flex-col">
+            <div className="mb-4 self-end">{refreshButton}</div>
+            {children}
+          </div>
+        </details>
+      );
+  return frame(
+    <>
       {error && <Alert>{error}</Alert>}
       {!studentId && schedule && (
         <>
           <p className="mb-3 text-sm text-muted-foreground">
-            Request a change to one assigned lecture, tutorial or lab. Your
-            advisor or coordinator chooses any replacement.
+            Request changes to one or more assigned lectures, tutorials or
+            labs, and pick the slot you'd like instead. Your advisor or
+            coordinator makes the final choice.
             {data.advisingDeadline && (
               <>
                 {" "}
@@ -130,54 +134,16 @@ export function SlotChangeRequestsPanel({
               </>
             )}
           </p>
-          {data.canRequest &&
-          schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW" ? (
-            <form
-              className="mb-5 flex flex-col gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const selected = choices.find((c) => c.id === pick);
-                if (selected)
-                  void act(path, {
-                    courseId: selected.courseId,
-                    componentType: selected.componentType,
-                    currentSlotId: selected.currentSlotId,
-                    preferenceNote: note,
-                  });
+          {data.canRequest ? (
+            <SlotChangeRequestForm
+              schedule={schedule}
+              requests={data.requests}
+              slotOptions={data.slotOptions ?? []}
+              onSubmitted={() => {
+                reload();
+                onChanged();
               }}
-            >
-              <SelectField
-                id="change-current-slot"
-                label="Assigned course and slot"
-                required
-                value={pick}
-                onChange={(e) => setPick(e.target.value)}
-              >
-                <option value="">Choose an assigned slot</option>
-                {choices.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </SelectField>
-              <label className="flex flex-col gap-1">
-                Preference note (optional)
-                <textarea
-                  className="rounded-lg border p-2"
-                  maxLength={2000}
-                  placeholder="For example: prefer group 3 or Tuesday"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </label>
-              <Button
-                type="submit"
-                className="self-start"
-                disabled={busy || !pick}
-              >
-                Request slot change
-              </Button>
-            </form>
+            />
           ) : (
             <p className="mb-4">
               Requests are available while your schedule is Ready for Student
@@ -242,6 +208,6 @@ export function SlotChangeRequestsPanel({
           </div>
         </details>
       )}
-    </SectionCard>
+    </>,
   );
 }

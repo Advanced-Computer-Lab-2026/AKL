@@ -95,13 +95,22 @@ export function MySchedulePage() {
         </SectionCard>
       )}
 
-      {schedule && <WeekScheduleCard schedule={schedule} />}
-      {user?.studentProfile?.studentType === "ADVISING" && (
-        <SlotChangeRequestsPanel
-          schedule={schedule ?? undefined}
-          onChanged={reload}
-        />
-      )}
+      {/* On wide screens the slot-change requests sit beside the timetable. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] print:block">
+        {schedule && (
+          <div className="min-w-0">
+            <WeekScheduleCard schedule={schedule} />
+          </div>
+        )}
+        {user?.studentProfile?.studentType === "ADVISING" && (
+          <div className="min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto">
+            <SlotChangeRequestsPanel
+              schedule={schedule ?? undefined}
+              onChanged={reload}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -7,6 +7,11 @@ const R = require("./extraHoursRules.service");
 const fail = (message, code = "CHANGE_REQUEST_INVALID", status = 409) => {
   throw new AppError(message, status, code);
 };
+/** Workflow states in which a student may file (another) slot-change request. */
+const REQUESTABLE = [
+  E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
+  E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING,
+];
 const advising = (actor) => {
   if (
     actor.role !== E.Role.STUDENT ||
@@ -46,10 +51,11 @@ const create = async (actor, body) => {
       term: term._id,
       scheduleType: "ADVISING",
     }).session(session);
+    // A student may file several requests: further ones are accepted while
+    // earlier ones are still pending.
     if (
       !schedule ||
-      schedule.workflowStatus !==
-        E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW ||
+      !REQUESTABLE.includes(schedule.workflowStatus) ||
       schedule.processedAt
     )
       fail(
@@ -82,6 +88,32 @@ const create = async (actor, body) => {
     }).session(session);
     if (!slot)
       fail("The assigned slot is no longer available.", "INVALID_CURRENT_SLOT");
+    if (
+      await M.SlotChangeRequest.exists({
+        schedule: schedule._id,
+        currentSlot: slot._id,
+        status: "PENDING",
+      }).session(session)
+    )
+      fail(
+        "You already have a pending request for this slot.",
+        "DUPLICATE_REQUEST",
+      );
+    let requested = null;
+    if (body.requestedSlotId) {
+      requested = await M.SlotGroup.findOne({
+        _id: body.requestedSlotId,
+        offering: entry.offering,
+        term: term._id,
+        type: body.componentType,
+      }).session(session);
+      if (!requested || String(requested._id) === String(slot._id))
+        fail(
+          "Choose a different slot of the same course and component.",
+          "INVALID_REQUESTED_SLOT",
+          400,
+        );
+    }
     if (new Date() >= term.advisingDeadline)
       fail("The advising deadline has passed.", "ADVISING_CLOSED");
     const [request] = await M.SlotChangeRequest.create(
@@ -95,6 +127,7 @@ const create = async (actor, body) => {
           componentType: body.componentType,
           slotField: field,
           currentSlot: slot._id,
+          requestedSlot: requested?._id,
           preferenceNote: body.preferenceNote ?? "",
         },
       ],
@@ -277,16 +310,37 @@ const list = async (actor, studentId = actor._id) => {
   const requests = await M.SlotChangeRequest.find({ student: studentId })
     .sort({ createdAt: -1 })
     .populate("course", "code name")
-    .populate("currentSlot replacementSlot");
+    .populate("currentSlot replacementSlot requestedSlot");
+  // Every slot of the schedule's offerings, so the student can name the slot
+  // they would like to change to.
+  const offeringIds = (schedule?.entries ?? [])
+    .map((e) => e.offering)
+    .filter(Boolean);
+  const slots = offeringIds.length
+    ? await M.SlotGroup.find({ term: term._id, offering: { $in: offeringIds } })
+        .sort({ type: 1, groupNumber: 1 })
+        .lean()
+    : [];
   return {
     requests,
     advisingDeadline: term?.advisingDeadline ?? null,
     canRequest:
       !!schedule &&
       !schedule.processedAt &&
-      schedule.workflowStatus ===
-        E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW &&
+      REQUESTABLE.includes(schedule.workflowStatus) &&
       new Date() < term.advisingDeadline,
+    slotOptions: slots.map((s) => ({
+      id: s._id,
+      offering: s.offering,
+      type: s.type,
+      groupNumber: s.groupNumber,
+      day: s.day,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      room: s.room,
+      maxCapacity: s.maxCapacity,
+      remaining: Math.max(0, s.maxCapacity - (s.assignedCount ?? 0)),
+    })),
   };
 };
 module.exports = { create, withdraw, decide, list };

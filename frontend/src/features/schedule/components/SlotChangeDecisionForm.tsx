@@ -35,7 +35,10 @@ export function SlotChangeDecisionForm({
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED" | null>(
     null,
   );
-  const [replacement, setReplacement] = useState("");
+  // Start from the slot the student asked for, if they named one.
+  const [replacement, setReplacement] = useState(
+    request.requestedSlot?._id ?? "",
+  );
   const [response, setResponse] = useState("");
   const assigned = new Set(
     (schedule?.entries ?? []).flatMap((entry) =>
