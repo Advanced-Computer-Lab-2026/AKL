@@ -20,6 +20,7 @@ const { creditHoursOf } = require("../utils/creditHours");
 const { getCurrentTerm } = require("../utils/term");
 const { findClash } = require("./scheduleEntry.service");
 const { findLockingPlan } = require("./graduationPlanLock.service");
+const { calculateWorkflowStatuses } = require("./workflowStatus.service");
 
 const PRIMARY_SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
 const SLOT_FIELDS = [...PRIMARY_SLOT_FIELDS, "lectureSlot2", "tutorialSlot2", "labSlot2"];
@@ -254,13 +255,14 @@ const buildEntriesView = (entries, { slotById, courseById }) => {
 };
 
 const toView = async (schedule, student) => {
-  const [lookups, template, lockingPlan] = await Promise.all([
+  const [lookups, template, lockingPlan, calculated] = await Promise.all([
     loadEntryLookups([schedule.entries]),
     // A normal student's template is their tutorial (e.g. "T2"); advising schedules have none.
     schedule.template
       ? ScheduleTemplate.findById(schedule.template).select("templateIdentifier").lean()
       : null,
     schedule.scheduleType === ScheduleType.ADVISING ? findLockingPlan(student._id) : null,
+    calculateWorkflowStatuses([schedule]),
   ]);
   const { courses, week, daysOff } = buildEntriesView(schedule.entries, lookups);
 
@@ -270,6 +272,9 @@ const toView = async (schedule, student) => {
     term: schedule.term,
     scheduleType: schedule.scheduleType,
     workflowStatus: schedule.workflowStatus,
+    // What staff are shown (Req 59): the stored status refined by a pending approval or payment
+    // choice. The edit rules keep using `workflowStatus`.
+    calculatedStatus: calculated.get(String(schedule._id))?.workflowStatus ?? schedule.workflowStatus,
     groupNumber: schedule.groupNumber ?? null,
     tutorial: template?.templateIdentifier ?? null,
     courses,

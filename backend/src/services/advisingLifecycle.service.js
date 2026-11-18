@@ -6,6 +6,7 @@ const { assertCoursesUnchanged, dropDraftPlanOnReopen } = require("./graduationP
 const { notifyStudent } = require("./notification.service");
 const { countPendingForSchedule } = require("./slotChange.service");
 const { bachelorCourseIssues } = require("../utils/bachelorProject");
+const { getBachelorEligibility } = require("./bachelorEligibility.service");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
   const student = await R.studentFor(studentId, session);
@@ -61,6 +62,7 @@ const inspect = async ({ student, term, schedule }, session, complete = true) =>
     session,
     complete,
     schedule.reservedSlots,
+    { allowEmpty: R.hasBachelorProject(schedule) },
   );
   const issues = [...checked.issues];
   const add = (category, code, message, course) =>
@@ -88,9 +90,19 @@ const inspect = async ({ student, term, schedule }, session, complete = true) =>
         ? `With the bachelor project every other course is extra hours: the schedule has ${checked.totalHours} credit hours and ${extra} are covered by approved, settled extra-hours requests.`
         : `The schedule has ${checked.totalHours} credit hours, over this student's limit of ${limit} (${allowed} allowed${extra ? ` + ${extra} approved extra` : ""}${allowed + extra > MAX_HOURS ? `, capped at ${MAX_HOURS}` : ""}).`,
     );
-  if (withProject)
+  if (withProject) {
     for (const issue of bachelorCourseIssues(checked.courses))
       add(C.BACHELOR_PROJECT, issue.code, issue.message);
+    // Eligibility can change after the project was added (a grade is corrected, a course is
+    // removed from the catalogue), so it is checked again before the schedule moves on.
+    const eligibility = await getBachelorEligibility(student);
+    if (!eligibility.isEligible)
+      add(
+        C.BACHELOR_PROJECT,
+        "BACHELOR_NOT_ELIGIBLE",
+        `The student is no longer eligible for the bachelor project. ${eligibility.reasons.join(" ")} Fix that, or remove the project.`,
+      );
+  }
   for (const request of active)
     for (const entry of request.entries) {
       if (
@@ -144,6 +156,11 @@ const validate = async (context, session, complete = true, allowed) => {
   if (blocking) R.fail(blocking.message, blocking.code);
   return checked;
 };
+/** ", with your bachelor project in Spring" when the schedule has one, so the student hears of it. */
+const projectNote = (schedule) =>
+  schedule.bachelorProject?.season
+    ? `, with your bachelor project in ${schedule.bachelorProject.season === E.BachelorProjectSeason.WINTER ? "Winter" : "Spring"}`
+    : "";
 const log = async (actor, schedule, action, note, session) =>
   M.ActivityLog.create(
     [
@@ -162,7 +179,13 @@ const log = async (actor, schedule, action, note, session) =>
         details: {
           note,
           ...(action === "SCHEDULE_PROCESS" || action === "SCHEDULE_REOPEN"
-            ? { scheduleVersion: schedule.processingVersion }
+            ? {
+                scheduleVersion: schedule.processingVersion,
+                // Recorded with the processed schedule: the project has no course to enroll in.
+                ...(schedule.bachelorProject?.season
+                  ? { bachelorProject: schedule.bachelorProject.season }
+                  : {}),
+              }
             : {}),
         },
       },
@@ -269,8 +292,7 @@ const change = (actor, studentId, action, note) =>
         studentType: context.student.studentProfile?.studentType,
         type: E.NotificationType.ADVISING_SCHEDULE_READY_FOR_REVIEW,
         title: "Advising schedule ready for review",
-        message:
-          "Your advising schedule has been marked Ready for Student Review. You can review your assigned slots or request a slot change before processing.",
+        message: `Your advising schedule has been marked Ready for Student Review${projectNote(schedule)}. You can review your assigned slots or request a slot change before processing.`,
         related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
         session,
       });
@@ -280,8 +302,7 @@ const change = (actor, studentId, action, note) =>
         studentType: context.student.studentProfile?.studentType,
         type: E.NotificationType.SCHEDULE_PROCESSED,
         title: "Advising schedule processed",
-        message:
-          "Your advising schedule for the current term has been processed and finalized.",
+        message: `Your advising schedule for the current term has been processed and finalized${projectNote(schedule)}.`,
         related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
         session,
       });

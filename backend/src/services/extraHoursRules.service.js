@@ -337,6 +337,8 @@ const inspectEntries = async (
   session,
   complete = false,
   reserved = [],
+  // A schedule with the bachelor project may have no other course (Req 60: "up to four").
+  { allowEmpty = false } = {},
 ) => {
   const issues = [];
   const add = (category, code, message, course) =>
@@ -492,7 +494,7 @@ const inspectEntries = async (
         );
     }
   if (complete) {
-    if (!entries.length)
+    if (!entries.length && !allowEmpty)
       add(C.REQUIRED_SLOTS, "DRAFT_INCOMPLETE", "The schedule is empty.");
     const missingMandatory = [...mandatory].filter((id) => !seen.has(id));
     if (missingMandatory.length) {
@@ -534,6 +536,7 @@ const DRAFT_SAVE_ALLOWED = Object.freeze(
     // With a bachelor project the course mix is reported by validation and blocks marking ready.
     "BACHELOR_TOO_MANY_CORE",
     "BACHELOR_TOO_MANY_HUMANITIES",
+    "BACHELOR_NOT_ELIGIBLE",
     // Semesters 1–2 have no defined allowance: their drafts can still be
     // built and saved; the missing allowance blocks marking them ready.
     "ALLOWANCE_UNDEFINED",

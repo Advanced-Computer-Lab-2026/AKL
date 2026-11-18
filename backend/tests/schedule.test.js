@@ -11,6 +11,13 @@ jest.mock("../src/models", () => ({
   Course: { find: jest.fn() },
   CourseOffering: { find: jest.fn() },
   ActivityLog: { create: jest.fn() },
+  // No extra-hours request is waiting, so the calculated status (Req 59) is the stored one.
+  ExtraHoursRequest: {
+    find: jest.fn(() => {
+      const q = { select: () => q, lean: async () => [] };
+      return q;
+    }),
+  },
   // No graduation plan fixes the student's courses (graduationPlanLock.service.js).
   GraduationPlan: {
     findOne: jest.fn(() => {

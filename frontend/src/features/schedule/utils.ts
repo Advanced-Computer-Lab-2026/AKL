@@ -65,6 +65,15 @@ export function calendarSyncDisabledReason(
   return null;
 }
 
+/** "Bachelor project in Spring", or null when the schedule has none (Req 60). */
+export function bachelorProjectLabel(
+  schedule: Pick<ScheduleView, "bachelorProject">,
+) {
+  const season = schedule.bachelorProject?.season;
+  if (!season) return null;
+  return `Bachelor project in ${season === "WINTER" ? "Winter" : "Spring"}`;
+}
+
 /** "Group 1 · Tutorial 2", or just the parts the schedule has; null when it has neither. */
 export function scheduleGroupLabel(
   schedule: Pick<ScheduleView, "groupNumber" | "tutorial">,

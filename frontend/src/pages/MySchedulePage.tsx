@@ -4,6 +4,7 @@ import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   ScheduleExportActions,
+  bachelorProjectLabel,
   scheduleGroupLabel,
   useMySchedule,
   WeekScheduleCard,
@@ -33,7 +34,11 @@ export function MySchedulePage() {
     state.status === "ready" ? null : REASONS[state.status];
 
   const subtitle = schedule
-    ? [scheduleGroupLabel(schedule), formatStatus(schedule.workflowStatus)]
+    ? [
+        scheduleGroupLabel(schedule),
+        formatStatus(schedule.workflowStatus),
+        bachelorProjectLabel(schedule),
+      ]
         .filter(Boolean)
         .join(" · ")
     : state.status === "empty"

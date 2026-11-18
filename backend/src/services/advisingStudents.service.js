@@ -26,6 +26,7 @@ const {
   getPendingRequestTypesByStudent,
 } = require("../utils/pendingRequests");
 const { findAdvisingStudent } = require("./academicHistory.service");
+const { calculateWorkflowStatuses } = require("./workflowStatus.service");
 const { getCurrentTerm } = require("./term.service");
 
 /** Values of the `advisor` filter besides an advisor's id. */
@@ -288,9 +289,13 @@ const listAdvisingStudents = async (advisorId, query) => {
   const scheduleByStudent = new Map(
     schedules.map((schedule) => [String(schedule.student), schedule]),
   );
+  // Req 59: what a pending approval or payment choice does to the status is calculated here.
+  const calculated = await calculateWorkflowStatuses(schedules);
 
   const rows = students.map((student) => {
-    const schedule = scheduleByStudent.get(String(student._id));
+    const stored = scheduleByStudent.get(String(student._id));
+    const shown = stored && calculated.get(String(stored._id));
+    const schedule = stored && { ...stored, ...shown };
     const assignedAdvisor = getCurrentAdvisor(student.studentProfile?.advisorHistory);
 
     return {
@@ -361,11 +366,16 @@ const getAdvisingStudent = async (advisorId, studentId) => {
   const profile = student.studentProfile ?? {};
   const term = await getCurrentTerm();
 
-  const schedule = term
+  const stored = term
     ? await Schedule.findOne({ student: student._id, term: term._id })
         .select("scheduleType workflowStatus statusUpdatedAt")
         .lean()
     : null;
+  // Req 59: the status shown is calculated from the draft, pending approvals and payment choice.
+  const schedule = stored && {
+    ...stored,
+    ...(await calculateWorkflowStatuses([stored])).get(String(stored._id)),
+  };
 
   const currentAdvisor = (profile.advisorHistory ?? []).find((entry) => !entry.endedAt)
     ?.advisor;
