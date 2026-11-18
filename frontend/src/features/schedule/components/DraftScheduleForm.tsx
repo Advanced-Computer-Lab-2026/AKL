@@ -1,8 +1,7 @@
 import * as React from "react";
-import { CircleAlert, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
-import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,7 +23,8 @@ import {
   slotsOverlap,
 } from "../utils";
 import { CoursePicker } from "./CoursePicker";
-import { CreditHoursSummary } from "./CreditHoursSummary";
+import { creditLimit, CreditHoursSummary } from "./CreditHoursSummary";
+import { type DraftNotice, DraftNotices } from "./DraftNotices";
 import type { SlotPicks } from "./OfferingRow";
 import { ScheduleFormHeader } from "./ScheduleFormHeader";
 import { SchedulePreview } from "./SchedulePreview";
@@ -40,6 +40,10 @@ interface DraftScheduleFormProps {
   doneHref: string;
   /** Shown between the header and the course picker, e.g. the student's preferences. */
   context?: React.ReactNode;
+  /** Shown in the title instead of "Student". */
+  studentName?: string;
+  /** Major and semester, shown under the title. */
+  studentInfo?: string;
   /** Codes of the student's mandatory courses: preselected and not removable. */
   mandatoryCodes?: string[];
   /** The student's hour limits; the summary is hidden while null. */
@@ -72,11 +76,13 @@ function initialPicks(entries: TemplateEntry[]) {
 
 /** An advisor or coordinator builds an advising student's draft: courses, then each one's slots. */
 export function DraftScheduleForm({
-  options,
+  options: allOptions,
   studentId,
   entries,
   doneHref,
   context,
+  studentName,
+  studentInfo,
   mandatoryCodes = [],
   creditHours = null,
   heldSlotIds = [],
@@ -84,6 +90,11 @@ export function DraftScheduleForm({
   scheduledCourses = [],
   coursesFixedReason = null,
 }: DraftScheduleFormProps) {
+  // Courses not normally offered this term never appear.
+  const options = React.useMemo(
+    () => allOptions.filter((o) => o.isInSeason),
+    [allOptions],
+  );
   // Offering id -> why the student can't take it at all: these block saving,
   // so such courses are hidden/greyed out (absent when they can).
   const ineligible = React.useMemo(
@@ -105,6 +116,7 @@ export function DraftScheduleForm({
   const [isConfirmingCancel, setIsConfirmingCancel] = React.useState(false);
   const [chosenPicks, setPicks] = React.useState(() => initialPicks(entries));
   const { isSaving, error, submit, reset } = useFormSubmit();
+  const [isPreferencesOpen, setIsPreferencesOpen] = React.useState(false);
 
   const isMandatory = (option: OfferingOption) =>
     mandatoryCodes.includes(option.courseCode);
@@ -265,10 +277,66 @@ export function DraftScheduleForm({
     });
   };
 
+  const overLimit = creditHours
+    ? selectedHours - (creditLimit(creditHours) ?? Infinity)
+    : 0;
+  const notices: DraftNotice[] = [
+    ...unavailable.map(({ offering, label }) => ({
+      id: `unavailable-${offering}`,
+      tone: "error" as const,
+      text: (
+        <>
+          <b>{label}</b> is no longer offered. Remove it before marking the
+          draft ready.
+        </>
+      ),
+      action: { label: "Remove", onClick: () => toggle(offering, false) },
+    })),
+    ...ineligibleChosen.map(({ option, reasons }) => ({
+      id: `ineligible-${option.offering}`,
+      tone: "error" as const,
+      text: (
+        <>
+          <b>
+            {option.courseCode} {option.courseName}
+          </b>
+          : the student can't take it ({reasons.join("; ")}).
+        </>
+      ),
+      action: {
+        label: "Untick",
+        onClick: () => toggle(option.offering, false),
+      },
+    })),
+    ...(shownError
+      ? [
+          {
+            id: "error",
+            tone: "error" as const,
+            text: shownError,
+            onDismiss: overlapError || error ? dismissError : undefined,
+          },
+        ]
+      : []),
+    ...(overLimit > 0
+      ? [
+          {
+            id: "over-limit",
+            tone: "error" as const,
+            text: `${overLimit} h over the limit. Remove a course or request extra hours before marking ready.`,
+          },
+        ]
+      : []),
+    ...(coursesFixedReason
+      ? [{ id: "fixed", tone: "info" as const, text: coursesFixedReason }]
+      : []),
+  ];
+
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <ScheduleFormHeader
-        title="Student Draft Schedule"
+        title={studentName ? `${studentName}'s Draft Schedule` : "Student Draft Schedule"}
+        description={studentInfo}
         doneHref={doneHref}
         isSaveDisabled={isSaving}
         isSaving={isSaving}
@@ -291,93 +359,40 @@ export function DraftScheduleForm({
         }}
       />
 
-      {unavailable.length > 0 && (
-        <section
-          aria-label="Courses no longer offered"
-          className="flex shrink-0 flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-        >
-          <p>
-            {unavailable.length === 1 ? "This course's" : "These courses'"}{" "}
-            offering was unpublished after the draft was saved. The draft can
-            still be saved, but it can't be marked ready until{" "}
-            {unavailable.length === 1 ? "it is" : "they are"} removed (or
-            published again).
-          </p>
-          <ul className="flex flex-col gap-1.5">
-            {unavailable.map(({ offering, label }) => (
-              <li key={offering} className="flex items-center justify-between gap-3">
-                <span className="font-medium">{label}</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toggle(offering, false)}
-                >
-                  Remove
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* One card for everything about the draft: hours, preferences and what needs fixing. */}
+      <section
+        aria-label="Draft overview"
+        className="shrink-0 overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5">
+          {creditHours ? (
+            <CreditHoursSummary selected={selectedHours} summary={creditHours} />
+          ) : (
+            <span />
+          )}
+          {context && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={isPreferencesOpen}
+              onClick={() => setIsPreferencesOpen((open) => !open)}
+            >
+              Student preferences
+              <ChevronDown
+                aria-hidden
+                className={`transition-transform ${isPreferencesOpen ? "rotate-180" : ""}`}
+              />
+            </Button>
+          )}
+        </div>
+        <DraftNotices notices={notices} />
+        {context && isPreferencesOpen && (
+          <div className="border-t border-border p-4">{context}</div>
+        )}
+      </section>
 
-      {ineligibleChosen.length > 0 && (
-        <section
-          aria-label="Courses the student can't take"
-          className="flex shrink-0 flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-        >
-          <p>
-            The student isn't eligible for{" "}
-            {ineligibleChosen.length === 1 ? "this course" : "these courses"},
-            so the draft can't be saved until{" "}
-            {ineligibleChosen.length === 1 ? "it is" : "they are"} unticked.
-          </p>
-          <ul className="flex flex-col gap-1.5">
-            {ineligibleChosen.map(({ option, reasons }) => (
-              <li
-                key={option.offering}
-                className="flex items-center justify-between gap-3"
-              >
-                <span>
-                  <span className="font-medium">
-                    {option.courseCode} {option.courseName}
-                  </span>
-                  : {reasons.join("; ")}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toggle(option.offering, false)}
-                >
-                  Untick
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {incomplete && (
-        <Alert variant="info" className="shrink-0">
-          Unfinished: {incomplete} You can still save the draft and finish it
-          later.
-        </Alert>
-      )}
-
-      {coursesFixedReason && (
-        <Alert variant="info" className="shrink-0">
-          {coursesFixedReason}
-        </Alert>
-      )}
-
-      {context}
-
-      {creditHours && (
-        <CreditHoursSummary selected={selectedHours} summary={creditHours} />
-      )}
-
-      <div className="grid gap-6 xl:h-[calc(100svh-7rem)] xl:min-h-[32rem] xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+      <div className="grid gap-6 xl:h-[calc(100svh-7rem)] xl:min-h-128 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
         <CoursePicker
           options={[...options].sort(
             (a, b) => Number(isMandatory(b)) - Number(isMandatory(a)),
@@ -401,15 +416,15 @@ export function DraftScheduleForm({
             unavailable.length > 0 ||
             ineligibleChosen.length > 0
           }
-          // Only courses the student may take, unless "Show ineligible courses" is on.
+          // Only courses the student may take, unless "Show all courses" is on (then ineligible ones are greyed out with their reasons).
           isRecommended={
             eligibility
               ? (option) => !ineligible.has(option.offering)
               : undefined
           }
           getIneligibleReasons={(option) => ineligible.get(option.offering)}          filterLabels={{
-            showAll: `Show ineligible courses (${ineligible.size})`,
-            showFiltered: "Hide ineligible courses",
+            showAll: "Show all courses",
+            showFiltered: "Show eligible courses only",
             empty: "None of this term's courses are open to this student.",
           }}
           onPick={(offering, _index, slotId) =>
@@ -424,25 +439,6 @@ export function DraftScheduleForm({
 
         {/* Stacked: between the courses and the week. Side by side: above the week. */}
         <div className="flex min-h-0 flex-col gap-3">
-          {shownError && (
-            <div
-              role="alert"
-              className="flex shrink-0 items-start gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
-            >
-              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <p className="flex-1">{shownError}</p>
-              {(overlapError || error) && (
-                <button
-                  type="button"
-                  aria-label="Dismiss"
-                  className="shrink-0 rounded-sm opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  onClick={dismissError}
-                >
-                  <X className="size-4" />
-                </button>
-              )}
-            </div>
-          )}
           <SchedulePreview
             untitled
             parts={parts}

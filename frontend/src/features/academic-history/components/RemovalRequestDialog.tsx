@@ -20,6 +20,8 @@ export const REMOVAL_REASON_LABEL: Record<RemovalReason, string> = {
 interface RemovalRequestDialogProps {
   studentId: string;
   course: MandatoryCourse;
+  /** After a rejection: the dialog opens as a resubmission, starting from the earlier reason. */
+  rejectedReason?: RemovalReason;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called after the request is saved, so the list can reload. */
@@ -30,13 +32,16 @@ interface RemovalRequestDialogProps {
 export function RemovalRequestDialog({
   studentId,
   course,
+  rejectedReason,
   open,
   onOpenChange,
   onRequested,
 }: RemovalRequestDialogProps) {
   const { token } = useAuth();
   const { isSaving, submit } = useFormSubmit();
-  const [reason, setReason] = React.useState<RemovalReason>("MAKEUP_ELIGIBILITY");
+  const [reason, setReason] = React.useState<RemovalReason>(
+    rejectedReason ?? "MAKEUP_ELIGIBILITY",
+  );
   const [note, setNote] = React.useState("");
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
@@ -50,11 +55,15 @@ export function RemovalRequestDialog({
         });
       } catch (caught) {
         toast.error(
-          caught instanceof Error ? caught.message : "Could not send the request.",
+          caught instanceof Error
+            ? caught.message
+            : "Could not send the request.",
         );
         return;
       }
-      toast.success(`Removal of ${course.courseCode} requested.`);
+      toast.success(
+        `Removal of ${course.courseCode} ${rejectedReason ? "resubmitted" : "requested"}.`,
+      );
       onOpenChange(false);
       onRequested();
     });
@@ -65,8 +74,7 @@ export function RemovalRequestDialog({
       open={open}
       onOpenChange={onOpenChange}
       overline={course.courseCode}
-      title="Request removal"
-      subtitle="A coordinator approves or rejects the request. The course stays mandatory until then."
+      title={rejectedReason ? "Resubmit removal request" : "Request removal"}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <SelectField
@@ -98,7 +106,11 @@ export function RemovalRequestDialog({
             Cancel
           </Button>
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? "Sending…" : "Send request"}
+            {isSaving
+              ? "Sending…"
+              : rejectedReason
+                ? "Resubmit request"
+                : "Send request"}
           </Button>
         </div>
       </form>

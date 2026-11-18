@@ -18,6 +18,8 @@ interface ProcessScheduleFormProps {
   validation: ResourceState<ScheduleValidation>;
   /** Called once processed, so the schedule can reload. */
   onProcessed: () => void;
+  /** Renders without its own card, to sit inside the validation card. */
+  embedded?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function ProcessScheduleForm({
   studentId,
   validation,
   onProcessed,
+  embedded = false,
 }: ProcessScheduleFormProps) {
   const { token } = useAuth();
   const [isConfirming, setIsConfirming] = React.useState(false);
@@ -43,7 +46,7 @@ export function ProcessScheduleForm({
       : validation.status === "error"
         ? "The schedule couldn't be checked, so it can't be processed yet."
         : issueCount > 0
-          ? `Resolve the ${issueCount} ${issueCount === 1 ? "issue" : "issues"} listed under Validation first.`
+          ? `Resolve the ${issueCount} ${issueCount === 1 ? "issue" : "issues"} listed above first.`
           : null;
 
   const handleConfirm = () => {
@@ -56,8 +59,8 @@ export function ProcessScheduleForm({
     });
   };
 
-  return (
-    <SectionCard title="Process schedule" className="shrink-0">
+  const body = (
+    <>
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           Finalizes this schedule: the student is enrolled in its courses, and
@@ -72,7 +75,9 @@ export function ProcessScheduleForm({
               setIsConfirming(true);
             }}
             disabled={isBlocked}
-            aria-describedby={blockedReason ? "process-blocked-reason" : undefined}
+            aria-describedby={
+              blockedReason ? "process-blocked-reason" : undefined
+            }
           >
             Process schedule
           </Button>
@@ -99,6 +104,13 @@ export function ProcessScheduleForm({
         error={error}
         onConfirm={handleConfirm}
       />
+    </>
+  );
+  return embedded ? (
+    body
+  ) : (
+    <SectionCard title="Process schedule" className="shrink-0">
+      {body}
     </SectionCard>
   );
 }

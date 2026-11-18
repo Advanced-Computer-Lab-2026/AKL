@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -23,13 +22,24 @@ const STATUS_TONE = {
   REJECTED: "off",
 } as const;
 
+/** The request's status as a pill. */
+export function RemovalStatusPill({
+  status,
+}: {
+  status: RemovalRequestRow["status"];
+}) {
+  return (
+    <StatusPill tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</StatusPill>
+  );
+}
+
 interface RemovalStatusDialogProps {
   request: RemovalRequestRow;
   /** Reloads the list after a decision. */
   onDecided: () => void;
 }
 
-/** The request's status; selecting it opens a small dialog to approve or reject it with a response note. */
+/** A "View details" button that opens a small dialog to approve or reject it with a response note. */
 export function RemovalStatusDialog({
   request,
   onDecided,
@@ -60,25 +70,10 @@ export function RemovalStatusDialog({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label={`${STATUS_LABEL[request.status]}: open request`}
-        className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <StatusPill tone={STATUS_TONE[request.status]}>
-          {STATUS_LABEL[request.status]}
-        </StatusPill>
-        <ChevronDown
-          aria-hidden="true"
-          className="size-4 text-muted-foreground"
-        />
-      </button>
-      <Dialog
-        open={isOpen}
-        onOpenChange={setIsOpen}
-        title="Removal request"
-      >
+      <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
+        View details
+      </Button>
+      <Dialog open={isOpen} onOpenChange={setIsOpen} title="Removal request">
         <div className="flex flex-col gap-3 text-sm">
           {request.note && (
             <p>

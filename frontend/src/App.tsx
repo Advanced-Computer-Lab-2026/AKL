@@ -74,7 +74,6 @@ import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
-import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 
@@ -260,10 +259,6 @@ export function App() {
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}
                 />
-                <Route
-                  path="/coordinator/assignments"
-                  element={<StudentAssignmentPage />}
-                />
               </>
             )}
             {role === "ADMINISTRATOR" && (
@@ -344,10 +339,6 @@ export function App() {
                 <Route
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}
-                />
-                <Route
-                  path="/coordinator/assignment"
-                  element={<StudentAssignmentPage />}
                 />
               </>
             )}
