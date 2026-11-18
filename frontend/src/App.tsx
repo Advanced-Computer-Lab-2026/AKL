@@ -40,6 +40,7 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
+import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
 import { CoordinatorGraduationPlansPage } from "@/pages/CoordinatorGraduationPlansPage";
 import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
