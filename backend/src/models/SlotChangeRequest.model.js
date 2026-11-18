@@ -15,6 +15,8 @@ const schema = new mongoose.Schema(
     componentType: { type: String, enum: values("SlotType") },
     slotField: String,
     currentSlot: ref("SlotGroup", true),
+    /** The slot the student would like instead (optional; staff still choose the replacement). */
+    requestedSlot: ref("SlotGroup"),
     note: { type: String, trim: true, maxlength: 2000 },
     preferenceNote: { type: String, trim: true, maxlength: 2000 },
     status: { type: String, enum: values("SlotChangeStatus"), required: true, default: "PENDING" },

@@ -43,7 +43,7 @@ export function SlotChangeRequestCard({
     minute: "2-digit",
   });
   return (
-    <article className="min-w-0 rounded-xl border border-border p-4 sm:p-5">
+    <article className="@container min-w-0 rounded-xl border border-border p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold">
@@ -57,13 +57,21 @@ export function SlotChangeRequestCard({
         </div>
         <StatusPill tone={status.tone}>{status.label}</StatusPill>
       </header>
-      <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+      <dl className="mt-4 grid gap-4 text-sm @lg:grid-cols-2">
         <div>
           <dt className="font-semibold">Current assigned slot</dt>
           <dd className="mt-1 text-muted-foreground">
             {slotLabel(request.currentSlot)}
           </dd>
         </div>
+        {request.requestedSlot && (
+          <div>
+            <dt className="font-semibold">Requested slot</dt>
+            <dd className="mt-1 text-muted-foreground">
+              {slotLabel(request.requestedSlot)}
+            </dd>
+          </div>
+        )}
         {request.status === "APPROVED" && (
           <div>
             <dt className="font-semibold">Approved replacement slot</dt>
@@ -73,7 +81,7 @@ export function SlotChangeRequestCard({
           </div>
         )}
         {request.preferenceNote && (
-          <div className="sm:col-span-2">
+          <div className="@lg:col-span-2">
             <dt className="font-semibold">Preference note</dt>
             <dd className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
               {request.preferenceNote}
@@ -81,7 +89,7 @@ export function SlotChangeRequestCard({
           </div>
         )}
         {request.response && (
-          <div className="rounded-lg bg-muted p-3 sm:col-span-2">
+          <div className="rounded-lg bg-muted p-3 @lg:col-span-2">
             <dt className="font-semibold">Advisor / Coordinator response</dt>
             <dd className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
               {request.response}

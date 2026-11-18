@@ -43,6 +43,8 @@ export interface SlotChangeRequest {
   componentType: SlotType;
   currentSlot: RequestSlot | null;
   replacementSlot?: RequestSlot | null;
+  /** The slot the student asked to change to, if they named one. */
+  requestedSlot?: RequestSlot | null;
   preferenceNote: string;
   createdAt: string;
   status: SlotChangeStatus;
@@ -53,6 +55,8 @@ export interface SlotChangeRequestList {
   requests: SlotChangeRequest[];
   canRequest: boolean;
   advisingDeadline: string | null;
+  /** Every slot of the schedule's offerings, for choosing the slot to change to. */
+  slotOptions?: (SlotOption & { offering: string })[];
 }
 
 export interface ScheduleView {

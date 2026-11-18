@@ -14,6 +14,7 @@ module.exports = {
     courseId: objectId("Course"),
     componentType: z.enum(Object.values(SlotType)),
     currentSlotId: objectId("Current slot"),
+    requestedSlotId: objectId("Requested slot").optional(),
     preferenceNote: z.string().trim().max(2000).optional(),
   }),
   decision: z
