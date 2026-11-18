@@ -3,6 +3,11 @@ const M = require("../models");
 const E = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { SLOT_FIELDS, findClash } = require("./scheduleEntry.service");
+const {
+  isOnProbation,
+  probationAllowanceFor,
+  standardAllowanceFor,
+} = require("../utils/creditHours");
 const fail = (message, code = "EXTRA_HOURS_INVALID", status = 409) => {
   throw new AppError(message, status, code);
 };
@@ -67,27 +72,15 @@ const termFor = async (termId, session, checkDeadline = true) => {
   return term;
 };
 const allowance = (profile) => {
-  const semester = profile.currentSemester;
-  const standard =
-    semester >= 8
-      ? 24
-      : semester === 7
-        ? 28
-        : semester >= 5
-          ? 30
-          : semester >= 3
-            ? 34
-            : null;
+  const standard = standardAllowanceFor(profile.currentSemester);
   if (standard === null)
     fail(
       "The requirements do not define an allowance for semesters 1–2.",
       "ALLOWANCE_UNDEFINED",
     );
-  const probation =
-    profile.academicStanding === E.AcademicStanding.PROBATION ||
-    profile.gpa >= 3.7;
+  const probation = isOnProbation(profile);
   return {
-    standard: probation ? Math.ceil(standard * 0.75) : standard,
+    standard: probation ? probationAllowanceFor(standard) : standard,
     probation,
   };
 };

@@ -17,6 +17,7 @@
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
     "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
     "test:slot-changes": "node --test tests/slotChange.integration.cjs",
+    "test:advising-summary": "node --test tests/advisingSummary.integration.cjs",
     "stripe:listen": "node src/scripts/stripeListen.js"
   },
   "keywords": [],

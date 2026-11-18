@@ -275,3 +275,36 @@ Needs `npm run seed` first. `npm run seed:slot-changes` (from `backend/`) adds r
 ### Tests
 
 `npm test` covers the validators, the comparison rules and route access. `npm run test:slot-changes` runs the integration suite (scoping, search and filters, the transaction, the last-seat race) on a disposable MongoDB replica set; set `INTEGRATION_MONGODB_URI` (a replica set whose database name contains `integration-test`) to use one you already have instead of mongodb-memory-server.
+
+## Advising summary: credit hours and bachelor-project eligibility (Req 59)
+
+An Advisor, Coordinator or Administrator sees an advising student's advising reason, credit-hour allowance, schedule status and bachelor-project eligibility. Everything is worked out by the system from the student's record; nothing is chosen by hand.
+
+### Rules
+
+- **Allowance by semester:** 34 hours for semesters 3-4, 30 for 5-6, 28 for 7 and 24 from 8. The requirements define none for semesters 1-2, so the summary says so instead of inventing one.
+- **Probation:** a student is on probation when their academic standing is probation or their GPA is 3.70 or above (a higher GPA is worse on the GUC scale). A probation student gets 25% fewer hours, rounded up (34 -> 26, 30 -> 23, 28 -> 21, 24 -> 18), and can't receive extra hours. The schedule's hour limit uses the same rule (`utils/creditHours.js`).
+- **Schedule status:** this term's workflow status and last update, calculated from the draft, approvals, settlement and processing (`NOT_STARTED` when there is no schedule yet).
+- **Bachelor project:** the student must have completed every course of semesters 1-6 of their major (electives left out) and every English course: AS 102, SM 101, CPS 402 and RPW 401, as on the requirement sheet's curriculum tab. One or two failed courses from semesters 1-6 are allowed when all the English courses are complete. A course never taken, unattended or still in progress is not complete and is not excused; a failed English course is never excused. The summary lists what is missing.
+
+### API
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/students/:studentId/advising-summary` | Advisor (active), Coordinator, Administrator. Returns `{ student, advisingReason, term, schedule: { workflowStatus, lastUpdatedAt, blockingStep }, creditHours: { semester, standard, allowed, isReduced, probation, canReceiveExtraHours, maxHours }, bachelorProject: { isEligible, summary, reasons, english, failedCourses, notCompletedCourses, completedCount, totalCount, maxFailedAllowed } }`. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `INVALID_STUDENT_ID` | `:studentId` is not a valid id |
+| 403 | `FORBIDDEN` / `ADVISOR_NOT_ACTIVE` | A student, or an advisor removed from the advising system |
+| 404 | `STUDENT_NOT_FOUND` | Not an advising student |
+
+### Frontend
+
+The "Credit hours and bachelor project" card sits on an advising student's Details page for all three roles (`/advisor/students/:studentId`, `/coordinator/students/:studentId`, `/admin/students/:studentId`), under the cards that already show the advising reason and the schedule status.
+
+### Try it
+
+After `npm run seed` and `npm run seed:records`: Yasmin Hosny (one failed course, eligible), Nermine Salah (three failed courses, not eligible), Tarek El-Sayed (probation: 24 -> 18 hours), Laila Mahmoud (semester 4, nowhere near eligible).
+
+`npm test` covers the rules; `npm run test:advising-summary` runs the integration suite (same options as `test:slot-changes`).
