@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Download } from "lucide-react";
+import { Popover } from "@base-ui/react/popover";
+import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -21,6 +22,7 @@ import { formatFullDateTime } from "@/lib/relativeTime";
 import { saveFile } from "@/lib/saveFile";
 
 import {
+  downloadScheduleHistoryCsv,
   downloadScheduleHistoryPdf,
   fetchScheduleHistory,
   type ScheduleHistoryRow,
@@ -40,7 +42,10 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
   });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
-  const [isExporting, setIsExporting] = React.useState(false);
+  const [exportFormat, setExportFormat] = React.useState<"csv" | "pdf" | null>(
+    null,
+  );
+  const [exportMenuOpen, setExportMenuOpen] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
   const params = new URLSearchParams(
     Object.entries({
@@ -65,31 +70,34 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
   if (studentId) exportParams.set("studentId", studentId);
   const exportQueryString = exportParams.toString();
   const exportQuery = exportQueryString ? `?${exportQueryString}` : "";
+  const isExporting = exportFormat !== null;
   const setSearch = React.useCallback((q: string) => {
     setFilters((current) => ({ ...current, q }));
     setPage(1);
   }, []);
-  const exportHistory = async () => {
-    setIsExporting(true);
+  const exportHistory = async (format: "csv" | "pdf") => {
+    setExportFormat(format);
+    setExportMenuOpen(false);
     setExportError(null);
     try {
-      const { blob, fileName } = await downloadScheduleHistoryPdf(
-        token,
-        exportQuery,
-      );
+      const download =
+        format === "pdf"
+          ? downloadScheduleHistoryPdf
+          : downloadScheduleHistoryCsv;
+      const { blob, fileName } = await download(token, exportQuery);
       saveFile(
         blob,
         fileName ??
-          `schedule-history-${studentId ? "student" : "all-students"}.pdf`,
+          `schedule-history-${studentId ? "student" : "all-students"}.${format}`,
       );
     } catch (caught) {
       setExportError(
         caught instanceof ApiError
           ? caught.message
-          : "The PDF couldn't be downloaded. Please try again.",
+          : `The ${format.toUpperCase()} couldn't be downloaded. Please try again.`,
       );
     } finally {
-      setIsExporting(false);
+      setExportFormat(null);
     }
   };
   const clearFilters = () => {
@@ -215,15 +223,55 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
             isTitleVisible={Boolean(studentId)}
             description={`${meta.total} ${meta.total === 1 ? "action" : "actions"}`}
             aside={
-              <Button
-                variant="outline"
-                disabled={isExporting}
-                aria-busy={isExporting}
-                onClick={exportHistory}
+              <Popover.Root
+                open={exportMenuOpen}
+                onOpenChange={setExportMenuOpen}
               >
-                {isExporting ? <Spinner /> : <Download />}
-                {isExporting ? "Preparing PDF…" : "Export PDF"}
-              </Button>
+                <Popover.Trigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isExporting}
+                      aria-busy={isExporting}
+                    />
+                  }
+                >
+                  {isExporting ? <Spinner /> : <Download />}
+                  Export
+                  <ChevronDown aria-hidden="true" />
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner
+                    side="bottom"
+                    align="end"
+                    sideOffset={4}
+                    className="z-50"
+                  >
+                    <Popover.Popup className="min-w-40 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                      <Popover.Title className="sr-only">
+                        Export format
+                      </Popover.Title>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                        onClick={() => void exportHistory("csv")}
+                      >
+                        <FileSpreadsheet aria-hidden="true" />
+                        Export CSV
+                      </button>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                        onClick={() => void exportHistory("pdf")}
+                      >
+                        <FileText aria-hidden="true" />
+                        Export PDF
+                      </button>
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
             }
             footer={
               meta.total > 0 ? (

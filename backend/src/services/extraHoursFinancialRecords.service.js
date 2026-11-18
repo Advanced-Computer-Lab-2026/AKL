@@ -107,6 +107,7 @@ const rowFromGatewayAttempt = (attempt) => ({
 const list = async (
   actor,
   { page = 1, limit = 20, q, from, to, settlementOption, status } = {},
+  { all = false } = {},
 ) => {
   if (![Role.COORDINATOR, Role.ADMINISTRATOR].includes(actor.role)) {
     throw new AppError(
@@ -161,29 +162,36 @@ const list = async (
     path: "request",
     select: "requestedHours items.code",
   };
+  const settlementQuery = ExtraHoursSettlement.find(settlementFilter).sort({
+    updatedAt: -1,
+    _id: -1,
+  });
+  const gatewayAttemptQuery = includeGatewayAttempts
+    ? GatewayAttempt.find(gatewayAttemptFilter).sort({
+        updatedAt: -1,
+        _id: -1,
+      })
+    : null;
+  if (!all) {
+    settlementQuery.limit(perSourceLimit);
+    gatewayAttemptQuery?.limit(perSourceLimit);
+  }
   const [settlementTotal, gatewayAttemptTotal, settlements, gatewayAttempts] =
     await Promise.all([
       ExtraHoursSettlement.countDocuments(settlementFilter),
       includeGatewayAttempts
         ? GatewayAttempt.countDocuments(gatewayAttemptFilter)
         : 0,
-      ExtraHoursSettlement.find(settlementFilter)
-        .sort({ updatedAt: -1, _id: -1 })
-        .limit(perSourceLimit)
-        .populate(populateStudent)
-        .populate(populateRequest)
-        .lean(),
-      includeGatewayAttempts
-        ? GatewayAttempt.find(gatewayAttemptFilter)
-            .sort({ updatedAt: -1, _id: -1 })
-            .limit(perSourceLimit)
+      settlementQuery.populate(populateStudent).populate(populateRequest).lean(),
+      gatewayAttemptQuery
+        ? gatewayAttemptQuery
             .populate(populateStudent)
             .populate(populateRequest)
             .lean()
         : [],
     ]);
 
-  const records = [
+  const sortedRecords = [
     ...settlements.map(rowFromSettlement),
     ...gatewayAttempts.map(rowFromGatewayAttempt),
   ]
@@ -191,9 +199,12 @@ const list = async (
       const dateOrder =
         new Date(right.date).getTime() - new Date(left.date).getTime();
       return dateOrder || right.id.localeCompare(left.id);
-    })
-    .slice(offset, offset + limit);
+    });
+  const records = all
+    ? sortedRecords
+    : sortedRecords.slice(offset, offset + limit);
 
+  if (all) return records;
   return {
     data: records,
     meta: {
@@ -204,4 +215,6 @@ const list = async (
   };
 };
 
-module.exports = { list };
+const listForExport = (actor, filters) => list(actor, filters, { all: true });
+
+module.exports = { list, listForExport };

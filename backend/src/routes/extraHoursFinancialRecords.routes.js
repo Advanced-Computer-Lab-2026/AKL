@@ -8,6 +8,22 @@ const querySchema = require("../validators/extraHoursFinancialRecords.validator"
 const controller = require("../controllers/extraHoursFinancialRecords.controller");
 
 router.get(
+  "/export/pdf",
+  authenticate,
+  requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
+  validate(querySchema, "query"),
+  asyncHandler(controller.exportPdf),
+);
+
+router.get(
+  "/export",
+  authenticate,
+  requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
+  validate(querySchema, "query"),
+  asyncHandler(controller.exportCsv),
+);
+
+router.get(
   "/",
   authenticate,
   requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),

@@ -1,5 +1,8 @@
 import * as React from "react";
+import { Popover } from "@base-ui/react/popover";
+import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
 
+import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { DateRangeField } from "@/components/DateRangeField";
 import { Dialog } from "@/components/Dialog";
@@ -9,7 +12,9 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { SelectField } from "@/components/SelectField";
+import { Spinner } from "@/components/Spinner";
 import { StatusPill } from "@/components/StatusPill";
+import { Button } from "@/components/ui/button";
 import {
   SETTLEMENT_OPTION_LABEL,
   SETTLEMENT_STATUS_LABEL,
@@ -17,10 +22,14 @@ import {
 } from "@/features/extra-hours/labels";
 import { formatEgp } from "@/features/extra-hours/requestRules";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useAuth } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { formatFullDateTime } from "@/lib/relativeTime";
+import { saveFile } from "@/lib/saveFile";
 
 import {
+  downloadExtraHoursFinancialRecords,
   fetchExtraHoursFinancialRecords,
   type ExtraHoursFinancialRecord,
 } from "../api";
@@ -153,6 +162,7 @@ const createColumns = (
 ];
 
 export function ExtraHoursFinancialRecordsList() {
+  const { token } = useAuth();
   const [selectedRecord, setSelectedRecord] =
     React.useState<ExtraHoursFinancialRecord | null>(null);
   const [filters, setFilters] = React.useState({
@@ -164,6 +174,11 @@ export function ExtraHoursFinancialRecordsList() {
   });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
+  const [exportFormat, setExportFormat] = React.useState<"csv" | "pdf" | null>(
+    null,
+  );
+  const [exportMenuOpen, setExportMenuOpen] = React.useState(false);
+  const [exportError, setExportError] = React.useState<string | null>(null);
   const params = new URLSearchParams(
     Object.entries({
       ...filters,
@@ -175,6 +190,33 @@ export function ExtraHoursFinancialRecordsList() {
     fetchExtraHoursFinancialRecords,
     params.toString(),
   );
+  const exportParams = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value),
+  );
+  const exportQueryString = exportParams.toString();
+  const exportQuery = exportQueryString ? `?${exportQueryString}` : "";
+  const isExporting = exportFormat !== null;
+  const exportRecords = async (format: "csv" | "pdf") => {
+    setExportFormat(format);
+    setExportMenuOpen(false);
+    setExportError(null);
+    try {
+      const { blob, fileName } = await downloadExtraHoursFinancialRecords(
+        token,
+        exportQuery,
+        format,
+      );
+      saveFile(blob, fileName ?? `extra-hours-financial-records.${format}`);
+    } catch (caught) {
+      setExportError(
+        caught instanceof ApiError
+          ? caught.message
+          : `The ${format.toUpperCase()} couldn't be downloaded. Please try again.`,
+      );
+    } finally {
+      setExportFormat(null);
+    }
+  };
   const setSearch = React.useCallback((q: string) => {
     setFilters((current) => ({ ...current, q }));
     setPage(1);
@@ -270,6 +312,57 @@ export function ExtraHoursFinancialRecordsList() {
           <ListPanel
             title="Extra-hours financial records"
             description={`${meta.total} ${meta.total === 1 ? "record" : "records"}`}
+            aside={
+              <Popover.Root
+                open={exportMenuOpen}
+                onOpenChange={setExportMenuOpen}
+              >
+                <Popover.Trigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isExporting || meta.total === 0}
+                      aria-busy={isExporting}
+                    />
+                  }
+                >
+                  {isExporting ? <Spinner /> : <Download />}
+                  Export
+                  <ChevronDown aria-hidden="true" />
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner
+                    side="bottom"
+                    align="end"
+                    sideOffset={4}
+                    className="z-50"
+                  >
+                    <Popover.Popup className="min-w-40 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                      <Popover.Title className="sr-only">
+                        Export format
+                      </Popover.Title>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                        onClick={() => void exportRecords("csv")}
+                      >
+                        <FileSpreadsheet aria-hidden="true" />
+                        Export CSV
+                      </button>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                        onClick={() => void exportRecords("pdf")}
+                      >
+                        <FileText aria-hidden="true" />
+                        Export PDF
+                      </button>
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
+            }
             footer={
               meta.total > meta.limit ? (
                 <Pagination
@@ -283,6 +376,7 @@ export function ExtraHoursFinancialRecordsList() {
               ) : undefined
             }
           >
+            {exportError && <Alert>{exportError}</Alert>}
             {items.length === 0 ? (
               <ListEmptyState
                 message={

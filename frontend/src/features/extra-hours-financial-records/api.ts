@@ -1,4 +1,4 @@
-import { apiRequestPage } from "@/lib/api";
+import { apiDownload, apiRequestPage } from "@/lib/api";
 
 import type {
   SettlementOption,
@@ -28,4 +28,16 @@ export function fetchExtraHoursFinancialRecords(token: string, query: string) {
     `/extra-hours/financial-records?${query}`,
     { token },
   );
+}
+
+export function downloadExtraHoursFinancialRecords(
+  token: string | null,
+  query: string,
+  format: "csv" | "pdf",
+) {
+  const exportPath =
+    format === "pdf"
+      ? "/extra-hours/financial-records/export/pdf"
+      : "/extra-hours/financial-records/export";
+  return apiDownload(`${exportPath}${query}`, { token });
 }

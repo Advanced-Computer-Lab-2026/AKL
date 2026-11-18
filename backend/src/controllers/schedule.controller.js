@@ -95,6 +95,47 @@ const exportScheduleHistory = async (req, res) => {
     .send(pdf);
 };
 
+const csvCell = (value) => {
+  const text = value == null ? "" : String(value);
+  const safeText = /^[\t\r\n ]*[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replace(/"/g, '""')}"`;
+};
+
+const exportScheduleHistoryCsv = async (req, res) => {
+  const { rows } = await scheduleHistory.listForExport(req.user, req.query);
+  const csvRows = [
+    [
+      "Student",
+      "Student ID",
+      "Action",
+      "Schedule version",
+      "Staff member",
+      "Staff email",
+      "Staff role",
+      "Date and time (UTC)",
+      "Reopening reason",
+    ],
+    ...rows.map((row) => [
+      row.student.fullName,
+      row.student.studentId,
+      row.action === "PROCESSED" ? "Processed" : "Reopened",
+      row.scheduleVersion,
+      row.staff.fullName,
+      row.staff.email,
+      row.staff.role,
+      new Date(row.createdAt).toISOString(),
+      row.reason,
+    ]),
+  ];
+  const csv = csvRows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  res
+    .type("text/csv; charset=utf-8")
+    .attachment(
+      `schedule-history-${req.query.studentId ? "student" : "all-students"}.csv`,
+    )
+    .send(`\uFEFF${csv}`);
+};
+
 const markReady = async (req, res) => {
   await schedules.markReadyForStudentReview(req.user, req.params.studentId);
   res.json({ success: true, data: { workflowStatus: "READY_FOR_STUDENT_REVIEW" } });
@@ -112,6 +153,7 @@ const saveDraft = async (req, res) => {
 module.exports = {
   getScheduleHistory,
   exportScheduleHistory,
+  exportScheduleHistoryCsv,
   saveDraft,
   markReady,
   createGroup,

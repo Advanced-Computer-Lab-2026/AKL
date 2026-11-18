@@ -33,3 +33,10 @@ export function downloadScheduleHistoryPdf(
 ) {
   return apiDownload(`/schedules/history/export${query}`, { token });
 }
+
+export function downloadScheduleHistoryCsv(
+  token: string | null,
+  query: string,
+) {
+  return apiDownload(`/schedules/history/export/csv${query}`, { token });
+}

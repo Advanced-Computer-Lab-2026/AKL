@@ -198,6 +198,18 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
     "schedule-history-student.pdf",
   );
   expect(studentHistoryPdf.body.subarray(0, 5).toString()).toBe("%PDF-");
+  const studentHistoryCsv = await request(app)
+    .get(
+      `/api/schedules/history/export/csv?studentId=${f.users.student._id}&action=REOPENED`,
+    )
+    .set(auth(f.users.coordinator));
+  expect(studentHistoryCsv.status).toBe(200);
+  expect(studentHistoryCsv.headers["content-type"]).toMatch(/text\/csv/);
+  expect(studentHistoryCsv.headers["content-disposition"]).toContain(
+    "schedule-history-student.csv",
+  );
+  expect(studentHistoryCsv.text).toContain('"Reopened"');
+  expect(studentHistoryCsv.text).not.toContain('"Processed"');
   const studentExport = await scheduleHistory.listForExport(
     f.users.coordinator,
     { studentId: String(f.users.student._id), action: "REOPENED" },
@@ -278,6 +290,31 @@ test("coordinators and administrators can page through extra-hours financial rec
   expect(byReferenceAndStatus.body.data[0].reference).toBe(
     "failed-gateway-attempt",
   );
+  const exportedFilteredRecords = await request(app)
+    .get(
+      "/api/extra-hours/financial-records/export?q=failed-gateway-attempt&settlementOption=GATEWAY&status=FAILED&page=2&limit=1",
+    )
+    .set(auth(f.users.coordinator));
+  expect(exportedFilteredRecords.status).toBe(200);
+  expect(exportedFilteredRecords.headers["content-type"]).toMatch(/text\/csv/);
+  expect(exportedFilteredRecords.headers["content-disposition"]).toContain(
+    "extra-hours-financial-records.csv",
+  );
+  expect(exportedFilteredRecords.text).toContain('"failed-gateway-attempt"');
+  expect(exportedFilteredRecords.text).not.toContain(settlement.reference);
+  const exportedFilteredPdf = await request(app)
+    .get(
+      "/api/extra-hours/financial-records/export/pdf?q=failed-gateway-attempt&settlementOption=GATEWAY&status=FAILED",
+    )
+    .set(auth(f.users.coordinator));
+  expect(exportedFilteredPdf.status).toBe(200);
+  expect(exportedFilteredPdf.headers["content-type"]).toMatch(
+    /application\/pdf/,
+  );
+  expect(exportedFilteredPdf.headers["content-disposition"]).toContain(
+    "extra-hours-financial-records.pdf",
+  );
+  expect(exportedFilteredPdf.body.subarray(0, 5).toString()).toBe("%PDF-");
   const recentDates = `from=${new Date(Date.now() - 60000).toISOString().slice(0, 10)}&to=${new Date(Date.now() + 60000).toISOString().slice(0, 10)}`;
   const byDate = await searchFinancialRecords(recentDates);
   expect(byDate.body.meta.total).toBe(2);
@@ -302,6 +339,10 @@ test("coordinators and administrators can page through extra-hours financial rec
     .get("/api/extra-hours/financial-records")
     .set(auth(f.users.student));
   expect(forbidden.status).toBe(403);
+  const forbiddenExport = await request(app)
+    .get("/api/extra-hours/financial-records/export")
+    .set(auth(f.users.student));
+  expect(forbiddenExport.status).toBe(403);
 });
 
 test("a course already ticked in the draft past the allowance can be requested; payment keeps its entry and seat", async () => {
