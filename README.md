@@ -308,3 +308,40 @@ The "Credit hours and bachelor project" card sits on an advising student's Detai
 After `npm run seed` and `npm run seed:records`: Yasmin Hosny (one failed course, eligible), Nermine Salah (three failed courses, not eligible), Tarek El-Sayed (probation: 24 -> 18 hours), Laila Mahmoud (semester 4, nowhere near eligible).
 
 `npm test` covers the rules; `npm run test:advising-summary` runs the integration suite (same options as `test:slot-changes`).
+
+## Bachelor project (Req 60)
+
+An Advisor or Coordinator adds the bachelor project to an eligible advising student's schedule and chooses whether it is taken in Winter or Spring (Req 59 decides who is eligible). The project is a marker on the schedule (`schedules.bachelorProject`, see `backend/docs/SchemaPlan.md`, section 7.2), not a course: it holds no slot or seat.
+
+### Rules
+
+- **Who and when:** only an eligible student (Req 59), and only while the schedule is a draft (not started, draft or reopened) within the advising period. A student with no schedule yet gets a draft that holds just the project. Choosing another season changes it; choosing the same one changes nothing. It can be removed again while the schedule is a draft. Every change is in the audit log.
+- **Extra hours:** the project uses the student's whole credit-hour allowance, so every other course is extra hours and follows the existing approval and payment flow. The schedule's usable hours are the settled extra hours (never more than 34), and an extra-hours request isn't limited to allowance + 3. Approval alone adds nothing; the hours become usable once the student pays or defers. Probation students can't receive extra hours at all.
+- **Course mix:** at most two core courses and two humanities, so at most four courses with the project. Humanities are German courses (`DE ...`), Seminar, Introduction to Management and Project Management; any other course counts as core. A schedule that breaks this can be saved while drafting, but validation lists it and blocks marking it ready, and an extra-hours request that breaks it is refused.
+
+### API (Advisor and Coordinator)
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/students/:studentId/bachelor-project` | `{ project, eligibility, seasons, limits, workflowStatus, canEdit, editBlock }` |
+| `PUT /api/students/:studentId/bachelor-project` | Body `{ season: "WINTER" \| "SPRING" }`. Adds the project or changes its season. |
+| `DELETE /api/students/:studentId/bachelor-project` | Takes it off. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` / `INVALID_STUDENT_ID` | The season isn't Winter or Spring, or a bad id |
+| 404 | `STUDENT_NOT_FOUND` / `NO_BACHELOR_PROJECT` | Not an advising student, or nothing to remove |
+| 409 | `NOT_ELIGIBLE` | The student isn't eligible; the message lists what is missing |
+| 409 | `INVALID_WORKFLOW_STATE` / `ADVISING_CLOSED` | The schedule isn't a draft (reopen it first), or the advising period is closed |
+
+The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` while it is on the schedule, and validation adds a `BACHELOR_PROJECT` category.
+
+### Frontend
+
+A "Bachelor project" card on an advising student's Schedule tab (`/advisor/students/:studentId/schedule`, `/coordinator/students/:studentId/schedule`): eligibility with what is missing, a season picker with "Add to schedule", and "Change season" / "Remove project" once it is on. The schedule header says which season, the hours summary notes that other courses are extra hours, and the validation card lists the new checks.
+
+### Try it
+
+Needs `npm run seed` and `npm run seed:records`. Ahmed Tawfik, Tarek El-Sayed and Yasmin Hosny are eligible but their schedules are processed: reopen one (Schedule tab, Reopen schedule), then add the project. The advising period must still be open (the seeded term's deadline has passed in a database seeded long ago; an administrator can move it on Academic Terms). Tamer Wael shows a student who isn't eligible.
+
+`npm test` covers the course-mix rules and route access; `npm run test:bachelor-project` runs the integration suite, including a project through a real extra-hours request, approval and wallet payment.

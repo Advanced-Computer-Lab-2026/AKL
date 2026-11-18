@@ -22,7 +22,7 @@ export function CreditHoursSummary({
   const isOver = limit !== null && selected > limit;
 
   return (
-    <div aria-live="polite" className="flex items-center gap-3">
+    <div aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <p
         className={cn(
           "text-sm font-semibold tabular-nums",
@@ -32,6 +32,11 @@ export function CreditHoursSummary({
         {selected}
         {limit !== null && ` / ${limit}`} hours selected
       </p>
+      {summary.bachelorProject && (
+        <p className="text-xs text-muted-foreground">
+          Bachelor project: other courses are extra hours.
+        </p>
+      )}
       {limit !== null && limit > 0 && (
         <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
           <div

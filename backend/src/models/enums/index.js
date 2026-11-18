@@ -47,6 +47,8 @@ module.exports = Object.freeze({
     "TRANSFER",
   ]),
   Season: values(["WINTER", "SPRING", "SUMMER"]),
+  // The bachelor project is taken in Winter or Spring only (Req 60).
+  BachelorProjectSeason: values(["WINTER", "SPRING"]),
   CourseType: values(["CORE", "ELECTIVE", "HUMA"]),
   PublicationStatus: values(["PUBLISHED", "UNPUBLISHED"]),
   SlotType: values(["LECTURE", "TUTORIAL", "LAB"]),

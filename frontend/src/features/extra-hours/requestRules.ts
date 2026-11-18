@@ -27,9 +27,13 @@ export function isGraduatingWithinYear(
   return graduation >= now && graduation <= inAYear;
 }
 
-/** The most hours the schedule may total once the request is granted. */
+/**
+ * The most hours the schedule may total once the request is granted. An
+ * allowance of 0 means a bachelor project has used it up: every course is
+ * extra hours, and the +3 cap doesn't apply.
+ */
 export const hourLimit = (allowance: number, graduatingWithinYear: boolean) =>
-  graduatingWithinYear
+  graduatingWithinYear || allowance === 0
     ? MAX_TOTAL_HOURS
     : Math.min(MAX_TOTAL_HOURS, allowance + MAX_EXTRA_HOURS);
 

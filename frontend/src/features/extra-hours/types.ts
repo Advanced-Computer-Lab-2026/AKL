@@ -136,7 +136,12 @@ export interface Options {
   term: { _id: string; academicYear?: string; season: string };
   schedule: { workflowStatus: string; entries: Entry[] } | null;
   /** `standard` is already reduced on probation. */
-  allowance: { standard: number; probation: boolean };
+  /** `standard` is 0 while the schedule has a bachelor project: it uses the allowance up. */
+  allowance: {
+    standard: number;
+    probation: boolean;
+    hasBachelorProject?: boolean;
+  };
   /** The coordinator's graduation evidence for this term, if any. */
   assessment: { expectedGraduationDate: string | null } | null;
   offerings: OptionOffering[];

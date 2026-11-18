@@ -1,8 +1,9 @@
-import type * as React from "react";
+import * as React from "react";
 import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
+import { BachelorProjectCard } from "@/features/bachelor-project";
 import {
   AssignTemplateForm,
   fetchScheduleValidation,
@@ -120,6 +121,12 @@ function ScheduleBody({
 }: ScheduleBodyProps) {
   const { user } = useAuth();
   const { state, reload } = useApiResource(fetchStudentSchedule, studentId);
+  // The bachelor project card loads its own data, so it starts again after anything that changes the schedule.
+  const [revision, setRevision] = React.useState(0);
+  const refresh = () => {
+    reload();
+    setRevision((current) => current + 1);
+  };
   const canAssign = user?.role === "COORDINATOR";
   const schedule = state.status === "ready" ? state.data : null;
   const isStaffEditor =
@@ -173,9 +180,9 @@ function ScheduleBody({
       {state.status === "loading" && <IconLoader label="Loading schedule" />}
       {state.status === "ready" &&
         (canValidate ? (
-          // Remounts (re-checks) when the workflow status changes, e.g. after marking ready.
+          // Remounts (re-checks) when the workflow status or the bachelor project changes, e.g. after marking ready.
           <ValidatedSchedule
-            key={state.data.workflowStatus}
+            key={`${state.data.workflowStatus}-${state.data.bachelorProject?.season ?? ""}`}
             schedule={state.data}
             actions={editActions}
             studentId={studentId}
@@ -183,7 +190,7 @@ function ScheduleBody({
             canProcess={
               state.data.workflowStatus === "READY_FOR_STUDENT_REVIEW"
             }
-            onChanged={reload}
+            onChanged={refresh}
           />
         ) : (
           <StudentScheduleView schedule={state.data} actions={editActions} />
@@ -195,8 +202,17 @@ function ScheduleBody({
           <Alert>{state.message}</Alert>
         ))}
 
+      {/* Req 60: the bachelor project and its season, for a student being advised. */}
+      {isStaffEditor && isAdvising && (
+        <BachelorProjectCard
+          key={revision}
+          studentId={studentId}
+          onChanged={refresh}
+        />
+      )}
+
       {canReopen && (
-        <ReopenScheduleForm studentId={studentId} onReopened={reload} />
+        <ReopenScheduleForm studentId={studentId} onReopened={refresh} />
       )}
 
       {canAssign && !isAdvising && state.status !== "loading" && (

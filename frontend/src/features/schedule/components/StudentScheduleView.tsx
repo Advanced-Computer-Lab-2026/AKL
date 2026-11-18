@@ -31,6 +31,8 @@ export function StudentScheduleView({
         <span className="text-sm text-muted-foreground">
           {scheduleGroupLabel(schedule) && `${scheduleGroupLabel(schedule)} · `}
           {formatStatus(schedule.workflowStatus)}
+          {schedule.bachelorProject &&
+            ` · Bachelor project in ${schedule.bachelorProject.season === "WINTER" ? "Winter" : "Spring"}`}
         </span>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

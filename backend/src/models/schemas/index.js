@@ -9,6 +9,7 @@ module.exports = {
   AdvisorProfile: require("./advisorProfile.schema"),
   EligibleGroup: require("./eligibleGroup.schema"),
   ScheduleEntry: require("./scheduleEntry.schema"),
+  BachelorProject: require("./bachelorProject.schema"),
   PreferenceItem: require("./preferenceItem.schema"),
   ExamResult: require("./examResult.schema"),
   ActorSnapshot: require("./actorSnapshot.schema"),
