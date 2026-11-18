@@ -225,3 +225,53 @@ A normal student sees every schedule they could swap their whole schedule for, o
 | Route | Page |
 |---|---|
 | `/student/switch-groups` | "Switch groups" in the sidebar: one option at a time with previous/next buttons, swipe, left/right arrow keys and a "Jump to a group" list |
+
+## Slot-change requests: staff side (Req 43-48)
+
+An advising student asks to move one lecture, tutorial or lab of their Ready for Student Review schedule (Req 40-42, the student side, are separate). An Advisor or Coordinator lists, searches and filters those requests, compares the current slot with the alternatives, and approves or rejects. The collection is `slotChangeRequests` (see `backend/docs/SchemaPlan.md`, section 7.1).
+
+### Rules
+
+- An Advisor sees only the requests of students they currently advise. A Coordinator sees all of them. Another Advisor's request is a 404, so its existence isn't revealed. Administrators and students get 403.
+- The list shows the current term's requests, pending ones first, then newest first. Search matches the student ID (`64-12345`, with or without the dash), name or email, or the course code. Filters (status, advisor, course, submission date) combine with each other and with the search. Only a Coordinator can filter by advisor.
+- A pending request opens with a comparison: the student's current slot beside every other group of the same course and component, with the seats left and each timetable clash with the rest of the schedule. A group that is full, overlaps something, or is already one of the course's slots can't be chosen.
+- Approval needs a replacement group of the same course and component. The server checks seats and clashes again, then, in one transaction, takes the new seat, gives back the old one, updates the schedule entry (and `reservedSlots`), saves the decision, the audit entry and the student's notification. Two requests racing for the last seat can't both win. If anything fails, nothing changes.
+- Rejection changes nothing else. A decided request can't be decided again (409). Once the schedule is no longer Ready for Student Review (processed, or reopened as a draft), or no longer holds the requested slot, the request can only be rejected.
+- The schedule stays Ready for Student Review while requests are pending. Marking it ready is unaffected, but processing is blocked until no request is pending (`SLOT_CHANGE_PENDING` in the schedule's validation). Pending requests also show in the advising list's pending-request filter and the coordinator dashboard.
+
+### API (Advisor and Coordinator)
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/slot-change-requests` | Query (all optional): `q`, `status`, `advisor`, `course` (ids), `from`, `to` (a day or an ISO date-time), `page`, `limit`. Returns `meta: { page, limit, total, totalPages, term, counts: { all, pending }, options: { courses, advisors } }`. |
+| `GET /api/slot-change-requests/:requestId` | The request and, while pending, `comparison: { canApprove, approveBlock, current, alternatives }`. |
+| `POST /api/slot-change-requests/:requestId/decision` | Body `{ decision: "APPROVED" \| "REJECTED", replacementSlotId (to approve), note? }`. Returns the decided request. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` / `INVALID_REQUEST_ID` / `INVALID_REPLACEMENT` | Bad query or body, or a replacement that isn't another group of the same course and component |
+| 404 | `REQUEST_NOT_FOUND` | No such request, or an Advisor asking about another advisor's student |
+| 409 | `REQUEST_ALREADY_DECIDED` | The request was already approved, rejected or withdrawn |
+| 409 | `SLOT_FULL` / `SLOT_CLASH` / `SAME_SLOT` / `ALREADY_HELD` | The chosen group is full, overlaps the schedule, or is the one the student has |
+| 409 | `SLOT_CHANGE_CLOSED` / `SLOT_NOT_IN_SCHEDULE` | The schedule is no longer ready for review, or no longer holds the slot |
+
+### Frontend routes
+
+| Route | Who | Page |
+|---|---|---|
+| `/advisor/slot-changes`, `/coordinator/slot-changes` | Advisor, Coordinator | "Slot Changes" in the sidebar: search, filters, the list |
+| `/advisor/slot-changes/:requestId`, `/coordinator/slot-changes/:requestId` | Advisor, Coordinator | The request, the comparison and the decision |
+
+Search, filters and page are kept in the URL, so Back from a request returns to the same list.
+
+### Try it
+
+Needs `npm run seed` first. `npm run seed:slot-changes` (from `backend/`) adds requests for two students whose schedules are Ready for Student Review: Tamer Wael (advised by Nada) and Hoda Samy (advised by Omar), including one approved through the real service. It skips a student who already has requests and refuses a database whose name doesn't contain `test`.
+
+1. Sign in as `nada.fawzy@guc.edu.eg`, open Slot Changes, open Tamer's CSEN 501 request, choose a group, approve. The student gets a notification.
+2. Sign in as the Coordinator, open Hoda's CSEN 502 request: group 2 clashes with her CSEN 501 tutorial and can't be chosen.
+3. As Omar, try to open Tamer's request link: 404.
+
+### Tests
+
+`npm test` covers the validators, the comparison rules and route access. `npm run test:slot-changes` runs the integration suite (scoping, search and filters, the transaction, the last-seat race) on a disposable MongoDB replica set; set `INTEGRATION_MONGODB_URI` (a replica set whose database name contains `integration-test`) to use one you already have instead of mongodb-memory-server.
