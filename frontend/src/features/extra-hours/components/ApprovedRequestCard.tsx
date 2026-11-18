@@ -10,7 +10,7 @@ import {
 import { formatEgp } from "../requestRules";
 import type { Detail, ExtraHoursRequestRow, Settlement } from "../types";
 import { CostBreakdownTable } from "./CostBreakdownTable";
-import { RequestHistoryDisclosure } from "./RequestHistoryDisclosure";
+import { RequestHistoryButton } from "./RequestHistoryButton";
 import { GatewayActions } from "./GatewayActions";
 import { SettlementActions } from "./SettlementActions";
 import { SettlementSummary } from "./SettlementSummary";
@@ -55,15 +55,18 @@ export function ApprovedRequestCard({
       title={`${hours} extra ${hours === 1 ? "hour" : "hours"}`}
       description={decidedAt ? `${decided} ${formatDate(decidedAt)}` : decided}
       aside={
-        isRejected ? (
-          <StatusPill tone={DECISION_TONE.REJECTED}>
-            {DECISION_LABEL.REJECTED}
-          </StatusPill>
-        ) : (
-          <StatusPill tone={SETTLEMENT_STATUS_TONE[request.settlementStatus]}>
-            {SETTLEMENT_STATUS_LABEL[request.settlementStatus]}
-          </StatusPill>
-        )
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <RequestHistoryButton request={request} />
+          {isRejected ? (
+            <StatusPill tone={DECISION_TONE.REJECTED}>
+              {DECISION_LABEL.REJECTED}
+            </StatusPill>
+          ) : (
+            <StatusPill tone={SETTLEMENT_STATUS_TONE[request.settlementStatus]}>
+              {SETTLEMENT_STATUS_LABEL[request.settlementStatus]}
+            </StatusPill>
+          )}
+        </div>
       }
       footer={
         <p className="flex justify-between gap-3 font-semibold">
@@ -106,7 +109,6 @@ export function ApprovedRequestCard({
           settlement={settlement}
         />
       )}
-      <RequestHistoryDisclosure request={request} />
     </ListPanel>
   );
 }
