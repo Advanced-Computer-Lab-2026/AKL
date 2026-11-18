@@ -309,3 +309,32 @@ Website checks cover visible workflows. Automated tests additionally cover rollb
 ## Continuing later
 
 Ask the coding agent to read this file and `backend/docs/scheduling-requests.md`, inspect the current working tree, and continue from the saved context. Do not assume the recorded test results or seeded website data reflect later edits. No commit or deployment was requested or reported in this conversation.
+
+## Continuation — 18 November 2026
+
+Read this handoff and the scheduling API documentation, then validated the current workspace on `feature/req24-35-38-40-local`. HEAD was `366350c` (`Implement requirements 24, 35-38 and 40`), with substantial later changes already staged. The repairs in this continuation remain unstaged; the existing staging was preserved. No commit, deployment, application database reseeding, or live website mutation was performed.
+
+Repairs made:
+
+- Fixed frontend build errors by taking the first server validation message in the extra-hours decision and schedule reopening forms, and removing an unused dashboard type import.
+- Added the missing normal-student blocking-step and advising lifecycle helpers used by the coordinator dashboard. Added tests covering all current normal statuses and advising lifecycle stages.
+- Corrected the dashboard and its open-swap query to read the actual `Schedule.workflowStatus` field rather than the nonexistent `normalStatus` field.
+- Updated older test mocks and assertions for the newer mandatory-removal and notification dependencies. The coordinator dashboard's schedule mock now respects workflow filters.
+- Fixed notification pagination so stale data from an earlier page does not reset a newly selected page. Removed synchronous effect state changes in notification loading and the dashboard, and guarded dashboard responses against stale requests.
+- Fixed Calendar OAuth callback handling: retain callback parameters until the result is consumed, reuse the exchange promise during Strict Mode effect replay, and ignore results from cleaned-up effects.
+- Resolved all frontend lint errors, including the previously recorded notification page issue.
+
+Fresh validation, all passing:
+
+| Check | Result |
+| --- | --- |
+| Root `npm.cmd test` — Jest | 44 suites, 806 passed, 12 existing TODOs |
+| Root `npm.cmd test` — scheduling integration | 33 passed, including concurrent swap completion and transactional rollback |
+| `npm.cmd --prefix backend run test:extra-hours` | 30 passed |
+| `npm.cmd --prefix backend run test:graduation-plans` | 47 passed |
+| `npm.cmd --prefix frontend run build` | Passed |
+| `npm.cmd --prefix frontend run lint` | Passed |
+
+Total: **916 passing tests**, plus 12 existing TODOs. Integration runs used the same local MongoDB 6.0.14 binary documented above and isolated replica sets, not the application database.
+
+Local validation logs are in `.cache/handoff-full-test.log`, `.cache/handoff-extra-hours-validation.log`, `.cache/handoff-graduation-plans-validation.log`, `.cache/handoff-frontend-build.log`, and `.cache/handoff-frontend-lint.log`. The production build still reports its existing large-chunk warning. Browser workflows and live Google OAuth were not exercised; the website instructions above remain a manual test checklist, not evidence of a fresh browser test.

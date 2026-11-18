@@ -20,12 +20,14 @@ export function AcademicTermEditorPage() {
   const { termId } = useParams();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex w-full max-w-5xl flex-col gap-6">
       <PageHeader
         title={termId ? "Edit Term" : "New Term"}
+        backHref={ADMIN_TERMS_ROUTE}
+        backLabel="Academic terms"
         description={
           termId
-            ? "Change the term's dates and deadlines."
+            ? "Manage the academic calendar and student request deadlines."
             : "Set the term's dates and the advising and swap deadlines."
         }
       />

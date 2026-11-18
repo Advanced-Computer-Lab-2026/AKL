@@ -39,15 +39,76 @@ export interface HoursRequest {
   createdAt: string;
   history: { action: string; note?: string; at: string }[];
 }
+export type ExtraHoursDecision =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "WITHDRAWN"
+  | "CANCELLED";
+export type SettlementOption = "NONE" | "WALLET" | "GATEWAY" | "INSTALLMENT";
+export type SettlementStatus =
+  | "NOT_APPLICABLE"
+  | "AWAITING_PAYMENT_CHOICE"
+  | "PROCESSING"
+  | "PAID"
+  | "DEFERRED"
+  | "FAILED"
+  | "CANCELLED"
+  | "REFUNDED";
+/** A user the list populates: name, email and, for students, the GUC ID. */
+export interface PersonRef {
+  _id: string;
+  fullName: string;
+  email: string;
+  studentProfile?: { studentId?: string };
+}
+/** One event in a request's life, e.g. SUBMITTED, APPROVED, PAID (#95). */
+export interface HistoryEntry {
+  /** User id of whoever did it. */
+  actor?: string;
+  action: string;
+  note?: string;
+  at: string;
+}
+/** One row of GET /extra-hours, with student, advisor and decider populated (#84). */
+export interface ExtraHoursRequestRow {
+  _id: string;
+  student: PersonRef;
+  requestedBy: PersonRef | null;
+  decisionBy?: PersonRef | null;
+  decision: ExtraHoursDecision;
+  settlementOption: SettlementOption;
+  settlementStatus: SettlementStatus;
+  requestedHours: number;
+  /** The allowance and total checked when the request was submitted. */
+  standardAllowance: number;
+  totalHours: number;
+  graduatingWithinYear: boolean;
+  amountCents: number;
+  items: Item[];
+  responseNote?: string;
+  /** Oldest first: who did what, when, with any note (#95). */
+  history: HistoryEntry[];
+  createdAt: string;
+}
+/** How an approved request was paid or deferred (one per request). */
+export interface Settlement {
+  /** The transaction reference (gateway session, or our own for the wallet). */
+  reference: string;
+  method: SettlementOption;
+  status: SettlementStatus;
+  amountCents?: number;
+  /** When it was paid or the deferral confirmed. */
+  settledAt?: string;
+  /** Deferred only: the installment it was added to, and when that is due. */
+  installmentReference?: string;
+  dueDate?: string;
+  /** When a payment was refunded or a deferred charge cancelled. */
+  reversedAt?: string;
+}
 export interface Detail {
   request: HoursRequest;
-  settlement: {
-    reference: string;
-    method: string;
-    status: string;
-    installmentReference?: string;
-    dueDate?: string;
-  } | null;
+  settlement: Settlement | null;
   attempts: { _id: string; status: string; createdAt: string }[];
 }
 /** An advising student found by the staff search. */
@@ -58,21 +119,27 @@ export interface StudentMatch {
   /** "64-12345" */
   studentId: string | null;
 }
+/** A published offering of the current term, with its catalogue course. */
+export interface OptionOffering {
+  _id: string;
+  course: {
+    code: string;
+    name: string;
+    lectureHours: number;
+    tutorialHours: number;
+    labHours: number;
+  };
+}
+/** GET /extra-hours/students/:studentId/options */
 export interface Options {
-  student: { id: string; fullName: string };
-  term: { _id: string; season: string };
+  student: { id: string; fullName: string; studentId?: string };
+  term: { _id: string; academicYear?: string; season: string };
   schedule: { workflowStatus: string; entries: Entry[] } | null;
+  /** `standard` is already reduced on probation. */
   allowance: { standard: number; probation: boolean };
-  offerings: {
-    _id: string;
-    course: {
-      code: string;
-      name: string;
-      lectureHours: number;
-      tutorialHours: number;
-      labHours: number;
-    };
-  }[];
+  /** The coordinator's graduation evidence for this term, if any. */
+  assessment: { expectedGraduationDate: string | null } | null;
+  offerings: OptionOffering[];
   slots: {
     _id: string;
     offering: string;

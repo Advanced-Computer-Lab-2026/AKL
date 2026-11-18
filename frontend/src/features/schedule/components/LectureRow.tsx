@@ -1,3 +1,6 @@
+import * as React from "react";
+import { ChevronDown, Lock } from "lucide-react";
+
 import { SelectField } from "@/components/SelectField";
 
 import type { OfferingOption, SlotOption } from "../types";
@@ -40,6 +43,8 @@ interface LectureRowProps {
   extra?: ExtraSlots;
   /** Mandatory course: stays ticked. */
   isLocked?: boolean;
+  /** The course set is fixed (e.g. by a graduation plan): only its slots can change. */
+  isFixed?: boolean;
   /** Slots already chosen elsewhere, other than this dropdown's own; they are hidden from its choices. */
   takenBy?: (index: number) => SlotOption[];
   /** Shows remaining seats and picks slots with toggle buttons instead of dropdowns. */
@@ -66,6 +71,8 @@ interface SlotButtonsProps {
   /** Called with the slot id to pick it, or "" to remove the pick. */
   onPick: (slotId: string) => void;
   isHeld: (slotId: string) => boolean;
+  /** View only, e.g. for a course the student can't take. */
+  isReadOnly?: boolean;
 }
 
 /**
@@ -80,6 +87,7 @@ function SlotButtons({
   picked,
   onPick,
   isHeld,
+  isReadOnly = false,
 }: SlotButtonsProps) {
   return (
     <fieldset className="w-full basis-full">
@@ -90,7 +98,8 @@ function SlotButtons({
         {slots.map((slot) => {
           const isPicked = slot.id === picked;
           const held = isHeld(slot.id);
-          const isDisabled = isUnavailable(slot, picked, true, held);
+          const isDisabled =
+            isReadOnly || isUnavailable(slot, picked, true, held);
           const isFull = slot.remaining === 0;
           // Remaining capacity, e.g. "12 left".
           const seats = held
@@ -149,6 +158,7 @@ export function LectureRow({
   onPick,
   extra,
   isLocked,
+  isFixed = false,
   takenBy,
   showCapacity = false,
   isHeld = () => false,
@@ -162,6 +172,10 @@ export function LectureRow({
   const lectures = option.slots.filter((slot) => slot.type === "LECTURE");
   const tutorials = option.slots.filter((slot) => slot.type === "TUTORIAL");
   const labs = option.slots.filter((slot) => slot.type === "LAB");
+  // Advising drafts: each row's slots can be shown or hidden; a ticked course
+  // starts with them shown, and ticking a course opens them.
+  const [isSlotsOpen, setIsSlotsOpen] = React.useState(isChosen);
+  const slotsId = `${id}-slots`;
 
   return (
     <li
@@ -174,25 +188,39 @@ export function LectureRow({
       }`}
     >
       <label
-        htmlFor={id}
+        htmlFor={isGreyed ? undefined : id}
         className={`flex min-w-48 flex-1 items-center gap-3 text-sm ${
           isGreyed ? "cursor-not-allowed text-muted-foreground" : ""
         }`}
       >
-        <input
-          id={id}
-          type="checkbox"
-          className="size-4 shrink-0 accent-primary"
-          checked={lectureSlots !== undefined}
-          // An ineligible course can't be added, only removed if already there.
-          disabled={isLocked || isGreyed}
-          aria-describedby={isIneligible ? `${id}-ineligible` : undefined}
-          onChange={(event) => onToggle(event.target.checked)}
-        />
+        {/* An ineligible course can't be added: a lock instead of a checkbox.
+            If it is already ticked, the checkbox stays so it can be removed. */}
+        {isGreyed ? (
+          <Lock
+            id={id}
+            role="img"
+            aria-label={`${option.courseCode} is locked: not available to this student`}
+            aria-describedby={`${id}-ineligible`}
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        ) : (
+          <input
+            id={id}
+            type="checkbox"
+            className="size-4 shrink-0 accent-primary"
+            checked={isChosen}
+            disabled={isLocked || isFixed}
+            aria-describedby={isIneligible ? `${id}-ineligible` : undefined}
+            onChange={(event) => {
+              onToggle(event.target.checked);
+              if (event.target.checked) setIsSlotsOpen(true);
+            }}
+          />
+        )}
         <span className="min-w-0">
           <span className="font-semibold">{option.courseCode}</span>
           {isLocked && (
-            <span className="ml-2 text-xs text-muted-foreground">
+            <span className="ml-2 inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
               Mandatory
             </span>
           )}
@@ -201,6 +229,26 @@ export function LectureRow({
           </span>
         </span>
       </label>
+
+      {showCapacity && (
+        <button
+          type="button"
+          aria-expanded={isSlotsOpen}
+          aria-controls={isSlotsOpen ? slotsId : undefined}
+          aria-label={`${isSlotsOpen ? "Hide" : "Show"} ${option.courseCode} available slots`}
+          title={isSlotsOpen ? "Hide slots" : "Show slots"}
+          onClick={() => setIsSlotsOpen((open) => !open)}
+          className="ml-auto flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+        >
+          Slots
+          <ChevronDown
+            aria-hidden
+            className={`size-3.5 transition-transform motion-reduce:transition-none ${
+              isSlotsOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      )}
 
       {isIneligible && (
         <ul
@@ -227,21 +275,26 @@ export function LectureRow({
         </ul>
       )}
 
-      {/* Advising drafts: toggle buttons, so a picked slot is removed by clicking it again. */}
-      {showCapacity && isChosen && (
-        <>
+      {/* Advising drafts: toggle buttons, so a picked slot is removed by clicking it again.
+          Picking a slot of an unticked course adds the course. */}
+      {showCapacity && isSlotsOpen && (
+        <div id={slotsId} className="flex w-full basis-full flex-col gap-2">
+          {option.slots.length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              No slots for this course.
+            </p>
+          )}
           {lectures.length > 0 &&
-            lectureSlots.map((lectureSlot, index) => (
+            (lectureSlots ?? [""]).map((lectureSlot, index, all) => (
               <SlotButtons
                 key={index}
                 courseCode={option.courseCode}
-                label={
-                  lectureSlots.length > 1 ? `Lecture ${index + 1}` : "Lecture"
-                }
+                label={all.length > 1 ? `Lecture ${index + 1}` : "Lecture"}
                 slots={lectures}
                 picked={lectureSlot}
                 onPick={(slotId) => onPick(index, slotId)}
                 isHeld={isHeld}
+                isReadOnly={isGreyed}
               />
             ))}
           {extra &&
@@ -261,10 +314,11 @@ export function LectureRow({
                     picked={extra[field]}
                     onPick={(slotId) => extra.onPick(field, slotId)}
                     isHeld={isHeld}
+                    isReadOnly={isGreyed}
                   />
                 ),
             )}
-        </>
+        </div>
       )}
 
       {!showCapacity &&

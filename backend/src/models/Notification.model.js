@@ -42,11 +42,23 @@ const notificationSchema = new mongoose.Schema(
      * @type {Boolean}
      */
     isRead: { type: Boolean, default: false },
+    /**
+     * Optional deduplication key for idempotent scheduled notifications (e.g. Req 121 reminders).
+     * @type {String|null}
+     */
+    dedupeKey: { type: String, default: null },
   },
   timestamps,
 );
 
 notificationSchema.index({ recipient: 1, isRead: 1, createdAt: -1 });
+notificationSchema.index(
+  { dedupeKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { dedupeKey: { $type: "string" } },
+  },
+);
 
 module.exports = mongoose.model(
   "Notification",

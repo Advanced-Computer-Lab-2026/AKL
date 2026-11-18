@@ -121,6 +121,8 @@ export interface AdvisingStudentDetails {
   academicStanding: string | null;
   /** AdvisingReason value ("FAILED_COURSES", ...). */
   advisingReason: string | null;
+  /** Count of consecutive semesters spent on academic probation (Req 118). */
+  consecutiveProbationSemesters?: number;
   /** True when the logged-in advisor is this student's current advisor. */
   isMine: boolean;
   assignedAdvisor: { id: string; fullName: string; email: string | null } | null;

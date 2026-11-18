@@ -1,213 +1,308 @@
-﻿import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Alert } from "@/components/Alert";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { IconLoader } from "@/components/IconLoader";
 import { SectionCard } from "@/components/SectionCard";
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api";
-import type { ScheduleView } from "../types";
+import type {
+  SwapRequestContext,
+  WholeScheduleSwapRequest,
+} from "../swapRequestTypes";
+import { SwapRequestForm } from "./SwapRequestForm";
 import { WeekGrid } from "./WeekGrid";
 
-type Snapshot = Pick<
-  ScheduleView,
-  "groupNumber" | "courses" | "week" | "daysOff"
->;
-interface SwapRequest {
-  id: string;
-  status: "OPEN" | "COMPLETED" | "WITHDRAWN" | "EXPIRED";
-  current: Snapshot;
-  counterpart?: Snapshot | null;
-  desiredGroups: number[];
-}
-interface Context {
-  swapDeadline: string;
-  canSubmit: boolean;
-  current: Snapshot;
-  eligibleGroups: number[];
-}
 const path = "/schedules/me/swap-requests";
 async function load(token: string) {
   const [history, open, context] = await Promise.all([
-    apiRequest<SwapRequest[]>(path, { token }),
-    apiRequest<SwapRequest[]>(`${path}/open`, { token }),
-    apiRequest<Context>(`${path}/context`, { token }).then(
+    apiRequest<WholeScheduleSwapRequest[]>(path, { token }),
+    apiRequest<WholeScheduleSwapRequest[]>(`${path}/open`, { token }),
+    apiRequest<SwapRequestContext>(`${path}/context`, { token }).then(
       (data) => ({ data, error: "" }),
       (error) => ({
         data: null,
         error:
           error instanceof Error
             ? error.message
-            : "Could not load your schedule.",
+            : "Could not load your current schedule.",
       }),
     ),
   ]);
   return { history, open, context };
 }
-const label = (status: string) =>
-  status.charAt(0) + status.slice(1).toLowerCase();
-export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
+const label = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
+type View = "available" | "request" | "history";
+
+export function SwapRequestsPanel({
+  onChanged,
+  browse,
+}: {
+  onChanged?: () => void;
+  browse?: ReactNode;
+}) {
   const { token } = useAuth();
   const { state, reload } = useApiResource(load);
   const [selected, setSelected] = useState<number[]>([]);
+  const [chosenView, setChosenView] = useState<View | null>(null);
+  const [reviewing, setReviewing] = useState<WholeScheduleSwapRequest | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const inFlight = useRef(false);
   async function act(suffix: string, body?: unknown) {
-    if (!token || busy) return;
+    if (!token || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
-    setError("");
     try {
       await apiRequest(`${path}${suffix}`, { token, method: "POST", body });
       setSelected([]);
-      reload();
-      onChanged?.();
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not save the swap request.",
+      setReviewing(null);
+      setChosenView(suffix ? "history" : "request");
+      toast.success(
+        suffix
+          ? "Swap completed. Your updated timetable is in My Schedule."
+          : "Swap request sent. You can track it under My request.",
       );
       reload();
+      onChanged?.();
+    } catch (error: unknown) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not save the swap request.",
+      );
+      setReviewing(null);
+      reload();
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
   if (state.status === "loading")
-    return <p role="status">Loading swap requests…</p>;
+    return <IconLoader label="Loading swap requests" />;
   if (state.status === "error")
     return (
-      <Alert>
-        {state.message}
-        <Button onClick={reload}>Try again</Button>
-      </Alert>
+      <SectionCard title="Swaps could not be loaded">
+        <Alert>{state.message}</Alert>
+        <p role="alert">{state.message}</p>
+        <Button className="mt-4 self-start" onClick={reload}>
+          Try again
+        </Button>
+      </SectionCard>
     );
   const { history, open, context } = state.data;
-  const active = history.some((r) => r.status === "OPEN");
+  const active = history.find((request) => request.status === "OPEN");
+  const past = history.filter((request) => request.status !== "OPEN");
   const c = context.data;
+  const view =
+    chosenView ?? (active ? "request" : open.length ? "available" : "request");
+  const tabs: { id: View; title: string; count?: number }[] = [
+    { id: "available", title: "Available swaps", count: open.length },
+    { id: "request", title: "My request" },
+    { id: "history", title: "History", count: past.length },
+  ];
   return (
     <div className="flex flex-col gap-5">
-      {error && <Alert>{error}</Alert>}
-      {context.error && <Alert>{context.error}</Alert>}
       {c && (
-        <SectionCard title="Request a whole-schedule swap">
-          <p>
-            Your current group: <strong>{c.current.groupNumber}</strong>. This
-            schedule is taken from your processed record.
-          </p>
-          <details className="my-3">
-            <summary>View my complete current schedule</summary>
-            <WeekGrid schedule={c.current} />
-          </details>
-          <p className="text-sm text-muted-foreground">
-            Deadline: {new Date(c.swapDeadline).toLocaleString()}
-          </p>
-          {active ? (
-            <p>
-              You already have an open request. Withdraw it before submitting
-              another.
+        <SectionCard className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm text-muted-foreground">
+              Your current schedule
             </p>
-          ) : !c.canSubmit ? (
-            <p>The swap deadline has passed.</p>
-          ) : (
-            <form
-              className="mt-3 flex flex-col gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act("", { desiredGroups: selected });
-              }}
-            >
-              <fieldset disabled={busy}>
-                <legend className="mb-2 font-semibold">
-                  Desired groups (choose one or more)
-                </legend>
-                <div className="flex flex-wrap gap-4">
-                  {c.eligibleGroups.map((g) => (
-                    <label key={g} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(g)}
-                        onChange={(e) =>
-                          setSelected((old) =>
-                            e.target.checked
-                              ? [...old, g]
-                              : old.filter((n) => n !== g),
-                          )
-                        }
-                      />
-                      Group {g}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {!c.eligibleGroups.length && (
-                <p>No eligible desired groups are available.</p>
-              )}
-              <Button
-                className="self-start"
-                disabled={busy || !selected.length}
-                type="submit"
-              >
-                Submit swap request
-              </Button>
-            </form>
-          )}
+            <p className="font-heading text-2xl font-semibold">
+              Group {c.current.groupNumber}
+            </p>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            <p>Your registered courses stay the same in a swap.</p>
+            <p className="mt-1">
+              Swap deadline:{" "}
+              {new Date(c.swapDeadline).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </p>
+          </div>
         </SectionCard>
       )}
-      <SectionCard title="Open swaps you can complete">
-        {!open.length && <p>No eligible open requests right now.</p>}
-        {open.map((r) => (
-          <article
-            key={r.id}
-            className="flex flex-col gap-3 border-b py-4 last:border-0"
+      {context.error && (
+        <div className="flex flex-col items-start gap-3">
+          <Alert>{context.error}</Alert>
+          <p className="text-sm text-muted-foreground">{context.error}</p>
+          <Button variant="outline" onClick={reload}>
+            Refresh requests
+          </Button>
+        </div>
+      )}
+      <nav
+        aria-label="Swap views"
+        className="flex gap-1 overflow-x-auto border-b border-border"
+      >
+        {tabs.map((tab) => (
+          <button
+            type="button"
+            key={tab.id}
+            aria-current={view === tab.id ? "page" : undefined}
+            onClick={() => setChosenView(tab.id)}
+            className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold focus-visible:outline-ring ${view === tab.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
           >
-            <h3 className="font-semibold">Group {r.current.groupNumber}</h3>
-            <p>Desired groups: {r.desiredGroups.join(", ")}</p>
-            <WeekGrid schedule={r.current} />
-            <Button
-              className="self-start"
-              disabled={busy}
-              onClick={() => void act(`/${r.id}/complete`)}
-            >
-              Exchange my whole schedule with group {r.current.groupNumber}
-            </Button>
-          </article>
+            {tab.title}
+            {tab.count !== undefined && ` (${tab.count})`}
+            {tab.id === "request" && active && " · Open"}
+          </button>
         ))}
-      </SectionCard>
-      <SectionCard title="My swap requests">
-        {!history.length && (
-          <p>You have no submitted or completed swap requests.</p>
-        )}
-        {history.map((r) => (
-          <article
-            key={r.id}
-            className="flex flex-col gap-3 border-b py-4 last:border-0"
-          >
-            <h3 className="font-semibold">
-              {label(r.status)} · Group {r.current.groupNumber} · Desired:{" "}
-              {r.desiredGroups.join(", ")}
-            </h3>
-            <details>
-              <summary>View group schedules</summary>
-              <WeekGrid schedule={r.current} />
-              {r.counterpart && (
-                <>
-                  <p className="mt-3 font-semibold">
-                    Exchanged with group {r.counterpart.groupNumber}
-                  </p>
-                  <WeekGrid schedule={r.counterpart} />
-                </>
-              )}
-            </details>
-            {r.status === "OPEN" && (
-              <Button
-                variant="outline"
-                className="self-start"
-                disabled={busy}
-                onClick={() => void act(`/${r.id}/withdraw`)}
-              >
-                Withdraw request
+      </nav>
+      {view === "request" && (
+        <SwapRequestForm
+          context={c}
+          active={active}
+          selected={selected}
+          busy={busy}
+          browse={browse}
+          onSelect={(group, checked) =>
+            setSelected((old) =>
+              checked
+                ? [...old, group]
+                : old.filter((value) => value !== group),
+            )
+          }
+          onSubmit={() => void act("", { desiredGroups: selected })}
+          onWithdrawn={() => {
+            reload();
+            onChanged?.();
+          }}
+        />
+      )}
+      {view === "available" && (
+        <SectionCard title="Accept a swap that matches your courses">
+          <p className="mb-5 text-sm text-muted-foreground">
+            These students want your group. Review the timetable, then confirm
+            to exchange your entire schedule immediately. You do not need to
+            submit your own request first.
+          </p>
+          {!open.length && (
+            <div className="rounded-lg bg-muted p-5">
+              <p className="font-semibold">No matching swaps right now</p>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                Send your own request and wait for another student to accept it.
+              </p>
+              <Button onClick={() => setChosenView("request")}>
+                Choose desired groups
               </Button>
-            )}
-          </article>
-        ))}
-      </SectionCard>
+            </div>
+          )}
+          <div className="flex flex-col gap-4">
+            {open.map((request) => (
+              <article
+                key={request.id}
+                className="rounded-xl border border-border p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 className="font-semibold">
+                      Move to group {request.current.groupNumber}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      They want{" "}
+                      {request.desiredGroups
+                        .map((group) => `group ${group}`)
+                        .join(" or ")}
+                      . Your course list matches.
+                    </p>
+                  </div>
+                  <Button disabled={busy} onClick={() => setReviewing(request)}>
+                    Review swap
+                  </Button>
+                </div>
+                <details className="mt-4">
+                  <summary className="cursor-pointer text-sm font-semibold">
+                    Preview group {request.current.groupNumber} timetable
+                  </summary>
+                  <div className="mt-4">
+                    <WeekGrid schedule={request.current} />
+                  </div>
+                </details>
+              </article>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+      {view === "history" && (
+        <SectionCard title="My swap history">
+          {!past.length && (
+            <p className="text-muted-foreground">
+              No completed, withdrawn, or expired requests yet. Your open
+              request appears under My request.
+            </p>
+          )}
+          <div className="flex flex-col gap-4">
+            {past.map((request) => (
+              <article
+                key={request.id}
+                className="rounded-xl border border-border p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-semibold">
+                    {label(request.status)} · Group{" "}
+                    {request.current.groupNumber} · Desired:{" "}
+                    {request.desiredGroups.join(", ")}
+                  </h3>
+                  <StatusPill
+                    tone={request.status === "COMPLETED" ? "on" : "muted"}
+                  >
+                    {label(request.status)}
+                  </StatusPill>
+                </div>
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-sm font-semibold">
+                    View group schedules
+                  </summary>
+                  <div className="mt-4">
+                    <WeekGrid schedule={request.current} />
+                    {request.counterpart && (
+                      <>
+                        <p className="mt-5 mb-3 font-semibold">
+                          Exchanged with group {request.counterpart.groupNumber}
+                        </p>
+                        <WeekGrid schedule={request.counterpart} />
+                      </>
+                    )}
+                  </div>
+                </details>
+              </article>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+      <ConfirmDialog
+        open={reviewing !== null}
+        onOpenChange={(next) => {
+          if (!inFlight.current && !next) setReviewing(null);
+        }}
+        title={`Swap group ${c?.current.groupNumber ?? "—"} for group ${reviewing?.current.groupNumber ?? "—"}?`}
+        description={
+          <>
+            You will receive the other student’s complete timetable, and they
+            will receive yours. All lectures, tutorials, and labs move together.
+            Your registered courses stay the same.
+            <br />
+            <br />
+            This exchanges schedules immediately.
+          </>
+        }
+        confirmVariant="default"
+        confirmLabel="Confirm swap"
+        cancelLabel="Keep my schedule"
+        isBusy={busy}
+        onConfirm={() => {
+          if (reviewing) void act(`/${reviewing.id}/complete`);
+        }}
+      />
     </div>
   );
 }

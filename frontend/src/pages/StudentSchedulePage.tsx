@@ -1,4 +1,3 @@
-import { SlotChangeRequestsPanel } from "@/features/schedule/components/SlotChangeRequestsPanel";
 import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -9,13 +8,16 @@ import {
   fetchStudentSchedule,
   MarkReadyForm,
   ProcessScheduleForm,
+  ReopenScheduleForm,
   ScheduleValidationCard,
   StudentScheduleView,
+  SlotChangeRequestsPanel,
 } from "@/features/schedule";
 import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { extraHoursRequestPath } from "@/lib/routes";
 
 interface ReviewPanelProps {
   studentId: string;
@@ -85,6 +87,10 @@ function ScheduleBody({
     (schedule.workflowStatus === "DRAFT" ||
       schedule.workflowStatus === "REOPENED");
   const canMarkReady = isStaffEditor && isDraft;
+  const canReopen =
+    isStaffEditor &&
+    schedule?.scheduleType === "ADVISING" &&
+    schedule.workflowStatus === "PROCESSED";
   // Before processing: a draft, or released but not yet processed.
   const canValidate =
     isStaffEditor &&
@@ -100,17 +106,24 @@ function ScheduleBody({
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
       {canEditDraft && (
-        <div className="flex justify-end">
-          <Button render={<Link to="edit" />}>
+        <div className="flex flex-wrap justify-end gap-2">
+          {/* #83: only advisors submit extra-hours requests, for a draft. */}
+          {user?.role === "ADVISOR" && isDraft && (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link to={extraHoursRequestPath(studentId)} />}
+            >
+              Request extra hours
+            </Button>
+          )}
+          <Button nativeButton={false} render={<Link to="edit" />}>
             {isDraft ? "Edit draft" : "Create draft"}
           </Button>
         </div>
       )}
 
       {state.status === "loading" && <IconLoader label="Loading schedule" />}
-      {state.status === "ready" && (
-        <StudentScheduleView schedule={state.data} />
-      )}
       {state.status === "error" &&
         (state.code === "SCHEDULE_NOT_FOUND" ? (
           <Alert variant="info">{state.message}</Alert>
@@ -126,17 +139,33 @@ function ScheduleBody({
         />
       )}
 
+      {state.status === "ready" &&
+        (schedule?.workflowStatus === "CHANGE_REQUEST_PENDING" ? (
+          <details className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <summary className="cursor-pointer font-heading text-xl font-semibold">
+              View the student's full timetable
+            </summary>
+            <div className="mt-5">
+              <StudentScheduleView schedule={state.data} />
+            </div>
+          </details>
+        ) : (
+          <StudentScheduleView schedule={state.data} />
+        ))}
+
       {canValidate && (
         // Remounts (re-checks) when the workflow status changes, e.g. after marking ready.
         <ReviewPanel
           key={schedule.workflowStatus}
           studentId={studentId}
           canMarkReady={canMarkReady}
-          canProcess={
-            schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW"
-          }
+          canProcess={schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW"}
           onChanged={reload}
         />
+      )}
+
+      {canReopen && (
+        <ReopenScheduleForm studentId={studentId} onReopened={reload} />
       )}
 
       {canAssign && !isAdvising && state.status !== "loading" && (

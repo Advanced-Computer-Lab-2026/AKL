@@ -1,11 +1,6 @@
-import { Bell } from "lucide-react";
-import { Link } from "react-router";
-
 import { Logo } from "@/components/Logo";
-import { UnreadBadge } from "@/components/UnreadBadge";
 import { SettingsMenu } from "@/components/SettingsMenu";
-import { Button } from "@/components/ui/button";
-import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
+import { NotificationMenu } from "@/features/notifications";
 import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
@@ -28,7 +23,7 @@ export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) 
   return (
     <header
       className={cn(
-        "flex shrink-0 items-center justify-between gap-4",
+        "flex shrink-0 items-center justify-between gap-4 print:hidden",
         !isDashboard && "md:hidden",
       )}
     >
@@ -41,16 +36,7 @@ export function AppHeader({ firstName, isDashboard, onLogout }: AppHeaderProps) 
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Notifications"
-          render={<Link to={NOTIFICATIONS_ROUTE} />}
-          className="relative md:hidden"
-        >
-          <Bell aria-hidden="true" />
-          <UnreadBadge />
-        </Button>
+        <NotificationMenu side="bottom" className="md:hidden" />
         <SettingsMenu side="bottom" onLogout={onLogout} className="md:hidden" />
       </div>
     </header>

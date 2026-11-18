@@ -641,6 +641,400 @@ describe("REQ 35-38 whole-schedule swaps", () => {
   });
 });
 
+describe("REQ 39 withdraw my own open swap request", () => {
+  test("withdraws an owned open request and leaves assignments and seat counts unchanged", async () => {
+    const r = await createSwap();
+    const before = await M.Schedule.findById(f.schedules.alice._id).lean();
+    const seats = await M.SlotGroup.find().sort({ _id: 1 }).lean();
+    const response = await post(f.users.alice, `${url}/${r.id}/withdraw`, {});
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("WITHDRAWN");
+    expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(
+      "WITHDRAWN",
+    );
+    const after = await M.Schedule.findById(before._id).lean();
+    expect(after.workflowStatus).toBe("SWAP_WITHDRAWN");
+    expect(after.entries).toEqual(before.entries);
+    expect(after.groupNumber).toBe(before.groupNumber);
+    expect(
+      (await M.SlotGroup.find().sort({ _id: 1 }).lean()).map(
+        (s) => s.assignedCount,
+      ),
+    ).toEqual(seats.map((s) => s.assignedCount));
+  });
+
+  for (const status of ["COMPLETED", "WITHDRAWN", "EXPIRED"]) {
+    test(`rejects withdrawal of a ${status} swap`, async () => {
+      const r = await createSwap();
+      await M.ScheduleSwapRequest.updateOne(
+        { _id: r.id },
+        { $set: { status } },
+      );
+      const response = await post(f.users.alice, `${url}/${r.id}/withdraw`, {});
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe("SWAP_NOT_OPEN");
+      expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(status);
+    });
+  }
+
+  test("does not allow another student to withdraw or disclose a request", async () => {
+    const r = await createSwap();
+    const response = await post(f.users.bob, `${url}/${r.id}/withdraw`, {});
+    expect(response.status).toBe(404);
+    expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe("OPEN");
+  });
+
+  test("revalidates expiry even when the client still shows Open", async () => {
+    const r = await createSwap();
+    await M.AcademicTerm.updateOne(
+      { _id: f.term._id },
+      { $set: { swapDeadline: new Date(Date.now() - 1) } },
+    );
+    expect(
+      (await post(f.users.alice, `${url}/${r.id}/withdraw`, {})).status,
+    ).toBe(409);
+    const history = await request(app).get(url).set(auth(f.users.alice));
+    expect(history.body.data[0].status).toBe("EXPIRED");
+    expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe("EXPIRED");
+  });
+
+  test("validates authentication, role, missing IDs, and malformed IDs", async () => {
+    const r = await createSwap();
+    expect((await request(app).post(`${url}/${r.id}/withdraw`)).status).toBe(
+      401,
+    );
+    for (const actor of [
+      f.users.advising,
+      f.users.advisor,
+      f.users.coordinator,
+      f.users.admin,
+    ]) {
+      expect((await post(actor, `${url}/${r.id}/withdraw`, {})).status).toBe(
+        403,
+      );
+    }
+    expect(
+      (await post(f.users.alice, `${url}/invalid/withdraw`, {})).status,
+    ).toBe(400);
+    expect(
+      (await post(f.users.alice, `${url}/${id()}/withdraw`, {})).status,
+    ).toBe(404);
+  });
+
+  test("only one concurrent withdrawal succeeds", async () => {
+    const r = await createSwap();
+    const results = await Promise.all(
+      [1, 2].map(() => post(f.users.alice, `${url}/${r.id}/withdraw`, {})),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(
+      "WITHDRAWN",
+    );
+  });
+});
+
+// Seed existing records directly: these tests exercise history and withdrawal,
+// not the out-of-scope slot-change submission workflow (Req 40).
+const seedChange = (status, extra = {}) =>
+  M.SlotChangeRequest.create({
+    student: f.users.advising._id,
+    term: f.term._id,
+    schedule: f.schedules.advising._id,
+    course: f.course._id,
+    offering: f.offering._id,
+    componentType: "LECTURE",
+    slotField: "lectureSlot2",
+    currentSlot: f.entries[1].lectureSlot2,
+    preferenceNote: "Prefer Tuesday",
+    status,
+    ...extra,
+  });
+const seedPendingChange = async () => {
+  await M.Schedule.updateOne(
+    { _id: f.schedules.advising._id },
+    { $set: { workflowStatus: "CHANGE_REQUEST_PENDING" } },
+  );
+  return seedChange("PENDING");
+};
+const otherAdvisingStudent = async () => {
+  const user = {
+    ...f.users.advising,
+    _id: id(),
+    email: "other-advising@example.test",
+    studentProfile: {
+      ...f.users.advising.studentProfile,
+      studentId: "56-99999",
+    },
+  };
+  await M.User.collection.insertOne(user);
+  return user;
+};
+
+describe("REQ 41 own slot-change request history", () => {
+  test("returns all four statuses, course details, submission dates, responses and approved replacements", async () => {
+    for (const [index, status] of [
+      "WITHDRAWN",
+      "REJECTED",
+      "APPROVED",
+      "PENDING",
+    ].entries()) {
+      await seedChange(status, {
+        createdAt: new Date(Date.now() - (4 - index) * 60000),
+        ...(status === "APPROVED"
+          ? {
+              response: "Tuesday approved",
+              respondedBy: f.users.coordinator._id,
+              replacementSlot: f.entries[2].lectureSlot2,
+            }
+          : {}),
+        ...(status === "REJECTED"
+          ? {
+              response: "Keep the assigned lecture",
+              respondedBy: f.users.advisor._id,
+            }
+          : {}),
+      });
+    }
+    const other = await otherAdvisingStudent();
+    await seedChange("WITHDRAWN", {
+      student: other._id,
+      preferenceNote: "PRIVATE OTHER REQUEST",
+    });
+    const response = await request(app)
+      .get(changeUrl)
+      .set(auth(f.users.advising));
+    expect(response.status).toBe(200);
+    const { requests } = response.body.data;
+    const originalSlot = await M.SlotGroup.findById(
+      f.entries[1].lectureSlot2,
+    ).lean();
+    expect(requests.map((r) => r.status)).toEqual([
+      "PENDING",
+      "APPROVED",
+      "REJECTED",
+      "WITHDRAWN",
+    ]);
+    expect(JSON.stringify(requests)).not.toContain("PRIVATE OTHER REQUEST");
+    for (const r of requests) {
+      expect(r.student).toBe(String(f.users.advising._id));
+      expect(r.course).toMatchObject({ code: "CS101", name: "Testing" });
+      expect(r.componentType).toBe("LECTURE");
+      expect(r.currentSlot).toMatchObject({
+        _id: String(originalSlot._id),
+        day: originalSlot.day,
+        startTime: originalSlot.startTime,
+        endTime: originalSlot.endTime,
+      });
+      expect(r.preferenceNote).toBe("Prefer Tuesday");
+      expect(Number.isNaN(Date.parse(r.createdAt))).toBe(false);
+    }
+    expect(requests.find((r) => r.status === "APPROVED")).toMatchObject({
+      response: "Tuesday approved",
+      replacementSlot: { _id: String(f.entries[2].lectureSlot2) },
+    });
+    expect(requests.find((r) => r.status === "REJECTED").response).toBe(
+      "Keep the assigned lecture",
+    );
+    await M.SlotChangeRequest.updateOne(
+      { _id: requests[0]._id },
+      { $set: { status: "REJECTED", response: "Latest advisor response" } },
+    );
+    const refreshed = await request(app)
+      .get(changeUrl)
+      .set(auth(f.users.advising));
+    expect(
+      refreshed.body.data.requests.find((r) => r._id === requests[0]._id),
+    ).toMatchObject({
+      status: "REJECTED",
+      response: "Latest advisor response",
+    });
+  });
+
+  test("does not accept a different student identity from the client", async () => {
+    const other = await otherAdvisingStudent();
+    await seedChange("WITHDRAWN", { student: other._id });
+    const response = await request(app)
+      .get(`${changeUrl}?studentId=${other._id}`)
+      .set(auth(f.users.advising));
+    expect(response.status).toBe(200);
+    expect(response.body.data.requests).toEqual([]);
+    await expect(
+      changes.list(f.users.advising, other._id),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(
+      (
+        await request(app)
+          .get(`/api/students/${other._id}/schedule/change-requests`)
+          .set(auth(f.users.advising))
+      ).status,
+    ).toBe(403);
+  });
+
+  test("returns an empty list and enforces advising-student access", async () => {
+    expect(
+      (await request(app).get(changeUrl).set(auth(f.users.advising))).body.data
+        .requests,
+    ).toEqual([]);
+    expect((await request(app).get(changeUrl)).status).toBe(401);
+    for (const actor of [
+      f.users.alice,
+      f.users.advisor,
+      f.users.coordinator,
+      f.users.admin,
+    ]) {
+      expect((await request(app).get(changeUrl).set(auth(actor))).status).toBe(
+        403,
+      );
+    }
+  });
+
+  test("history remains available without a current term or current schedule", async () => {
+    await seedChange("WITHDRAWN");
+    await M.Schedule.deleteMany({ student: f.users.advising._id });
+    await M.AcademicTerm.updateOne(
+      { _id: f.term._id },
+      { $set: { termStart: new Date(Date.now() + 86400000) } },
+    );
+    const response = await request(app)
+      .get(changeUrl)
+      .set(auth(f.users.advising));
+    expect(response.status).toBe(200);
+    expect(response.body.data.requests).toHaveLength(1);
+    expect(response.body.data.canRequest).toBe(false);
+    expect(response.body.data.advisingDeadline).toBeNull();
+  });
+});
+
+describe("REQ 42 withdraw my pending slot-change request", () => {
+  test("withdraws an owned pending request atomically without changing slots", async () => {
+    const r = await seedPendingChange();
+    const before = await M.Schedule.findById(f.schedules.advising._id).lean();
+    const response = await post(
+      f.users.advising,
+      `${changeUrl}/${r._id}/withdraw`,
+      {},
+    );
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("WITHDRAWN");
+    expect((await M.SlotChangeRequest.findById(r._id)).status).toBe(
+      "WITHDRAWN",
+    );
+    const after = await M.Schedule.findById(before._id).lean();
+    expect(after.entries).toEqual(before.entries);
+    expect(after.workflowStatus).toBe("READY_FOR_STUDENT_REVIEW");
+  });
+
+  for (const status of ["APPROVED", "REJECTED", "WITHDRAWN"]) {
+    test(`rejects withdrawal of a ${status} slot-change request`, async () => {
+      const r = await seedChange(status);
+      const response = await post(
+        f.users.advising,
+        `${changeUrl}/${r._id}/withdraw`,
+        {},
+      );
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe("REQUEST_NOT_PENDING");
+      expect((await M.SlotChangeRequest.findById(r._id)).status).toBe(status);
+    });
+  }
+
+  test("does not allow another advising student to withdraw the request", async () => {
+    const r = await seedPendingChange();
+    const other = await otherAdvisingStudent();
+    expect(
+      (await post(other, `${changeUrl}/${r._id}/withdraw`, {})).status,
+    ).toBe(404);
+    expect((await M.SlotChangeRequest.findById(r._id)).status).toBe("PENDING");
+  });
+
+  test("validates authentication, roles, and invalid or missing IDs", async () => {
+    const r = await seedPendingChange();
+    expect(
+      (await request(app).post(`${changeUrl}/${r._id}/withdraw`)).status,
+    ).toBe(401);
+    for (const actor of [
+      f.users.alice,
+      f.users.advisor,
+      f.users.coordinator,
+      f.users.admin,
+    ]) {
+      expect(
+        (await post(actor, `${changeUrl}/${r._id}/withdraw`, {})).status,
+      ).toBe(403);
+    }
+    expect(
+      (await post(f.users.advising, `${changeUrl}/invalid/withdraw`, {}))
+        .status,
+    ).toBe(400);
+    expect(
+      (await post(f.users.advising, `${changeUrl}/${id()}/withdraw`, {}))
+        .status,
+    ).toBe(404);
+  });
+
+  test("only one concurrent withdrawal succeeds", async () => {
+    const r = await seedPendingChange();
+    const results = await Promise.all(
+      [1, 2].map(() =>
+        post(f.users.advising, `${changeUrl}/${r._id}/withdraw`, {}),
+      ),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await M.SlotChangeRequest.findById(r._id)).status).toBe(
+      "WITHDRAWN",
+    );
+  });
+
+  test("allows pending withdrawal after the deadline without requiring a current schedule", async () => {
+    const r = await seedPendingChange();
+    await M.AcademicTerm.updateOne(
+      { _id: f.term._id },
+      { $set: { advisingDeadline: new Date(Date.now() - 1) } },
+    );
+    await M.Schedule.deleteOne({ _id: f.schedules.advising._id });
+    expect(
+      (await post(f.users.advising, `${changeUrl}/${r._id}/withdraw`, {}))
+        .status,
+    ).toBe(200);
+    expect((await M.SlotChangeRequest.findById(r._id)).status).toBe(
+      "WITHDRAWN",
+    );
+  });
+
+  test("does not revert an already processed schedule while withdrawing a stale pending record", async () => {
+    const r = await seedPendingChange();
+    await M.Schedule.updateOne(
+      { _id: f.schedules.advising._id },
+      { $set: { workflowStatus: "PROCESSED", processedAt: new Date() } },
+    );
+    expect(
+      (await post(f.users.advising, `${changeUrl}/${r._id}/withdraw`, {}))
+        .status,
+    ).toBe(200);
+    expect(
+      (await M.Schedule.findById(f.schedules.advising._id)).workflowStatus,
+    ).toBe("PROCESSED");
+  });
+
+  test("rolls back withdrawal if the schedule update fails", async () => {
+    const r = await seedPendingChange();
+    const spy = jest
+      .spyOn(M.Schedule.prototype, "save")
+      .mockRejectedValueOnce(new Error("withdrawal failure"));
+    try {
+      await expect(changes.withdraw(f.users.advising, r._id)).rejects.toThrow(
+        "withdrawal failure",
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await M.SlotChangeRequest.findById(r._id)).status).toBe("PENDING");
+    expect(
+      (await M.Schedule.findById(f.schedules.advising._id)).workflowStatus,
+    ).toBe("CHANGE_REQUEST_PENDING");
+  });
+});
+
 describe("REQ 40 advising slot change", () => {
   test("creates a pending request with a note and locked course/component/current slot; never changes a slot directly", async () => {
     const r = await post(f.users.advising, changeUrl, changeBody());

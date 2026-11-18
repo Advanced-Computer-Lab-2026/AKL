@@ -1,33 +1,41 @@
-import { apiRequest, apiRequestPage, type PageMeta } from "@/lib/api";
+import { apiRequest, apiRequestPage } from "@/lib/api";
 
-export interface Notification {
-  _id: string;
-  type: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAt: string;
-}
+import type {
+  Notification,
+  NotificationPageMeta,
+  NotificationType,
+  RelatedEntity,
+  RelatedModel,
+} from "./types";
 
-export interface NotificationPageMeta extends PageMeta {
-  unreadOnly: boolean;
-}
+export type {
+  Notification,
+  NotificationPageMeta,
+  NotificationType,
+  RelatedEntity,
+  RelatedModel,
+};
 
 export function fetchNotifications(
   token: string,
   page: number,
-  pageSize = 20,
+  pageSize: number,
   unreadOnly = false,
 ) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(pageSize),
+  });
+  if (unreadOnly) params.set("unreadOnly", "true");
   return apiRequestPage<Notification, NotificationPageMeta>(
-    `/notifications?page=${page}&limit=${pageSize}${unreadOnly ? "&unreadOnly=true" : ""}`,
+    `/notifications?${params}`,
     { token },
   );
 }
 
-export function markNotificationAsRead(token: string, notificationId: string) {
+export function markNotificationAsRead(token: string, id: string) {
   return apiRequest<Notification>(
-    `/notifications/${encodeURIComponent(notificationId)}/read`,
+    `/notifications/${encodeURIComponent(id)}/read`,
     { method: "PATCH", token },
   );
 }

@@ -1,0 +1,41 @@
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ResourceContent } from "@/components/ResourceContent";
+import { useApiResource } from "@/hooks/useApiResource";
+
+import { fetchMyExtraHours } from "../api";
+import { ApprovedRequestCard } from "./ApprovedRequestCard";
+
+/**
+ * #88, #97: the signed-in advising student's extra-hours requests, newest
+ * first, each with its cost and, once settled, its payment or deferred charge.
+ */
+export function MyExtraHoursView() {
+  const { state, reload } = useApiResource(fetchMyExtraHours);
+
+  return (
+    <ResourceContent
+      state={state}
+      onRetry={reload}
+      loadingLabel="Loading your extra hours"
+    >
+      {(records) =>
+        records.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-card">
+            <ListEmptyState message="You have no extra-hours requests yet." />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
+            {records.map(({ request, settlement }) => (
+              <ApprovedRequestCard
+                key={request._id}
+                request={request}
+                settlement={settlement}
+                onSettled={reload}
+              />
+            ))}
+          </div>
+        )
+      }
+    </ResourceContent>
+  );
+}

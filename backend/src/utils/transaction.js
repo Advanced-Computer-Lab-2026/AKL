@@ -10,6 +10,16 @@ module.exports = async (work) => {
       writeConcern: { w: "majority" },
     });
   } catch (error) {
+    if (
+      error.code === 20 &&
+      /Transaction numbers are only allowed/.test(error.message)
+    ) {
+      throw new AppError(
+        "This action requires MongoDB transactions. Configure your local MongoDB as a replica set, or use MongoDB Atlas, then retry.",
+        503,
+        "TRANSACTIONS_UNAVAILABLE",
+      );
+    }
     if (error.code === 11000 || error.name === "VersionError") {
       throw new AppError(
         "Another action changed this record. Refresh and retry.",

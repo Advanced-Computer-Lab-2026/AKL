@@ -78,6 +78,9 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
   await lifecycle.change(f.users.advisor, f.users.student._id, "ready");
   await lifecycle.change(f.users.advisor, f.users.student._id, "process");
   expect(
+    (await M.Schedule.findById(f.schedule._id)).processingVersion,
+  ).toBe(1);
+  expect(
     await M.CourseEnrollment.countDocuments({
       student: f.users.student._id,
       status: "IN_PROGRESS",
@@ -92,9 +95,9 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
     "reopen",
     "Correct timetable",
   );
-  expect((await M.Schedule.findById(f.schedule._id)).workflowStatus).toBe(
-    "DRAFT",
-  );
+  const reopenedSchedule = await M.Schedule.findById(f.schedule._id);
+  expect(reopenedSchedule.workflowStatus).toBe("DRAFT");
+  expect(reopenedSchedule.processingVersion).toBe(1);
   // Drafts hold their seats, so the reopened draft keeps them.
   expect((await M.SlotGroup.findById(f.extra.lectureSlot)).assignedCount).toBe(
     1,
@@ -106,6 +109,77 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
     .get("/api/schedules/me")
     .set(auth(f.users.student));
   expect(hidden.status).toBe(404);
+
+  const history = await request(app)
+    .get(`/api/schedules/history?studentId=${f.users.student._id}&limit=10`)
+    .set(auth(f.users.coordinator));
+  expect(history.status).toBe(200);
+  expect(history.body.meta).toEqual({ page: 1, limit: 10, total: 2 });
+  expect(
+    history.body.data.map((row) => [row.action, row.scheduleVersion]),
+  ).toEqual([
+    ["REOPENED", 1],
+    ["PROCESSED", 1],
+  ]);
+  expect(history.body.data[0]).toMatchObject({
+    student: { studentId: "99-90001" },
+    staff: {
+      fullName: f.users.coordinator.fullName,
+      email: f.users.coordinator.email,
+      role: "COORDINATOR",
+    },
+    reason: "Correct timetable",
+  });
+
+  const secondPage = await request(app)
+    .get("/api/schedules/history?page=2&limit=1")
+    .set(auth(f.users.coordinator));
+  expect(secondPage.body.meta).toEqual({ page: 2, limit: 1, total: 2 });
+  expect(secondPage.body.data[0].action).toBe("PROCESSED");
+
+  const forbidden = await request(app)
+    .get("/api/schedules/history")
+    .set(auth(f.users.student));
+  expect(forbidden.status).toBe(403);
+
+  await lifecycle.change(f.users.coordinator, f.users.student._id, "ready");
+  await lifecycle.change(f.users.coordinator, f.users.student._id, "process");
+  const laterHistory = await request(app)
+    .get(`/api/schedules/history?studentId=${f.users.student._id}`)
+    .set(auth(f.users.coordinator));
+  expect(
+    laterHistory.body.data.map((row) => [row.action, row.scheduleVersion]),
+  ).toEqual([
+    ["PROCESSED", 2],
+    ["REOPENED", 1],
+    ["PROCESSED", 1],
+  ]);
+
+  const historyDate = new Date().toISOString().slice(0, 10);
+  const filteredHistory = await request(app)
+    .get(
+      `/api/schedules/history?q=99-90001&action=REOPENED&from=${historyDate}&to=${historyDate}`,
+    )
+    .set(auth(f.users.coordinator));
+  expect(filteredHistory.status).toBe(200);
+  expect(filteredHistory.body.meta.total).toBe(1);
+  expect(filteredHistory.body.data[0].action).toBe("REOPENED");
+
+  const staffSearch = await request(app)
+    .get("/api/schedules/history?q=hours.coordinator%40guc.edu.eg")
+    .set(auth(f.users.coordinator));
+  expect(staffSearch.status).toBe(200);
+  expect(staffSearch.body.data).toHaveLength(2);
+  expect(
+    staffSearch.body.data.every(
+      (row) => row.staff.email === f.users.coordinator.email,
+    ),
+  ).toBe(true);
+
+  const reversedDateRange = await request(app)
+    .get("/api/schedules/history?from=2026-11-18&to=2026-11-17")
+    .set(auth(f.users.coordinator));
+  expect(reversedDateRange.status).toBe(400);
 });
 test("a course already ticked in the draft past the allowance can be requested; payment keeps its entry and seat", async () => {
   // The draft holds the four allowed courses plus the extra one, over the limit.

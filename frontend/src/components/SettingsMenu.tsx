@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Palette } from "lucide-react";
 
 import { PalettePicker } from "@/components/PalettePicker";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ interface SettingsMenuProps {
   className?: string;
 }
 
-/** A small settings button that opens the palette choices and log out. */
+/** A small theme button that opens the palette choices and log out. */
 export function SettingsMenu({ onLogout, side, className }: SettingsMenuProps) {
   return (
     <Popover.Root>
@@ -20,12 +20,13 @@ export function SettingsMenu({ onLogout, side, className }: SettingsMenuProps) {
           <Button
             variant="outline"
             size="icon"
-            aria-label="Settings"
+            aria-label="Theme settings"
+            title="Theme settings"
             className={className}
           />
         }
       >
-        <Settings />
+        <Palette className="size-5" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner

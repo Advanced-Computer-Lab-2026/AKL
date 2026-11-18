@@ -11,10 +11,13 @@ const {
   AdvisingWorkflowStatus,
   Major,
   NormalWorkflowStatus,
+  NotificationType,
+  RelatedModel,
   Role,
   ScheduleType,
   StudentType,
 } = require("../models/enums");
+const { notifyAdvisor } = require("./notification.service");
 const {
   DEFAULT_LIMIT,
   DEFAULT_PAGE,
@@ -142,6 +145,7 @@ const PROFILE_FIELDS = [
   "gpa",
   "academicStanding",
   "advisingReason",
+  "consecutiveProbationSemesters",
 ];
 
 const studentProjection = {
@@ -272,6 +276,12 @@ const formatStudent = ({
     ...studentProfile,
     gpa: studentProfile.gpa ?? null,
     advisingReason: studentProfile.advisingReason ?? null,
+    ...(studentProfile.consecutiveProbationSemesters !== undefined
+      ? {
+          consecutiveProbationSemesters:
+            studentProfile.consecutiveProbationSemesters,
+        }
+      : {}),
     assignedAdvisor: currentAdvisor
       ? {
           id: String(currentAdvisor._id),
@@ -460,6 +470,14 @@ const assignAdvisor = async (studentId, advisorEmail, coordinatorId) => {
       advisorEmail: advisor.email,
       studentEmail: student.email,
     },
+  });
+
+  await notifyAdvisor({
+    advisorId: advisor._id,
+    type: NotificationType.ADVISOR_STUDENT_ASSIGNED,
+    title: "New advising student assigned",
+    message: `${student.fullName} (${student.studentProfile.studentId}) has been assigned to you for academic advising.`,
+    related: { model: RelatedModel.USER, id: student._id },
   });
 };
 

@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-16T00:00:00Z",
+  "title": "Design System: Jadwal",
+  "extensions": {
+    "colorMeta": {
+      "espresso": {
+        "role": "primary",
+        "displayName": "Espresso",
+        "canonical": "#45362D",
+        "tonalRamp": [
+          "#110C09",
+          "#261D18",
+          "#45362D",
+          "#564337",
+          "#705847",
+          "#8C6D57",
+          "#A98467",
+          "#E1D7BC"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Sage",
+        "canonical": "#ADC178",
+        "tonalRamp": [
+          "#1C2304",
+          "#2E3808",
+          "#414E0E",
+          "#556618",
+          "#6B7E29",
+          "#9BAF63",
+          "#ADC178",
+          "#EFF5E3"
+        ]
+      },
+      "pale-sage": {
+        "role": "secondary",
+        "displayName": "Pale Sage",
+        "canonical": "#DDE5B6",
+        "tonalRamp": [
+          "#1C2304",
+          "#2E3808",
+          "#414E0E",
+          "#556618",
+          "#829643",
+          "#ADC178",
+          "#DDE5B6",
+          "#EFF5E3"
+        ]
+      },
+      "tan": {
+        "role": "tertiary",
+        "displayName": "Tan",
+        "canonical": "#A98467",
+        "tonalRamp": [
+          "#110C09",
+          "#261D18",
+          "#45362D",
+          "#705847",
+          "#8C6D57",
+          "#A98467",
+          "#BB9F81",
+          "#E1D7BC"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#F0EAD2",
+        "tonalRamp": [
+          "#261D18",
+          "#45362D",
+          "#705847",
+          "#A98467",
+          "#CEBB9E",
+          "#E1D7BC",
+          "#F0EAD2",
+          "#F8F4E4"
+        ]
+      },
+      "cream-light": {
+        "role": "neutral",
+        "displayName": "Light Cream",
+        "canonical": "#F8F4E4",
+        "tonalRamp": [
+          "#261D18",
+          "#45362D",
+          "#705847",
+          "#A98467",
+          "#CEBB9E",
+          "#E1D7BC",
+          "#F0EAD2",
+          "#F8F4E4"
+        ]
+      },
+      "brick-red": {
+        "role": "neutral",
+        "displayName": "Brick Red",
+        "canonical": "#9E3B2A",
+        "tonalRamp": [
+          "#1C0604",
+          "#36120D",
+          "#542019",
+          "#742F25",
+          "#953F33",
+          "#B35345",
+          "#F3A89B",
+          "#FFEDEA"
+        ]
+      },
+      "status-blue-tint": {
+        "role": "tertiary",
+        "displayName": "Lake",
+        "canonical": "#C2DBF0",
+        "tonalRamp": [
+          "#030F19",
+          "#0B2132",
+          "#15364E",
+          "#204C6B",
+          "#2D6389",
+          "#5893C0",
+          "#C2DBF0",
+          "#E7F4FF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles in PageHeader."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card, dialog and auth card titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraphs, tables and inputs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, links and table headers."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "motion-fast",
+        "value": "150ms",
+        "purpose": "Feedback: hover, press, the filter panel."
+      },
+      {
+        "name": "motion-medium",
+        "value": "250ms",
+        "purpose": "State changes: pills, list rows, the page cross-fade."
+      },
+      {
+        "name": "motion-slow",
+        "value": "400ms",
+        "purpose": "Arrivals: a page settling in, a title travelling between pages."
+      },
+      {
+        "name": "ease-arrive",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing for arrivals."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a view.",
+      "html": "<button class=\"ds-btn-primary\">Sign in</button>",
+      "css": ".ds-btn-primary { background: var(--primary); color: var(--primary-foreground); height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; font: 500 14px 'Source Sans 3 Variable', system-ui, sans-serif; transition: background 150ms; } .ds-btn-primary:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
+      "css": ".ds-btn-outline { background: var(--background); color: var(--foreground); height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; font: 500 14px 'Source Sans 3 Variable', system-ui, sans-serif; transition: background 150ms; } .ds-btn-outline:hover { background: var(--muted); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled input, 44px tall.",
+      "html": "<label class=\"ds-field\"><span>GUC email</span><input class=\"ds-input\" placeholder=\"name@student.guc.edu.eg\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font: 600 14px 'Source Sans 3 Variable', system-ui, sans-serif; color: var(--foreground); } .ds-input { height: 44px; padding: 0 12px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); font: 400 16px 'Source Sans 3 Variable', system-ui, sans-serif; outline: none; } .ds-input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent); }"
+    },
+    {
+      "name": "Section Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat panel with a thin warm border.",
+      "html": "<section class=\"ds-card\"><h2>This week</h2><p>Your classes, week by week.</p></section>",
+      "css": ".ds-card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: 16px; padding: 24px; font: 400 16px 'Source Sans 3 Variable', system-ui, sans-serif; } .ds-card h2 { margin: 0 0 8px; font: 600 20px 'Fraunces Variable', Georgia, serif; } .ds-card p { margin: 0; color: var(--muted-foreground); }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Small round status label.",
+      "html": "<span class=\"ds-pill\">Draft</span> <span class=\"ds-pill ds-pill-on\">Accepted</span> <span class=\"ds-pill ds-pill-off\">Rejected</span>",
+      "css": ".ds-pill { display: inline-flex; padding: 4px 12px; border-radius: 9999px; background: var(--pill); color: var(--pill-foreground); font: 600 12px 'Source Sans 3 Variable', system-ui, sans-serif; white-space: nowrap; } .ds-pill-on { background: var(--course-1); color: var(--course-1-foreground); } .ds-pill-off { background: var(--failed); color: var(--failed-foreground); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Paper Timetable",
+    "overview": "Jadwal looks like a well-kept timetable printed on warm paper. Surfaces are flat cream, edges are thin warm lines, corners are soft, and the weekly schedule is the thing every screen serves. Colour is quiet by default and appears strongly only where it means something: a status, a decision, an error.",
+    "keyCharacteristics": [
+      "Flat warm surfaces, thin borders, no gradients.",
+      "Serif headings (Fraunces) over a plain sans (Source Sans 3).",
+      "Four user-selectable palettes; every screen works in all of them.",
+      "The jeem diamond as the recurring motif: logo dot, empty states, loader.",
+      "Calm, short motion that turns off for reduced-motion users."
+    ],
+    "rules": [
+      {
+        "name": "The Token Rule",
+        "body": "Components use semantic tokens. Raw hex lives only in index.css.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four Palettes Rule",
+        "body": "Espresso, light, sage and dark are set by data-palette on the root. Anything new must be checked in all four.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tan Rule",
+        "body": "Tan marks one small thing at a time. It never fills a large area and never sits behind small text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif-For-Names Rule",
+        "body": "Fraunces is for titles and the wordmark. Buttons, labels, tables and forms are always Source Sans 3.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numbers that line up in columns use tabular-nums.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Rule",
+        "body": "No gradients, no glass, no glow. If something needs to stand out, change its tone or its border.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do read colours from the semantic tokens and check every new screen in all four palettes.",
+      "Do keep surfaces flat: tone and a 1px warm border, per The Paper Rule.",
+      "Do use Fraunces for titles only and Source Sans 3 for everything operable.",
+      "Do lead with the timetable when a screen has room to show the product.",
+      "Do wrap motion in motion-safe: or give it a motion-reduce: fallback.",
+      "Do reuse the shared components in src/components/ before making a new one."
+    ],
+    "donts": [
+      "Don't use gradients, glass effects or heavy shadows (\"Paper, not glass\").",
+      "Don't recolour the J of the logo; only the dot changes (tan on light, sage on dark).",
+      "Don't put small text on tan.",
+      "Don't hard-code hex values in components.",
+      "Don't show action results as inline banners; they are toasts."
+    ]
+  }
+}

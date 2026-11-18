@@ -10,7 +10,11 @@ export function isStudentViewerRole(role: Role): role is StudentViewerRole {
 
 /** A student's records page, as seen by staff: /advisor/students/:studentId/<page> */
 export type StudentRecordPage =
-  "academic-history" | "transcript" | "preferences" | "mandatory-courses";
+  | "academic-history"
+  | "transcript"
+  | "preferences"
+  | "mandatory-courses"
+  | "extra-hours";
 
 /** Route pattern, for <Route path>. */
 export function studentRecordRoute(
@@ -35,9 +39,49 @@ export function studentRecordPath(
 /** Route pattern for an advising student's details (Req 39), for <Route path>. */
 export const ADVISING_STUDENT_DETAILS_ROUTE = `${ROLE_HOME.ADVISOR}/students/:studentId`;
 
+/** The advisor's list of students who may get a graduation plan (Req 103). */
+export const GRADUATION_PLANS_PATH = `${ROLE_HOME.ADVISOR}/graduation-plans`;
+
+/** One student's graduation plan editor (Reqs 103, 104, 106). */
+export const GRADUATION_PLAN_EDITOR_ROUTE = `${GRADUATION_PLANS_PATH}/:studentId`;
+
+export function graduationPlanEditorPath(studentId: string) {
+  return GRADUATION_PLAN_EDITOR_ROUTE.replace(
+    ":studentId",
+    encodeURIComponent(studentId),
+  );
+}
+
+/** The coordinator's submitted graduation plans (Reqs 110-112). */
+export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
+export const COORDINATOR_SCHEDULE_HISTORY_PATH = `${ROLE_HOME.COORDINATOR}/schedule-history`;
+export const ADMIN_SCHEDULES_PATH = `${ROLE_HOME.ADMINISTRATOR}/schedules`;
+export const ADMIN_SCHEDULE_HISTORY_PATH = `${ADMIN_SCHEDULES_PATH}/history`;
+
+/** One submission of a plan, for the coordinator to review and decide (Req 113). */
+export const GRADUATION_PLAN_REVIEW_ROUTE = `${COORDINATOR_GRADUATION_PLANS_PATH}/:submissionId`;
+
+export function graduationPlanReviewPath(submissionId: string) {
+  return GRADUATION_PLAN_REVIEW_ROUTE.replace(
+    ":submissionId",
+    encodeURIComponent(submissionId),
+  );
+}
+
 /** Link to one advising student's details. */
 export function advisingStudentDetailsPath(studentId: string) {
   return ADVISING_STUDENT_DETAILS_ROUTE.replace(
+    ":studentId",
+    encodeURIComponent(studentId),
+  );
+}
+
+/** Route pattern for an advisor's extra-hours request (#83), for <Route path>. */
+export const EXTRA_HOURS_REQUEST_ROUTE = `${ADVISING_STUDENT_DETAILS_ROUTE}/extra-hours/new`;
+
+/** Link to the extra-hours request page for one advising student. */
+export function extraHoursRequestPath(studentId: string) {
+  return EXTRA_HOURS_REQUEST_ROUTE.replace(
     ":studentId",
     encodeURIComponent(studentId),
   );
@@ -56,7 +100,11 @@ export function studentAcademicHistoryPath(
 export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
-export const MY_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
+/** An advising student's money: the wallet tab (#89) is the root. */
+export const MY_FINANCIALS_PATH = `${ROLE_HOME.STUDENT}/financials`;
+/** The financials tab with the student's approved extra-hours requests (#88). */
+export const MY_EXTRA_HOURS_PATH = `${MY_FINANCIALS_PATH}/extra-hours`;/** Where the wallet used to be; it redirects to the financials page. */
+export const OLD_WALLET_PATH = `${ROLE_HOME.STUDENT}/wallet`;
 
 /** A normal student's whole-schedule swap options (Req 34). */
 export const MY_SWITCH_GROUPS_PATH = `${ROLE_HOME.STUDENT}/switch-groups`;
@@ -67,6 +115,7 @@ export const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
   "transcript",
   "mandatory-courses",
   "preferences",
+  "extra-hours",
 ];
 
 /** Where a staff role lists students (the administrator's list is under users). */
@@ -83,7 +132,7 @@ export function studentListPath(role: Role) {
 export function studentPagePath(
   role: Role,
   studentId: string,
-  page?: "schedule",
+  page?: "schedule" | "schedule-history",
 ) {
   const root = `${studentListPath(role)}/${encodeURIComponent(studentId)}`;
   return page ? `${root}/${page}` : root;

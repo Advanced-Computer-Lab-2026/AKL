@@ -1,42 +1,23 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Alert } from "@/components/Alert";
+import { toast } from "sonner";
 import { SelectField } from "@/components/SelectField";
 import { SectionCard } from "@/components/SectionCard";
+import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api";
 import { fetchScheduleOptions } from "../api";
 import type {
-  OfferingOption,
   ScheduleView,
+  SlotChangeRequestList,
   SlotType,
   TemplateEntry,
 } from "../types";
-interface Slot {
-  _id: string;
-  day: string;
-  startTime: string;
-  endTime: string;
-  room: string;
-  groupNumber: number;
-}
-interface Change {
-  _id: string;
-  course: { code: string; name: string };
-  offering: string;
-  componentType: SlotType;
-  currentSlot: Slot | null;
-  replacementSlot?: Slot | null;
-  preferenceNote: string;
-  status: string;
-  response?: string;
-}
-interface ChangeList {
-  canRequest: boolean;
-  advisingDeadline: string;
-  requests: Change[];
-}
+import { SlotChangeRequestCard } from "./SlotChangeRequestCard";
+import { WithdrawScheduleRequestButton } from "./WithdrawScheduleRequestButton";
+import { SlotChangeDecisionForm } from "./SlotChangeDecisionForm";
 const path = "/schedules/me/change-requests";
 const fields: [keyof TemplateEntry, SlotType, string][] = [
   ["lectureSlot", "LECTURE", "Lecture"],
@@ -47,90 +28,19 @@ const fields: [keyof TemplateEntry, SlotType, string][] = [
   ["labSlot2", "LAB", "Lab 2"],
 ];
 async function load(token: string, studentId?: string) {
-  const data = await apiRequest<ChangeList>(
+  const data = await apiRequest<SlotChangeRequestList>(
     studentId ? `/students/${studentId}/schedule/change-requests` : path,
     { token },
   );
   const options = studentId ? await fetchScheduleOptions(token) : [];
   return { ...data, options };
 }
-function slotLabel(slot: Slot) {
-  return `Group ${slot.groupNumber} · ${slot.day} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
-}
-function DecisionForm({
-  request,
-  options,
-  busy,
-  decide,
-}: {
-  request: Change;
-  options: OfferingOption[];
-  busy: boolean;
-  decide: (body: unknown) => void;
-}) {
-  const [replacement, setReplacement] = useState("");
-  const [response, setResponse] = useState("");
-  const slots =
-    options
-      .find((o) => o.offering === request.offering)
-      ?.slots.filter(
-        (s) =>
-          s.type === request.componentType && s.id !== request.currentSlot?._id,
-      ) ?? [];
-  return (
-    <div className="mt-3 flex flex-col gap-3">
-      <SelectField
-        id={`replacement-${request._id}`}
-        label="Approved replacement slot"
-        value={replacement}
-        onChange={(e) => setReplacement(e.target.value)}
-      >
-        <option value="">Select replacement</option>
-        {slots.map((s) => (
-          <option value={s.id} key={s.id}>
-            Group {s.groupNumber} · {s.day} {s.startTime}–{s.endTime} · {s.room}
-          </option>
-        ))}
-      </SelectField>
-      <label className="flex flex-col gap-1">
-        Advisor or Coordinator response
-        <textarea
-          maxLength={2000}
-          className="rounded-lg border p-2"
-          value={response}
-          onChange={(e) => setResponse(e.target.value)}
-        />
-      </label>
-      <div className="flex gap-3">
-        <Button
-          disabled={busy || !replacement}
-          onClick={() =>
-            decide({
-              status: "APPROVED",
-              replacementSlotId: replacement,
-              response,
-            })
-          }
-        >
-          Approve replacement
-        </Button>
-        <Button
-          disabled={busy}
-          variant="outline"
-          onClick={() => decide({ status: "REJECTED", response })}
-        >
-          Reject request
-        </Button>
-      </div>
-    </div>
-  );
-}
 export function SlotChangeRequestsPanel({
   schedule,
   onChanged,
   studentId,
 }: {
-  schedule: ScheduleView;
+  schedule?: ScheduleView;
   onChanged: () => void;
   studentId?: string;
 }) {
@@ -140,7 +50,7 @@ export function SlotChangeRequestsPanel({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function act(url: string, body?: unknown) {
+  async function act(url: string, body?: unknown, successMessage?: string) {
     if (!token || busy) return;
     setBusy(true);
     setError("");
@@ -148,6 +58,7 @@ export function SlotChangeRequestsPanel({
       await apiRequest(url, { token, method: "POST", body });
       setPick("");
       setNote("");
+      if (successMessage) toast.success(successMessage);
       reload();
       onChanged();
     } catch (e) {
@@ -157,39 +68,67 @@ export function SlotChangeRequestsPanel({
     }
   }
   if (state.status === "loading")
-    return <p role="status">Loading slot change requests…</p>;
+    return (
+      <SectionCard title="Slot change requests">
+        <IconLoader label="Loading slot-change requests" size="sm" />
+      </SectionCard>
+    );
   if (state.status === "error")
     return (
-      <Alert>
-        {state.message}
-        <Button onClick={reload}>Try again</Button>
-      </Alert>
+      <SectionCard title="Slot change requests">
+        <Alert>{state.message}</Alert>
+        <p role="alert" className="text-sm text-muted-foreground">
+          {state.message}
+        </p>
+        <Button className="mt-3 self-start" variant="outline" onClick={reload}>
+          Try again
+        </Button>
+      </SectionCard>
     );
   const data = state.data;
-  const choices = schedule.entries.flatMap((entry, i) =>
+  const pending = data.requests.filter(
+    (request) => request.status === "PENDING",
+  );
+  const previous = data.requests.filter(
+    (request) => request.status !== "PENDING",
+  );
+  const choices = (schedule?.entries ?? []).flatMap((entry, i) =>
     fields.flatMap(([field, type, name]) =>
       entry[field]
         ? [
             {
               id: `${i}-${field}`,
-              courseId: entry.course ?? schedule.courses[i]?.course.id,
+              courseId: entry.course ?? schedule?.courses[i]?.course.id,
               componentType: type,
               currentSlotId: entry[field],
-              label: `${schedule.courses.find((c) => c.course.id === entry.course)?.course.code ?? schedule.courses[i]?.course.code} · ${name}`,
+              label: `${schedule?.courses.find((c) => c.course.id === entry.course)?.course.code ?? schedule?.courses[i]?.course.code} · ${name}`,
             },
           ]
         : [],
     ),
   );
   return (
-    <SectionCard title="Slot change requests">
+    <SectionCard
+      title={studentId ? "Review slot-change requests" : "Slot change requests"}
+      className="print:hidden"
+      aside={
+        <Button variant="outline" disabled={busy} onClick={reload}>
+          Refresh requests
+        </Button>
+      }
+    >
       {error && <Alert>{error}</Alert>}
-      {!studentId && (
+      {!studentId && schedule && (
         <>
           <p className="mb-3 text-sm text-muted-foreground">
             Request a change to one assigned lecture, tutorial or lab. Your
-            advisor or coordinator chooses any replacement. Deadline:{" "}
-            {new Date(data.advisingDeadline).toLocaleString()}.
+            advisor or coordinator chooses any replacement.
+            {data.advisingDeadline && (
+              <>
+                {" "}
+                Deadline: {new Date(data.advisingDeadline).toLocaleString()}.
+              </>
+            )}
           </p>
           {data.canRequest &&
           schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW" ? (
@@ -247,44 +186,62 @@ export function SlotChangeRequestsPanel({
           )}
         </>
       )}
-      {!data.requests.length && <p>No slot change requests.</p>}
-      {data.requests.map((r) => (
-        <article key={r._id} className="border-t py-4">
-          <h3 className="font-semibold">
-            {r.course?.code} · {r.componentType} ·{" "}
-            {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
-          </h3>
-          <p>
-            Current slot:{" "}
-            {r.currentSlot ? slotLabel(r.currentSlot) : "Unavailable"}
-          </p>
-          {r.preferenceNote && <p>Preference: {r.preferenceNote}</p>}
-          {r.response && <p>Response: {r.response}</p>}
-          {r.replacementSlot && (
-            <p>Approved replacement: {slotLabel(r.replacementSlot)}</p>
-          )}
-          {r.status === "PENDING" &&
-            (studentId ? (
-              <DecisionForm
-                request={r}
-                options={data.options}
-                busy={busy}
-                decide={(body) =>
-                  void act(`/schedule-change-requests/${r._id}/decision`, body)
-                }
-              />
-            ) : (
-              <Button
-                className="mt-3"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void act(`${path}/${r._id}/withdraw`)}
-              >
-                Withdraw request
-              </Button>
+      <p className="mb-4 text-sm text-muted-foreground">
+        {studentId
+          ? pending.length
+            ? `${pending.length} ${pending.length === 1 ? "request needs" : "requests need"} your decision. Review the current slot and the student's note, then choose what happens next.`
+            : "No requests need your decision. Previous decisions are saved below."
+          : "Submitted slot-change requests, their latest status, and staff responses."}
+      </p>
+      {!studentId && !data.requests.length && (
+        <p className="py-5 text-sm text-muted-foreground">
+          You have no submitted slot-change requests yet.
+        </p>
+      )}
+      <div className="flex flex-col gap-4">
+        {(studentId ? pending : data.requests).map((r) => (
+          <SlotChangeRequestCard key={r._id} request={r}>
+            {r.status === "PENDING" &&
+              (studentId ? (
+                <SlotChangeDecisionForm
+                  request={r}
+                  options={data.options}
+                  schedule={schedule}
+                  busy={busy}
+                  decide={(body) =>
+                    void act(
+                      `/schedule-change-requests/${r._id}/decision`,
+                      body,
+                      "Decision saved. The student can see your response in My Schedule.",
+                    )
+                  }
+                />
+              ) : (
+                <WithdrawScheduleRequestButton
+                  kind="slot-change"
+                  requestId={r._id}
+                  disabled={busy}
+                  onWithdrawn={() => {
+                    reload();
+                    onChanged();
+                  }}
+                />
+              ))}
+          </SlotChangeRequestCard>
+        ))}
+      </div>
+      {studentId && previous.length > 0 && (
+        <details className="mt-5 border-t border-border pt-4">
+          <summary className="cursor-pointer font-semibold">
+            Previous decisions ({previous.length})
+          </summary>
+          <div className="mt-4 flex flex-col gap-4">
+            {previous.map((request) => (
+              <SlotChangeRequestCard key={request._id} request={request} />
             ))}
-        </article>
-      ))}
+          </div>
+        </details>
+      )}
     </SectionCard>
   );
 }

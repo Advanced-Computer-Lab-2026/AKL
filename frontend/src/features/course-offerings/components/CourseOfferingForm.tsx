@@ -239,12 +239,12 @@ export function CourseOfferingForm({
     if (!token) return;
 
     if (!course) {
-      toast.error("Please select a valid course from the suggestions list.");
+      toast.error("Choose a course from the suggestions.");
       return;
     }
 
     if (!term) {
-      toast.error("Please select an academic term.");
+      toast.error("Choose an academic term.");
       return;
     }
 
@@ -278,7 +278,7 @@ export function CourseOfferingForm({
           const offeringId =
             offering.id || (offering as unknown as Record<string, string>)._id;
           await updateCourseOffering(token, offeringId, input);
-          toast.success("Course offering updated successfully.");
+          toast.success("Course offering updated.");
           navigate(doneHref);
         } else {
           const created = await createCourseOffering(token, input);
@@ -293,7 +293,7 @@ export function CourseOfferingForm({
           if (publicationStatus === "PUBLISHED") {
             await publishCourseOffering(token, newId).catch(() => {});
           }
-          toast.success("Course offering created successfully.");
+          toast.success("Course offering created.");
           navigate(`${ADMIN_OFFERINGS_ROUTE}/${newId}?term=${term}`);
         }
       } catch (err: unknown) {

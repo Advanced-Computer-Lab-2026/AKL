@@ -2,6 +2,8 @@ const M = require("../models");
 const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const { getCurrentTerm } = require("../utils/term");
+const { assertCoursesUnchanged, dropDraftPlanOnReopen } = require("./graduationPlanLock.service");
+const { notifyStudent } = require("./notification.service");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
   const student = await R.studentFor(studentId, session);
@@ -148,11 +150,21 @@ const log = async (actor, schedule, action, note, session) =>
         entityId: schedule._id,
         student: schedule.student,
         term: schedule.term,
-        details: { note },
+        details: {
+          note,
+          ...(action === "SCHEDULE_PROCESS" || action === "SCHEDULE_REOPEN"
+            ? { scheduleVersion: schedule.processingVersion }
+            : {}),
+        },
       },
     ],
     { session },
   );
+const processCount = (schedule, session) =>
+  M.ActivityLog.countDocuments({
+    entityId: schedule._id,
+    action: "SCHEDULE_PROCESS",
+  }).session(session);
 const change = (actor, studentId, action, note) =>
   R.transaction(async (session) => {
     const context = await load(actor, studentId, session);
@@ -162,6 +174,10 @@ const change = (actor, studentId, action, note) =>
         R.fail("Only a processed advising schedule can be reopened.");
       if (!note?.trim())
         R.fail("A reopening reason is required.", "VALIDATION_ERROR", 400);
+      schedule.processingVersion = Math.max(
+        schedule.processingVersion || 0,
+        await processCount(schedule, session),
+      );
       // Drafts hold their seats, so the reopened draft keeps the seats the
       // processed schedule held; editing it then adjusts them (syncSeats).
       // Legacy processed schedules predate reservedSlots: their entries held the seats.
@@ -175,6 +191,10 @@ const change = (actor, studentId, action, note) =>
         },
         { session },
       );
+      // A draft graduation plan was built on this term's courses, which may now
+      // change, so it goes. A submitted or accepted plan stays and limits the
+      // reopened schedule to slot changes (graduationPlanLock.service.js).
+      await dropDraftPlanOnReopen(schedule.student, session);
       schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
       schedule.processedAt = undefined;
       schedule.processedBy = undefined;
@@ -197,6 +217,11 @@ const change = (actor, studentId, action, note) =>
         schedule.readyForReviewAt = new Date();
         schedule.readyForReviewBy = actor._id;
       } else {
+        schedule.processingVersion =
+          Math.max(
+            schedule.processingVersion || 0,
+            await processCount(schedule, session),
+          ) + 1;
         // Saved drafts already hold their seats; this covers drafts saved
         // before drafts held seats, and is a no-op otherwise.
         await R.syncSeats(schedule, schedule.entries, session);
@@ -229,6 +254,39 @@ const change = (actor, studentId, action, note) =>
       note,
       session,
     );
+    if (action === "ready") {
+      await notifyStudent({
+        studentId: context.student._id,
+        studentType: context.student.studentProfile?.studentType,
+        type: E.NotificationType.ADVISING_SCHEDULE_READY_FOR_REVIEW,
+        title: "Advising schedule ready for review",
+        message:
+          "Your advising schedule has been marked Ready for Student Review. You can review your assigned slots or request a slot change before processing.",
+        related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
+        session,
+      });
+    } else if (action === "process") {
+      await notifyStudent({
+        studentId: context.student._id,
+        studentType: context.student.studentProfile?.studentType,
+        type: E.NotificationType.SCHEDULE_PROCESSED,
+        title: "Advising schedule processed",
+        message:
+          "Your advising schedule for the current term has been processed and finalized.",
+        related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
+        session,
+      });
+    } else if (action === "reopen") {
+      await notifyStudent({
+        studentId: context.student._id,
+        studentType: context.student.studentProfile?.studentType,
+        type: E.NotificationType.SCHEDULE_REOPENED,
+        title: "Advising schedule reopened",
+        message: `Your processed advising schedule has been reopened for updates${note ? `: ${note.trim()}` : "."}`,
+        related: { model: E.RelatedModel.SCHEDULE, id: schedule._id },
+        session,
+      });
+    }
     return schedule;
   });
 const saveDraft = (actor, studentId, entries) =>
@@ -280,6 +338,8 @@ const saveDraft = (actor, studentId, entries) =>
       // validation and block marking it ready, not saving.
       R.DRAFT_SAVE_ALLOWED,
     );
+    // A submitted or accepted graduation plan fixes this term's courses.
+    await assertCoursesUnchanged(studentId, schedule.entries, checked.entries, session);
     schedule.entries = checked.entries;
     schedule.workflowStatus = E.AdvisingWorkflowStatus.DRAFT;
     await validate(

@@ -18,6 +18,7 @@ const scheduleSchema = new mongoose.Schema(
      */
     extraHoursRevision: { type: Number, default: 0 },
     requestRevision: { type: Number, default: 0 },
+    processingVersion: { type: Number, default: 0 },
     reservedSlots: { type: [ref("SlotGroup")], default: [] },
     student: ref("User", true),
     /**

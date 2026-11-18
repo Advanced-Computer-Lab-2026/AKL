@@ -14,11 +14,11 @@ const advising = (actor) => {
   )
     fail("Only advising students can request a slot change.", "FORBIDDEN", 403);
 };
-const termFor = async (session) => {
+const termFor = async (session, required = true) => {
   const term = await M.AcademicTerm.findOne({ termStart: { $lte: new Date() } })
     .sort({ termStart: -1 })
     .session(session);
-  if (!term)
+  if (!term && required)
     fail("No academic term is currently active.", "NO_ACTIVE_TERM", 404);
   return term;
 };
@@ -127,16 +127,33 @@ const loadPending = async (id, session) => {
 const withdraw = async (actor, id) => {
   advising(actor);
   return transaction(async (session) => {
-    const owned = await M.SlotChangeRequest.exists({
+    const request = await M.SlotChangeRequest.findOne({
       _id: id,
       student: actor._id,
     }).session(session);
-    if (!owned) fail("Change request not found.", "NOT_FOUND", 404);
-    const { request, schedule } = await loadPending(id, session);
+    if (!request) fail("Change request not found.", "NOT_FOUND", 404);
+    if (request.status !== "PENDING")
+      fail("Only pending requests can be withdrawn.", "REQUEST_NOT_PENDING");
+    const schedule = await M.Schedule.findById(request.schedule).session(
+      session,
+    );
     request.status = "WITHDRAWN";
     await request.save({ session });
-    schedule.workflowStatus = E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW;
-    await fence(schedule, actor, session);
+    // Withdrawing a pending record must also work after its old schedule has
+    // changed or disappeared. Only release the matching pending workflow;
+    // never revert a schedule that has already progressed or been processed.
+    if (
+      schedule &&
+      String(schedule.student) === String(actor._id) &&
+      schedule.scheduleType === E.ScheduleType.ADVISING &&
+      schedule.workflowStatus ===
+        E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING &&
+      !schedule.processedAt
+    ) {
+      schedule.workflowStatus =
+        E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW;
+      await fence(schedule, actor, session);
+    }
     return request;
   });
 };
@@ -229,19 +246,21 @@ const list = async (actor, studentId = actor._id) => {
     if (String(studentId) !== String(actor._id))
       fail("Access denied.", "FORBIDDEN", 403);
   } else await R.assertStaff(actor);
-  const term = await termFor();
-  const schedule = await M.Schedule.findOne({
-    student: studentId,
-    term: term._id,
-    scheduleType: "ADVISING",
-  });
+  const term = await termFor(undefined, false);
+  const schedule =
+    term &&
+    (await M.Schedule.findOne({
+      student: studentId,
+      term: term._id,
+      scheduleType: "ADVISING",
+    }));
   const requests = await M.SlotChangeRequest.find({ student: studentId })
     .sort({ createdAt: -1 })
     .populate("course", "code name")
     .populate("currentSlot replacementSlot");
   return {
     requests,
-    advisingDeadline: term.advisingDeadline,
+    advisingDeadline: term?.advisingDeadline ?? null,
     canRequest:
       !!schedule &&
       !schedule.processedAt &&

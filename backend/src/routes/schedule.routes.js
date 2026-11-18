@@ -19,6 +19,7 @@ const {
   assignTemplateSchema,
   saveDraftSchema,
   listQuerySchema,
+  scheduleHistoryQuerySchema,
 } = require("../validators/schedule.validator");
 const {
   oauthUrlQuerySchema,
@@ -64,6 +65,16 @@ router.put(
 );
 
 router.get("/schedules/options", requireRole(Role.ADVISOR, Role.COORDINATOR), asyncHandler(controller.listOptions));
+/**
+ * GET /api/schedules/history?page=1&limit=10&studentId=<user id>
+ * Coordinator/admin audit history for processed and reopened advising schedules.
+ */
+router.get(
+  "/schedules/history",
+  requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
+  validate(scheduleHistoryQuerySchema, "query"),
+  asyncHandler(controller.getScheduleHistory),
+);
 router.put(
   "/students/:studentId/draft-schedule",
   requireRole(Role.ADVISOR, Role.COORDINATOR),

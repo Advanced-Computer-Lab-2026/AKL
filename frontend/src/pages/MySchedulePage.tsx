@@ -1,4 +1,3 @@
-import { SlotChangeRequestsPanel } from "@/features/schedule/components/SlotChangeRequestsPanel";
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
@@ -8,7 +7,9 @@ import {
   scheduleGroupLabel,
   useMySchedule,
   WeekScheduleCard,
+  SlotChangeRequestsPanel,
 } from "@/features/schedule";
+import { useAuth } from "@/hooks/useAuth";
 
 function formatStatus(status: string) {
   const text = status.toLowerCase().replaceAll("_", " ");
@@ -25,6 +26,7 @@ const REASONS = {
 
 /** The signed-in student's weekly schedule, with Calendar Sync (OAuth 2.0), Download (PDF), and Print. */
 export function MySchedulePage() {
+  const { user } = useAuth();
   const { state, reload } = useMySchedule();
   const schedule = state.status === "ready" ? state.schedule : null;
   const disabledReason =
@@ -39,7 +41,7 @@ export function MySchedulePage() {
       : "Your weekly timetable.";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 print:gap-3">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-semibold">My Schedule</h2>
@@ -94,7 +96,12 @@ export function MySchedulePage() {
       )}
 
       {schedule && <WeekScheduleCard schedule={schedule} />}
-      {schedule?.scheduleType === "ADVISING" && <SlotChangeRequestsPanel schedule={schedule} onChanged={reload} />}
+      {user?.studentProfile?.studentType === "ADVISING" && (
+        <SlotChangeRequestsPanel
+          schedule={schedule ?? undefined}
+          onChanged={reload}
+        />
+      )}
     </div>
   );
 }

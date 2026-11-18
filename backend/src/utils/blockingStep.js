@@ -5,7 +5,12 @@
  * schedule's status automatically changes its blocking step.
  */
 
-const { AdvisingWorkflowStatus, Role, ScheduleType } = require("../models/enums");
+const {
+  AdvisingWorkflowStatus,
+  NormalWorkflowStatus,
+  Role,
+  ScheduleType,
+} = require("../models/enums");
 
 /**
  * One entry per AdvisingWorkflowStatus: who the schedule is waiting on (`by`,
@@ -59,7 +64,11 @@ const ADVISING_BLOCKERS = Object.freeze({
 });
 
 /** The parties a schedule can wait on (the values accepted by `?blockingStep=`). */
-const BLOCKING_PARTIES = Object.freeze([Role.STUDENT, Role.ADVISOR, Role.COORDINATOR]);
+const BLOCKING_PARTIES = Object.freeze([
+  Role.STUDENT,
+  Role.ADVISOR,
+  Role.COORDINATOR,
+]);
 
 /** True when the student has a current advisor (an advisorHistory entry that hasn't ended). */
 const hasCurrentAdvisor = (student) =>
@@ -109,7 +118,8 @@ const getStatusesBlockedBy = (by) => {
     )
     .map(([status]) => status);
 
-  const notStartedBlocker = ADVISING_BLOCKERS[AdvisingWorkflowStatus.NOT_STARTED];
+  const notStartedBlocker =
+    ADVISING_BLOCKERS[AdvisingWorkflowStatus.NOT_STARTED];
   const notStarted =
     notStartedBlocker.withAdvisor.by === by
       ? "withAdvisor"
@@ -120,9 +130,55 @@ const getStatusesBlockedBy = (by) => {
   return { statuses, notStarted };
 };
 
+/** The next action for each normal-student schedule state. */
+const deriveNormalBlockingStep = (status) => {
+  switch (status) {
+    case "NO_SCHEDULE":
+      return { by: "SYSTEM", text: "Awaiting standard schedule assignment" };
+    case NormalWorkflowStatus.SWAP_REQUEST_OPEN:
+      return { by: Role.STUDENT, text: "Open group swap request awaiting match or completion" };
+    case NormalWorkflowStatus.SCHEDULE_ASSIGNED:
+      return { by: "NONE", text: "Standard schedule assigned" };
+    case NormalWorkflowStatus.SWAP_COMPLETED:
+      return { by: "NONE", text: "Group swap completed; schedule finalized" };
+    case NormalWorkflowStatus.SWAP_WITHDRAWN:
+      return { by: "NONE", text: "Group swap withdrawn; original schedule active" };
+    case NormalWorkflowStatus.SWAP_EXPIRED:
+      return { by: "NONE", text: "Group swap expired; original schedule active" };
+    default:
+      return { by: "NONE", text: "Unknown standard schedule status" };
+  }
+};
+
+/** Groups advising statuses into the dashboard's lifecycle stages. */
+const deriveAdvisingLifecycleBucket = (status) => {
+  switch (status) {
+    case AdvisingWorkflowStatus.NOT_STARTED:
+    case AdvisingWorkflowStatus.DRAFT:
+    case AdvisingWorkflowStatus.REOPENED:
+      return "draft";
+    case AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW:
+      return "review";
+    case AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING:
+      return "changeRequest";
+    case AdvisingWorkflowStatus.PENDING_APPROVAL:
+      return "approval";
+    case AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE:
+    case AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT:
+      return "settlement";
+    case AdvisingWorkflowStatus.READY_TO_PROCESS:
+    case AdvisingWorkflowStatus.PROCESSED:
+      return "processing";
+    default:
+      return null;
+  }
+};
+
 module.exports = {
   ADVISING_BLOCKERS,
   BLOCKING_PARTIES,
   getBlockingInfo,
   getStatusesBlockedBy,
+  deriveNormalBlockingStep,
+  deriveAdvisingLifecycleBucket,
 };

@@ -6,6 +6,7 @@ import { useAdvisingStudent } from "@/features/advising-students";
 import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
+import type { WorkspaceStudent } from "@/hooks/useWorkspaceStudent";
 import type { Role } from "@/lib/auth-types";
 import {
   isStudentViewerRole,
@@ -21,6 +22,7 @@ const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
   transcript: "Transcript",
   "mandatory-courses": "Mandatory courses",
   preferences: "Preferences",
+  "extra-hours": "Extra hours",
 };
 
 function BackToStudents({ role }: { role: Role }) {
@@ -51,6 +53,15 @@ function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
           label: "Schedule",
           to: studentPagePath(role, studentId, "schedule"),
         },
+        ...((role === "COORDINATOR" || role === "ADMINISTRATOR") &&
+        isAdvising
+          ? [
+              {
+                label: "Schedule history",
+                to: studentPagePath(role, studentId, "schedule-history"),
+              },
+            ]
+          : []),
         ...(canSeeRecords
           ? STUDENT_RECORD_PAGES.map((page) => ({
               label: RECORD_TAB_LABEL[page],
@@ -120,7 +131,7 @@ function AdvisorStudentPages({ studentId }: { studentId: string }) {
       isAdvising
       student={student}
     >
-      <Outlet />
+      <Outlet context={student satisfies WorkspaceStudent | null} />
     </StudentFrame>
   );
 }
@@ -135,21 +146,20 @@ function StaffStudentPages({
 }) {
   const { state } = useApiResource(fetchDirectoryStudent, studentId);
   const student = state.status === "ready" ? state.data : null;
+  const summary: WorkspaceStudent | null = student && {
+    fullName: student.fullName,
+    studentId: student.studentProfile.studentId,
+    email: student.email,
+  };
 
   return (
     <StudentFrame
       role={role}
       studentId={studentId}
       isAdvising={student?.studentProfile.studentType === "ADVISING"}
-      student={
-        student && {
-          fullName: student.fullName,
-          studentId: student.studentProfile.studentId,
-          email: student.email,
-        }
-      }
+      student={summary}
     >
-      <Outlet />
+      <Outlet context={summary} />
     </StudentFrame>
   );
 }

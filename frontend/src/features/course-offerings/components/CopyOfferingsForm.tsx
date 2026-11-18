@@ -51,7 +51,7 @@ export function OfferingConflicts({ offeringId }: { offeringId: string }) {
   if (state.status === "error") return <Alert>{state.message}</Alert>;
   if (state.status !== "ready" || !state.data.length) return null;
   return (
-    <Alert>
+    <Alert variant="info">
       <p>Review room and instructor conflicts before publishing.</p>
       <ConflictList conflicts={state.data} />
     </Alert>

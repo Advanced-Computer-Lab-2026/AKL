@@ -58,7 +58,23 @@ ENUM Grade                 = Ap | A | Am | Bp | B | Bm | Cp | C | Cm | Dp | D | 
 ENUM PreferenceKind        = PREFERRED_DAY | AVOIDED_DAY | PREFERRED_TIME_RANGE | AVOIDED_TIME_RANGE
                            | PREFERRED_GROUP | DESIRED_DAY_OFF
 ENUM WalletTxType          = REFUND_CREDIT | PAYMENT_DEBIT
-ENUM RelatedModel          = REQUEST | PAYMENT                      // both collections arrive in later sprints
+ENUM RelatedModel          = REQUEST | PAYMENT | SCHEDULE | SWAP_REQUEST | SLOT_CHANGE_REQUEST
+                           | EXTRA_HOURS_REQUEST | MANDATORY_REMOVAL_REQUEST | GRADUATION_PLAN
+                           | EXIT_EXAM_REQUEST | FINANCIAL_REVERSAL_REQUEST | USER | TERM
+ENUM NotificationType      = SWAP_REQUEST_OPEN | SWAP_COMPLETED
+                           | ADVISING_SCHEDULE_READY_FOR_REVIEW | SLOT_CHANGE_DECIDED
+                           | SCHEDULE_PROCESSED | SCHEDULE_REOPENED | EXTRA_HOURS_DECIDED
+                           | PAYMENT_COMPLETED | CHARGE_DEFERRED | REFUND_ISSUED
+                           | GRADUATION_PLAN_DECIDED | EXIT_EXAM_DECIDED
+                           | ADVISOR_STUDENT_ASSIGNED | SLOT_CHANGE_SUBMITTED | SLOT_CHANGE_WITHDRAWN
+                           | GRADUATION_PLAN_SUBMITTED | EXIT_EXAM_ACTION_REQUIRED
+                           | MANDATORY_REMOVAL_ACTION_REQUIRED | EXTRA_HOURS_ACTION_REQUIRED
+                           | FINANCIAL_REVERSAL_ACTION_REQUIRED | ADVISING_DEADLINE_REMINDER
+ENUM EmailTemplate         = PASSWORD_RESET_OTP | ADVISOR_ADDED | ADVISOR_REMOVED
+                           | PROBATION_TERMINATION_WARNING | CUSTOM
+ENUM PendingRequestType     = MANDATORY_REMOVAL | EXTRA_HOURS | SLOT_CHANGE | GROUP_SWAP
+                           | GRADUATION_PLAN | EXIT_EXAM | FINANCIAL_REVERSAL
+ENUM BlockingParty          = STUDENT | ADVISOR | COORDINATOR | FINANCE | SYSTEM | NONE
 ```
 
 ---
@@ -78,6 +94,9 @@ TYPE StudentProfile                                   // embedded in users.stude
   studyGroup             String  required           // e.g. "T5"; shown on the student dashboard (Req 1)
   advisingReason         AdvisingReason?            // required for ADVISING students, absent for NORMAL (enforced in a pre-validate hook)
   advisorHistory         [AdvisorAssignment]        // ADVISING students only; must be empty for NORMAL students
+  consecutiveProbationSemesters Number = 0 min 0    // Req 118: count of consecutive semesters spent on probation
+  lastProbationEvaluatedTerm ObjectId -> academicTerms ? // Req 118: last term evaluated for probation progression
+  lastProbationWarningTerm   ObjectId -> academicTerms ? // Req 118: last term in which a termination warning email was sent
   VIRTUAL currentAdvisor = advisorHistory.find(entry => entry.endedAt == null)?.advisor
                                  // NOT STORED — Mongoose virtual populate path; replaces the old stored `assignedAdvisor`
                                  // field. Exactly one advisorHistory entry should have endedAt == null at a time.
@@ -176,15 +195,17 @@ COLLECTION passwordResetOtps (PasswordResetOtp)       // Req 2 (the OTP email it
     TTL     { expiresAt } expireAfterSeconds: 0
     { user, createdAt: -1 }
 
-COLLECTION notifications (Notification)               // Req 5
+COLLECTION notifications (Notification)               // Req 5, 117, 119, 120, 121
   recipient              ObjectId -> users required
-  type                   String  required                    // e.g. ADVISOR_ASSIGNED, SCHEDULE_READY (list grows per sprint)
+  type                   NotificationType required           // role- and studentType-scoped notification event
   title                  String  required
   message                String  required
   related                RelatedEntity?
   isRead                 Boolean = false
+  dedupeKey              String? = null                      // optional idempotency key for scheduled reminders (Req 121)
   INDEXES
     { recipient, isRead, createdAt: -1 }
+    unique  { dedupeKey } (partialFilterExpression: { dedupeKey: { $type: "string" } })
 
 COLLECTION mailingLists (MailingList)                 // added per Q2 — not tied to one numbered requirement
   name                   String  required

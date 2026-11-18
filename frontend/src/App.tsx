@@ -4,26 +4,38 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
+import { MyExtraHoursView } from "@/features/extra-hours";
+import { WalletView } from "@/features/wallet";
 import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
 import {
   ADMIN_COURSES_ROUTE,
   ADMIN_OFFERINGS_ROUTE,
   ADMIN_TERMS_ROUTE,
+  COORDINATOR_EXTRA_HOURS_ROUTE,
   NOTIFICATIONS_ROUTE,
   PROFILE_ROUTE,
 } from "@/lib/navigation";
 import {
+  ADMIN_SCHEDULES_PATH,
   ADVISING_STUDENT_DETAILS_ROUTE,
+  COORDINATOR_GRADUATION_PLANS_PATH,
+  COORDINATOR_SCHEDULE_HISTORY_PATH,
+  EXTRA_HOURS_REQUEST_ROUTE,
+  GRADUATION_PLAN_EDITOR_ROUTE,
+  GRADUATION_PLAN_REVIEW_ROUTE,
+  GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
-  MY_WALLET_PATH,
+  MY_FINANCIALS_PATH,
+  OLD_WALLET_PATH,
   MY_SWITCH_GROUPS_PATH,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
 import { AcademicTermsPage } from "@/pages/AcademicTermsPage";
+import { AdminSchedulesPage } from "@/pages/AdminSchedulesPage";
 import { AdvisingStudentDetailsPage } from "@/pages/AdvisingStudentDetailsPage";
 import { AdvisingStudentsPage } from "@/pages/AdvisingStudentsPage";
 import { CourseCataloguePage } from "@/pages/CourseCataloguePage";
@@ -31,7 +43,13 @@ import { CourseEditorPage } from "@/pages/CourseEditorPage";
 import { CourseImportPage } from "@/pages/CourseImportPage";
 import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
+import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
+import { CoordinatorGraduationPlansPage } from "@/pages/CoordinatorGraduationPlansPage";
+import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { GraduationPlanEditorPage } from "@/pages/GraduationPlanEditorPage";
+import { GraduationPlanReviewPage } from "@/pages/GraduationPlanReviewPage";
+import { GraduationPlansPage } from "@/pages/GraduationPlansPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -40,6 +58,7 @@ import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { Profile } from "@/pages/Profile";
 import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
+import { ScheduleHistoryPage } from "@/pages/ScheduleHistoryPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
@@ -49,11 +68,12 @@ import { StudentDetailsPage } from "@/pages/StudentDetailsPage";
 import { StudentDirectoryPage } from "@/pages/StudentDirectoryPage";
 import { StudentRecordsPage } from "@/pages/StudentRecordsPage";
 import { StudentWorkspaceLayout } from "@/pages/StudentWorkspaceLayout";
-import { WalletPage } from "@/pages/WalletPage";
+import { FinancialsPage } from "@/pages/FinancialsPage";
 import { SwitchGroupsPage } from "@/pages/SwitchGroupsPage";
 import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
+import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -94,7 +114,14 @@ export function App() {
             element={<MyRecordsPage page="transcript" />}
           />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
-          <Route path={MY_WALLET_PATH} element={<WalletPage />} />
+          <Route path={MY_FINANCIALS_PATH} element={<FinancialsPage />}>
+            <Route index element={<WalletView />} />
+            <Route path="extra-hours" element={<MyExtraHoursView />} />
+          </Route>
+          <Route
+            path={OLD_WALLET_PATH}
+            element={<Navigate to={MY_FINANCIALS_PATH} replace />}
+          />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
         </Route>
@@ -115,6 +142,14 @@ export function App() {
             element={<AdvisingStudentsPage />}
           />
           <Route
+            path={GRADUATION_PLANS_PATH}
+            element={<GraduationPlansPage />}
+          />
+          <Route
+            path={GRADUATION_PLAN_EDITOR_ROUTE}
+            element={<GraduationPlanEditorPage />}
+          />
+          <Route
             path={ADVISING_STUDENT_DETAILS_ROUTE}
             element={<StudentWorkspaceLayout />}
           >
@@ -132,13 +167,26 @@ export function App() {
             path={`${ROLE_HOME.ADVISOR}/students/:studentId/schedule/edit`}
             element={<DraftSchedulePage />}
           />
+          <Route
+            path={EXTRA_HOURS_REQUEST_ROUTE}
+            element={<RequestExtraHoursPage />}
+          />
         </Route>
       </Route>
 
       {STAFF_ROLES.map((role) => (
         <Route key={role} element={<ProtectedRoute roles={[role]} />}>
           <Route element={<AppShell />}>
-            <Route path={ROLE_HOME[role]} element={<StaffDashboardPage />} />
+            <Route
+              path={ROLE_HOME[role]}
+              element={
+                role === "COORDINATOR" ? (
+                  <CoordinatorDashboardPage />
+                ) : (
+                  <StaffDashboardPage />
+                )
+              }
+            />
             {(role === "COORDINATOR" || role === "ADMINISTRATOR") && (
               <>
                 <Route
@@ -159,6 +207,10 @@ export function App() {
                 >
                   <Route index element={<StudentDetailsPage />} />
                   <Route path="schedule" element={<StudentSchedulePage />} />
+                  <Route
+                    path="schedule-history"
+                    element={<ScheduleHistoryPage />}
+                  />
                   {role === "COORDINATOR" &&
                     STUDENT_RECORD_PAGES.map((page) => (
                       <Route
@@ -172,6 +224,10 @@ export function App() {
             )}
             {role === "COORDINATOR" && (
               <>
+                <Route
+                  path={COORDINATOR_SCHEDULE_HISTORY_PATH}
+                  element={<ScheduleHistoryPage />}
+                />
                 <Route
                   path="/coordinator/students/:studentId/schedule/edit"
                   element={<DraftSchedulePage />}
@@ -212,6 +268,19 @@ export function App() {
             )}
             {role === "ADMINISTRATOR" && (
               <>
+                <Route
+                  path={ADMIN_SCHEDULES_PATH}
+                  element={<AdminSchedulesPage />}
+                >
+                  <Route
+                    index
+                    element={<Navigate to="history" replace />}
+                  />
+                  <Route
+                    path="history"
+                    element={<ScheduleHistoryPage />}
+                  />
+                </Route>
                 <Route
                   path={ADMIN_TERMS_ROUTE}
                   element={<AcademicTermsPage />}
@@ -259,6 +328,18 @@ export function App() {
                 <Route
                   path="/coordinator/removal-requests"
                   element={<RemovalRequestsPage />}
+                />
+                <Route
+                  path={COORDINATOR_EXTRA_HOURS_ROUTE}
+                  element={<ExtraHoursRequestsPage />}
+                />
+                <Route
+                  path={COORDINATOR_GRADUATION_PLANS_PATH}
+                  element={<CoordinatorGraduationPlansPage />}
+                />
+                <Route
+                  path={GRADUATION_PLAN_REVIEW_ROUTE}
+                  element={<GraduationPlanReviewPage />}
                 />
                 <Route
                   path="/coordinator/advisors"

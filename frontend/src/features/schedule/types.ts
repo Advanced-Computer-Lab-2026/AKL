@@ -23,6 +23,38 @@ export interface ScheduleSession {
 
 export type SlotType = ScheduleSession["type"];
 
+export interface RequestSlot {
+  _id: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+  groupNumber: number;
+}
+
+export type SlotChangeStatus =
+  "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+
+/** Existing slot-change records returned by the student and staff APIs. */
+export interface SlotChangeRequest {
+  _id: string;
+  course: { code: string; name: string } | null;
+  offering: string;
+  componentType: SlotType;
+  currentSlot: RequestSlot | null;
+  replacementSlot?: RequestSlot | null;
+  preferenceNote: string;
+  createdAt: string;
+  status: SlotChangeStatus;
+  response?: string;
+}
+
+export interface SlotChangeRequestList {
+  requests: SlotChangeRequest[];
+  canRequest: boolean;
+  advisingDeadline: string | null;
+}
+
 export interface ScheduleView {
   id: string;
   student: { id: string; fullName: string };
@@ -32,6 +64,11 @@ export interface ScheduleView {
   entries: TemplateEntry[];
   /** Slots this schedule holds a seat in (advising drafts hold seats once saved). */
   reservedSlots?: string[];
+  /**
+   * A submitted or accepted graduation plan fixes this term's courses: a
+   * reopened draft may change slots only. Null (or absent) when none does.
+   */
+  graduationPlanLock?: { status: "SUBMITTED" | "ACCEPTED" } | null;
   /** Ready for Student Review and not yet processed: slot changes may be requested. */
   canRequestSlotChange?: boolean;
   groupNumber: number | null;
@@ -288,4 +325,3 @@ export interface CalendarSyncResult {
   lastSyncedAt: string;
   events: CalendarSyncedEventItem[];
 }
-

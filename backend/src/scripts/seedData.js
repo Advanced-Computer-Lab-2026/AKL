@@ -424,6 +424,85 @@ const STUDENTS = [
       advisingReason: AdvisingReason.FAILED_COURSES,
     },
   },
+  // ---- Senior-year advising students (semester 9 and 10), for graduation plans (Reqs 103-115). ----
+  // Their records are written by seedStudentRecords.js (SENIOR_OUTCOMES) and their processed
+  // schedules are in MOCK_SCHEDULES. What each has left over for the next term is described there.
+  // Semester 9 and up is what the graduation plan lists. Course seasons are NOT changed for them.
+  {
+    fullName: "Ahmed Tawfik",
+    email: "ahmed.tawfik@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
+    studentProfile: {
+      studentId: "56-50101",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 10,
+      studyGroup: "T23",
+      gpa: 2.4,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.TRANSFER,
+    },
+  },
+  {
+    fullName: "Yasmin Hosny",
+    email: "yasmin.hosny@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "56-50102",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 10,
+      studyGroup: "T24",
+      gpa: 2.9,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.UNDECLARED_MAJOR,
+    },
+  },
+  {
+    fullName: "Tarek El-Sayed",
+    email: "tarek.elsayed@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
+    studentProfile: {
+      studentId: "57-50103",
+      studentType: StudentType.ADVISING,
+      major: Major.CS,
+      currentSemester: 9,
+      studyGroup: "T25",
+      gpa: 3.8,
+      academicStanding: AcademicStanding.PROBATION,
+      advisingReason: AdvisingReason.PROBATION,
+    },
+  },
+  {
+    fullName: "Nermine Salah",
+    email: "nermine.salah@student.guc.edu.eg",
+    advisorEmail: "omar.sherif@guc.edu.eg",
+    studentProfile: {
+      studentId: "56-50104",
+      studentType: StudentType.ADVISING,
+      major: Major.DMET,
+      currentSemester: 10,
+      studyGroup: "D12",
+      gpa: 3.1,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.FAILED_COURSES,
+    },
+  },
+  {
+    fullName: "Lina Farouk",
+    email: "lina.farouk@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
+    studentProfile: {
+      studentId: "56-50105",
+      studentType: StudentType.ADVISING,
+      major: Major.DMET,
+      currentSemester: 10,
+      studyGroup: "D13",
+      gpa: 2.2,
+      academicStanding: AcademicStanding.GOOD_ACADEMIC_STANDING,
+      advisingReason: AdvisingReason.UNATTENDED_COURSES,
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1239,7 +1318,10 @@ const MOCK_COURSES = [
 ].map((course) => ({
   ...course,
   courseType: course.courseType ?? CourseType.CORE, // PLACEHOLDER (keeps explicit HUMA types)
-  offeringSeasons: [Season.WINTER], // PLACEHOLDER
+  // PLACEHOLDER: the curriculum has no season data; odd semesters Winter, even Spring
+  offeringSeasons: [
+    course.recommendedSemester % 2 === 0 ? Season.SPRING : Season.WINTER,
+  ],
 }));
 
 const SEMESTER_3_COURSES = [
@@ -1271,6 +1353,42 @@ const SEMESTER_5_COMMON_COURSES = [
 const PERIOD_1 = { startTime: "08:15", endTime: "09:45" };
 const PERIOD_2 = { startTime: "10:00", endTime: "11:30" };
 const PERIOD_3 = { startTime: "11:45", endTime: "13:15" };
+
+/** Senior-year courses (semesters 9 and 10) that the graduation-plan test students are registered in. */
+const CS_SEMESTER_9_COURSES = ["CSEN 4015", "CSEN 8234", "CSEN 901", "CSEN 903"];
+const CS_SEMESTER_10_COURSES = ["CSEN 1001", "CSEN 1002", "CSEN 1003", "CSEN 6723", "CSEN 7152", "CSEN 9045"];
+const DMET_SEMESTER_10_COURSES = ["DMET 1001", "DMET 1002", "DMET 1003", "DMET 3182", "DMET 6534", "DMET 8491"];
+
+const SLOT_DAYS = ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"];
+
+/**
+ * One slot per type each course has (from its lecture / tutorial / lab hours), for a list of at most six
+ * courses that one student takes together: lectures in period 1, tutorials in period 2 and labs in
+ * period 3, each course on its own day, so nothing can clash.
+ *
+ * @param {string[]} codes - Codes of MOCK_COURSES.
+ * @returns {Object<string, Object>} Slots by course code, in the MOCK_SLOTS format.
+ */
+const seniorSlots = (codes) =>
+  Object.fromEntries(
+    codes.map((code, i) => {
+      const course = MOCK_COURSES.find((candidate) => candidate.code === code);
+      return [
+        code,
+        {
+          ...(course.lectureHours > 0 && {
+            [SlotType.LECTURE]: { day: SLOT_DAYS[i], ...PERIOD_1, room: `H${20 + i}` },
+          }),
+          ...(course.tutorialHours > 0 && {
+            [SlotType.TUTORIAL]: { day: SLOT_DAYS[(i + 1) % SLOT_DAYS.length], ...PERIOD_2, room: `C7.4${i}1` },
+          }),
+          ...(course.labHours > 0 && {
+            [SlotType.LAB]: { day: SLOT_DAYS[i], ...PERIOD_3, room: `C7.0${i + 4}` },
+          }),
+        },
+      ];
+    }),
+  );
 
 const MOCK_SLOTS = {
   // Semester 3
@@ -1317,6 +1435,10 @@ const MOCK_SLOTS = {
     [SlotType.LECTURE]: { day: "TUESDAY", ...PERIOD_1, room: "H1" },
     [SlotType.TUTORIAL]: { day: "WEDNESDAY", ...PERIOD_2, room: "C3.204" },
   },
+  // Semesters 9 and 10, for the graduation-plan test students (see MOCK_SCHEDULES).
+  ...seniorSlots(CS_SEMESTER_9_COURSES),
+  ...seniorSlots(CS_SEMESTER_10_COURSES),
+  ...seniorSlots(DMET_SEMESTER_10_COURSES),
 };
 
 /** Group number and capacity per slot type for the mock slot groups (placeholders). */
@@ -1454,6 +1576,45 @@ const MOCK_SCHEDULES = {
     courses: ["CSEN 501", "CSEN 502", "MATH 501", "CSEN 505"],
   },
   // Rana (advising, inactive) deliberately has NO schedule.
+  // ---- Senior-year students for graduation plans (Reqs 103-115). Each is PROCESSED, so the courses are
+  // their registered ones and are not "remaining". Every schedule is within the student's hour allowance
+  // (24 from semester 8, 18 on probation) and has no clash (seniorSlots). What is left over for the
+  // next term is what the graduation plan has to place.
+  // Ahmed (CS, 10): 20h now; left: CSEN 9045 + HUMA 1001 = 8h.
+  "ahmed.tawfik@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PROCESSED,
+    processedByEmail: "nada.fawzy@guc.edu.eg",
+    courses: CS_SEMESTER_10_COURSES.slice(0, 5),
+  },
+  // Yasmin (CS, 10): 24h now; left: HUMA 1001 and the failed CSEN 502 (one failed course, for the exit exam).
+  "yasmin.hosny@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PROCESSED,
+    processedByEmail: "omar.sherif@guc.edu.eg",
+    courses: CS_SEMESTER_10_COURSES,
+  },
+  // Tarek (CS, 9, probation): 16h now of his 18h; all of semester 10 (28h) is left, far over his limit.
+  "tarek.elsayed@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PROCESSED,
+    processedByEmail: "nada.fawzy@guc.edu.eg",
+    courses: CS_SEMESTER_9_COURSES,
+  },
+  // Nermine (DMET, 10): 24h now; left: HUMA 1001 and three failed semester 5 courses (too many for an exit exam).
+  "nermine.salah@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PROCESSED,
+    processedByEmail: "omar.sherif@guc.edu.eg",
+    courses: DMET_SEMESTER_10_COURSES,
+  },
+  // Lina (DMET, 10): 20h now; left: DMET 8491, HUMA 1001 and the unattended DMET 601 = 12h.
+  "lina.farouk@student.guc.edu.eg": {
+    scheduleType: ScheduleType.ADVISING,
+    workflowStatus: AdvisingWorkflowStatus.PROCESSED,
+    processedByEmail: "nada.fawzy@guc.edu.eg",
+    courses: DMET_SEMESTER_10_COURSES.slice(0, 5),
+  },
 };
 
 const INSTRUCTORS = [

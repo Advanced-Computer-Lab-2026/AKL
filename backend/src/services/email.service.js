@@ -20,7 +20,16 @@ const transporter = nodemailer.createTransport({
  * @param {{ user: { _id: any, email: string }, subject: string, text: string, template: string }} mail
  * @returns {Promise<void>}
  */
-const sendMail = async ({ user, subject, text, html, template }) => {
+const sendMail = async ({
+  user,
+  subject,
+  text,
+  html,
+  template,
+  relatedEntityType,
+  relatedEntityId,
+  sentBy,
+}) => {
   let status = "SENT";
   try {
     await transporter.sendMail({ from: env.smtpFrom, to: user.email, subject, text, html });
@@ -33,9 +42,13 @@ const sendMail = async ({ user, subject, text, html, template }) => {
     toSnapshot: [user.email],
     subject,
     template,
+    ...(relatedEntityType ? { relatedEntityType } : {}),
+    ...(relatedEntityId ? { relatedEntityId } : {}),
+    ...(sentBy ? { sentBy } : {}),
     sentAt: new Date(),
     status,
   });
+  return { status };
 };
 
 module.exports = { sendMail };

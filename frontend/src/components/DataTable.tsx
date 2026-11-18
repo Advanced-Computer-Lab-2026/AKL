@@ -31,6 +31,14 @@ interface DataTableProps<T> {
   tableFixed?: boolean;
 }
 
+const STAGGER_MS = 30;
+const STAGGERED_ROWS = 8;
+
+/** Rows arrive one after another; from the ninth on they arrive together, so a long list isn't slow. */
+const staggerStyle = (rowIndex: number): React.CSSProperties => ({
+  animationDelay: `${Math.min(rowIndex, STAGGERED_ROWS) * STAGGER_MS}ms`,
+});
+
 /**
  * The shared list: a table from tablet width up, stacked cards on phones, both
  * built from the same column definitions. Put it inside a ListPanel.
@@ -86,10 +94,11 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, rowIndex) => (
               <tr
                 key={getRowKey(row)}
-                className="border-t border-border align-top"
+                style={staggerStyle(rowIndex)}
+                className="border-t border-border align-top motion-safe:animate-row-in"
               >
                 {columns.map((column, index) => {
                   const classes = cn(
@@ -127,11 +136,12 @@ export function DataTable<T>({
       </div>
 
       <ul className="md:hidden" aria-label={caption}>
-        {rows.map((row) => (
+        {rows.map((row, rowIndex) => (
           <li
             key={getRowKey(row)}
+            style={staggerStyle(rowIndex)}
             className={cn(
-              "border-t border-border px-4 py-4 first:border-t-0",
+              "border-t border-border px-4 py-4 first:border-t-0 motion-safe:animate-row-in",
               isRowAccented &&
                 cn(
                   "border-l-4",
