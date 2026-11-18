@@ -23,6 +23,7 @@ const schedulingPreferenceController = require("../controllers/schedulingPrefere
 const schedulingPreferenceViewController = require("../controllers/schedulingPreferenceView.controller");
 const mandatoryCoursesController = require("../controllers/mandatoryCourses.controller");
 const creditHoursController = require("../controllers/creditHours.controller");
+const advisingSummaryController = require("../controllers/advisingSummary.controller");
 const walletController = require("../controllers/wallet.controller");
 const probationWarningController = require("../controllers/probationWarning.controller");
 const coordinatorDashboardController = require("../controllers/coordinatorDashboard.controller");
@@ -191,6 +192,19 @@ router.get(
   authenticate,
   requireRole(...advisingStaff),
   mandatoryCoursesController.getStudentMandatoryCourses,
+);
+
+/**
+ * GET /api/students/:studentId/advising-summary (Req 59): an advising student's advising reason,
+ * system-calculated credit-hour allowance (with how it was worked out), this term's schedule
+ * status and bachelor-project eligibility (with what is missing). Read-only. Allowed: active
+ * ADVISOR, COORDINATOR, ADMINISTRATOR. Errors: 400 INVALID_STUDENT_ID, 403, 404 STUDENT_NOT_FOUND.
+ */
+router.get(
+  "/:studentId/advising-summary",
+  authenticate,
+  requireRole(Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR),
+  advisingSummaryController.getAdvisingSummary,
 );
 
 /**
