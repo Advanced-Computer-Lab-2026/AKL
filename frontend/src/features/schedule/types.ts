@@ -60,6 +60,8 @@ export interface ScheduleView {
   student: { id: string; fullName: string };
   scheduleType: string;
   workflowStatus: string;
+  /** What staff are shown: the status refined by a pending approval or payment choice (Req 59). */
+  calculatedStatus?: string;
   /** The picked offerings and slots, for editing a draft. */
   entries: TemplateEntry[];
   /** Slots this schedule holds a seat in (advising drafts hold seats once saved). */

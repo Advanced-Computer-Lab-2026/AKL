@@ -49,6 +49,7 @@ export {
   calendarSyncDisabledReason,
   groupParts,
   isProcessedSchedule,
+  bachelorProjectLabel,
   scheduleGroupLabel,
   templateParts,
   withAllTutorialsAndLabs,

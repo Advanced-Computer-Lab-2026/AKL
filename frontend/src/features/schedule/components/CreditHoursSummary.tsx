@@ -1,3 +1,4 @@
+import { ProgressBar } from "@/components/ProgressBar";
 import { cn } from "@/lib/utils";
 
 import type { CreditHours } from "../types";
@@ -22,7 +23,10 @@ export function CreditHoursSummary({
   const isOver = limit !== null && selected > limit;
 
   return (
-    <div aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div
+      aria-live="polite"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
       <p
         className={cn(
           "text-sm font-semibold tabular-nums",
@@ -38,15 +42,13 @@ export function CreditHoursSummary({
         </p>
       )}
       {limit !== null && limit > 0 && (
-        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn(
-              "h-full rounded-full transition-[width] motion-reduce:transition-none",
-              isOver ? "bg-destructive" : "bg-primary",
-            )}
-            style={{ width: `${Math.min(100, (selected / limit) * 100)}%` }}
-          />
-        </div>
+        <ProgressBar
+          value={selected}
+          max={limit}
+          label="Credit hours selected"
+          isOver={isOver}
+          className="w-24"
+        />
       )}
     </div>
   );

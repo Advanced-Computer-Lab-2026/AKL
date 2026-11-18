@@ -28,7 +28,7 @@ export function AdvisingSummaryCard({ studentId }: AdvisingSummaryCardProps) {
         loadingLabel="Loading the credit hours and bachelor project"
       >
         {(summary) => (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <CreditHoursSection hours={summary.creditHours} />
             <BachelorProjectSection project={summary.bachelorProject} />
           </div>

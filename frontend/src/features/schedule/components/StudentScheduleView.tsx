@@ -3,7 +3,7 @@ import type * as React from "react";
 import { SectionCard } from "@/components/SectionCard";
 
 import type { ScheduleView } from "../types";
-import { DAY_LABEL, scheduleGroupLabel } from "../utils";
+import { bachelorProjectLabel, DAY_LABEL, scheduleGroupLabel } from "../utils";
 import { WeekGrid } from "./WeekGrid";
 
 interface StudentScheduleViewProps {
@@ -29,10 +29,14 @@ export function StudentScheduleView({
     <SectionCard>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">
-          {scheduleGroupLabel(schedule) && `${scheduleGroupLabel(schedule)} · `}
-          {formatStatus(schedule.workflowStatus)}
-          {schedule.bachelorProject &&
-            ` · Bachelor project in ${schedule.bachelorProject.season === "WINTER" ? "Winter" : "Spring"}`}
+          {[
+            scheduleGroupLabel(schedule),
+            // Req 59: the status staff see is calculated, e.g. Pending approval.
+            formatStatus(schedule.calculatedStatus ?? schedule.workflowStatus),
+            bachelorProjectLabel(schedule),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
