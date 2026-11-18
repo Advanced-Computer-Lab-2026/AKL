@@ -25,6 +25,7 @@ jest.mock("../src/models", () => ({
   MandatoryRemovalRequest: {
     find: jest.fn(),
   },
+  SlotChangeRequest: { find: jest.fn() },
   Notification: {
     create: jest.fn(),
   },
@@ -154,24 +155,33 @@ beforeEach(() => {
   });
 
   // Setup schedules
-  models.Schedule.find.mockReturnValue(
-    query([
-      {
-        _id: "64b000000000000000000201",
-        student: NORMAL_STUDENT_OID,
-        scheduleType: "STANDARD",
-        normalStatus: "SWAP_REQUEST_OPEN",
-        statusUpdatedAt: new Date("2026-11-10T12:00:00Z"),
-      },
-      {
-        _id: "64b000000000000000000202",
-        student: ADVISING_STUDENT_OID,
-        scheduleType: "ADVISING",
-        workflowStatus: "READY_FOR_STUDENT_REVIEW",
-        financialStatus: null,
-        statusUpdatedAt: new Date("2026-11-12T14:00:00Z"),
-      },
-    ]),
+  const schedules = [
+    {
+      _id: "64b000000000000000000201",
+      student: NORMAL_STUDENT_OID,
+      scheduleType: "STANDARD",
+      workflowStatus: "SWAP_REQUEST_OPEN",
+      statusUpdatedAt: new Date("2026-11-10T12:00:00Z"),
+    },
+    {
+      _id: "64b000000000000000000202",
+      student: ADVISING_STUDENT_OID,
+      scheduleType: "ADVISING",
+      workflowStatus: "READY_FOR_STUDENT_REVIEW",
+      financialStatus: null,
+      statusUpdatedAt: new Date("2026-11-12T14:00:00Z"),
+    },
+  ];
+  models.Schedule.find.mockImplementation((filter) =>
+    query(
+      schedules.filter(
+        (schedule) =>
+          (!filter.scheduleType ||
+            schedule.scheduleType === filter.scheduleType) &&
+          (!filter.workflowStatus ||
+            schedule.workflowStatus === filter.workflowStatus),
+      ),
+    ),
   );
 
   models.ExtraHoursRequest.find.mockReturnValue(
@@ -187,6 +197,7 @@ beforeEach(() => {
   );
 
   models.MandatoryRemovalRequest.find.mockReturnValue(query([]));
+  models.SlotChangeRequest.find.mockReturnValue(query([]));
 });
 
 describe("GET /api/students/pending-work-dashboard (Req 122)", () => {
@@ -198,11 +209,13 @@ describe("GET /api/students/pending-work-dashboard (Req 122)", () => {
   it("rejects non-coordinator roles with 403", async () => {
     const studentToken = jwt.sign(
       { sub: NORMAL_STUDENT_OID, role: "STUDENT" },
-      process.env.JWT_SECRET || "test-jwt-secret-with-minimum-32-characters-for-dev",
+      process.env.JWT_SECRET ||
+        "test-jwt-secret-with-minimum-32-characters-for-dev",
     );
     const advisorToken = jwt.sign(
       { sub: ADVISOR_OID, role: "ADVISOR" },
-      process.env.JWT_SECRET || "test-jwt-secret-with-minimum-32-characters-for-dev",
+      process.env.JWT_SECRET ||
+        "test-jwt-secret-with-minimum-32-characters-for-dev",
     );
 
     const resStudent = await request(app)
@@ -219,7 +232,8 @@ describe("GET /api/students/pending-work-dashboard (Req 122)", () => {
   it("returns dashboard summary and student worklist for Coordinator", async () => {
     const coordinatorToken = jwt.sign(
       { sub: COORDINATOR_OID, role: "COORDINATOR" },
-      process.env.JWT_SECRET || "test-jwt-secret-with-minimum-32-characters-for-dev",
+      process.env.JWT_SECRET ||
+        "test-jwt-secret-with-minimum-32-characters-for-dev",
     );
 
     const res = await request(app)
@@ -241,14 +255,18 @@ describe("GET /api/students/pending-work-dashboard (Req 122)", () => {
     expect(summary.byStudentType.ADVISING.blockedBy.STUDENT).toBe(1);
 
     // Check byRequestType grouping
-    const extraHoursType = summary.byRequestType.find((r) => r.type === "EXTRA_HOURS");
+    const extraHoursType = summary.byRequestType.find(
+      (r) => r.type === "EXTRA_HOURS",
+    );
     expect(extraHoursType).toBeDefined();
     expect(extraHoursType.count).toBe(1);
     expect(extraHoursType.blockingParty).toBe("COORDINATOR");
 
     // Check byAdvisor grouping
     expect(summary.byAdvisor.length).toBeGreaterThanOrEqual(1);
-    const advisorBucket = summary.byAdvisor.find((a) => a.advisorId === ADVISOR_OID);
+    const advisorBucket = summary.byAdvisor.find(
+      (a) => a.advisorId === ADVISOR_OID,
+    );
     expect(advisorBucket).toBeDefined();
     expect(advisorBucket.totalAssignedStudents).toBe(1);
     expect(advisorBucket.openSchedulesCount).toBe(1);
@@ -271,7 +289,8 @@ describe("GET /api/students/pending-work-dashboard (Req 122)", () => {
   it("filters student items by studentType", async () => {
     const coordinatorToken = jwt.sign(
       { sub: COORDINATOR_OID, role: "COORDINATOR" },
-      process.env.JWT_SECRET || "test-jwt-secret-with-minimum-32-characters-for-dev",
+      process.env.JWT_SECRET ||
+        "test-jwt-secret-with-minimum-32-characters-for-dev",
     );
 
     const res = await request(app)
@@ -286,7 +305,8 @@ describe("GET /api/students/pending-work-dashboard (Req 122)", () => {
   it("filters student items by search query q", async () => {
     const coordinatorToken = jwt.sign(
       { sub: COORDINATOR_OID, role: "COORDINATOR" },
-      process.env.JWT_SECRET || "test-jwt-secret-with-minimum-32-characters-for-dev",
+      process.env.JWT_SECRET ||
+        "test-jwt-secret-with-minimum-32-characters-for-dev",
     );
 
     const res = await request(app)

@@ -39,6 +39,7 @@ const POPULATE = [
   { path: "currentSlot" },
   { path: "replacementSlot" },
   { path: "decidedBy", select: "fullName" },
+  { path: "respondedBy", select: "fullName" },
 ];
 
 const notFound = () => fail("Slot-change request not found.", "REQUEST_NOT_FOUND", 404);
@@ -70,7 +71,7 @@ const toRow = (request) => {
     id: idOf(request),
     status: request.status,
     createdAt: request.createdAt,
-    statusUpdatedAt: request.statusUpdatedAt,
+    statusUpdatedAt: request.statusUpdatedAt ?? request.respondedAt ?? request.createdAt,
     student: request.student && {
       id: idOf(request.student),
       fullName: request.student.fullName,
@@ -81,13 +82,13 @@ const toRow = (request) => {
     },
     advisor,
     course: request.course && { id: idOf(request.course), code: request.course.code, name: request.course.name },
-    slotType: request.slotType,
+    slotType: request.slotType ?? request.componentType,
     currentSlot: slotSummary(request.currentSlot),
-    note: request.note ?? null,
+    note: request.note ?? request.preferenceNote ?? null,
     replacementSlot: slotSummary(request.replacementSlot),
-    responseNote: request.responseNote ?? null,
-    decidedBy: request.decidedBy?.fullName ?? null,
-    decidedAt: request.decidedAt ?? null,
+    responseNote: request.responseNote ?? request.response ?? null,
+    decidedBy: request.decidedBy?.fullName ?? request.respondedBy?.fullName ?? null,
+    decidedAt: request.decidedAt ?? request.respondedAt ?? null,
   };
 };
 
@@ -349,6 +350,15 @@ const decide = async (actor, requestId, body) => {
       statusUpdatedAt: now,
     });
     await request.save({ session });
+    // Student-created requests hold this workflow until every request is resolved.
+    const schedule = await M.Schedule.findById(request.schedule).session(session);
+    if (schedule?.workflowStatus === E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING &&
+        !(await countPendingForSchedule(schedule, session))) {
+      schedule.workflowStatus = E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW;
+      schedule.requestRevision += 1;
+      schedule.updatedBy = actor._id;
+      await schedule.save({ session });
+    }
     await logDecision(
       actor,
       request,

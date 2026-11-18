@@ -146,7 +146,7 @@ const buildComparison = async (request, schedule) => {
   const current = await M.SlotGroup.findById(request.currentSlot).lean();
   const candidates = await M.SlotGroup.find({
     offering: request.offering,
-    type: request.slotType,
+    type: request.slotType ?? request.componentType,
     _id: { $ne: request.currentSlot },
   })
     .sort({ groupNumber: 1 })

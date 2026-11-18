@@ -51,27 +51,46 @@ export function CoordinatorDashboardPage() {
 
   const [data, setData] =
     React.useState<PendingWorkDashboardApiResponse | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const [loadedQuery, setLoadedQuery] = React.useState<{
+    token: string;
+    filters: PendingWorkFilters;
+  } | null>(null);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const requestVersion = React.useRef(0);
+  const loading =
+    isRefreshing ||
+    loadedQuery?.token !== token ||
+    loadedQuery?.filters !== filters;
   const [error, setError] = React.useState<string | null>(null);
 
-  const loadDashboard = React.useCallback(async () => {
+  const loadDashboard = React.useCallback(() => {
     if (!token) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchPendingWorkDashboard(token, filters);
-      setData(res);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load dashboard data.",
-      );
-    } finally {
-      setLoading(false);
-    }
+    const version = ++requestVersion.current;
+    return fetchPendingWorkDashboard(token, filters)
+      .then((res) => {
+        if (version !== requestVersion.current) return;
+        setData(res);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (version !== requestVersion.current) return;
+        setError(
+          err instanceof Error ? err.message : "Failed to load dashboard data.",
+        );
+      })
+      .finally(() => {
+        if (version === requestVersion.current) {
+          setLoadedQuery({ token, filters });
+          setIsRefreshing(false);
+        }
+      });
   }, [token, filters]);
 
   React.useEffect(() => {
     void loadDashboard();
+    return () => {
+      requestVersion.current += 1;
+    };
   }, [loadDashboard]);
 
   // Debounce search input
@@ -118,7 +137,10 @@ export function CoordinatorDashboardPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={loadDashboard}
+            onClick={() => {
+              setIsRefreshing(true);
+              void loadDashboard();
+            }}
             className="flex items-center gap-2"
           >
             <RefreshCw className={cn("size-4", loading && "animate-spin")} />

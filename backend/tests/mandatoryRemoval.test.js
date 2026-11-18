@@ -3,6 +3,7 @@ const { MandatoryRemovalRequest, Schedule, Course } = require("../src/models");
 jest.mock("../src/utils/term", () => ({ getCurrentTerm: jest.fn() }));
 jest.mock("../src/services/academicHistory.service", () => ({ findAdvisingStudent: jest.fn() }));
 jest.mock("../src/services/mandatoryCourses.service", () => ({ getMandatoryCourses: jest.fn() }));
+jest.mock("../src/services/notification.service", () => ({ notifyCoordinators: jest.fn() }));
 
 const { getCurrentTerm } = require("../src/utils/term");
 const { findAdvisingStudent } = require("../src/services/academicHistory.service");

@@ -174,7 +174,7 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
 const buildWeek = (sessions) => {
   const week = Object.fromEntries(
     Object.values(Day)
-      .filter((day) => day !== "FRIDAY")
+      .filter((day) => day !== "FRIDAY" || sessions.some(s => s.day === "FRIDAY"))
       .map((day) => [day, []])
   );
   for (const s of sessions) {

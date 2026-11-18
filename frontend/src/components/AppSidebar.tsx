@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronDown, Pin, PinOff } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 
 import { Logo } from "@/components/Logo";
@@ -32,7 +32,9 @@ function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "U";
   if (parts.length === 1) return (parts[0]?.slice(0, 2) ?? "U").toUpperCase();
-  return ((parts[0]?.[0] ?? "") + (parts[parts.length - 1]?.[0] ?? "")).toUpperCase();
+  return (
+    (parts[0]?.[0] ?? "") + (parts[parts.length - 1]?.[0] ?? "")
+  ).toUpperCase();
 }
 
 function NavEntry({
@@ -48,7 +50,10 @@ function NavEntry({
   const base =
     "rounded-[10px] text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50";
   const layout = isExtended
-    ? cn("flex items-center gap-3 px-3 py-2.5 text-left font-medium", nested && "pl-6")
+    ? cn(
+        "flex items-center gap-3 px-3 py-2.5 text-left font-medium",
+        nested && "pl-6",
+      )
     : "mx-auto flex size-10 items-center justify-center";
   const content = (
     <>
@@ -100,7 +105,10 @@ function NavGroup({ item }: { item: NavItem }) {
         <Icon className="size-5 shrink-0" aria-hidden="true" />
         <span className="flex-1 truncate">{item.label}</span>
         <ChevronDown
-          className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
+          className={cn(
+            "size-4 shrink-0 transition-transform",
+            open && "rotate-180",
+          )}
           aria-hidden="true"
         />
       </button>
@@ -151,9 +159,7 @@ export function AppSidebar({
       className={cn(
         "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex print:hidden",
         "transition-[width,box-shadow,padding] duration-200 ease-in-out overflow-x-hidden",
-        isExtended
-          ? "w-64 px-3.5 py-6"
-          : "w-16 px-2 py-6",
+        isExtended ? "w-64 px-3.5 py-6" : "w-16 px-2 py-6",
         // When extended as an overlay in auto mode, cast a soft shadow over the underlying page content
         mode === "auto" && isExtended
           ? "shadow-2xl ring-1 ring-black/5 dark:ring-white/10"
@@ -218,10 +224,16 @@ export function AppSidebar({
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <span aria-hidden="true" className="block truncate text-xs font-semibold leading-snug">
+              <span
+                aria-hidden="true"
+                className="block truncate text-xs font-semibold leading-snug"
+              >
                 {name}
               </span>
-              <span aria-hidden="true" className="block truncate text-[11px] opacity-75">
+              <span
+                aria-hidden="true"
+                className="block truncate text-[11px] opacity-75"
+              >
                 {subtitle}
               </span>
             </div>

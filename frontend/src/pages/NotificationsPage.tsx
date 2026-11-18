@@ -35,15 +35,15 @@ export function NotificationsPage() {
   const queryKey = `page=${page}&limit=${pageSize}`;
   const resource = useApiResource(loadNotifications, queryKey);
 
-  React.useEffect(() => {
-    if (resource.state.status !== "ready") return;
-
+  if (resource.state.status === "ready") {
     const { meta } = resource.state.data;
     const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
     const validPage = Math.min(Math.max(page, 1), pageCount);
 
-    if (page !== validPage) setPage(validPage);
-  }, [page, resource.state]);
+    // Only correct the page that produced this result; an earlier page may
+    // still be displayed while the next request is loading.
+    if (meta.page === page && page !== validPage) setPage(validPage);
+  }
 
   const runAction = async (
     actionId: string,
