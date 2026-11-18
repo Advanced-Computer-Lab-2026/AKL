@@ -130,55 +130,75 @@ const getStatusesBlockedBy = (by) => {
   return { statuses, notStarted };
 };
 
-/** The next action for each normal-student schedule state. */
+/** Normal student schedule blockers (Req 122). */
+const NORMAL_BLOCKERS = Object.freeze({
+  NO_SCHEDULE: Object.freeze({
+    by: "SYSTEM",
+    text: "Awaiting standard schedule assignment",
+  }),
+  [NormalWorkflowStatus.SCHEDULE_ASSIGNED]: Object.freeze({
+    by: "NONE",
+    text: "Standard schedule assigned",
+  }),
+  [NormalWorkflowStatus.SWAP_REQUEST_OPEN]: Object.freeze({
+    by: Role.STUDENT,
+    text: "Open group swap request awaiting match or completion",
+  }),
+  [NormalWorkflowStatus.SWAP_COMPLETED]: Object.freeze({
+    by: "NONE",
+    text: "Group swap completed; schedule finalized",
+  }),
+  [NormalWorkflowStatus.SWAP_WITHDRAWN]: Object.freeze({
+    by: "NONE",
+    text: "Group swap withdrawn; original schedule active",
+  }),
+  [NormalWorkflowStatus.SWAP_EXPIRED]: Object.freeze({
+    by: "NONE",
+    text: "Group swap expired; original schedule active",
+  }),
+});
+
+/**
+ * Derives the system-derived blocking step for a NORMAL student schedule (Req 122).
+ *
+ * @param {string} [status]
+ * @returns {{ by: string, text: string }}
+ */
 const deriveNormalBlockingStep = (status) => {
-  switch (status) {
-    case "NO_SCHEDULE":
-      return { by: "SYSTEM", text: "Awaiting standard schedule assignment" };
-    case NormalWorkflowStatus.SWAP_REQUEST_OPEN:
-      return { by: Role.STUDENT, text: "Open group swap request awaiting match or completion" };
-    case NormalWorkflowStatus.SCHEDULE_ASSIGNED:
-      return { by: "NONE", text: "Standard schedule assigned" };
-    case NormalWorkflowStatus.SWAP_COMPLETED:
-      return { by: "NONE", text: "Group swap completed; schedule finalized" };
-    case NormalWorkflowStatus.SWAP_WITHDRAWN:
-      return { by: "NONE", text: "Group swap withdrawn; original schedule active" };
-    case NormalWorkflowStatus.SWAP_EXPIRED:
-      return { by: "NONE", text: "Group swap expired; original schedule active" };
-    default:
-      return { by: "NONE", text: "Unknown standard schedule status" };
-  }
+  const normalStatus = status || "NO_SCHEDULE";
+  return NORMAL_BLOCKERS[normalStatus] || NORMAL_BLOCKERS.NO_SCHEDULE;
 };
 
-/** Groups advising statuses into the dashboard's lifecycle stages. */
-const deriveAdvisingLifecycleBucket = (status) => {
-  switch (status) {
-    case AdvisingWorkflowStatus.NOT_STARTED:
-    case AdvisingWorkflowStatus.DRAFT:
-    case AdvisingWorkflowStatus.REOPENED:
-      return "draft";
-    case AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW:
-      return "review";
-    case AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING:
-      return "changeRequest";
-    case AdvisingWorkflowStatus.PENDING_APPROVAL:
-      return "approval";
-    case AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE:
-    case AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT:
-      return "settlement";
-    case AdvisingWorkflowStatus.READY_TO_PROCESS:
-    case AdvisingWorkflowStatus.PROCESSED:
-      return "processing";
-    default:
-      return null;
-  }
-};
+/** Advising lifecycle stages for Coordinator Dashboard grouping (Req 122). */
+const ADVISING_LIFECYCLE_BUCKETS = Object.freeze({
+  [AdvisingWorkflowStatus.NOT_STARTED]: "draft",
+  [AdvisingWorkflowStatus.DRAFT]: "draft",
+  [AdvisingWorkflowStatus.REOPENED]: "draft",
+  [AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW]: "review",
+  [AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING]: "changeRequest",
+  [AdvisingWorkflowStatus.PENDING_APPROVAL]: "approval",
+  [AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE]: "settlement",
+  [AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT]: "settlement",
+  [AdvisingWorkflowStatus.READY_TO_PROCESS]: "processing",
+  [AdvisingWorkflowStatus.PROCESSED]: "processing",
+});
+
+/**
+ * Maps an AdvisingWorkflowStatus to its lifecycle pipeline bucket (Req 122).
+ *
+ * @param {string} [status]
+ * @returns {"draft" | "review" | "changeRequest" | "approval" | "settlement" | "processing"}
+ */
+const deriveAdvisingLifecycleBucket = (status) =>
+  ADVISING_LIFECYCLE_BUCKETS[status] || "draft";
 
 module.exports = {
   ADVISING_BLOCKERS,
+  NORMAL_BLOCKERS,
   BLOCKING_PARTIES,
   getBlockingInfo,
   getStatusesBlockedBy,
   deriveNormalBlockingStep,
+  ADVISING_LIFECYCLE_BUCKETS,
   deriveAdvisingLifecycleBucket,
 };

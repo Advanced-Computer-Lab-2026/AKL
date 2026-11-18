@@ -4,7 +4,7 @@
  * for the advising directory and the Coordinator Pending-Work Dashboard (Req 122).
  */
 
-const { ExtraHoursRequest, MandatoryRemovalRequest, Schedule } = require("../models");
+const { ExtraHoursRequest, MandatoryRemovalRequest, Schedule, SlotChangeRequest } = require("../models");
 
 const PENDING_REQUEST_TYPES = Object.freeze([
   "MANDATORY_REMOVAL",
@@ -27,7 +27,7 @@ const getPendingRequestTypesByStudent = async (studentIds, term) => {
   const result = new Map();
   if (!term || !studentIds.length) return result;
 
-  const [extraHours, removals] = await Promise.all([
+  const [extraHours, removals, slotChanges] = await Promise.all([
     ExtraHoursRequest.find({
       student: { $in: studentIds },
       term: term._id,
@@ -36,6 +36,13 @@ const getPendingRequestTypesByStudent = async (studentIds, term) => {
       .select("student")
       .lean(),
     MandatoryRemovalRequest.find({
+      student: { $in: studentIds },
+      term: term._id,
+      status: "PENDING",
+    })
+      .select("student")
+      .lean(),
+    SlotChangeRequest.find({
       student: { $in: studentIds },
       term: term._id,
       status: "PENDING",
@@ -55,6 +62,13 @@ const getPendingRequestTypesByStudent = async (studentIds, term) => {
     const sId = String(req.student);
     const existing = result.get(sId) || [];
     if (!existing.includes("MANDATORY_REMOVAL")) existing.push("MANDATORY_REMOVAL");
+    result.set(sId, existing);
+  }
+
+  for (const req of slotChanges) {
+    const sId = String(req.student);
+    const existing = result.get(sId) || [];
+    if (!existing.includes("SLOT_CHANGE")) existing.push("SLOT_CHANGE");
     result.set(sId, existing);
   }
 
@@ -85,7 +99,7 @@ const getDetailedPendingRequests = async (studentIds, term) => {
     };
   }
 
-  const [extraHours, removals, openSwaps] = await Promise.all([
+  const [extraHours, removals, slotChanges, openSwaps] = await Promise.all([
     ExtraHoursRequest.find({
       student: { $in: studentIds },
       term: term._id,
@@ -95,6 +109,14 @@ const getDetailedPendingRequests = async (studentIds, term) => {
       .sort({ createdAt: 1 })
       .lean(),
     MandatoryRemovalRequest.find({
+      student: { $in: studentIds },
+      term: term._id,
+      status: "PENDING",
+    })
+      .select("_id student status createdAt")
+      .sort({ createdAt: 1 })
+      .lean(),
+    SlotChangeRequest.find({
       student: { $in: studentIds },
       term: term._id,
       status: "PENDING",
@@ -139,6 +161,15 @@ const getDetailedPendingRequests = async (studentIds, term) => {
     });
   }
 
+  for (const r of slotChanges) {
+    recordRequest(r.student, {
+      type: "SLOT_CHANGE",
+      id: String(r._id),
+      status: r.status || "PENDING",
+      createdAt: r.createdAt,
+    });
+  }
+
   for (const r of openSwaps) {
     recordRequest(r.student, {
       type: "GROUP_SWAP",
@@ -165,9 +196,9 @@ const getDetailedPendingRequests = async (studentIds, term) => {
     },
     {
       type: "SLOT_CHANGE",
-      count: 0,
+      count: slotChanges.length,
       blockingParty: "ADVISOR",
-      oldestCreatedAt: null,
+      oldestCreatedAt: oldestDate(slotChanges),
     },
     {
       type: "GROUP_SWAP",

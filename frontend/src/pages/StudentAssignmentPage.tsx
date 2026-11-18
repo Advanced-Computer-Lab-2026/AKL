@@ -106,7 +106,8 @@ export function StudentAssignmentPage() {
         const data = await apiRequest<RawStudent[]>(
           "/students?studentType=ADVISING&limit=1000",
           { token },
-        );        if (!active) return;
+        );
+        if (!active) return;
         setStudents(data.map(normalizeStudent));
         setStatus("ready");
       } catch (e: unknown) {
@@ -153,22 +154,14 @@ export function StudentAssignmentPage() {
     setDetail((prev) => (prev ? { ...prev, assignedAdvisor: advisor } : prev));
   }
 
-  const currentAdvisor = detail?.assignedAdvisor ?? selectedStudent?.assignedAdvisor;
+  const currentAdvisor =
+    detail?.assignedAdvisor ?? selectedStudent?.assignedAdvisor;
   const currentAdvisorEmail =
     currentAdvisor?.email ?? currentAdvisor?.fullName ?? undefined;
   const reason = selectedStudent?.advisingReason ?? detail?.advisingReason;
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="font-heading text-3xl font-semibold">
-          Advisor Assignments
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          Assign or reassign advisors to advising students.
-        </p>
-      </header>
-
       {status === "loading" && <IconLoader label="Loading students" />}
 
       {status === "error" && (

@@ -25,6 +25,7 @@ jest.mock("../src/models", () => ({
   MandatoryRemovalRequest: {
     find: jest.fn(),
   },
+  SlotChangeRequest: { find: jest.fn() },
   Notification: {
     create: jest.fn(),
   },
@@ -196,6 +197,7 @@ beforeEach(() => {
   );
 
   models.MandatoryRemovalRequest.find.mockReturnValue(query([]));
+  models.SlotChangeRequest.find.mockReturnValue(query([]));
 });
 
 describe("GET /api/students/pending-work-dashboard (Req 122)", () => {

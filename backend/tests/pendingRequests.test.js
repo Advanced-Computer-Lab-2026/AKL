@@ -1,8 +1,9 @@
 jest.mock("../src/models", () => ({
   ExtraHoursRequest: { find: jest.fn() },
   MandatoryRemovalRequest: { find: jest.fn() },
+  SlotChangeRequest: { find: jest.fn() },
 }));
-const { ExtraHoursRequest, MandatoryRemovalRequest } = require("../src/models");
+const { ExtraHoursRequest, MandatoryRemovalRequest, SlotChangeRequest } = require("../src/models");
 const {
   PENDING_REQUEST_TYPES,
   getPendingRequestTypesByStudent,
@@ -10,6 +11,7 @@ const {
 beforeEach(() => {
   jest.clearAllMocks();
   MandatoryRemovalRequest.find.mockReturnValue({ select: () => ({ lean: async () => [] }) });
+  SlotChangeRequest.find.mockReturnValue({ select: () => ({ lean: async () => [] }) });
 });
 test("advertises the dashboard request categories", () => {
   expect(PENDING_REQUEST_TYPES).toEqual([

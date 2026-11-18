@@ -163,6 +163,8 @@ export interface MandatoryCourse extends CourseSummary {
 
 export interface MandatoryCourses {
   student: TranscriptStudent;
+  /** The student's current advisor: the only one who may request removals. */
+  advisorId: string | null;
   mandatoryCourses: MandatoryCourse[];
   totalCreditHours: number;
 }

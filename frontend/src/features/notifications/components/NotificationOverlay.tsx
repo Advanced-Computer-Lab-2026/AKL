@@ -67,11 +67,13 @@ export function NotificationOverlay({
     }
   };
 
+  const topFourUnread = unreadNotifications.slice(0, 4);
+
   return (
     <div
       role="dialog"
       aria-label="Unread notifications"
-      className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl border border-border bg-card p-4 shadow-xl z-50 text-card-foreground animate-in fade-in zoom-in-95"
+      className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] sm:w-[28rem] md:w-[32rem] max-w-[32rem] rounded-2xl border border-border bg-card p-4 shadow-xl z-50 text-card-foreground animate-in fade-in zoom-in-95"
     >
       <div className="flex items-center justify-between border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
@@ -99,19 +101,19 @@ export function NotificationOverlay({
 
       <div className="py-2">
         {isLoading && unreadNotifications.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <div className="min-h-[105px] flex items-center justify-center py-6 text-center text-sm text-muted-foreground">
             Loading unread notifications…
-          </p>
-        ) : unreadNotifications.length === 0 ? (
-          <div className="py-8 text-center">
+          </div>
+        ) : topFourUnread.length === 0 ? (
+          <div className="min-h-[105px] flex flex-col items-center justify-center py-6 text-center">
             <p className="text-sm font-medium text-foreground">You&apos;re all caught up!</p>
             <p className="mt-1 text-xs text-muted-foreground">
               No unread notifications at the moment.
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-border/60 max-h-[340px] overflow-y-auto -mx-1 px-1">
-            {unreadNotifications.map((n) => {
+          <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
+            {topFourUnread.map((n) => {
               const badge = getNotificationTypeBadge(n.type);
               const importance = getNotificationImportance(n.type);
               const targetHref = getNotificationTargetHref(n, user?.role);
@@ -120,7 +122,7 @@ export function NotificationOverlay({
               return (
                 <li
                   key={n._id}
-                  className="group relative flex flex-col gap-1.5 py-3 hover:bg-muted/40 rounded-xl px-2.5 transition-colors cursor-pointer"
+                  className="group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 rounded-xl px-3 transition-colors cursor-pointer"
                   onClick={() => void handleOpenItem(n)}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -155,7 +157,7 @@ export function NotificationOverlay({
                     {n.message}
                   </p>
 
-                  <div className="mt-1 flex items-center justify-between">
+                  <div className="mt-0.5 flex items-center justify-between">
                     <span className="text-[11px] font-medium text-primary inline-flex items-center gap-1 group-hover:underline">
                       {targetHref ? "View details" : "Open"}
                       <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />

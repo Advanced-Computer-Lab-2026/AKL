@@ -8,9 +8,10 @@ import {
   AdvisingInfoCard,
   useAdvisingStudent,
 } from "@/features/advising-students";
+import { AdvisingSummaryCard } from "@/features/advising-summary";
 
 /**
- * The Details tab of an advising student (Req 39). View only. It loads the
+ * The Details tab of an advising student (Reqs 39, 59). View only. It loads the
  * student every time it opens, so a status changed on the Schedule tab (and
  * its "last updated" time) is current when you come back here.
  */
@@ -35,6 +36,7 @@ export function AdvisingStudentDetailsPage() {
       {status === "ready" && student && (
         <>
           <AdvisingInfoCard student={student} />
+          <AdvisingSummaryCard studentId={student.id} />
           <AcademicProfileCard student={student} />
         </>
       )}

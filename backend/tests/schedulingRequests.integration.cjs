@@ -98,6 +98,9 @@ beforeEach(async () => {
         : {}),
     };
   }
+  users.advising.studentProfile.advisorHistory = [{
+    advisor: users.advisor._id, assignedAt: new Date(), assignedBy: users.coordinator._id,
+  }];
   await M.User.collection.insertMany(Object.values(users));
   const course = await M.Course.create({
     createdBy: id(),

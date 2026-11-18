@@ -4,6 +4,8 @@ const R = require("./extraHoursRules.service");
 const { getCurrentTerm } = require("../utils/term");
 const { assertCoursesUnchanged, dropDraftPlanOnReopen } = require("./graduationPlanLock.service");
 const { notifyStudent } = require("./notification.service");
+const { countPendingForSchedule } = require("./slotChange.service");
+const { bachelorCourseIssues } = require("../utils/bachelorProject");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
   const student = await R.studentFor(studentId, session);
@@ -20,14 +22,12 @@ const load = async (actor, studentId, session) => {
 const MAX_HOURS = 34;
 const C = R.IssueCategory;
 /**
- * Pre-processing slot-change requests. Their storage has not landed
- * (SchemaPlan.md section 7: "Slot-change request storage has not landed"), so
- * none can be pending yet and this returns 0. When that feature adds its
- * collection, count this schedule's PENDING requests here: processing is then
- * blocked by them with no other change. New requests must go through
- * `assertSlotChangeRequestAllowed` below.
+ * Pre-processing slot-change requests (SchemaPlan.md section 7.1): the schedule's PENDING ones
+ * block processing until an Advisor or Coordinator approves or rejects them
+ * (slotChange.service.js). New requests must go through `assertSlotChangeRequestAllowed` below.
  */
-const pendingSlotChangeRequests = async (/* schedule, session */) => 0;
+const pendingSlotChangeRequests = (schedule, session) =>
+  countPendingForSchedule(schedule, session);
 /**
  * The only window for a pre-processing slot-change request: an advising
  * schedule that is Ready for Student Review. Once processed (finalized), or
@@ -75,13 +75,22 @@ const inspect = async ({ student, term, schedule }, session, complete = true) =>
     if (err.code !== "ALLOWANCE_UNDEFINED") throw err;
     add(C.CREDIT_HOURS, err.code, err.message);
   }
+  // With a bachelor project every other course is extra hours (Req 60): the project takes the
+  // whole allowance, so only settled extra-hours requests make hours usable.
+  const withProject = R.hasBachelorProject(schedule);
+  allowed = R.allowanceWithProject(allowed, schedule);
   const limit = allowed === null ? null : Math.min(MAX_HOURS, allowed + extra);
   if (limit !== null && checked.totalHours > limit)
     add(
       C.CREDIT_HOURS,
       "HOUR_LIMIT",
-      `The schedule has ${checked.totalHours} credit hours, over this student's limit of ${limit} (${allowed} allowed${extra ? ` + ${extra} approved extra` : ""}${allowed + extra > MAX_HOURS ? `, capped at ${MAX_HOURS}` : ""}).`,
+      withProject
+        ? `With the bachelor project every other course is extra hours: the schedule has ${checked.totalHours} credit hours and ${extra} are covered by approved, settled extra-hours requests.`
+        : `The schedule has ${checked.totalHours} credit hours, over this student's limit of ${limit} (${allowed} allowed${extra ? ` + ${extra} approved extra` : ""}${allowed + extra > MAX_HOURS ? `, capped at ${MAX_HOURS}` : ""}).`,
     );
+  if (withProject)
+    for (const issue of bachelorCourseIssues(checked.courses))
+      add(C.BACHELOR_PROJECT, issue.code, issue.message);
   for (const request of active)
     for (const entry of request.entries) {
       if (

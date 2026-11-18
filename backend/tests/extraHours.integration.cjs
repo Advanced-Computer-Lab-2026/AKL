@@ -1128,6 +1128,14 @@ test("sandbox checkout is verified, cancels safely, retries, and rejects forged 
   global.fetch = async (url, options) => {
     if (url.endsWith("/checkout/sessions")) {
       const params = options.body;
+      const successUrl = new URL(params.get("success_url"));
+      const cancelUrl = new URL(params.get("cancel_url"));
+      expect(successUrl.pathname).toBe("/student/financials/extra-hours");
+      expect(successUrl.searchParams.get("request")).toBeTruthy();
+      expect(cancelUrl.pathname).toBe(successUrl.pathname);
+      expect(cancelUrl.searchParams.get("request")).toBe(successUrl.searchParams.get("request"));
+      expect(cancelUrl.searchParams.get("cancelled")).toBe("1");
+      expect(params.get("allowed_payment_method_types[0]")).toBe("card");
       const id = `cs_test_${++sequence}`;
       const session = {
         id,

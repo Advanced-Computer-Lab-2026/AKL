@@ -103,8 +103,8 @@ const start = async (actor, id) => {
           "Jadwal extra credit hours",
         "line_items[0][price_data][unit_amount]": String(attempt.amountCents),
         "line_items[0][quantity]": "1",
-        success_url: `${env.clientOrigin}/extra-hours?request=${id}`,
-        cancel_url: `${env.clientOrigin}/extra-hours?request=${id}&cancelled=1`,
+        success_url: `${env.clientOrigin}/student/financials/extra-hours?request=${id}`,
+        cancel_url: `${env.clientOrigin}/student/financials/extra-hours?request=${id}&cancelled=1`,
       },
       attempt.reference,
     );

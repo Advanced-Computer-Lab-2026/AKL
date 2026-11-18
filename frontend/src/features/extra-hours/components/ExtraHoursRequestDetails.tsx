@@ -20,12 +20,18 @@ const formatDate = (iso: string) =>
 function eligibilityChecks(request: ExtraHoursRequestRow) {
   const { standardAllowance, totalHours, graduatingWithinYear } = request;
   const limit = hourLimit(standardAllowance, graduatingWithinYear);
+  // An allowance of 0 means the student's bachelor project used it up.
+  const hasBachelorProject = standardAllowance === 0;
   return [
     "Not on probation.",
-    `${totalHours} h is above the ${standardAllowance} h allowance.`,
+    hasBachelorProject
+      ? "The bachelor project uses the allowance, so every course is extra hours."
+      : `${totalHours} h is above the ${standardAllowance} h allowance.`,
     graduatingWithinYear
       ? `${totalHours} h is within the ${limit} h limit (graduating within a year).`
-      : `${totalHours} h is within the ${limit} h limit (allowance + ${MAX_EXTRA_HOURS} h).`,
+      : hasBachelorProject
+        ? `${totalHours} h is within the ${limit} h limit.`
+        : `${totalHours} h is within the ${limit} h limit (allowance + ${MAX_EXTRA_HOURS} h).`,
   ];
 }
 

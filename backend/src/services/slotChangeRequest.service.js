@@ -27,6 +27,16 @@ const fence = async (schedule, actor, session) => {
   schedule.updatedBy = actor._id;
   await schedule.save({ session });
 };
+// The student schedule review endpoints must enforce the same advisor scope as
+// the staff request list introduced in main.
+const assertAdvisorStudent = async (actor, studentId, session) => {
+  if (actor.role !== E.Role.ADVISOR) return;
+  const student = await M.User.findById(studentId).session(session);
+  const assigned = student?.studentProfile?.advisorHistory?.some(
+    entry => !entry.endedAt && String(entry.advisor) === String(actor._id),
+  );
+  if (!assigned) fail("Change request not found.", "NOT_FOUND", 404);
+};
 const create = async (actor, body) => {
   advising(actor);
   return transaction(async (session) => {
@@ -85,7 +95,7 @@ const create = async (actor, body) => {
           componentType: body.componentType,
           slotField: field,
           currentSlot: slot._id,
-          preferenceNote: body.preferenceNote,
+          preferenceNote: body.preferenceNote ?? "",
         },
       ],
       { session },
@@ -106,8 +116,8 @@ const loadPending = async (id, session) => {
   if (
     !schedule ||
     schedule.scheduleType !== "ADVISING" ||
-    schedule.workflowStatus !==
-      E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING ||
+    ![E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING,
+      E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW].includes(schedule.workflowStatus) ||
     schedule.processedAt
   )
     fail(
@@ -117,6 +127,9 @@ const loadPending = async (id, session) => {
   const entry = schedule.entries.find(
     (e) => String(e.course) === String(request.course),
   );
+  request.slotField ??= entry && SLOT_FIELDS.find(
+    ([field, type]) => type === request.componentType && String(entry[field]) === String(request.currentSlot),
+  )?.[0];
   if (
     !entry ||
     String(entry[request.slotField]) !== String(request.currentSlot)
@@ -148,7 +161,8 @@ const withdraw = async (actor, id) => {
       schedule.scheduleType === E.ScheduleType.ADVISING &&
       schedule.workflowStatus ===
         E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING &&
-      !schedule.processedAt
+      !schedule.processedAt &&
+      !(await M.SlotChangeRequest.exists({ schedule: schedule._id, status: "PENDING" }).session(session))
     ) {
       schedule.workflowStatus =
         E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW;
@@ -161,6 +175,7 @@ const decide = async (actor, id, body) =>
   transaction(async (session) => {
     await R.assertStaff(actor, session);
     const { request, schedule, entry } = await loadPending(id, session);
+    await assertAdvisorStudent(actor, request.student, session);
     if (!["APPROVED", "REJECTED"].includes(body.status))
       fail("Choose Approved or Rejected.", "VALIDATION_ERROR", 400);
     if (body.status === "APPROVED") {
@@ -236,7 +251,9 @@ const decide = async (actor, id, body) =>
     request.respondedBy = actor._id;
     request.respondedAt = new Date();
     await request.save({ session });
-    schedule.workflowStatus = E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW;
+    schedule.workflowStatus = await M.SlotChangeRequest.exists({ schedule: schedule._id, status: "PENDING" }).session(session)
+      ? E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING
+      : E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW;
     await fence(schedule, actor, session);
     return request;
   });
@@ -245,7 +262,10 @@ const list = async (actor, studentId = actor._id) => {
     advising(actor);
     if (String(studentId) !== String(actor._id))
       fail("Access denied.", "FORBIDDEN", 403);
-  } else await R.assertStaff(actor);
+  } else {
+    await R.assertStaff(actor);
+    await assertAdvisorStudent(actor, studentId);
+  }
   const term = await termFor(undefined, false);
   const schedule =
     term &&

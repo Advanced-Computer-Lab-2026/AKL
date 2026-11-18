@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
+import { getNotificationPopupsEnabled } from "@/lib/preferences";
 import {
   getLastLogout,
   hasBeenToastedInSession,
@@ -31,7 +32,7 @@ const POLL_MS = 60_000;
 
 /**
  * Top-right non-invasive corner bell button present on every screen.
- * Toggles a miniwindow overlay showing the top 5 unread notifications sorted by importance.
+ * Toggles a miniwindow overlay showing the top 4 unread notifications sorted by importance.
  * Also monitors for offline high-importance notifications and surfaces a toast once per session.
  */
 export function NotificationCornerBell() {
@@ -69,7 +70,7 @@ export function NotificationCornerBell() {
         setUnreadNotifications(sorted);
 
         // Requirement 3: Check for high-importance notifications received while logged out
-        if (user?.id) {
+        if (user?.id && getNotificationPopupsEnabled()) {
           const lastLogout = getLastLogout(user.id);
           const offlineHighImportance = sorted.filter((n) => {
             if (getNotificationImportance(n.type) !== "HIGH") return false;
@@ -166,8 +167,8 @@ export function NotificationCornerBell() {
     window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
   };
 
-  // Top 5 unread notifications
-  const topFiveUnread = unreadNotifications.slice(0, 5);
+  // Top 4 unread notifications
+  const topFourUnread = unreadNotifications.slice(0, 4);
 
   // Do not render the notifications corner button on the notifications page specifically
   if (pathname === NOTIFICATIONS_ROUTE) {
@@ -204,7 +205,7 @@ export function NotificationCornerBell() {
       <NotificationOverlay
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        unreadNotifications={topFiveUnread}
+        unreadNotifications={topFourUnread}
         unreadCount={unreadCount}
         onMarkRead={handleMarkRead}
         onMarkAllRead={handleMarkAllRead}

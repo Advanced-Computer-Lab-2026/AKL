@@ -8,6 +8,7 @@ import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
+import { getNotificationPopupsEnabled } from "@/lib/preferences";
 import {
   getLastLogout,
   hasBeenToastedInSession,
@@ -80,7 +81,7 @@ export function NotificationMenu({
         setUnreadNotifications(sorted);
 
         // Offline high-importance notifications toast
-        if (user?.id) {
+        if (user?.id && getNotificationPopupsEnabled()) {
           const lastLogout = getLastLogout(user.id);
           const offlineHighImportance = sorted.filter((n) => {
             if (getNotificationImportance(n.type) !== "HIGH") return false;
@@ -180,7 +181,7 @@ export function NotificationMenu({
     return null;
   }
 
-  const topFiveUnread = unreadNotifications.slice(0, 5);
+  const topFourUnread = unreadNotifications.slice(0, 4);
 
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
@@ -211,7 +212,7 @@ export function NotificationMenu({
           sideOffset={8}
           className="z-50"
         >
-          <Popover.Popup className="w-80 sm:w-96 rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-xl outline-none">
+          <Popover.Popup className="w-[calc(100vw-2rem)] sm:w-[28rem] md:w-[32rem] max-w-[32rem] rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-xl outline-none">
             <div className="flex items-center justify-between border-b border-border/60 pb-3">
               <div className="flex items-center gap-2">
                 <Popover.Title className="font-heading text-base font-semibold">
@@ -240,11 +241,11 @@ export function NotificationMenu({
 
             <div className="py-2">
               {isLoading && unreadNotifications.length === 0 ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">
+                <div className="min-h-[105px] flex items-center justify-center py-6 text-center text-sm text-muted-foreground">
                   Loading unread notifications…
-                </p>
-              ) : topFiveUnread.length === 0 ? (
-                <div className="py-8 text-center">
+                </div>
+              ) : topFourUnread.length === 0 ? (
+                <div className="min-h-[105px] flex flex-col items-center justify-center py-6 text-center">
                   <p className="text-sm font-medium text-foreground">
                     You&apos;re all caught up!
                   </p>
@@ -253,8 +254,8 @@ export function NotificationMenu({
                   </p>
                 </div>
               ) : (
-                <ul className="divide-y divide-border/60 max-h-[340px] overflow-y-auto -mx-1 px-1">
-                  {topFiveUnread.map((n) => {
+                <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
+                  {topFourUnread.map((n) => {
                     const badge = getNotificationTypeBadge(n.type);
                     const importance = getNotificationImportance(n.type);
                     const targetHref = getNotificationTargetHref(n, user?.role);
@@ -263,7 +264,7 @@ export function NotificationMenu({
                     return (
                       <li
                         key={n._id}
-                        className="group relative flex flex-col gap-1.5 py-3 hover:bg-muted/40 rounded-xl px-2.5 transition-colors cursor-pointer"
+                        className="group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 rounded-xl px-3 transition-colors cursor-pointer"
                         onClick={() => void handleOpenItem(n)}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -298,7 +299,7 @@ export function NotificationMenu({
                           {n.message}
                         </p>
 
-                        <div className="mt-1 flex items-center justify-between">
+                        <div className="mt-0.5 flex items-center justify-between">
                           <span className="text-[11px] font-medium text-primary inline-flex items-center gap-1 group-hover:underline">
                             {targetHref ? "View details" : "Open"}
                             <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />

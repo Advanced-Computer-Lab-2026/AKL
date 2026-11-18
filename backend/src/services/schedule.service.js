@@ -273,6 +273,10 @@ const toView = async (schedule, student) => {
     groupNumber: schedule.groupNumber ?? null,
     tutorial: template?.templateIdentifier ?? null,
     courses,
+    // The bachelor project on this schedule and its season, or null (Req 60).
+    bachelorProject: schedule.bachelorProject?.season
+      ? { season: schedule.bachelorProject.season, addedAt: schedule.bachelorProject.addedAt }
+      : null,
     // Raw picks, so an advisor can edit the draft; entries carry no secrets.
     entries: schedule.entries.map((e) => ({
       offering: e.offering,

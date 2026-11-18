@@ -33,6 +33,8 @@ async function main() {
     );
   // Upgrade the pre-group template index left by older development databases.
   await M.ScheduleTemplate.syncIndexes();
+  // Replace the older one-pending-per-schedule index with one per held slot.
+  await M.SlotChangeRequest.syncIndexes();
   await Promise.all(
     [
       M.ScheduleTemplate,

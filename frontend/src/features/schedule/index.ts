@@ -61,6 +61,8 @@ export type {
   GroupSchedule,
   OfferingOption,
   ScheduleTemplate,
+  ScheduleValidation,
+  ScheduleView,
 } from "./types";
 export {
   countActiveTemplateFilters,

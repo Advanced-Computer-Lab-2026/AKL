@@ -4,6 +4,7 @@ const request = require("supertest");
 jest.mock("../src/models", () => ({
   ExtraHoursRequest: { find: jest.fn() },
   MandatoryRemovalRequest: { find: jest.fn() },
+  SlotChangeRequest: { find: jest.fn() },
   User: { findOne: jest.fn(), findById: jest.fn(), find: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
   Schedule: { findOne: jest.fn(), find: jest.fn() },
@@ -115,6 +116,7 @@ beforeEach(() => {
   const logins = [nada, omar, removed, mona, karim, saraLogin];
   models.ExtraHoursRequest.find.mockReturnValue(query([]));
   models.MandatoryRemovalRequest.find.mockReturnValue(query([]));
+  models.SlotChangeRequest.find.mockReturnValue(query([]));
   models.User.findById.mockImplementation((id) =>
     query(logins.find((u) => u._id === String(id)) ?? null),
   );
