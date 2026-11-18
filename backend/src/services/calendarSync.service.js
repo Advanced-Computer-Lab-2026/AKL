@@ -50,13 +50,13 @@ const PROCESSED_NORMAL_STATUSES = new Set([
 
 /** Maps Day enum values to UTC/local weekday index (0 = Sunday .. 6 = Saturday) and RFC 5545 BYDAY code. */
 const DAY_META = Object.freeze({
-  [Day.SUNDAY]: { jsDay: 0, byDay: "SU", outlookDay: "sunday" },
-  [Day.MONDAY]: { jsDay: 1, byDay: "MO", outlookDay: "monday" },
-  [Day.TUESDAY]: { jsDay: 2, byDay: "TU", outlookDay: "tuesday" },
-  [Day.WEDNESDAY]: { jsDay: 3, byDay: "WE", outlookDay: "wednesday" },
-  [Day.THURSDAY]: { jsDay: 4, byDay: "TH", outlookDay: "thursday" },
-  [Day.FRIDAY]: { jsDay: 5, byDay: "FR", outlookDay: "friday" },
-  [Day.SATURDAY]: { jsDay: 6, byDay: "SA", outlookDay: "saturday" },
+  [Day.SUNDAY]: { jsDay: 0, byDay: "SU" },
+  [Day.MONDAY]: { jsDay: 1, byDay: "MO" },
+  [Day.TUESDAY]: { jsDay: 2, byDay: "TU" },
+  [Day.WEDNESDAY]: { jsDay: 3, byDay: "WE" },
+  [Day.THURSDAY]: { jsDay: 4, byDay: "TH" },
+  [Day.FRIDAY]: { jsDay: 5, byDay: "FR" },
+  [Day.SATURDAY]: { jsDay: 6, byDay: "SA" },
 });
 
 const OAUTH_SCOPES = Object.freeze({
@@ -65,11 +65,6 @@ const OAUTH_SCOPES = Object.freeze({
     "email",
     "profile",
     "https://www.googleapis.com/auth/calendar.events",
-  ],
-  [CalendarProvider.MICROSOFT]: [
-    "offline_access",
-    "User.Read",
-    "Calendars.ReadWrite",
   ],
 });
 
@@ -151,9 +146,6 @@ const formatUntilUtc = (teachingEnd, timeZone) => {
  */
 const resolveRedirectUri = (provider, overrideRedirectUri) => {
   if (overrideRedirectUri) return overrideRedirectUri;
-  if (provider === CalendarProvider.MICROSOFT && env.microsoftCalendarRedirectUri) {
-    return env.microsoftCalendarRedirectUri;
-  }
   if (provider === CalendarProvider.GOOGLE && env.googleCalendarRedirectUri) {
     return env.googleCalendarRedirectUri;
   }
@@ -193,7 +185,7 @@ const getConnectionStatus = async (student) => {
 };
 
 /**
- * Generates an OAuth 2.0 authorization URL for the chosen provider.
+ * Generates an OAuth 2.0 authorization URL for Google Calendar.
  * Never requests or accepts a user's calendar password.
  *
  * @param {{ _id: any, email: string }} student
@@ -232,24 +224,6 @@ const getAuthorizationUrl = async (student, { provider = CalendarProvider.GOOGLE
     };
   }
 
-  if (provider === CalendarProvider.MICROSOFT && env.microsoftCalendarClientId) {
-    const params = new URLSearchParams({
-      client_id: env.microsoftCalendarClientId,
-      redirect_uri: resolvedUri,
-      response_type: "code",
-      response_mode: "query",
-      scope: OAUTH_SCOPES[CalendarProvider.MICROSOFT].join(" "),
-      prompt: "select_account",
-      state,
-    });
-    return {
-      provider,
-      authorizationUrl: `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?${params.toString()}`,
-      state,
-      mode: "live",
-    };
-  }
-
   // Sandbox OAuth redirect when live provider credentials are not configured in .env.
   const separator = resolvedUri.includes("?") ? "&" : "?";
   const sandboxCode = `sandbox_oauth_${provider.toLowerCase()}_code`;
@@ -262,7 +236,7 @@ const getAuthorizationUrl = async (student, { provider = CalendarProvider.GOOGLE
 };
 
 /**
- * Exchanges an OAuth 2.0 authorization code for tokens against Google or Microsoft,
+ * Exchanges an OAuth 2.0 authorization code for tokens against Google Calendar,
  * or completes a sandbox token exchange when no external client credentials are configured.
  *
  * @param {{ provider: string, code: string, redirectUri: string, studentEmail: string }} params
@@ -325,38 +299,12 @@ const exchangeCodeForTokens = async ({ provider, code, redirectUri, studentEmail
     };
   }
 
-  if (!isSandboxCode && provider === CalendarProvider.MICROSOFT && env.microsoftCalendarClientId && env.microsoftCalendarClientSecret) {
-    const tokenRes = await fetch("https://login.microsoftonline.com/common/oauth2/v2.0/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        code,
-        client_id: env.microsoftCalendarClientId,
-        client_secret: env.microsoftCalendarClientSecret,
-        redirect_uri: redirectUri,
-        grant_type: "authorization_code",
-        scope: OAUTH_SCOPES[CalendarProvider.MICROSOFT].join(" "),
-      }),
-    });
-    if (!tokenRes.ok) {
-      throw new AppError("Failed to exchange Microsoft OAuth authorization code.", 400, "OAUTH_TOKEN_EXCHANGE_FAILED");
-    }
-    const tokenData = await tokenRes.json();
-    return {
-      accessToken: tokenData.access_token,
-      refreshToken: tokenData.refresh_token ?? null,
-      tokenExpiresAt: new Date(Date.now() + Number(tokenData.expires_in || 3600) * 1000),
-      scopes: tokenData.scope ? String(tokenData.scope).split(" ") : OAUTH_SCOPES[CalendarProvider.MICROSOFT],
-      connectedEmail: studentEmail,
-    };
-  }
-
   return {
     accessToken: `sandbox_access_${provider.toLowerCase()}_${Date.now()}`,
     refreshToken: `sandbox_refresh_${provider.toLowerCase()}_${Date.now()}`,
     tokenExpiresAt: new Date(Date.now() + 3600 * 1000),
     scopes: OAUTH_SCOPES[provider] ?? [],
-    connectedEmail: studentEmail || `student@${provider === CalendarProvider.GOOGLE ? "gmail.com" : "outlook.com"}`,
+    connectedEmail: studentEmail || "student@gmail.com",
   };
 };
 
@@ -707,63 +655,6 @@ const pushEventsToProvider = async (connection, events, term) => {
       synced.push({
         slotGroup: event.slotGroupId,
         externalEventId: created.id || `gcal_${term._id}_${event.slotGroupId}`,
-      });
-    }
-    return synced;
-  }
-
-  if (!isSandboxToken && connection.provider === CalendarProvider.MICROSOFT) {
-    for (const prev of connection.syncedEvents ?? []) {
-      try {
-        await fetch(
-          `https://graph.microsoft.com/v1.0/me/events/${encodeURIComponent(prev.externalEventId)}`,
-          {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${connection.accessToken}` },
-          },
-        );
-      } catch {
-        // Ignore already-deleted events
-      }
-    }
-
-    const synced = [];
-    for (const event of events) {
-      const dayMeta = DAY_META[event.day] ?? DAY_META[Day.SUNDAY];
-      const res = await fetch("https://graph.microsoft.com/v1.0/me/events", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${connection.accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          subject: event.summary,
-          body: { contentType: "text", content: event.description },
-          location: { displayName: event.location },
-          start: event.start,
-          end: event.end,
-          recurrence: {
-            pattern: {
-              type: "weekly",
-              interval: 1,
-              daysOfWeek: [dayMeta.outlookDay],
-            },
-            range: {
-              type: "endDate",
-              startDate: event.start.dateTime.slice(0, 10),
-              endDate: event.teachingPeriod.teachingEnd,
-              recurrenceTimeZone: event.start.timeZone,
-            },
-          },
-        }),
-      });
-      if (!res.ok) {
-        throw new AppError("Failed to create recurring event in Microsoft Outlook Calendar.", 502, "CALENDAR_PROVIDER_ERROR");
-      }
-      const created = await res.json();
-      synced.push({
-        slotGroup: event.slotGroupId,
-        externalEventId: created.id || `mscal_${term._id}_${event.slotGroupId}`,
       });
     }
     return synced;

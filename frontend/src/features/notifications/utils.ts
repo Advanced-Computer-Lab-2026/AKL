@@ -2,6 +2,7 @@ import type { Role } from "@/lib/auth-types";
 import { COORDINATOR_EXTRA_HOURS_ROUTE } from "@/lib/navigation";
 import {
   advisingStudentDetailsPath,
+  COORDINATOR_GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_EXTRA_HOURS_PATH,
   MY_FINANCIALS_PATH,
@@ -76,6 +77,7 @@ export function getNotificationTargetHref(
       case "EXTRA_HOURS_ACTION_REQUIRED":
         return COORDINATOR_EXTRA_HOURS_ROUTE;
       case "GRADUATION_PLAN_SUBMITTED":
+        return COORDINATOR_GRADUATION_PLANS_PATH;
       case "EXIT_EXAM_ACTION_REQUIRED":
       case "FINANCIAL_REVERSAL_ACTION_REQUIRED":
         if (related?.model === "USER" && related.id) {

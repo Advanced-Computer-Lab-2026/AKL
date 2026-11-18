@@ -5,14 +5,16 @@
 
 const { z } = require("zod");
 
-const runDeadlineRemindersSchema = z.strictObject({
-  termId: z
-    .string()
-    .trim()
-    .regex(/^[a-f\d]{24}$/i, { error: "Invalid term ID" })
-    .optional(),
-  forceWindow: z.boolean().optional(),
-});
+const runDeadlineRemindersSchema = z
+  .object({
+    termId: z
+      .string()
+      .trim()
+      .regex(/^[a-f\d]{24}$/i, { error: "Invalid term ID" })
+      .optional(),
+    forceWindow: z.boolean().optional(),
+  })
+  .passthrough();
 
 module.exports = {
   runDeadlineRemindersSchema,

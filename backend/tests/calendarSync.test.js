@@ -126,7 +126,7 @@ describe("Req 116 — Third-party calendar OAuth & processed schedule synchroniz
 
   test("verifies OAuth state ownership and exchanges code for tokens on callback", async () => {
     const urlRes = await request(app)
-      .get("/api/schedules/me/calendar/oauth-url?provider=MICROSOFT")
+      .get("/api/schedules/me/calendar/oauth-url?provider=GOOGLE")
       .set(bearer(users.student));
     const { state } = urlRes.body.data;
 
@@ -134,14 +134,14 @@ describe("Req 116 — Third-party calendar OAuth & processed schedule synchroniz
     const mismatchRes = await request(app)
       .post("/api/schedules/me/calendar/callback")
       .set(bearer(users.otherStudent))
-      .send({ code: "sandbox_oauth_microsoft_code", state });
+      .send({ code: "sandbox_oauth_google_code", state });
     expect(mismatchRes.status).toBe(403);
     expect(mismatchRes.body.error.code).toBe("OAUTH_STATE_MISMATCH");
 
     models.CalendarConnection.find.mockReturnValue(
       query([
         {
-          provider: "MICROSOFT",
+          provider: "GOOGLE",
           connectedEmail: "sara@student.guc.edu.eg",
           calendarId: "primary",
           lastSyncedAt: null,
@@ -153,13 +153,13 @@ describe("Req 116 — Third-party calendar OAuth & processed schedule synchroniz
     const okRes = await request(app)
       .post("/api/schedules/me/calendar/callback")
       .set(bearer(users.student))
-      .send({ code: "sandbox_oauth_microsoft_code", state });
+      .send({ code: "sandbox_oauth_google_code", state });
 
     expect(okRes.status).toBe(200);
     expect(okRes.body.data.connected).toBe(true);
-    expect(okRes.body.data.provider).toBe("MICROSOFT");
+    expect(okRes.body.data.provider).toBe("GOOGLE");
     expect(models.CalendarConnection.findOneAndUpdate).toHaveBeenCalledWith(
-      { student: STUDENT_OID, provider: "MICROSOFT" },
+      { student: STUDENT_OID, provider: "GOOGLE" },
       expect.objectContaining({
         $set: expect.objectContaining({
           connectedEmail: "sara@student.guc.edu.eg",
