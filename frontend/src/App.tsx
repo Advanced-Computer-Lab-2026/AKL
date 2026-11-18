@@ -31,6 +31,8 @@ import {
   MY_FINANCIALS_PATH,
   OLD_WALLET_PATH,
   MY_SWITCH_GROUPS_PATH,
+  slotChangeRequestRoute,
+  slotChangesPath,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
@@ -60,6 +62,8 @@ import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleHistoryPage } from "@/pages/ScheduleHistoryPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
+import { SlotChangeRequestPage } from "@/pages/SlotChangeRequestPage";
+import { SlotChangeRequestsPage } from "@/pages/SlotChangeRequestsPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
@@ -140,6 +144,14 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
+          />
+          <Route
+            path={slotChangesPath("ADVISOR")}
+            element={<SlotChangeRequestsPage />}
+          />
+          <Route
+            path={slotChangeRequestRoute("ADVISOR")}
+            element={<SlotChangeRequestPage />}
           />
           <Route
             path={GRADUATION_PLANS_PATH}
@@ -332,6 +344,14 @@ export function App() {
                 <Route
                   path={COORDINATOR_EXTRA_HOURS_ROUTE}
                   element={<ExtraHoursRequestsPage />}
+                />
+                <Route
+                  path={slotChangesPath("COORDINATOR")}
+                  element={<SlotChangeRequestsPage />}
+                />
+                <Route
+                  path={slotChangeRequestRoute("COORDINATOR")}
+                  element={<SlotChangeRequestPage />}
                 />
                 <Route
                   path={COORDINATOR_GRADUATION_PLANS_PATH}
