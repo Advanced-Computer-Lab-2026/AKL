@@ -169,4 +169,21 @@ module.exports = Object.freeze({
   GraduationPlanStatus: values(["DRAFT", "SUBMITTED", "ACCEPTED"]),
   // Each submission of a plan keeps its own outcome, so REJECTED exists here.
   GraduationPlanSubmissionStatus: values(["SUBMITTED", "ACCEPTED", "REJECTED"]),
+  PendingRequestType: values([
+    "MANDATORY_REMOVAL",
+    "EXTRA_HOURS",
+    "SLOT_CHANGE",
+    "GROUP_SWAP",
+    "GRADUATION_PLAN",
+    "EXIT_EXAM",
+    "FINANCIAL_REVERSAL",
+  ]),
+  BlockingParty: values([
+    "STUDENT",
+    "ADVISOR",
+    "COORDINATOR",
+    "FINANCE",
+    "SYSTEM",
+    "NONE",
+  ]),
 });
