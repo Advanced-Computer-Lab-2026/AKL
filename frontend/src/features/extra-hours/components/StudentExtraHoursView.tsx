@@ -10,7 +10,7 @@ import { ExtraHoursRequestFilterFields } from "./ExtraHoursRequestFilterFields";
 import { ExtraHoursRequestList } from "./ExtraHoursRequestList";
 
 interface StudentExtraHoursViewProps {
-  /** The student's GUC ID ("64-12345"), which the list filters by. */
+  /** The student's record id, which the list filters by. */
   studentId: string;
   /** Only the coordinator approves or rejects. */
   canDecide: boolean;
@@ -54,7 +54,7 @@ export function StudentExtraHoursView({
       <ExtraHoursRequestList
         // New filters start again at the first page.
         key={JSON.stringify(chosen)}
-        filters={{ ...chosen, studentId }}
+        filters={{ ...chosen, student: studentId }}
         showStudent={false}
         canDecide={canDecide}
         emptyMessage={
