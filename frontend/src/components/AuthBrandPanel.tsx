@@ -148,9 +148,10 @@ function weekAt(tick: number) {
   return placed;
 }
 
-const place = ([column, row]: Slot): React.CSSProperties => ({
-  gridColumn: column + 1,
-  gridRow: row + 1,
+/** Days run down the side and times across the top, so a slot's day is its row. */
+const place = ([day, time]: Slot): React.CSSProperties => ({
+  gridColumn: time + 1,
+  gridRow: day + 1,
 });
 
 const BLOCK_CLASSES =
@@ -165,35 +166,35 @@ function WeekBlocks() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 lg:max-h-[30rem]">
-      <div className="hidden pl-12 text-sm font-semibold lg:grid lg:grid-cols-6">
-        {DAY_LABELS.map((day, column) => (
-          <span key={day} className="flex justify-center">
-            <span
-              className={cn(
-                "rounded-lg px-2.5 py-1",
-                column === today &&
-                  "bg-sidebar-primary text-sidebar-primary-foreground",
-              )}
-            >
-              {day}
-            </span>
+      <div className="hidden pl-14 text-xs tabular-nums opacity-80 lg:grid lg:grid-cols-5">
+        {SLOT_TIMES.map((time) => (
+          <span key={time} className="pl-1.5">
+            {time}
           </span>
         ))}
       </div>
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-12 shrink-0 grid-rows-5 text-xs tabular-nums opacity-80 lg:grid">
-          {SLOT_TIMES.map((time) => (
-            <span key={time} className="pt-1.5">
-              {time}
+        <div className="hidden w-14 shrink-0 grid-rows-6 text-sm font-semibold lg:grid">
+          {DAY_LABELS.map((day, row) => (
+            <span key={day} className="flex items-center">
+              <span
+                className={cn(
+                  "rounded-lg px-2.5 py-1",
+                  row === today &&
+                    "bg-sidebar-primary text-sidebar-primary-foreground",
+                )}
+              >
+                {day}
+              </span>
             </span>
           ))}
         </div>
-        <div className="relative grid min-w-0 flex-1 grid-cols-6 grid-rows-5 overflow-hidden rounded-container border border-sidebar-foreground/15">
-          {DAY_LABELS.flatMap((day, column) =>
-            SLOT_TIMES.map((time, row) => (
+        <div className="relative grid min-w-0 flex-1 grid-cols-5 grid-rows-6 overflow-hidden rounded-container border border-sidebar-foreground/15">
+          {DAY_LABELS.flatMap((day, row) =>
+            SLOT_TIMES.map((time, column) => (
               <span
                 key={`${day}-${time}`}
-                style={place([column, row])}
+                style={place([row, column])}
                 className={cn(
                   "border-sidebar-foreground/10",
                   column > 0 && "border-l",
@@ -235,11 +236,11 @@ function WeekBlocks() {
           ))}
           {today >= 0 && (
             <span
-              style={{ gridColumn: today + 1, gridRow: "1 / -1" }}
+              style={{ gridRow: today + 1, gridColumn: "1 / -1" }}
               className="pointer-events-none relative"
             >
-              <span className="absolute inset-x-0 top-[46%] h-0.5 bg-now" />
-              <span className="absolute top-[46%] left-0 size-2 -translate-x-1/2 -translate-y-[3px] rotate-45 bg-now" />
+              <span className="absolute inset-y-0 left-[46%] w-0.5 bg-now" />
+              <span className="absolute left-[46%] top-0 size-2 -translate-y-1/2 -translate-x-[3px] rotate-45 bg-now" />
             </span>
           )}
         </div>

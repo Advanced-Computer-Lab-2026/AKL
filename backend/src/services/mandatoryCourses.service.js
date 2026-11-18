@@ -147,6 +147,11 @@ const getMandatoryCourses = async (studentId) => {
       studentId: user.studentProfile.studentId,
       major: user.studentProfile.major,
     },
+    /** The advisor currently assigned to the student: the only one who may request removals. */
+    advisorId: (() => {
+      const advisor = (user.studentProfile.advisorHistory ?? []).find((entry) => !entry.endedAt)?.advisor;
+      return advisor ? String(advisor._id ?? advisor) : null;
+    })(),
     mandatoryCourses,
     totalCreditHours: mandatoryCourses.reduce((sum, course) => sum + course.creditHours, 0),
   };

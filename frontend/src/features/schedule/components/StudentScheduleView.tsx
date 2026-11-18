@@ -1,3 +1,5 @@
+import type * as React from "react";
+
 import { SectionCard } from "@/components/SectionCard";
 
 import type { ScheduleView } from "../types";
@@ -6,6 +8,10 @@ import { WeekGrid } from "./WeekGrid";
 
 interface StudentScheduleViewProps {
   schedule: ScheduleView;
+  /** Buttons shown inside the card, opposite the status. */
+  actions?: React.ReactNode;
+  /** Credit hours used and the limit, shown opposite the days off. */
+  hours?: { total: number; limit: number | null };
 }
 
 function formatStatus(status: string) {
@@ -14,23 +20,35 @@ function formatStatus(status: string) {
 }
 
 /** A student's weekly calendar as staff see it. */
-export function StudentScheduleView({ schedule }: StudentScheduleViewProps) {
+export function StudentScheduleView({
+  schedule,
+  actions,
+  hours,
+}: StudentScheduleViewProps) {
   return (
-    <SectionCard
-      aside={
+    <SectionCard>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">
           {scheduleGroupLabel(schedule) && `${scheduleGroupLabel(schedule)} · `}
           {formatStatus(schedule.workflowStatus)}
         </span>
-      }
-    >
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      </div>
       <WeekGrid schedule={schedule} />
-      <p className="mt-4 text-sm text-muted-foreground">
-        Days off:{" "}
-        {schedule.daysOff.length > 0
-          ? schedule.daysOff.map((day) => DAY_LABEL[day]).join(", ")
-          : "none"}
-      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+        <p>
+          Days off:{" "}
+          {schedule.daysOff.length > 0
+            ? schedule.daysOff.map((day) => DAY_LABEL[day]).join(", ")
+            : "none"}
+        </p>
+        {hours && (
+          <p className="tabular-nums">
+            {hours.total}
+            {hours.limit !== null && ` / ${hours.limit}`} credit hours
+          </p>
+        )}
+      </div>
     </SectionCard>
   );
 }

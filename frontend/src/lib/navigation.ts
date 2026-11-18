@@ -19,7 +19,6 @@ import {
   Replace,
   SlidersHorizontal,
   UserCheck,
-  UserPlus,
   Users,
   Wallet,
 } from "lucide-react";
@@ -48,6 +47,13 @@ export interface NavItem {
   advisingOnly?: boolean;
   /** Only shown to normal (not advising) students. */
   normalOnly?: boolean;
+  /** Makes this item a collapsible group; the group itself has no route. */
+  children?: readonly NavItem[];
+}
+
+/** Leaf links only, for the mobile nav which has no collapsibles. */
+export function flattenNavItems(items: readonly NavItem[]): NavItem[] {
+  return items.flatMap((item) => item.children ?? [item]);
 }
 
 /** The Administrator's academic terms list; new/edit pages live under it. */
@@ -95,15 +101,26 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
     { label: "Students", to: "/coordinator/students", icon: Users },
-    { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },
-    { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
-    { label: "Slot Changes", to: slotChangesPath("COORDINATOR"), icon: Replace },
+    {
+      label: "Schedule",
+      icon: Calendar,
+      children: [
+        { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
+        { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
+        { label: "Schedule History", to: COORDINATOR_SCHEDULE_HISTORY_PATH, icon: History },
+      ],
+    },
+    {
+      label: "Requests",
+      icon: ClipboardList,
+      children: [
+        { label: "Course Removal", to: "/coordinator/removal-requests", icon: FileMinus },
+        { label: "Extra Hours", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
+        { label: "Slot Changes", to: slotChangesPath("COORDINATOR"), icon: Replace },
+      ],
+    },
     { label: "Graduation Plans", to: COORDINATOR_GRADUATION_PLANS_PATH, icon: GraduationCap },
-    { label: "Schedule History", to: COORDINATOR_SCHEDULE_HISTORY_PATH, icon: History },
-    { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
-    { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
-    { label: "Assignment", to: "/coordinator/assignment", icon: UserPlus },
     { label: "Courses", icon: BookOpen },
     { label: "Messages", icon: MessageSquare },
   ],

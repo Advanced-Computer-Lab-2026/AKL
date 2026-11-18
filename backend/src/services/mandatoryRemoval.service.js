@@ -30,6 +30,12 @@ const MAX_FAILED_FOR_SECOND_MAKEUP = 2;
 /** "MATH 301" -> "MATH": courses of one subject can't share a term. */
 const subjectOf = (code) => code.match(/^[A-Za-z]+/)?.[0].toUpperCase() ?? code;
 
+/** The id of the advisor currently assigned to the student (advisorHistory entry that hasn't ended), or null. */
+const currentAdvisorId = (student) => {
+  const advisor = (student.studentProfile?.advisorHistory ?? []).find((entry) => !entry.endedAt)?.advisor;
+  return advisor ? String(advisor._id ?? advisor) : null;
+};
+
 const notAllowed = (message) => new AppError(message, 400, "REMOVAL_NOT_ALLOWED");
 
 /**
@@ -91,6 +97,13 @@ const assertReason = async (reason, { student, term, target, mandatoryCourses })
 const createRemovalRequest = async (actor, studentId, courseId, { reason, note }) => {
   if (!mongoose.isValidObjectId(courseId)) throw new AppError("Invalid course ID.", 400, "INVALID_COURSE_ID");
   const student = await findAdvisingStudent(studentId); // also checks the student id
+  if (currentAdvisorId(student) !== String(actor._id)) {
+    throw new AppError(
+      "Only the advisor assigned to this student can request removal of their mandatory courses.",
+      403,
+      "NOT_ASSIGNED_ADVISOR",
+    );
+  }
   const term = await getCurrentTerm();
   const { mandatoryCourses } = await getMandatoryCourses(student._id);
   const target = mandatoryCourses.find((c) => c.courseId === String(courseId));
@@ -187,7 +200,7 @@ const toDate = (value, endOfDay) => {
  * A coordinator lists the current term's removal requests, newest first.
  *
  * @param {{ q?: string, advisor?: string, status?: string, from?: string, to?: string }} filters
- *   q matches the student's GUC ID, the course code, or the requesting advisor's name or email;
+ *   q matches the student's name or GUC ID, the course code, or the requesting advisor's name or email;
  *   from/to bound the submission date (inclusive). A page past the end is clamped to the last one.
  */
 const listRemovalRequests = async ({ q, advisor, status, from, to, page, limit } = {}) => {
@@ -214,7 +227,7 @@ const listRemovalRequests = async ({ q, advisor, status, from, to, page, limit }
   const needle = q?.trim().toLowerCase();
   if (needle) {
     requests = requests.filter((r) =>
-      [r.student?.studentProfile?.studentId, r.course?.code, r.requestedBy?.fullName, r.requestedBy?.email].some((v) =>
+      [r.student?.fullName, r.student?.studentProfile?.studentId, r.course?.code, r.requestedBy?.fullName, r.requestedBy?.email].some((v) =>
         String(v ?? "").toLowerCase().includes(needle),
       ),
     );
