@@ -1,7 +1,8 @@
 import type { jsPDF } from "jspdf";
 
-import { DAYS, type ScheduleView } from "../types";
+import { type Day, type ScheduleView } from "../types";
 import {
+  visibleScheduleDays,
   courseSlot,
   DAY_LABEL,
   hourRange,
@@ -16,13 +17,14 @@ const TIME_COLUMN = 14;
 const DAY_HEADER = 9;
 const MAX_HOUR_HEIGHT = 20;
 
-const FULL_DAY: Record<(typeof DAYS)[number], string> = {
+const FULL_DAY: Record<Day, string> = {
   SATURDAY: "Saturday",
   SUNDAY: "Sunday",
   MONDAY: "Monday",
   TUESDAY: "Tuesday",
   WEDNESDAY: "Wednesday",
   THURSDAY: "Thursday",
+  FRIDAY: "Friday",
 };
 
 function formatStatus(status: string) {
@@ -91,9 +93,10 @@ function drawTimetable(
 ) {
   const { start, end } = hourRange(schedule);
   const hours = end - start;
+  const days = visibleScheduleDays(schedule);
   const gridLeft = PAGE.margin + TIME_COLUMN;
   const gridWidth = PAGE.width - PAGE.margin - gridLeft;
-  const dayWidth = gridWidth / DAYS.length;
+  const dayWidth = gridWidth / days.length;
   const bodyTop = top + DAY_HEADER;
   const hourHeight = Math.min(MAX_HOUR_HEIGHT, (bottom - bodyTop) / hours);
   const gridBottom = bodyTop + hours * hourHeight;
@@ -101,7 +104,7 @@ function drawTimetable(
   // Day headings.
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  DAYS.forEach((day, index) => {
+  days.forEach((day, index) => {
     const x = gridLeft + index * dayWidth;
     fill(doc, colors.header);
     doc.roundedRect(x + 1, top, dayWidth - 2, DAY_HEADER - 2, 1.5, 1.5, "F");
@@ -127,13 +130,13 @@ function drawTimetable(
       );
     }
   }
-  for (let i = 0; i <= DAYS.length; i += 1) {
+  for (let i = 0; i <= days.length; i += 1) {
     const x = gridLeft + i * dayWidth;
     doc.line(x, bodyTop, x, gridBottom);
   }
 
   // Sessions.
-  DAYS.forEach((day, index) => {
+  days.forEach((day, index) => {
     for (const session of schedule.week[day]) {
       const x = gridLeft + index * dayWidth + 1;
       const y =

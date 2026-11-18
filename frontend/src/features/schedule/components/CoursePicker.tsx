@@ -161,6 +161,11 @@ export function CoursePicker({
             </div>
           )}
           <div className="flex items-center justify-between gap-3">
+            {isSearchAlwaysVisible && (
+              <label htmlFor="course-search" className="text-sm font-semibold">
+                Search courses
+              </label>
+            )}
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {Object.keys(lectures).length} selected
             </p>
@@ -179,12 +184,23 @@ export function CoursePicker({
               </Button>
             )}
           </div>
-          {isSearching && (
+          {isSearchAlwaysVisible && (
+            <TextField
+              id="course-search"
+              label="Search courses"
+              hideLabel
+              type="search"
+              placeholder="Code or name"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          )}
+          {!isSearchAlwaysVisible && isSearching && (
             <TextField
               id="course-search"
               label="Search courses"
               type="search"
-              autoFocus={!isSearchAlwaysVisible}
+              autoFocus
               placeholder="Code or name"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

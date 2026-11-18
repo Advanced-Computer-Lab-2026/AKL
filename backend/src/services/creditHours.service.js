@@ -21,9 +21,10 @@ const MAX_HOURS = 34;
 /**
  * @param {Object} actor - The signed-in advisor or coordinator.
  * @param {string} studentId - An ADVISING student's user id.
- * @returns {Promise<{allowed: number|null, extra: number, pendingExtra: number,
- *   maxHours: number, probation: boolean}>} `allowed` is null for semesters
- *   1–2, where the requirements define no allowance.
+ * @returns {Promise<{allowed: number|null, bachelorProject?: {season: string}, extra: number,
+ *   pendingExtra: number, maxHours: number, probation: boolean}>} `allowed` is null for semesters
+ *   1–2, where the requirements define no allowance, and 0 while the schedule has a bachelor
+ *   project (then `bachelorProject` is present).
  * @throws {AppError} 400 malformed id, 403 inactive advisor, 404 not an advising student.
  */
 const getCreditHours = async (actor, studentId) => {
@@ -54,8 +55,11 @@ const getCreditHours = async (actor, studentId) => {
     ? await M.ExtraHoursRequest.findOne({ schedule: schedule._id, open: true }).lean()
     : null;
 
+  const hasProject = R.hasBachelorProject(schedule);
   return {
-    allowed,
+    // With a bachelor project the allowance is used up: every other course is extra hours (Req 60).
+    allowed: R.allowanceWithProject(allowed, schedule),
+    ...(hasProject && { bachelorProject: { season: schedule.bachelorProject.season } }),
     extra: active.reduce((sum, request) => sum + (request.requestedHours || 0), 0),
     // Requested but not yet approved and settled: informational only.
     pendingExtra: pending?.requestedHours ?? 0,

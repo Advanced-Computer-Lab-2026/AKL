@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
@@ -28,6 +29,10 @@ export function useTermForm(term: AcademicTerm | undefined, doneHref: string) {
   );
   const [clientErrors, setClientErrors] = React.useState<TermFormErrors>({});
   const { isSaving, error, fieldErrors, submit } = useFormSubmit();
+
+  React.useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
 
   const setValue = (field: TermFormField, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -61,6 +66,7 @@ export function useTermForm(term: AcademicTerm | undefined, doneHref: string) {
           season: season as Season,
         });
       }
+      toast.success(term ? "Term updated." : "Term created.");
       void navigate(doneHref);
     });
   };

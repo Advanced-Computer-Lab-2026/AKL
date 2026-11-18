@@ -1,4 +1,6 @@
 export { AssignTemplateForm } from "./components/AssignTemplateForm";
+export { SlotChangeRequestsPanel } from "./components/SlotChangeRequestsPanel";
+export { SwapRequestsPanel } from "./components/SwapRequestsPanel";
 export { DraftScheduleForm } from "./components/DraftScheduleForm";
 export { MarkReadyForm } from "./components/MarkReadyForm";
 export { ProcessScheduleForm } from "./components/ProcessScheduleForm";
@@ -59,6 +61,8 @@ export type {
   GroupSchedule,
   OfferingOption,
   ScheduleTemplate,
+  ScheduleValidation,
+  ScheduleView,
 } from "./types";
 export {
   countActiveTemplateFilters,

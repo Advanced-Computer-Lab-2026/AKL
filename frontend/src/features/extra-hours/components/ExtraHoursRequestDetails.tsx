@@ -20,12 +20,18 @@ const formatDate = (iso: string) =>
 function eligibilityChecks(request: ExtraHoursRequestRow) {
   const { standardAllowance, totalHours, graduatingWithinYear } = request;
   const limit = hourLimit(standardAllowance, graduatingWithinYear);
+  // An allowance of 0 means the student's bachelor project used it up.
+  const hasBachelorProject = standardAllowance === 0;
   return [
     "Not on probation.",
-    `${totalHours} h is above the ${standardAllowance} h allowance.`,
+    hasBachelorProject
+      ? "The bachelor project uses the allowance, so every course is extra hours."
+      : `${totalHours} h is above the ${standardAllowance} h allowance.`,
     graduatingWithinYear
       ? `${totalHours} h is within the ${limit} h limit (graduating within a year).`
-      : `${totalHours} h is within the ${limit} h limit (allowance + ${MAX_EXTRA_HOURS} h).`,
+      : hasBachelorProject
+        ? `${totalHours} h is within the ${limit} h limit.`
+        : `${totalHours} h is within the ${limit} h limit (allowance + ${MAX_EXTRA_HOURS} h).`,
   ];
 }
 
@@ -129,12 +135,7 @@ export function ExtraHoursRequestDetails({
           aria-label="Eligibility checks"
           className="flex flex-col gap-2"
         >
-          <h3 className="font-semibold">
-            Eligibility checks{" "}
-            <span className="text-xs font-normal text-muted-foreground">
-              at submission
-            </span>
-          </h3>
+          <h3 className="font-semibold">Eligibility checks</h3>
           <ul className="flex flex-col gap-1">
             {eligibilityChecks(request).map((check) => (
               <li key={check} className="flex items-start gap-2">

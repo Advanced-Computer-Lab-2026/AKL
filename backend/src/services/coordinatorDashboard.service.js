@@ -67,7 +67,7 @@ const getPendingWorkDashboard = async (query = {}) => {
       term: term._id,
     })
       .select(
-        "student scheduleType workflowStatus normalStatus financialStatus statusUpdatedAt createdAt",
+        "student scheduleType workflowStatus financialStatus statusUpdatedAt createdAt",
       )
       .lean(),
     getDetailedPendingRequests(studentIds, term),
@@ -101,7 +101,7 @@ const getPendingWorkDashboard = async (query = {}) => {
     let lifecycleStage;
 
     if (studentType === StudentType.NORMAL) {
-      workflowStatus = schedule?.normalStatus || (schedule ? NormalWorkflowStatus.SCHEDULE_ASSIGNED : "NO_SCHEDULE");
+      workflowStatus = schedule?.workflowStatus || (schedule ? NormalWorkflowStatus.SCHEDULE_ASSIGNED : "NO_SCHEDULE");
       blockingStep = deriveNormalBlockingStep(workflowStatus);
       lifecycleStage = "normalSwap";
     } else {

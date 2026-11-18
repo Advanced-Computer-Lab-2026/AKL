@@ -31,10 +31,13 @@ import {
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
+  MY_GRADUATION_PLAN_PATH,
   MY_PREFERENCES_PATH,
   MY_FINANCIALS_PATH,
   OLD_WALLET_PATH,
   MY_SWITCH_GROUPS_PATH,
+  slotChangeRequestRoute,
+  slotChangesPath,
   STUDENT_RECORD_PAGES,
 } from "@/lib/routes";
 import { AcademicTermEditorPage } from "@/pages/AcademicTermEditorPage";
@@ -59,6 +62,7 @@ import { GraduationPlansPage } from "@/pages/GraduationPlansPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MyGraduationPlanPage } from "@/pages/MyGraduationPlanPage";
 import { MyPreferencesPage } from "@/pages/MyPreferencesPage";
 import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { Profile } from "@/pages/Profile";
@@ -66,6 +70,8 @@ import { DraftSchedulePage } from "@/pages/DraftSchedulePage";
 import { ScheduleTemplateEditorPage } from "@/pages/ScheduleTemplateEditorPage";
 import { ScheduleHistoryPage } from "@/pages/ScheduleHistoryPage";
 import { ScheduleTemplatesPage } from "@/pages/ScheduleTemplatesPage";
+import { SlotChangeRequestPage } from "@/pages/SlotChangeRequestPage";
+import { SlotChangeRequestsPage } from "@/pages/SlotChangeRequestsPage";
 import { StaffDashboardPage } from "@/pages/StaffDashboardPage";
 import { MySchedulePage } from "@/pages/MySchedulePage";
 import { StudentCoursesPage } from "@/pages/StudentCoursesPage";
@@ -80,7 +86,6 @@ import { StudentSchedulePage } from "@/pages/StudentSchedulePage";
 import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
-import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 
@@ -119,6 +124,10 @@ export function App() {
             path={MY_TRANSCRIPT_PATH}
             element={<MyRecordsPage page="transcript" />}
           />
+          <Route
+            path={MY_GRADUATION_PLAN_PATH}
+            element={<MyGraduationPlanPage />}
+          />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
           <Route path={MY_FINANCIALS_PATH} element={<FinancialsPage />}>
             <Route index element={<WalletView />} />
@@ -146,6 +155,14 @@ export function App() {
           <Route
             path={`${ROLE_HOME.ADVISOR}/students`}
             element={<AdvisingStudentsPage />}
+          />
+          <Route
+            path={slotChangesPath("ADVISOR")}
+            element={<SlotChangeRequestsPage />}
+          />
+          <Route
+            path={slotChangeRequestRoute("ADVISOR")}
+            element={<SlotChangeRequestPage />}
           />
           <Route
             path={GRADUATION_PLANS_PATH}
@@ -297,10 +314,6 @@ export function App() {
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}
                 />
-                <Route
-                  path="/coordinator/assignments"
-                  element={<StudentAssignmentPage />}
-                />
               </>
             )}
             {role === "ADMINISTRATOR" && (
@@ -402,6 +415,14 @@ export function App() {
                   element={<ExtraHoursRequestsPage />}
                 />
                 <Route
+                  path={slotChangesPath("COORDINATOR")}
+                  element={<SlotChangeRequestsPage />}
+                />
+                <Route
+                  path={slotChangeRequestRoute("COORDINATOR")}
+                  element={<SlotChangeRequestPage />}
+                />
+                <Route
                   path={COORDINATOR_GRADUATION_PLANS_PATH}
                   element={<CoordinatorGraduationPlansPage />}
                 />
@@ -412,10 +433,6 @@ export function App() {
                 <Route
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}
-                />
-                <Route
-                  path="/coordinator/assignment"
-                  element={<StudentAssignmentPage />}
                 />
               </>
             )}

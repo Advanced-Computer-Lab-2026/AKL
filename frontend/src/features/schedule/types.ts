@@ -7,7 +7,7 @@ export const DAYS = [
   "THURSDAY",
 ] as const;
 
-export type Day = (typeof DAYS)[number];
+export type Day = (typeof DAYS)[number] | "FRIDAY";
 
 export interface ScheduleSession {
   courseCode: string;
@@ -22,6 +22,38 @@ export interface ScheduleSession {
 }
 
 export type SlotType = ScheduleSession["type"];
+
+export interface RequestSlot {
+  _id: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+  groupNumber: number;
+}
+
+export type SlotChangeStatus =
+  "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+
+/** Existing slot-change records returned by the student and staff APIs. */
+export interface SlotChangeRequest {
+  _id: string;
+  course: { code: string; name: string } | null;
+  offering: string;
+  componentType: SlotType;
+  currentSlot: RequestSlot | null;
+  replacementSlot?: RequestSlot | null;
+  preferenceNote: string;
+  createdAt: string;
+  status: SlotChangeStatus;
+  response?: string;
+}
+
+export interface SlotChangeRequestList {
+  requests: SlotChangeRequest[];
+  canRequest: boolean;
+  advisingDeadline: string | null;
+}
 
 export interface ScheduleView {
   id: string;
@@ -39,6 +71,8 @@ export interface ScheduleView {
   graduationPlanLock?: { status: "SUBMITTED" | "ACCEPTED" } | null;
   /** Ready for Student Review and not yet processed: slot changes may be requested. */
   canRequestSlotChange?: boolean;
+  /** The bachelor project on this schedule and the season it is taken in (Req 60). */
+  bachelorProject?: { season: "WINTER" | "SPRING"; addedAt: string } | null;
   groupNumber: number | null;
   /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
   tutorial: string | null;
@@ -166,6 +200,8 @@ export interface CreditHours {
   pendingExtra: number;
   /** Hard ceiling, with or without extra hours. */
   maxHours: number;
+  /** Present while the schedule has a bachelor project: it uses the allowance up (`allowed` is 0). */
+  bachelorProject?: { season: "WINTER" | "SPRING" };
   /** Probation or GPA >= 3.7: reduced allowance, no extra hours. */
   probation: boolean;
 }
@@ -195,6 +231,7 @@ export type ValidationCategory =
   | "CLASHES"
   | "CAPACITY"
   | "CREDIT_HOURS"
+  | "BACHELOR_PROJECT"
   | "EXTRA_HOURS"
   | "SLOT_CHANGE_REQUESTS";
 
@@ -293,4 +330,3 @@ export interface CalendarSyncResult {
   lastSyncedAt: string;
   events: CalendarSyncedEventItem[];
 }
-

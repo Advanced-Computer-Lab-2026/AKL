@@ -1,7 +1,6 @@
-import "@fontsource-variable/noto-naskh-arabic";
-
 import * as React from "react";
 
+import { ArabicLogo } from "@/components/ArabicLogo";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
@@ -11,74 +10,86 @@ type Slot = readonly [column: number, row: number];
 interface Block {
   id: string;
   course: string;
-  kind: string;
+  kind: "Lecture" | "Tutorial" | "Lab";
   hue: Hue;
   slot: Slot;
-  /** A free slot this session moves to and back from once the week is full. */
-  alternate?: Slot;
 }
 
 const DAY_LABELS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"] as const;
 const SLOT_TIMES = ["8:15", "10:00", "11:45", "1:45", "3:45"] as const;
+const HUES: readonly Hue[] = ["sage", "lake", "apricot", "iris", "plum", "honey"];
 
-/** One colour per course, in the order the sessions arrive. */
-const BLOCKS: readonly Block[] = [
-  { id: "a", course: "CSEN 601", kind: "Lecture", hue: "sage", slot: [0, 0] },
-  { id: "b", course: "CSEN 604", kind: "Lecture", hue: "iris", slot: [3, 2] },
-  { id: "c", course: "CSEN 602", kind: "Lecture", hue: "lake", slot: [1, 1] },
-  { id: "d", course: "MATH 501", kind: "Lecture", hue: "honey", slot: [5, 0] },
-  {
-    id: "e",
-    course: "CSEN 603",
-    kind: "Lecture",
-    hue: "apricot",
-    slot: [2, 0],
-  },
-  { id: "f", course: "DMET 601", kind: "Lecture", hue: "plum", slot: [1, 3] },
-  { id: "g", course: "CSEN 601", kind: "Lab", hue: "sage", slot: [4, 2] },
-  {
-    id: "h",
-    course: "CSEN 603",
-    kind: "Tutorial",
-    hue: "apricot",
-    slot: [4, 1],
-  },
-  {
-    id: "i",
-    course: "CSEN 602",
-    kind: "Tutorial",
-    hue: "lake",
-    slot: [3, 0],
-    alternate: [4, 0],
-  },
-  { id: "j", course: "CSEN 601", kind: "Tutorial", hue: "sage", slot: [2, 1] },
-  {
-    id: "k",
-    course: "MATH 501",
-    kind: "Tutorial",
-    hue: "honey",
-    slot: [2, 3],
-    alternate: [0, 4],
-  },
-  { id: "l", course: "CSEN 603", kind: "Lab", hue: "apricot", slot: [0, 2] },
-  {
-    id: "m",
-    course: "CSEN 604",
-    kind: "Tutorial",
-    hue: "iris",
-    slot: [5, 1],
-    alternate: [5, 3],
-  },
-  {
-    id: "n",
-    course: "DMET 601",
-    kind: "Tutorial",
-    hue: "plum",
-    slot: [3, 4],
-    alternate: [4, 3],
-  },
+const TOTAL_COLUMNS = DAY_LABELS.length; // 6
+const TOTAL_ROWS = SLOT_TIMES.length; // 5
+const HALF_FULL_COUNT = (TOTAL_COLUMNS * TOTAL_ROWS) / 2; // 15 slots out of 30
+
+/**
+ * Course pools grouped strictly by semester so every generated schedule
+ * contains courses from the exact same semester.
+ */
+const SEMESTER_COURSE_POOLS: readonly (readonly string[])[] = [
+  ["CSEN 301", "CSEN 302", "MATH 301", "ELCT 301", "PHYS 301", "DMET 301"],
+  ["CSEN 401", "CSEN 402", "CSEN 403", "CSEN 404", "MATH 401", "ELCT 401"],
+  ["CSEN 501", "CSEN 502", "CSEN 503", "DMET 501", "DMET 502", "MATH 501"],
+  ["CSEN 601", "CSEN 602", "CSEN 603", "CSEN 604", "CSEN 605", "DMET 601"],
+  ["CSEN 701", "CSEN 702", "CSEN 703", "CSEN 704", "DMET 701", "DMET 702"],
+  ["CSEN 801", "CSEN 802", "CSEN 803", "CSEN 804", "DMET 801", "DMET 802"],
 ];
-const MOVERS = BLOCKS.filter((block) => block.alternate);
+
+const ALL_SLOTS: readonly Slot[] = DAY_LABELS.flatMap((_, col) =>
+  SLOT_TIMES.map((__, row) => [col, row] as const),
+);
+
+function shuffle<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = temp;
+  }
+  return copy;
+}
+
+/**
+ * Generates a random schedule with 15 sessions (half of the 30-slot grid)
+ * where all courses belong to the same semester.
+ */
+function generateRandomSchedule(excludePoolIndex?: number): {
+  poolIndex: number;
+  blocks: Block[];
+} {
+  const candidateIndices = SEMESTER_COURSE_POOLS.map((_, idx) => idx).filter(
+    (idx) => idx !== excludePoolIndex,
+  );
+  const poolIndex =
+    candidateIndices[Math.floor(Math.random() * candidateIndices.length)] ?? 0;
+  const courses = shuffle(SEMESTER_COURSE_POOLS[poolIndex]!);
+  const hues = shuffle(HUES);
+  const chosenSlots = shuffle(ALL_SLOTS).slice(0, HALF_FULL_COUNT);
+
+  const sessions: Omit<Block, "id" | "slot">[] = [];
+
+  // 6 Lectures + 6 Tutorials (12 sessions) + 3 Labs (3 sessions) = 15 sessions
+  courses.forEach((course, idx) => {
+    const hue = hues[idx % hues.length]!;
+    sessions.push({ course, kind: "Lecture", hue });
+    sessions.push({ course, kind: "Tutorial", hue });
+    if (idx < 3) {
+      sessions.push({ course, kind: "Lab", hue });
+    }
+  });
+
+  const shuffledSessions = shuffle(sessions).slice(0, HALF_FULL_COUNT);
+
+  const blocks: Block[] = shuffledSessions.map((session, idx) => ({
+    ...session,
+    id: `${session.course}-${session.kind}-${idx}`,
+    slot: chosenSlots[idx]!,
+  }));
+
+  return { poolIndex, blocks };
+}
 
 /** Block colours from the extended palette; the sage sidebar swaps the two hues that would vanish on it. */
 const HUE_CLASSES: Record<Hue, string> = {
@@ -91,66 +102,42 @@ const HUE_CLASSES: Record<Hue, string> = {
     "bg-[var(--jd-honey-300)] text-[var(--jd-honey-900)] [[data-palette=sage]_&]:bg-[var(--jd-honey-100)]",
 };
 
-const TICK_MS = 650;
-/** Ticks the full week rests before sessions start moving, and between moves. */
-const REST_TICKS = 7;
+const SCHEDULE_CYCLE_MS = 5000;
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-const subscribeToMotion = (onChange: () => void) => {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const prefersReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
-
-/** Counts up while motion is allowed; stays on the finished week when it isn't. */
-function useWeekTick() {
-  const isStill = React.useSyncExternalStore(
-    subscribeToMotion,
-    prefersReducedMotion,
-  );
-  const [tick, setTick] = React.useState(0);
-
-  React.useEffect(() => {
-    if (isStill) return undefined;
-    const timer = window.setInterval(
-      () => setTick((current) => current + 1),
-      TICK_MS,
-    );
-    return () => window.clearInterval(timer);
-  }, [isStill]);
-
-  return isStill ? BLOCKS.length : tick;
-}
-
-/** Where every session sits at this tick, plus the slot one has just left. */
-function weekAt(tick: number) {
-  const move = Math.floor((tick - BLOCKS.length) / REST_TICKS) - 1;
-  const hasJustMoved = move >= 0 && (tick - BLOCKS.length) % REST_TICKS === 0;
-  const placed = BLOCKS.slice(0, tick).map((block) => {
-    const turn = MOVERS.indexOf(block);
-    const moves =
-      turn < 0 || move < turn
-        ? 0
-        : Math.floor((move - turn) / MOVERS.length) + 1;
-    const isMoved = moves % 2 === 1;
+function useRandomScheduleCycle() {
+  const [state, setState] = React.useState(() => {
+    const initial = generateRandomSchedule();
     return {
-      block,
-      slot: isMoved && block.alternate ? block.alternate : block.slot,
-      left:
-        hasJustMoved && move % MOVERS.length === turn
-          ? isMoved
-            ? block.slot
-            : block.alternate
-          : undefined,
+      generation: 0,
+      poolIndex: initial.poolIndex,
+      currentBlocks: initial.blocks,
+      previousBlocks: [] as Block[],
     };
   });
-  return placed;
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      setState((prev) => {
+        const next = generateRandomSchedule(prev.poolIndex);
+        return {
+          generation: prev.generation + 1,
+          poolIndex: next.poolIndex,
+          currentBlocks: next.blocks,
+          previousBlocks: prev.currentBlocks,
+        };
+      });
+    }, SCHEDULE_CYCLE_MS);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return state;
 }
 
-const place = ([column, row]: Slot): React.CSSProperties => ({
-  gridColumn: column + 1,
-  gridRow: row + 1,
+/** Days run down the side and times across the top, so a slot's day is its row. */
+const place = ([day, time]: Slot): React.CSSProperties => ({
+  gridColumn: time + 1,
+  gridRow: day + 1,
 });
 
 const BLOCK_CLASSES =
@@ -160,40 +147,40 @@ const BLOCK_CLASSES =
 const todayColumn = () => [1, 2, 3, 4, 5, -1, 0][new Date().getDay()];
 
 function WeekBlocks() {
-  const week = weekAt(useWeekTick());
+  const { generation, currentBlocks, previousBlocks } = useRandomScheduleCycle();
   const [today] = React.useState(todayColumn);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 lg:max-h-[30rem]">
-      <div className="hidden pl-12 text-sm font-semibold lg:grid lg:grid-cols-6">
-        {DAY_LABELS.map((day, column) => (
-          <span key={day} className="flex justify-center">
-            <span
-              className={cn(
-                "rounded-lg px-2.5 py-1",
-                column === today &&
-                  "bg-sidebar-primary text-sidebar-primary-foreground",
-              )}
-            >
-              {day}
-            </span>
+      <div className="hidden pl-14 text-xs tabular-nums opacity-80 lg:grid lg:grid-cols-5">
+        {SLOT_TIMES.map((time) => (
+          <span key={time} className="pl-1.5">
+            {time}
           </span>
         ))}
       </div>
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-12 shrink-0 grid-rows-5 text-xs tabular-nums opacity-80 lg:grid">
-          {SLOT_TIMES.map((time) => (
-            <span key={time} className="pt-1.5">
-              {time}
+        <div className="hidden w-14 shrink-0 grid-rows-6 text-sm font-semibold lg:grid">
+          {DAY_LABELS.map((day, row) => (
+            <span key={day} className="flex items-center">
+              <span
+                className={cn(
+                  "rounded-lg px-2.5 py-1",
+                  row === today &&
+                    "bg-sidebar-primary text-sidebar-primary-foreground",
+                )}
+              >
+                {day}
+              </span>
             </span>
           ))}
         </div>
-        <div className="relative grid min-w-0 flex-1 grid-cols-6 grid-rows-5 overflow-hidden rounded-container border border-sidebar-foreground/15">
-          {DAY_LABELS.flatMap((day, column) =>
-            SLOT_TIMES.map((time, row) => (
+        <div className="relative grid min-w-0 flex-1 grid-cols-5 grid-rows-6 overflow-hidden rounded-container border border-sidebar-foreground/15">
+          {DAY_LABELS.flatMap((day, row) =>
+            SLOT_TIMES.map((time, column) => (
               <span
                 key={`${day}-${time}`}
-                style={place([column, row])}
+                style={place([row, column])}
                 className={cn(
                   "border-sidebar-foreground/10",
                   column > 0 && "border-l",
@@ -202,44 +189,57 @@ function WeekBlocks() {
               />
             )),
           )}
-          {week.map(({ block, slot, left }) => (
-            <React.Fragment key={block.id}>
-              {left && (
-                <span
-                  key={`left-${left.join("-")}`}
-                  style={place(left)}
-                  className={cn(
-                    BLOCK_CLASSES,
-                    HUE_CLASSES[block.hue],
-                    "animate-out fill-mode-forwards fade-out-0 zoom-out-90 duration-500",
-                  )}
-                />
+
+          {/* Outgoing schedule blocks animating out */}
+          {previousBlocks.map((block) => (
+            <span
+              key={`prev-${generation}-${block.id}-${block.slot.join("-")}`}
+              style={place(block.slot)}
+              className={cn(
+                BLOCK_CLASSES,
+                HUE_CLASSES[block.hue],
+                "pointer-events-none animate-out fill-mode-forwards fade-out-0 zoom-out-90 duration-500",
               )}
-              <span
-                key={slot.join("-")}
-                style={place(slot)}
-                className={cn(
-                  BLOCK_CLASSES,
-                  HUE_CLASSES[block.hue],
-                  "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-8 motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]",
-                )}
-              >
-                <span className="hidden truncate text-sm leading-tight font-semibold lg:block">
-                  {block.course}
-                </span>
-                <span className="hidden truncate text-xs leading-tight opacity-80 xl:block">
-                  {block.kind}
-                </span>
+            >
+              <span className="hidden truncate text-sm leading-tight font-semibold lg:block">
+                {block.course}
               </span>
-            </React.Fragment>
+              <span className="hidden truncate text-xs leading-tight opacity-80 xl:block">
+                {block.kind}
+              </span>
+            </span>
           ))}
+
+          {/* Current schedule blocks animating in */}
+          {currentBlocks.map((block, index) => (
+            <span
+              key={`curr-${generation}-${block.id}-${block.slot.join("-")}`}
+              style={{
+                ...place(block.slot),
+                animationDelay: `${index * 25}ms`,
+              }}
+              className={cn(
+                BLOCK_CLASSES,
+                HUE_CLASSES[block.hue],
+                "animate-in fill-mode-both fade-in-0 slide-in-from-top-6 duration-600 ease-[cubic-bezier(0.16,1,0.3,1)]",
+              )}
+            >
+              <span className="hidden truncate text-sm leading-tight font-semibold lg:block">
+                {block.course}
+              </span>
+              <span className="hidden truncate text-xs leading-tight opacity-80 xl:block">
+                {block.kind}
+              </span>
+            </span>
+          ))}
+
           {today >= 0 && (
             <span
-              style={{ gridColumn: today + 1, gridRow: "1 / -1" }}
+              style={{ gridRow: today + 1, gridColumn: "1 / -1" }}
               className="pointer-events-none relative"
             >
-              <span className="absolute inset-x-0 top-[46%] h-0.5 bg-now" />
-              <span className="absolute top-[46%] left-0 size-2 -translate-x-1/2 -translate-y-[3px] rotate-45 bg-now" />
+              <span className="absolute inset-y-0 left-[46%] w-0.5 bg-now" />
+              <span className="absolute left-[46%] top-0 size-2 -translate-y-1/2 -translate-x-[3px] rotate-45 bg-now" />
             </span>
           )}
         </div>
@@ -250,22 +250,15 @@ function WeekBlocks() {
 
 /**
  * The brand side of the sign-in pages, in the palette's sidebar colours: the
- * wordmark, جدول ("schedule"), and a week of sessions that schedules itself.
- * A short band on phones. The timetable is decorative and hidden from
- * assistive technology; it rests on the finished week under reduced motion.
+ * wordmark, جدول ("schedule"), and a week of sessions that cycles through
+ * random half-full same-semester schedules every 5 seconds.
  */
 export function AuthBrandPanel() {
   return (
     <div className="flex flex-col gap-4 border-b border-sidebar-border bg-sidebar px-5 py-5 text-sidebar-foreground sm:px-8 lg:gap-10 lg:border-r lg:border-b-0 lg:p-10 xl:p-14">
       <div className="flex items-center justify-between gap-6">
         <Logo surface="sidebar" className="h-9 lg:h-16 xl:h-20" />
-        <span
-          lang="ar"
-          dir="rtl"
-          className="font-['Noto_Naskh_Arabic_Variable',serif] text-3xl leading-none font-semibold lg:text-6xl xl:text-7xl"
-        >
-          جدول
-        </span>
+        <ArabicLogo surface="sidebar" className="h-9 lg:h-16 xl:h-20" />
       </div>
       <p className="hidden max-w-md font-heading text-3xl leading-tight font-semibold text-balance lg:block xl:text-4xl">
         Your whole semester, on one calm page.

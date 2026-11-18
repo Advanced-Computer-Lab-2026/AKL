@@ -9,6 +9,7 @@ const { Role } = require("../src/models/enums");
 const { AppError } = require("../src/utils/AppError");
 
 jest.mock("../src/models");
+jest.mock("../src/services/notification.service", () => ({ notifyAdvisor: jest.fn() }));
 
 describe("Student Advisor Assignment", () => {
   let mockCoordinatorId;

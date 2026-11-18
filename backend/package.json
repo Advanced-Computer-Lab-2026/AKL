@@ -7,15 +7,22 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/scripts/seed.js",
+    "seed:scheduling-demo": "node src/scripts/seedSchedulingDemo.js",
     "seed:records": "node src/scripts/seedStudentRecords.js",
     "wallet:add": "node src/scripts/addWalletTransaction.js",
     "schedule:status": "node src/scripts/setScheduleStatus.js",
     "plan:decide": "node src/scripts/decideGraduationPlan.js",
-    "test": "jest",
+    "test": "jest --runInBand && node --test tests/stripeListen.test.cjs && npm run test:scheduling",
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
+    "seed:slot-changes": "node src/scripts/seedSlotChanges.js",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
     "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
-    "stripe:listen": "node src/scripts/stripeListen.js"
+    "test:slot-changes": "node --test tests/slotChange.integration.cjs",
+    "test:advising-summary": "node --test tests/advisingSummary.integration.cjs",
+    "test:bachelor-project": "node --test tests/bachelorProject.integration.cjs",
+    "stripe:listen": "node src/scripts/stripeListen.js",
+    "dev:stripe": "node src/scripts/stripeListen.js --serve",
+    "test:scheduling": "node --test tests/schedulingRequests.integration.cjs"
   },
   "keywords": [],
   "author": "",
@@ -41,6 +48,7 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "testMatch": ["**/?(*.)+(spec|test).js"],
     "setupFiles": [
       "<rootDir>/tests/setupEnv.js"
     ]

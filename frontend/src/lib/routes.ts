@@ -72,6 +72,27 @@ export function graduationPlanReviewPath(submissionId: string) {
   );
 }
 
+/** The Advisor's and Coordinator's slot-change requests (Reqs 43-48); a request opens under it. */
+export function slotChangesPath(role: StudentViewerRole) {
+  return `${ROLE_HOME[role]}/slot-changes`;
+}
+
+/** Route pattern for one slot-change request, for <Route path>. */
+export function slotChangeRequestRoute(role: StudentViewerRole) {
+  return `${slotChangesPath(role)}/:requestId`;
+}
+
+/** Link to one slot-change request. */
+export function slotChangeRequestPath(
+  role: StudentViewerRole,
+  requestId: string,
+) {
+  return slotChangeRequestRoute(role).replace(
+    ":requestId",
+    encodeURIComponent(requestId),
+  );
+}
+
 /** Link to one advising student's details. */
 export function advisingStudentDetailsPath(studentId: string) {
   return ADVISING_STUDENT_DETAILS_ROUTE.replace(
@@ -103,6 +124,8 @@ export function studentAcademicHistoryPath(
 
 export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
+/** An advising student's accepted graduation plan (Req 114). */
+export const MY_GRADUATION_PLAN_PATH = `${ROLE_HOME.STUDENT}/graduation-plan`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
 /** An advising student's money: the wallet tab (#89) is the root. */
 export const MY_FINANCIALS_PATH = `${ROLE_HOME.STUDENT}/financials`;

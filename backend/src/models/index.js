@@ -4,6 +4,7 @@
  */
 
 module.exports = {
+  ScheduleSwapRequest: require("./ScheduleSwapRequest.model"),
   ExtraHoursRequest: require("./ExtraHoursRequest.model"),
   AdvisingAssessment: require("./AdvisingAssessment.model"),
   UniversityInstallment: require("./UniversityInstallment.model"),
@@ -27,6 +28,7 @@ module.exports = {
   SchedulingPreference: require("./SchedulingPreference.model"),
   CourseEnrollment: require("./CourseEnrollment.model"),
   MandatoryRemovalRequest: require("./MandatoryRemovalRequest.model"),
+  SlotChangeRequest: require("./SlotChangeRequest.model"),
   GraduationPlan: require("./GraduationPlan.model"),
   GraduationPlanSubmission: require("./GraduationPlanSubmission.model"),
   Wallet: require("./Wallet.model"),

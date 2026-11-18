@@ -6,6 +6,7 @@ import {
   MY_EXTRA_HOURS_PATH,
   MY_FINANCIALS_PATH,
   MY_SWITCH_GROUPS_PATH,
+  slotChangeRequestPath,
   studentPagePath,
 } from "@/lib/routes";
 
@@ -54,6 +55,9 @@ export function getNotificationTargetHref(
         return "/advisor/students";
       case "SLOT_CHANGE_SUBMITTED":
       case "SLOT_CHANGE_WITHDRAWN":
+        if (related?.model === "SLOT_CHANGE_REQUEST" && related.id) {
+          return slotChangeRequestPath("ADVISOR", related.id);
+        }
         if (related?.model === "USER" && related.id) {
           return studentPagePath("ADVISOR", related.id, "schedule");
         }

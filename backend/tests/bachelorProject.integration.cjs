@@ -1,0 +1,349 @@
+/**
+ * Req 60 against a real replica set: adding the bachelor project, its season, the eligibility gate,
+ * and what a project does to the schedule (the allowance is used up, so other courses are extra
+ * hours, at most two core and two humanities).
+ *
+ * Runs on a disposable MongoDB replica set from mongodb-memory-server (`npm run
+ * test:bachelor-project`), or on one named by INTEGRATION_MONGODB_URI whose database name contains
+ * "integration-test": this suite empties every collection it can see.
+ */
+require("./setupEnv");
+const { test, before: beforeAll, after: afterAll, beforeEach } = require("node:test");
+const { expect } = require("expect");
+const mongoose = require("mongoose");
+const request = require("supertest");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcryptjs");
+const M = require("../src/models");
+const E = require("../src/models/enums");
+const app = require("../src/app");
+const R = require("../src/services/extraHoursRules.service");
+const extraHours = require("../src/services/extraHours.service");
+const lifecycle = require("../src/services/advisingLifecycle.service");
+const bachelor = require("../src/services/bachelorProject.service");
+const { getCreditHours } = require("../src/services/creditHours.service");
+const { recordTransaction } = require("../src/services/walletTransaction.service");
+
+let repl;
+let f;
+
+beforeAll(async () => {
+  const uri = process.env.INTEGRATION_MONGODB_URI;
+  if (uri) {
+    if (!/integration-test/i.test(new URL(uri).pathname)) {
+      throw new Error("INTEGRATION_MONGODB_URI must name a database containing 'integration-test'.");
+    }
+    await mongoose.connect(uri);
+  } else {
+    const { MongoMemoryReplSet } = require("mongodb-memory-server");
+    repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+    await mongoose.connect(repl.getUri());
+  }
+  await Promise.all(Object.values(M).map((model) => model.init()));
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  if (repl) await repl.stop();
+});
+
+const auth = (user) => ({ Authorization: `Bearer ${jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET)}` });
+
+const makeUser = async (key, role, extra = {}) =>
+  new M.User({
+    email: `${key}@${role === E.Role.STUDENT ? "student." : ""}guc.edu.eg`,
+    fullName: key.replace(/\./g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+    role,
+    isActive: true,
+    passwordHash: await bcrypt.hash("Test-Pass-2026!", 4),
+    ...extra,
+  }).save();
+
+const profile = (studentId, over = {}) => ({
+  studentId,
+  studentType: E.StudentType.ADVISING,
+  faculty: "MET",
+  major: "CS",
+  currentSemester: 7,
+  academicStanding: E.AcademicStanding.GOOD_ACADEMIC_STANDING,
+  gpa: 2.2,
+  studyGroup: "T1",
+  advisingReason: E.AdvisingReason.FAILED_COURSES,
+  ...over,
+});
+
+const fixture = async () => {
+  const coordinator = await makeUser("test.coordinator", E.Role.COORDINATOR);
+  const admin = await makeUser("test.admin", E.Role.ADMINISTRATOR);
+  const advisor = await makeUser("test.advisor", E.Role.ADVISOR, {
+    advisorProfile: { advisingStatus: E.AdvisingStatus.ACTIVE, addedAt: new Date(), addedBy: coordinator._id },
+  });
+
+  const now = Date.now();
+  const term = await M.AcademicTerm.create({
+    academicYear: "2026-2027",
+    season: E.Season.WINTER,
+    termStart: new Date(now - 86400000),
+    termEnd: new Date(now + 120 * 86400000),
+    teachingStart: new Date(now),
+    teachingEnd: new Date(now + 90 * 86400000),
+    advisingDeadline: new Date(now + 30 * 86400000),
+    swapDeadline: new Date(now + 30 * 86400000),
+    createdBy: coordinator._id,
+  });
+
+  const mk = (code, name, semester, over = {}) =>
+    M.Course.create({
+      code,
+      name,
+      lectureHours: 2,
+      tutorialHours: 2,
+      labHours: 0,
+      courseType: E.CourseType.CORE,
+      majors: ["CS"],
+      recommendedSemester: semester,
+      offeringSeasons: [E.Season.WINTER],
+      createdBy: coordinator._id,
+      ...over,
+    });
+  // What the eligibility rule needs: semesters 1-6 and the English courses.
+  const done = [
+    await mk("CSEN 101", "Intro", 1),
+    await mk("CSEN 301", "Data Bases", 5),
+    await mk("AS 102", "English for Academic Purposes", 1, { majors: ["CS", "DMET"] }),
+    await mk("SM 101", "Scientific Methods", 2, { majors: ["CS", "DMET"] }),
+    await mk("CPS 402", "Communication", 3, { majors: ["CS", "DMET"] }),
+    await mk("RPW 401", "Research Paper Writing", 4, { majors: ["CS", "DMET"] }),
+  ];
+  // What a bachelor student could take this term: semester 7 courses, offered and published.
+  const open = {};
+  for (const [key, code, name, over] of [
+    ["core1", "CSEN 701", "Embedded Systems", {}],
+    ["core2", "CSEN 702", "Microprocessors", {}],
+    ["core3", "CSEN 703", "Algorithms", {}],
+    ["german", "DE 707", "German 5", {}],
+    ["seminar", "CSEN 7152", "Seminar", {}],
+    ["pm", "HUMA 1001", "Project Management", { courseType: E.CourseType.HUMA }],
+  ]) {
+    const course = await mk(code, name, 7, over);
+    const offering = await M.CourseOffering.create({
+      course: course._id,
+      term: term._id,
+      eligibleGroups: [{ major: "CS", semester: 7 }],
+      publicationStatus: E.PublicationStatus.PUBLISHED,
+      createdBy: coordinator._id,
+    });
+    open[key] = { course, offering, entry: { offering: String(offering._id) } };
+  }
+
+  const student = async (key, id, over, passed) => {
+    const user = await makeUser(key, E.Role.STUDENT, {
+      studentProfile: profile(id, { ...over, advisorHistory: [{ advisor: advisor._id, assignedAt: new Date(), assignedBy: coordinator._id }] }),
+    });
+    for (const course of passed) {
+      await M.CourseEnrollment.create({ student: user._id, course: course._id, term: term._id, status: "PASSED", creditHours: 4, results: [] });
+    }
+    return user;
+  };
+
+  return {
+    coordinator, admin, advisor, term, open, done,
+    eligible: await student("eligible.one", "64-20001", {}, done),
+    other: await student("eligible.two", "64-20002", {}, done),
+    ineligible: await student("not.eligible", "64-20003", {}, done.slice(0, 2)),
+    probation: await student("on.probation", "64-20004", { academicStanding: E.AcademicStanding.PROBATION }, done),
+  };
+};
+
+beforeEach(async () => {
+  await Promise.all(Object.values(M).map((model) => model.deleteMany({})));
+  f = await fixture();
+});
+
+const scheduleOf = (student) => M.Schedule.findOne({ student: student._id, term: f.term._id });
+const rejects = (promise, code) => expect(promise).rejects.toMatchObject({ code });
+const draft = (student, ...keys) => lifecycle.saveDraft(f.advisor, String(student._id), keys.map((k) => f.open[k].entry));
+const issueCodes = async (student) => (await lifecycle.issues(f.advisor, String(student._id))).issues.map((i) => i.code);
+
+test("an eligible student gets the project with its season, and a draft to hold it", async () => {
+  expect(await scheduleOf(f.eligible)).toBeNull();
+  const before = await bachelor.getBachelorProject(f.advisor, String(f.eligible._id));
+  expect(before).toMatchObject({ project: null, canEdit: true, seasons: ["WINTER", "SPRING"], limits: { maxCore: 2, maxHumanities: 2 } });
+  expect(before.eligibility.isEligible).toBe(true);
+
+  const after = await bachelor.setBachelorProject(f.advisor, String(f.eligible._id), "SPRING");
+  expect(after.project).toMatchObject({ season: "SPRING" });
+  expect(after.workflowStatus).toBe("DRAFT");
+  const schedule = await scheduleOf(f.eligible);
+  expect(schedule).toMatchObject({ scheduleType: "ADVISING", workflowStatus: "DRAFT" });
+  expect(schedule.bachelorProject).toMatchObject({ season: "SPRING" });
+  expect(String(schedule.bachelorProject.addedBy)).toBe(String(f.advisor._id));
+  expect(await M.ActivityLog.countDocuments({ action: "BACHELOR_PROJECT_SET", entityId: schedule._id })).toBe(1);
+});
+
+test("the season can be changed; choosing the same one changes and logs nothing", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  await bachelor.setBachelorProject(f.coordinator, id, "WINTER");
+  expect(await M.ActivityLog.countDocuments({ action: "BACHELOR_PROJECT_SET" })).toBe(1);
+  const changed = await bachelor.setBachelorProject(f.coordinator, id, "SPRING");
+  expect(changed.project.season).toBe("SPRING");
+  const logs = await M.ActivityLog.find({ action: "BACHELOR_PROJECT_SET" }).sort({ createdAt: 1 });
+  expect(logs.map((l) => l.details.season)).toEqual(["WINTER", "SPRING"]);
+  expect(logs[1].details.previous).toBe("WINTER");
+});
+
+test("a student who isn't eligible can't get it, and is told why", async () => {
+  const error = await bachelor.setBachelorProject(f.advisor, String(f.ineligible._id), "WINTER").catch((e) => e);
+  expect(error).toMatchObject({ code: "NOT_ELIGIBLE", statusCode: 409 });
+  expect(error.message).toMatch(/not eligible/);
+  expect(error.message).toMatch(/English not complete/);
+  expect(await scheduleOf(f.ineligible)).toBeNull();
+});
+
+test("it can only change while the schedule is a draft", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  for (const status of ["READY_FOR_STUDENT_REVIEW", "PROCESSED", "PENDING_APPROVAL"]) {
+    await M.Schedule.updateOne({ student: f.eligible._id }, { $set: { workflowStatus: status } });
+    await rejects(bachelor.setBachelorProject(f.advisor, id, "SPRING"), "INVALID_WORKFLOW_STATE");
+    await rejects(bachelor.removeBachelorProject(f.advisor, id), "INVALID_WORKFLOW_STATE");
+    const view = await bachelor.getBachelorProject(f.advisor, id);
+    expect(view).toMatchObject({ canEdit: false, project: { season: "WINTER" } });
+  }
+  await M.Schedule.updateOne({ student: f.eligible._id }, { $set: { workflowStatus: "REOPENED" } });
+  expect((await bachelor.setBachelorProject(f.advisor, id, "SPRING")).project.season).toBe("SPRING");
+  expect((await scheduleOf(f.eligible)).workflowStatus).toBe("DRAFT");
+});
+
+test("removing it frees the allowance again, and there must be one to remove", async () => {
+  const id = String(f.eligible._id);
+  await rejects(bachelor.removeBachelorProject(f.advisor, id), "NO_BACHELOR_PROJECT");
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  const removed = await bachelor.removeBachelorProject(f.advisor, id);
+  expect(removed.project).toBeNull();
+  expect((await scheduleOf(f.eligible)).bachelorProject).toBeUndefined();
+  expect(await M.ActivityLog.countDocuments({ action: "BACHELOR_PROJECT_REMOVED" })).toBe(1);
+  await rejects(bachelor.removeBachelorProject(f.advisor, id), "NO_BACHELOR_PROJECT");
+});
+
+test("the project uses the whole allowance, so other courses need approved and settled extra hours", async () => {
+  const id = String(f.eligible._id);
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 0, extra: 0, bachelorProject: { season: "WINTER" } });
+
+  // A draft may be saved, but 4 hours are 4 hours over a limit of none.
+  await draft(f.eligible, "core1");
+  const { issues, hours } = await lifecycle.issues(f.advisor, id);
+  expect(hours).toMatchObject({ total: 4, allowed: 0, extra: 0, limit: 0 });
+  const limit = issues.find((i) => i.code === "HOUR_LIMIT");
+  expect(limit.message).toMatch(/every other course is extra hours/);
+
+  // Without the project the same course fits the allowance.
+  await bachelor.removeBachelorProject(f.advisor, id);
+  expect(await issueCodes(f.eligible)).not.toContain("HOUR_LIMIT");
+});
+
+test("at most two core courses and two humanities with the project", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  await draft(f.eligible, "core1", "core2", "seminar", "pm");
+  expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_TOO_MANY_CORE");
+  expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_TOO_MANY_HUMANITIES");
+
+  // Saving still works so the advisor can keep editing; validation names the problem.
+  await draft(f.eligible, "core1", "core2", "core3", "seminar", "pm", "german");
+  const codes = await issueCodes(f.eligible);
+  expect(codes).toContain("BACHELOR_TOO_MANY_CORE");
+  expect(codes).toContain("BACHELOR_TOO_MANY_HUMANITIES");
+  const { issues } = await lifecycle.issues(f.advisor, id);
+  expect(issues.find((i) => i.code === "BACHELOR_TOO_MANY_CORE").category).toBe("BACHELOR_PROJECT");
+
+  // The same six courses are fine for a student with no project.
+  await draft(f.other, "core1", "core2", "core3", "seminar", "pm", "german");
+  const otherCodes = await issueCodes(f.other);
+  expect(otherCodes).not.toContain("BACHELOR_TOO_MANY_CORE");
+  expect(otherCodes).not.toContain("BACHELOR_TOO_MANY_HUMANITIES");
+});
+
+test("extra-hours requests with a project: no +3 cap, the same course mix, and the usual approval and payment", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  const quote = async (...keys) => {
+    const schedule = await scheduleOf(f.eligible);
+    return R.quote(await M.User.findById(id), f.term, schedule, keys.map((k) => f.open[k].entry));
+  };
+
+  // Two core and two humanities are 16 hours, far above allowance + 3, and still quotable.
+  const full = await quote("core1", "core2", "seminar", "pm");
+  expect(full).toMatchObject({ requestedHours: 16, standardAllowance: 0, totalHours: 16, amountCents: 16 * 80000 });
+  await rejects(quote("core1", "core2", "core3"), "BACHELOR_TOO_MANY_CORE");
+  await rejects(quote("seminar", "pm", "german"), "BACHELOR_TOO_MANY_HUMANITIES");
+
+  // The full flow: request, coordinator approval, wallet payment, then the hours are usable.
+  await recordTransaction({ studentId: f.eligible._id, type: E.WalletTxType.REFUND_CREDIT, amount: "50000.00" });
+  const created = await extraHours.create(f.advisor, {
+    studentId: id,
+    termId: String(f.term._id),
+    entries: [f.open.core1.entry, f.open.seminar.entry],
+    requestedHours: 8,
+  });
+  expect(created.amountCents).toBe(8 * 80000);
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 0, extra: 0, pendingExtra: 8 });
+  await extraHours.decide(f.coordinator, created._id, { decision: "APPROVED", note: "Checked" });
+  expect((await getCreditHours(f.advisor, id)).extra).toBe(0); // approval alone doesn't add hours
+  await extraHours.settle(f.eligible, created._id, "WALLET");
+
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 0, extra: 8 });
+  const { hours, issues } = await lifecycle.issues(f.advisor, id);
+  expect(hours).toMatchObject({ total: 8, allowed: 0, extra: 8, limit: 8 });
+  expect(issues.map((i) => i.code)).not.toContain("HOUR_LIMIT");
+  expect((await scheduleOf(f.eligible)).bachelorProject.season).toBe("WINTER");
+});
+
+test("a probation student may have the project but still can't get extra hours for other courses", async () => {
+  const id = String(f.probation._id);
+  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  const schedule = await scheduleOf(f.probation);
+  await rejects(R.quote(await M.User.findById(id), f.term, schedule, [f.open.core1.entry]), "PROBATION_EXTRA_HOURS");
+});
+
+test("HTTP: who may use it, validation, and the payloads", async () => {
+  const id = f.eligible._id;
+  const path = `/api/students/${id}/bachelor-project`;
+  const call = (method, user) => request(app)[method](path).set(auth(user));
+
+  const initial = await call("get", f.advisor);
+  expect(initial.status).toBe(200);
+  expect(initial.body.data.project).toBeNull();
+  expect((await call("get", f.admin)).status).toBe(403);
+  expect((await call("get", f.eligible)).status).toBe(403);
+  expect((await request(app).get(path)).status).toBe(401);
+
+  expect((await call("put", f.advisor).send({ season: "SUMMER" })).status).toBe(400);
+  expect((await call("put", f.advisor).send({})).status).toBe(400);
+  expect((await call("put", f.admin).send({ season: "WINTER" })).status).toBe(403);
+  const bad = await request(app).put(`/api/students/${f.ineligible._id}/bachelor-project`).set(auth(f.advisor)).send({ season: "WINTER" });
+  expect(bad.status).toBe(409);
+  expect(bad.body.error.code).toBe("NOT_ELIGIBLE");
+
+  const set = await call("put", f.coordinator).send({ season: "WINTER" });
+  expect(set.status).toBe(200);
+  expect(set.body.data.project.season).toBe("WINTER");
+  expect((await call("delete", f.advisor)).body.data.project).toBeNull();
+  expect((await call("delete", f.advisor)).body.error.code).toBe("NO_BACHELOR_PROJECT");
+  expect((await request(app).get("/api/students/not-an-id/bachelor-project").set(auth(f.advisor))).status).toBe(400);
+  expect((await request(app).get(`/api/students/${f.advisor._id}/bachelor-project`).set(auth(f.advisor))).body.error.code).toBe(
+    "STUDENT_NOT_FOUND",
+  );
+});
+
+test("the schedule view and the extra-hours options carry the project", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  const view = await request(app).get(`/api/students/${id}/schedule`).set(auth(f.advisor));
+  expect(view.body.data.bachelorProject).toMatchObject({ season: "SPRING" });
+  const options = await request(app).get(`/api/extra-hours/students/${id}/options`).set(auth(f.advisor));
+  expect(options.body.data.allowance).toMatchObject({ standard: 0, hasBachelorProject: true, probation: false });
+});

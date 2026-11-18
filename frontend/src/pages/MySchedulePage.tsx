@@ -7,7 +7,9 @@ import {
   scheduleGroupLabel,
   useMySchedule,
   WeekScheduleCard,
+  SlotChangeRequestsPanel,
 } from "@/features/schedule";
+import { useAuth } from "@/hooks/useAuth";
 
 function formatStatus(status: string) {
   const text = status.toLowerCase().replaceAll("_", " ");
@@ -24,6 +26,7 @@ const REASONS = {
 
 /** The signed-in student's weekly schedule, with Calendar Sync (OAuth 2.0), Download (PDF), and Print. */
 export function MySchedulePage() {
+  const { user } = useAuth();
   const { state, reload } = useMySchedule();
   const schedule = state.status === "ready" ? state.schedule : null;
   const disabledReason =
@@ -93,6 +96,12 @@ export function MySchedulePage() {
       )}
 
       {schedule && <WeekScheduleCard schedule={schedule} />}
+      {user?.studentProfile?.studentType === "ADVISING" && (
+        <SlotChangeRequestsPanel
+          schedule={schedule ?? undefined}
+          onChanged={reload}
+        />
+      )}
     </div>
   );
 }

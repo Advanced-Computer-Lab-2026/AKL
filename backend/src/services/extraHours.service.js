@@ -358,19 +358,29 @@ const list = async (actor, query) => {
       $nin: [E.ExtraHoursDecision.PENDING, E.ExtraHoursDecision.WITHDRAWN],
     };
   }
-  if (query.studentId) {
-    const student = await M.User.findOne({
-      "studentProfile.studentId": query.studentId,
-    }).select("_id");
-    if (
-      !student ||
-      (filter.student && String(filter.student) !== String(student._id))
-    )
+  if (query.student) {
+    if (filter.student && String(filter.student) !== String(query.student))
       return {
         data: [],
         meta: { page: query.page, limit: query.limit, total: 0 },
       };
-    filter.student = student._id;
+    filter.student = query.student;
+  }
+  if (query.studentId) {
+    // Any part of the ID matches, so "9000" finds 99-90001 and 99-90002.
+    const pattern = query.studentId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const students = await M.User.find({
+      "studentProfile.studentId": { $regex: pattern },
+    }).select("_id");
+    const ids = students
+      .map((student) => student._id)
+      .filter((id) => !filter.student || String(id) === String(filter.student));
+    if (ids.length === 0)
+      return {
+        data: [],
+        meta: { page: query.page, limit: query.limit, total: 0 },
+      };
+    filter.student = { $in: ids };
   }
   for (const key of [
     "requestedBy",

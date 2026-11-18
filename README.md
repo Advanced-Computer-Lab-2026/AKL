@@ -225,3 +225,123 @@ A normal student sees every schedule they could swap their whole schedule for, o
 | Route | Page |
 |---|---|
 | `/student/switch-groups` | "Switch groups" in the sidebar: one option at a time with previous/next buttons, swipe, left/right arrow keys and a "Jump to a group" list |
+
+## Slot-change requests: staff side (Req 43-48)
+
+An advising student asks to move one lecture, tutorial or lab of their Ready for Student Review schedule (Req 40-42, the student side, are separate). An Advisor or Coordinator lists, searches and filters those requests, compares the current slot with the alternatives, and approves or rejects. The collection is `slotChangeRequests` (see `backend/docs/SchemaPlan.md`, section 7.1).
+
+### Rules
+
+- An Advisor sees only the requests of students they currently advise. A Coordinator sees all of them. Another Advisor's request is a 404, so its existence isn't revealed. Administrators and students get 403.
+- The list shows the current term's requests, pending ones first, then newest first. Search matches the student ID (`64-12345`, with or without the dash), name or email, or the course code. Filters (status, advisor, course, submission date) combine with each other and with the search. Only a Coordinator can filter by advisor.
+- A pending request opens with a comparison: the student's current slot beside every other group of the same course and component, with the seats left and each timetable clash with the rest of the schedule. A group that is full, overlaps something, or is already one of the course's slots can't be chosen.
+- Approval needs a replacement group of the same course and component. The server checks seats and clashes again, then, in one transaction, takes the new seat, gives back the old one, updates the schedule entry (and `reservedSlots`), saves the decision, the audit entry and the student's notification. Two requests racing for the last seat can't both win. If anything fails, nothing changes.
+- Rejection changes nothing else. A decided request can't be decided again (409). Once the schedule is no longer Ready for Student Review (processed, or reopened as a draft), or no longer holds the requested slot, the request can only be rejected.
+- The schedule stays Ready for Student Review while requests are pending. Marking it ready is unaffected, but processing is blocked until no request is pending (`SLOT_CHANGE_PENDING` in the schedule's validation). Pending requests also show in the advising list's pending-request filter and the coordinator dashboard.
+
+### API (Advisor and Coordinator)
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/slot-change-requests` | Query (all optional): `q`, `status`, `advisor`, `course` (ids), `from`, `to` (a day or an ISO date-time), `page`, `limit`. Returns `meta: { page, limit, total, totalPages, term, counts: { all, pending }, options: { courses, advisors } }`. |
+| `GET /api/slot-change-requests/:requestId` | The request and, while pending, `comparison: { canApprove, approveBlock, current, alternatives }`. |
+| `POST /api/slot-change-requests/:requestId/decision` | Body `{ decision: "APPROVED" \| "REJECTED", replacementSlotId (to approve), note? }`. Returns the decided request. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` / `INVALID_REQUEST_ID` / `INVALID_REPLACEMENT` | Bad query or body, or a replacement that isn't another group of the same course and component |
+| 404 | `REQUEST_NOT_FOUND` | No such request, or an Advisor asking about another advisor's student |
+| 409 | `REQUEST_ALREADY_DECIDED` | The request was already approved, rejected or withdrawn |
+| 409 | `SLOT_FULL` / `SLOT_CLASH` / `SAME_SLOT` / `ALREADY_HELD` | The chosen group is full, overlaps the schedule, or is the one the student has |
+| 409 | `SLOT_CHANGE_CLOSED` / `SLOT_NOT_IN_SCHEDULE` | The schedule is no longer ready for review, or no longer holds the slot |
+
+### Frontend routes
+
+| Route | Who | Page |
+|---|---|---|
+| `/advisor/slot-changes`, `/coordinator/slot-changes` | Advisor, Coordinator | "Slot Changes" in the sidebar: search, filters, the list |
+| `/advisor/slot-changes/:requestId`, `/coordinator/slot-changes/:requestId` | Advisor, Coordinator | The request, the comparison and the decision |
+
+Search, filters and page are kept in the URL, so Back from a request returns to the same list.
+
+### Try it
+
+Needs `npm run seed` first. `npm run seed:slot-changes` (from `backend/`) adds requests for two students whose schedules are Ready for Student Review: Tamer Wael (advised by Nada) and Hoda Samy (advised by Omar), including one approved through the real service. It skips a student who already has requests and refuses a database whose name doesn't contain `test`.
+
+1. Sign in as `nada.fawzy@guc.edu.eg`, open Slot Changes, open Tamer's CSEN 501 request, choose a group, approve. The student gets a notification.
+2. Sign in as the Coordinator, open Hoda's CSEN 502 request: group 2 clashes with her CSEN 501 tutorial and can't be chosen.
+3. As Omar, try to open Tamer's request link: 404.
+
+### Tests
+
+`npm test` covers the validators, the comparison rules and route access. `npm run test:slot-changes` runs the integration suite (scoping, search and filters, the transaction, the last-seat race) on a disposable MongoDB replica set; set `INTEGRATION_MONGODB_URI` (a replica set whose database name contains `integration-test`) to use one you already have instead of mongodb-memory-server.
+
+## Advising summary: credit hours and bachelor-project eligibility (Req 59)
+
+An Advisor, Coordinator or Administrator sees an advising student's advising reason, credit-hour allowance, schedule status and bachelor-project eligibility. Everything is worked out by the system from the student's record; nothing is chosen by hand.
+
+### Rules
+
+- **Allowance by semester:** 34 hours for semesters 3-4, 30 for 5-6, 28 for 7 and 24 from 8. The requirements define none for semesters 1-2, so the summary says so instead of inventing one.
+- **Probation:** a student is on probation when their academic standing is probation or their GPA is 3.70 or above (a higher GPA is worse on the GUC scale). A probation student gets 25% fewer hours, rounded up (34 -> 26, 30 -> 23, 28 -> 21, 24 -> 18), and can't receive extra hours. The schedule's hour limit uses the same rule (`utils/creditHours.js`).
+- **Schedule status:** this term's workflow status and last update, calculated from the draft, approvals, settlement and processing (`NOT_STARTED` when there is no schedule yet).
+- **Bachelor project:** the student must have completed every course of semesters 1-6 of their major (electives left out) and every English course: AS 102, SM 101, CPS 402 and RPW 401, as on the requirement sheet's curriculum tab. One or two failed courses from semesters 1-6 are allowed when all the English courses are complete. A course never taken, unattended or still in progress is not complete and is not excused; a failed English course is never excused. The summary lists what is missing.
+
+### API
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/students/:studentId/advising-summary` | Advisor (active), Coordinator, Administrator. Returns `{ student, advisingReason, term, schedule: { workflowStatus, lastUpdatedAt, blockingStep }, creditHours: { semester, standard, allowed, isReduced, probation, canReceiveExtraHours, maxHours }, bachelorProject: { isEligible, summary, reasons, english, failedCourses, notCompletedCourses, completedCount, totalCount, maxFailedAllowed } }`. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `INVALID_STUDENT_ID` | `:studentId` is not a valid id |
+| 403 | `FORBIDDEN` / `ADVISOR_NOT_ACTIVE` | A student, or an advisor removed from the advising system |
+| 404 | `STUDENT_NOT_FOUND` | Not an advising student |
+
+### Frontend
+
+The "Credit hours and bachelor project" card sits on an advising student's Details page for all three roles (`/advisor/students/:studentId`, `/coordinator/students/:studentId`, `/admin/students/:studentId`), under the cards that already show the advising reason and the schedule status.
+
+### Try it
+
+After `npm run seed` and `npm run seed:records`: Yasmin Hosny (one failed course, eligible), Nermine Salah (three failed courses, not eligible), Tarek El-Sayed (probation: 24 -> 18 hours), Laila Mahmoud (semester 4, nowhere near eligible).
+
+`npm test` covers the rules; `npm run test:advising-summary` runs the integration suite (same options as `test:slot-changes`).
+
+## Bachelor project (Req 60)
+
+An Advisor or Coordinator adds the bachelor project to an eligible advising student's schedule and chooses whether it is taken in Winter or Spring (Req 59 decides who is eligible). The project is a marker on the schedule (`schedules.bachelorProject`, see `backend/docs/SchemaPlan.md`, section 7.2), not a course: it holds no slot or seat.
+
+### Rules
+
+- **Who and when:** only an eligible student (Req 59), and only while the schedule is a draft (not started, draft or reopened) within the advising period. A student with no schedule yet gets a draft that holds just the project. Choosing another season changes it; choosing the same one changes nothing. It can be removed again while the schedule is a draft. Every change is in the audit log.
+- **Extra hours:** the project uses the student's whole credit-hour allowance, so every other course is extra hours and follows the existing approval and payment flow. The schedule's usable hours are the settled extra hours (never more than 34), and an extra-hours request isn't limited to allowance + 3. Approval alone adds nothing; the hours become usable once the student pays or defers. Probation students can't receive extra hours at all.
+- **Course mix:** at most two core courses and two humanities, so at most four courses with the project. Humanities are German courses (`DE ...`), Seminar, Introduction to Management and Project Management; any other course counts as core. A schedule that breaks this can be saved while drafting, but validation lists it and blocks marking it ready, and an extra-hours request that breaks it is refused.
+
+### API (Advisor and Coordinator)
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/students/:studentId/bachelor-project` | `{ project, eligibility, seasons, limits, workflowStatus, canEdit, editBlock }` |
+| `PUT /api/students/:studentId/bachelor-project` | Body `{ season: "WINTER" \| "SPRING" }`. Adds the project or changes its season. |
+| `DELETE /api/students/:studentId/bachelor-project` | Takes it off. |
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` / `INVALID_STUDENT_ID` | The season isn't Winter or Spring, or a bad id |
+| 404 | `STUDENT_NOT_FOUND` / `NO_BACHELOR_PROJECT` | Not an advising student, or nothing to remove |
+| 409 | `NOT_ELIGIBLE` | The student isn't eligible; the message lists what is missing |
+| 409 | `INVALID_WORKFLOW_STATE` / `ADVISING_CLOSED` | The schedule isn't a draft (reopen it first), or the advising period is closed |
+
+The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` while it is on the schedule, and validation adds a `BACHELOR_PROJECT` category.
+
+### Frontend
+
+A "Bachelor project" card on an advising student's Schedule tab (`/advisor/students/:studentId/schedule`, `/coordinator/students/:studentId/schedule`): eligibility with what is missing, a season picker with "Add to schedule", and "Change season" / "Remove project" once it is on. The schedule header says which season, the hours summary notes that other courses are extra hours, and the validation card lists the new checks.
+
+### Try it
+
+Needs `npm run seed` and `npm run seed:records`. Ahmed Tawfik, Tarek El-Sayed and Yasmin Hosny are eligible but their schedules are processed: reopen one (Schedule tab, Reopen schedule), then add the project. The advising period must still be open (the seeded term's deadline has passed in a database seeded long ago; an administrator can move it on Academic Terms). Tamer Wael shows a student who isn't eligible.
+
+`npm test` covers the course-mix rules and route access; `npm run test:bachelor-project` runs the integration suite, including a project through a real extra-hours request, approval and wallet payment.

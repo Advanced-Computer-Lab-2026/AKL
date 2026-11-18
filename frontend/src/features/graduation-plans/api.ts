@@ -228,3 +228,29 @@ export function decideSubmittedPlan(
     { token, method: "POST", body: { outcome, note } },
   );
 }
+
+export interface MyPlanTerm extends PlanTermRef {
+  courses: {
+    courseId: string;
+    courseCode: string;
+    name: string;
+    creditHours: number;
+  }[];
+  hours: number;
+}
+
+/** The advising student's own accepted plan (Req 114), term by term. */
+export interface MyAcceptedPlan {
+  id: string;
+  terms: MyPlanTerm[];
+  totalCourses: number;
+  totalHours: number;
+  acceptedAt: string | null;
+}
+
+/** The plan is null until the coordinator accepts one. */
+export function fetchMyPlan(token: string) {
+  return apiRequest<{ plan: MyAcceptedPlan | null }>("/graduation-plans/mine", {
+    token,
+  });
+}

@@ -1,3 +1,4 @@
+import { CopyOfferingsForm } from "@/features/course-offerings/components/CopyOfferingsForm";
 import * as React from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -29,6 +30,7 @@ export function CourseOfferingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTermQuery = searchParams.get("term") || "";
 
+  const [offeringsRevision, setOfferingsRevision] = React.useState(0);
   const [terms, setTerms] = React.useState<AcademicTerm[]>([]);
   const [selectedTermId, setSelectedTermId] =
     React.useState<string>(currentTermQuery);
@@ -90,7 +92,7 @@ export function CourseOfferingsPage() {
     return () => {
       isCancelled = true;
     };
-  }, [token, selectedTermId]);
+  }, [token, selectedTermId, offeringsRevision]);
 
   const handleDelete = async () => {
     if (!token || !pendingDelete) return;
@@ -204,6 +206,8 @@ export function CourseOfferingsPage() {
           />
         </div>
       </div>
+
+      <CopyOfferingsForm key={selectedTermId} terms={terms} targetTermId={selectedTermId} onCopied={() => setOfferingsRevision(n => n + 1)} />
 
       {/* Main List Panel */}
       <ListPanel

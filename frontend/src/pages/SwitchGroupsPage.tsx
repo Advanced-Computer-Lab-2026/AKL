@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -9,6 +10,7 @@ import {
   scheduleGroupLabel,
   SwapCarousel,
   useSwapOptions,
+  SwapRequestsPanel,
 } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -109,16 +111,20 @@ function SwitchGroups() {
  * has exactly the student's courses; each shows its complete week.
  */
 export function SwitchGroupsPage() {
+  const [revision, setRevision] = useState(0);
   const { user } = useAuth();
 
   return (
     <div className="flex min-h-0 flex-col gap-6">
       <PageHeader
         title="Switch groups"
-        description="Groups and tutorials whose schedule has exactly your courses. Browse each complete week."
+        description="Exchange your complete timetable with another student, or send a request for the groups you want."
       />
       {user?.studentProfile?.studentType === "NORMAL" ? (
-        <SwitchGroups />
+        <SwapRequestsPanel
+          onChanged={() => setRevision((n) => n + 1)}
+          browse={<SwitchGroups key={revision} />}
+        />
       ) : (
         <Alert variant="info">
           Switching groups is for normal students. Advising students' schedules

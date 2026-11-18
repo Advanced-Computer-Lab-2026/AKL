@@ -76,7 +76,6 @@ export function ReopenScheduleForm({
         open={isOpen}
         onOpenChange={(next) => !isSaving && setIsOpen(next)}
         title="Reopen this schedule?"
-        subtitle="The schedule goes back to Draft and is hidden from the student. Their enrollment in its courses is removed until it is processed again."
       >
         <form
           className="flex flex-col gap-4"
@@ -90,7 +89,12 @@ export function ReopenScheduleForm({
             required
             maxLength={MAX_REASON_LENGTH}
             value={reason}
-            error={reasonError ?? fieldErrors.note}
+            error={
+              reasonError ??
+              (Array.isArray(fieldErrors.note)
+                ? fieldErrors.note.join(" ")
+                : fieldErrors.note)
+            }
             disabled={isSaving}
             onChange={(event) => setReason(event.target.value)}
           />
