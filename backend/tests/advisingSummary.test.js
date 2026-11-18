@@ -127,7 +127,9 @@ describe("bachelor-project eligibility (Req 59)", () => {
       completedCount: 8,
       totalCount: 8,
     });
-    expect(result.summary).toMatch(/every course of semesters 1-6/);
+    expect(result.summary).toMatch(/^Every course of semesters 1-6/);
+    // The screens already say "Eligible", so the sentence doesn't repeat it.
+    expect(result.summary).not.toMatch(/eligible/i);
   });
 
   test.each([1, 2])("%i failed course(s) from semesters 1-6 stay eligible when English is complete", (failed) => {
@@ -192,9 +194,39 @@ describe("bachelor-project eligibility (Req 59)", () => {
     const result = assessBachelorEligibility({
       requiredCourses: [...core, english[0]],
       englishCourses: [english[0]],
+      englishCodes: ["AS 102"],
       statusesByCourse: new Map(),
     });
     expect(result.totalCount).toBe(5);
+  });
+
+  test("an English course the catalogue doesn't have can't be completed, so it blocks and is reported", () => {
+    // Everything passed, but RPW 401 isn't in the catalogue for this major.
+    const catalogue = english.filter((c) => c.code !== "RPW 401");
+    const result = assessBachelorEligibility({
+      requiredCourses: [...core, ...catalogue],
+      englishCourses: catalogue,
+      statusesByCourse: passedAll([...core, ...catalogue].map((c) => c._id)),
+    });
+    expect(result.isEligible).toBe(false);
+    expect(result.english.find((c) => c.code === "RPW 401")).toEqual({
+      code: "RPW 401",
+      name: null,
+      isComplete: false,
+      isMissingFromCatalogue: true,
+    });
+    expect(result.reasons).toEqual(["RPW 401 is not in the catalogue for this major, so it can't be completed."]);
+    // It still counts toward the total, so the bar can't show a finished requirement.
+    expect(result.totalCount).toBe(8);
+    expect(result.completedCount).toBe(7);
+  });
+
+  test("the sentence adds what the label doesn't say: the reasons when not eligible", () => {
+    const statuses = passedAll(everything);
+    statuses.set("e4", ["FAILED"]);
+    const result = assess(statuses);
+    expect(result.summary).toBe("English not complete: RPW 401.");
+    expect(result.summary).toBe(result.reasons.join(" "));
   });
 });
 

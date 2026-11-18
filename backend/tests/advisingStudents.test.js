@@ -79,6 +79,7 @@ const STUDENTS = [
 
 // `staleBlockingStep` imitates the old stored field: it must be ignored.
 const schedule = (student, term, workflowStatus, staleBlockingStep, statusUpdatedAt) => ({
+  _id: `sch-${student}-${term}`,
   student,
   term,
   scheduleType: "ADVISING",
