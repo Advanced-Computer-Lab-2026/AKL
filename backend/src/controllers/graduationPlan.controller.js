@@ -6,6 +6,7 @@
 const asyncHandler = require("../utils/asyncHandler");
 const {
   createPlan,
+  getMyAcceptedPlan,
   getStudentPlan,
   listCandidates,
   listSubmittedPlans,
@@ -15,6 +16,11 @@ const {
   submitPlan,
   deletePlan,
 } = require("../services/graduationPlan.service");
+
+/** GET /api/graduation-plans/mine (Req 114) */
+const getMyPlan = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await getMyAcceptedPlan(req.user) });
+});
 
 /** GET /api/graduation-plans/candidates */
 const getCandidates = asyncHandler(async (req, res) => {
@@ -68,6 +74,7 @@ const deletePlanForStudent = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  getMyPlan,
   getSubmittedPlans,
   getSubmission,
   decideSubmittedPlan,

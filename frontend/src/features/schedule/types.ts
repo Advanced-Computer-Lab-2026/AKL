@@ -39,6 +39,8 @@ export interface ScheduleView {
   graduationPlanLock?: { status: "SUBMITTED" | "ACCEPTED" } | null;
   /** Ready for Student Review and not yet processed: slot changes may be requested. */
   canRequestSlotChange?: boolean;
+  /** The bachelor project on this schedule and the season it is taken in (Req 60). */
+  bachelorProject?: { season: "WINTER" | "SPRING"; addedAt: string } | null;
   groupNumber: number | null;
   /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
   tutorial: string | null;
@@ -166,6 +168,8 @@ export interface CreditHours {
   pendingExtra: number;
   /** Hard ceiling, with or without extra hours. */
   maxHours: number;
+  /** Present while the schedule has a bachelor project: it uses the allowance up (`allowed` is 0). */
+  bachelorProject?: { season: "WINTER" | "SPRING" };
   /** Probation or GPA >= 3.7: reduced allowance, no extra hours. */
   probation: boolean;
 }
@@ -195,6 +199,7 @@ export type ValidationCategory =
   | "CLASHES"
   | "CAPACITY"
   | "CREDIT_HOURS"
+  | "BACHELOR_PROJECT"
   | "EXTRA_HOURS"
   | "SLOT_CHANGE_REQUESTS";
 

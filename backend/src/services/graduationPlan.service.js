@@ -891,8 +891,62 @@ const getSubmissionView = async (submissionId) => {
   };
 };
 
+const SEASON_ORDER = [Season.WINTER, Season.SPRING, Season.SUMMER];
+
+/** Terms in calendar order: by academic year, then Winter, Spring, Summer. */
+const byTermOrder = (a, b) =>
+  a.academicYear.localeCompare(b.academicYear) || SEASON_ORDER.indexOf(a.season) - SEASON_ORDER.indexOf(b.season);
+
+/**
+ * Req 114: the logged-in advising student's accepted graduation plan, term by
+ * term. A plan the coordinator has not accepted (a draft, one awaiting a
+ * decision, or a rejected one) is not visible to the student, so `plan` is null.
+ *
+ * @param {Object} actor - The signed-in student.
+ * @returns {Promise<{ plan: Object|null }>}
+ * @throws {AppError} 403 when the student is not an advising student.
+ */
+const getMyAcceptedPlan = async (actor) => {
+  if (actor.studentProfile?.studentType !== StudentType.ADVISING) {
+    throw new AppError("Graduation plans are only available to advising students.", 403, "FORBIDDEN");
+  }
+  const plan = await GraduationPlan.findOne({ student: actor._id, status: GraduationPlanStatus.ACCEPTED })
+    .populate({ path: "assignments.course", select: "code name lectureHours tutorialHours labHours" })
+    .lean();
+  if (!plan) return { plan: null };
+
+  const byKey = new Map();
+  for (const { course, season, academicYear } of plan.assignments) {
+    if (!course) continue;
+    const key = termKey({ season, academicYear });
+    if (!byKey.has(key)) byKey.set(key, { season, academicYear, courses: [] });
+    byKey.get(key).courses.push({
+      courseId: String(course._id),
+      courseCode: course.code,
+      name: course.name,
+      creditHours: (course.lectureHours ?? 0) + (course.tutorialHours ?? 0) + (course.labHours ?? 0),
+    });
+  }
+  const terms = [...byKey.values()].sort(byTermOrder).map((term) => ({
+    ...term,
+    courses: term.courses.sort((a, b) => a.courseCode.localeCompare(b.courseCode)),
+    hours: term.courses.reduce((sum, c) => sum + c.creditHours, 0),
+  }));
+  const decision = plan.decision ?? {};
+  return {
+    plan: {
+      id: String(plan._id),
+      terms,
+      totalCourses: terms.reduce((sum, t) => sum + t.courses.length, 0),
+      totalHours: terms.reduce((sum, t) => sum + t.hours, 0),
+      acceptedAt: decision.decidedAt ?? null,
+    },
+  };
+};
+
 module.exports = {
   GRADUATION_MIN_SEMESTER,
+  getMyAcceptedPlan,
   MAX_TERM_HOURS,
   PREREQ_STATE,
   nextTerm,

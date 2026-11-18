@@ -8,6 +8,8 @@ interface TextFieldProps extends Omit<React.ComponentProps<"input">, "id"> {
   error?: string;
   /** Content placed inside the input on the right, e.g. a show/hide button */
   endSlot?: React.ReactNode;
+  /** Hides the label visually; screen readers still read it. */
+  hideLabel?: boolean;
 }
 
 export function TextField({
@@ -15,6 +17,7 @@ export function TextField({
   label,
   error,
   endSlot,
+  hideLabel,
   className,
   ...inputProps
 }: TextFieldProps) {
@@ -22,7 +25,10 @@ export function TextField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label
+        htmlFor={id}
+        className={cn("text-sm font-semibold", hideLabel && "sr-only")}
+      >
         {label}
       </label>
       <div className="relative">

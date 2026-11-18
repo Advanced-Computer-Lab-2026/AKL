@@ -13,9 +13,14 @@
     "plan:decide": "node src/scripts/decideGraduationPlan.js",
     "test": "jest",
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
+    "seed:slot-changes": "node src/scripts/seedSlotChanges.js",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
     "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
-    "stripe:listen": "node src/scripts/stripeListen.js"
+    "test:slot-changes": "node --test tests/slotChange.integration.cjs",
+    "test:advising-summary": "node --test tests/advisingSummary.integration.cjs",
+    "test:bachelor-project": "node --test tests/bachelorProject.integration.cjs",
+    "stripe:listen": "node src/scripts/stripeListen.js",
+    "dev:stripe": "node src/scripts/stripeListen.js --serve"
   },
   "keywords": [],
   "author": "",

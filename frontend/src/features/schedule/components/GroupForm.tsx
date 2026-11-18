@@ -49,12 +49,17 @@ function initialLectures(options: OfferingOption[], group?: GroupSchedule) {
 }
 
 export function GroupForm({
-  options,
+  options: allOptions,
   group,
   doneHref,
   title,
   description,
 }: GroupFormProps) {
+  // Courses not normally offered this term never appear; saving drops them from an existing group.
+  const options = React.useMemo(
+    () => allOptions.filter((o) => o.isInSeason),
+    [allOptions],
+  );
   const { token } = useAuth();
   const navigate = useNavigate();
   const [major, setMajor] = React.useState(group?.major ?? MAJORS[0]);

@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { CircleAlert, CircleCheck, RefreshCw } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
@@ -20,6 +21,7 @@ const CATEGORY_LABEL: Record<ValidationCategory, string> = {
   CLASHES: "Timetable clashes",
   CAPACITY: "Capacity",
   CREDIT_HOURS: "Credit hours",
+  BACHELOR_PROJECT: "Bachelor project",
   EXTRA_HOURS: "Unresolved approvals and payment choices",
   SLOT_CHANGE_REQUESTS: "Pending slot-change requests",
 };
@@ -40,6 +42,8 @@ interface ScheduleValidationCardProps {
   /** Loaded by the page, which also gates "Mark ready" on it. */
   state: ResourceState<ScheduleValidation>;
   onRecheck: () => void;
+  /** The next step (mark ready / process), shown in the same card below the checks. */
+  footer?: React.ReactNode;
 }
 
 /**
@@ -51,10 +55,11 @@ interface ScheduleValidationCardProps {
 export function ScheduleValidationCard({
   state,
   onRecheck,
+  footer,
 }: ScheduleValidationCardProps) {
   return (
     <SectionCard
-      title="Validation"
+      title={footer ? "Validation and release" : "Validation"}
       className="shrink-0"
       aside={
         <Button
@@ -75,18 +80,6 @@ export function ScheduleValidationCard({
         {state.status === "error" && <Alert>{state.message}</Alert>}
         {state.status === "ready" && (
           <>
-            {state.data.hours.limit !== null && (
-              <p className="text-sm text-muted-foreground">
-                <span className="tabular-nums">
-                  {state.data.hours.total} / {state.data.hours.limit}
-                </span>{" "}
-                credit hours used ({state.data.hours.allowed} allowed
-                {state.data.hours.extra > 0 &&
-                  ` + ${state.data.hours.extra} approved extra`}
-                ).
-              </p>
-            )}
-
             {state.data.valid ? (
               <p className="flex items-center gap-2 text-sm font-medium">
                 <CircleCheck aria-hidden className="size-4 text-primary" />
@@ -99,8 +92,8 @@ export function ScheduleValidationCard({
                 <p className="flex items-center gap-2 text-sm font-medium text-destructive">
                   <CircleAlert aria-hidden className="size-4" />
                   {state.data.issues.length}{" "}
-                  {state.data.issues.length === 1 ? "issue" : "issues"} must
-                  be fixed before{" "}
+                  {state.data.issues.length === 1 ? "issue" : "issues"} must be
+                  fixed before{" "}
                   {state.data.workflowStatus === "READY_FOR_STUDENT_REVIEW"
                     ? "processing"
                     : "marking it ready for student review"}
@@ -109,7 +102,10 @@ export function ScheduleValidationCard({
                 <div className="flex flex-col gap-4">
                   {groupIssues(state.data.issues).map(
                     ({ category, issues }) => (
-                      <section key={category} aria-label={CATEGORY_LABEL[category]}>
+                      <section
+                        key={category}
+                        aria-label={CATEGORY_LABEL[category]}
+                      >
                         <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                           {CATEGORY_LABEL[category]} ({issues.length})
                         </h3>
@@ -132,6 +128,9 @@ export function ScheduleValidationCard({
           </>
         )}
       </div>
+      {footer && (
+        <div className="mt-5 border-t border-border pt-4">{footer}</div>
+      )}
     </SectionCard>
   );
 }

@@ -3,6 +3,12 @@ const M = require("../models");
 const E = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { SLOT_FIELDS, findClash } = require("./scheduleEntry.service");
+const { bachelorCourseIssues } = require("../utils/bachelorProject");
+const {
+  isOnProbation,
+  probationAllowanceFor,
+  standardAllowanceFor,
+} = require("../utils/creditHours");
 const fail = (message, code = "EXTRA_HOURS_INVALID", status = 409) => {
   throw new AppError(message, status, code);
 };
@@ -67,30 +73,26 @@ const termFor = async (termId, session, checkDeadline = true) => {
   return term;
 };
 const allowance = (profile) => {
-  const semester = profile.currentSemester;
-  const standard =
-    semester >= 8
-      ? 24
-      : semester === 7
-        ? 28
-        : semester >= 5
-          ? 30
-          : semester >= 3
-            ? 34
-            : null;
+  const standard = standardAllowanceFor(profile.currentSemester);
   if (standard === null)
     fail(
       "The requirements do not define an allowance for semesters 1–2.",
       "ALLOWANCE_UNDEFINED",
     );
-  const probation =
-    profile.academicStanding === E.AcademicStanding.PROBATION ||
-    profile.gpa >= 3.7;
+  const probation = isOnProbation(profile);
   return {
-    standard: probation ? Math.ceil(standard * 0.75) : standard,
+    standard: probation ? probationAllowanceFor(standard) : standard,
     probation,
   };
 };
+/** Whether the schedule has a bachelor project (Req 60). */
+const hasBachelorProject = (schedule) => Boolean(schedule?.bachelorProject?.season);
+/**
+ * The hours a student may take beyond the project: none. The project takes the whole allowance, so
+ * every other course is extra hours and goes through the extra-hours approval and payment flow.
+ */
+const allowanceWithProject = (allowed, schedule) =>
+  allowed !== null && hasBachelorProject(schedule) ? 0 : allowed;
 const audit = async (actor, request, action, note, session) => {
   request.history.push({ actor: actor._id, action, note, at: new Date() });
   await M.ActivityLog.create(
@@ -202,6 +204,7 @@ const IssueCategory = Object.freeze({
   CLASHES: "CLASHES",
   CAPACITY: "CAPACITY",
   CREDIT_HOURS: "CREDIT_HOURS",
+  BACHELOR_PROJECT: "BACHELOR_PROJECT",
   EXTRA_HOURS: "EXTRA_HOURS",
   SLOT_CHANGE_REQUESTS: "SLOT_CHANGE_REQUESTS",
 });
@@ -528,6 +531,9 @@ const DRAFT_SAVE_ALLOWED = Object.freeze(
     "DRAFT_INCOMPLETE",
     "OFFERING_UNAVAILABLE",
     "HOUR_LIMIT",
+    // With a bachelor project the course mix is reported by validation and blocks marking ready.
+    "BACHELOR_TOO_MANY_CORE",
+    "BACHELOR_TOO_MANY_HUMANITIES",
     // Semesters 1–2 have no defined allowance: their drafts can still be
     // built and saved; the missing allowance blocks marking them ready.
     "ALLOWANCE_UNDEFINED",
@@ -562,12 +568,16 @@ const validateEntries = async (
   return checked;
 };
 const quote = async (student, term, schedule, entries, session) => {
-  const { standard, probation } = allowance(student.studentProfile);
+  const { standard: profileStandard, probation } = allowance(student.studentProfile);
   if (probation)
     fail(
       "Probation students cannot receive extra hours.",
       "PROBATION_EXTRA_HOURS",
     );
+  // With a bachelor project every other course is extra hours: the allowance is used up and the
+  // +3 cap doesn't apply (the course mix below limits what can be taken instead).
+  const withProject = hasBachelorProject(schedule);
+  const standard = allowanceWithProject(profileStandard, schedule);
   const assessment = await M.AdvisingAssessment.findOne({
     student: student._id,
     term: term._id,
@@ -600,7 +610,8 @@ const quote = async (student, term, schedule, entries, session) => {
   );
   const additions = checked.courses.filter((c) => requested.has(String(c._id)));
   if (!additions.length) fail("Choose at least one additional course.");
-  const maximum = graduatingWithinYear ? 34 : Math.min(34, standard + 3);
+  const maximum =
+    graduatingWithinYear || withProject ? 34 : Math.min(34, standard + 3);
   if (checked.totalHours <= standard)
     fail(
       "These courses fit the standard allowance; add them to the ordinary draft.",
@@ -611,6 +622,10 @@ const quote = async (student, term, schedule, entries, session) => {
       `The resulting schedule exceeds the ${maximum}-hour limit.`,
       "HOUR_LIMIT",
     );
+  if (withProject) {
+    const [issue] = bachelorCourseIssues(checked.courses);
+    if (issue) fail(issue.message, issue.code);
+  }
   const items = additions.map((c) => {
     const repeated = checked.enrollments.some(
       (e) =>
@@ -649,6 +664,8 @@ module.exports = {
   studentFor,
   termFor,
   allowance,
+  allowanceWithProject,
+  hasBachelorProject,
   audit,
   fence,
   holdSeats,

@@ -7,6 +7,7 @@ import { DetailTile } from "@/components/DetailTile";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
+import { AdvisingSummaryCard } from "@/features/advising-summary";
 import {
   fetchDirectoryStudent,
   setDirectoryStudentAccountStatus,
@@ -192,6 +193,10 @@ export function StudentDetailsPage() {
               </DetailTile>
             </dl>
           </SectionCard>
+
+          {state.student.studentProfile.studentType === "ADVISING" && (
+            <AdvisingSummaryCard studentId={studentId} />
+          )}
 
           {user?.role === "ADMINISTRATOR" && (
             <SectionCard title="Account actions">

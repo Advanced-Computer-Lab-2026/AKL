@@ -33,7 +33,7 @@ export function SchedulePreview({
   compact = false,
   untitled = false,
   fullParts,
-  highlightOverlaps = false,
+  highlightOverlaps = true,
   className,
 }: SchedulePreviewProps) {
   const [open, setOpen] = React.useState(false);

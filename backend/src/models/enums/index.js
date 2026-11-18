@@ -47,6 +47,8 @@ module.exports = Object.freeze({
     "TRANSFER",
   ]),
   Season: values(["WINTER", "SPRING", "SUMMER"]),
+  // The bachelor project is taken in Winter or Spring only (Req 60).
+  BachelorProjectSeason: values(["WINTER", "SPRING"]),
   CourseType: values(["CORE", "ELECTIVE", "HUMA"]),
   PublicationStatus: values(["PUBLISHED", "UNPUBLISHED"]),
   SlotType: values(["LECTURE", "TUTORIAL", "LAB"]),
@@ -155,6 +157,8 @@ module.exports = Object.freeze({
     "CUSTOM",
   ]),
   RequestStatus: values(["PENDING", "APPROVED", "REJECTED"]),
+  // A student can also withdraw a pending slot-change request (Req 42).
+  SlotChangeStatus: values(["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"]),
   MandatoryRemovalReason: values([
     "MAKEUP_ELIGIBILITY",
     "DEFERRAL_OVER_157_HOURS",

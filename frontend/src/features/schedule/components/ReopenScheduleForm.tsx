@@ -90,7 +90,12 @@ export function ReopenScheduleForm({
             required
             maxLength={MAX_REASON_LENGTH}
             value={reason}
-            error={reasonError ?? fieldErrors.note}
+            error={
+              reasonError ??
+              (Array.isArray(fieldErrors.note)
+                ? fieldErrors.note.join(" ")
+                : fieldErrors.note)
+            }
             disabled={isSaving}
             onChange={(event) => setReason(event.target.value)}
           />
