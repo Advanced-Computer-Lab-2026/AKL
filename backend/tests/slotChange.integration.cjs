@@ -200,6 +200,9 @@ test("an Advisor sees only the requests of the students they advise; a Coordinat
   expect(all.meta.total).toBe(3);
   expect(all.meta.counts).toEqual({ all: 3, pending: 3 });
   expect(all.meta.options.courses.map((c) => c.code)).toEqual(["TST 101"]);
+  // Only a Coordinator gets the Advisor dropdown.
+  expect(all.meta.options.advisors.map((a) => a.fullName)).toEqual(["Test Advisor One", "Test Advisor Two"]);
+  expect(one.meta.options.advisors).toBeNull();
   expect(all.data[0].advisor).toMatchObject({ fullName: expect.any(String) });
   // Another advisor's request is not even revealed.
   await rejects(service.detail(f.advisor2, String(f.r1._id)), "REQUEST_NOT_FOUND");

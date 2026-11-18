@@ -124,7 +124,7 @@ const emptyList = (query, term) => ({
     totalPages: 1,
     term: term ? { academicYear: term.academicYear, season: term.season } : null,
     counts: { all: 0, pending: 0 },
-    options: { courses: [] },
+    options: { courses: [], advisors: null },
   },
 });
 
@@ -186,6 +186,11 @@ const list = async (actor, query) => {
     .select("code name")
     .sort({ code: 1 })
     .lean();
+  // Only a Coordinator can pick an advisor; an Advisor's list is already their own students'.
+  const advisors =
+    actor.role === E.Role.COORDINATOR
+      ? await M.User.find({ role: E.Role.ADVISOR }).select("fullName advisorProfile.advisingStatus").sort({ fullName: 1 }).lean()
+      : null;
 
   const search = query.q?.trim();
   const rows = requests
@@ -205,7 +210,16 @@ const list = async (actor, query) => {
       totalPages,
       term: { academicYear: term.academicYear, season: term.season },
       counts: { all, pending },
-      options: { courses: courses.map((c) => ({ id: idOf(c), code: c.code, name: c.name })) },
+      options: {
+        courses: courses.map((c) => ({ id: idOf(c), code: c.code, name: c.name })),
+        advisors:
+          advisors &&
+          advisors.map((a) => ({
+            id: idOf(a),
+            fullName: a.fullName,
+            isRemoved: a.advisorProfile?.advisingStatus === E.AdvisingStatus.REMOVED,
+          })),
+      },
     },
   };
 };
