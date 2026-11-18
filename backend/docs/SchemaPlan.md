@@ -634,6 +634,13 @@ Graduation planning is owned by a separate feature; the coordinator assessment i
 
 Extra-hours settlement uses integer piastres; if a verified captured gateway payment can no longer be applied (deadline, eligibility or offering changed), it is refunded once to the student's wallet in the same transaction, the request is cancelled, and the reversal is recorded. Pending directory request type `EXTRA_HOURS` is derived from requests with `open=true`.
 
+### 7.2 Bachelor project (Req 59-60)
+
+- `BachelorProjectSeason` enum: `WINTER | SPRING` (the project is taken in one of these two seasons).
+- `BachelorProject` embedded schema (`_id: false`) in `schedules.bachelorProject`, absent when the schedule has no project: `{ season: BachelorProjectSeason (required), addedBy: ObjectId -> users (required), addedAt: Date (required) }`.
+- The project is not a catalogue course and holds no slot or seat: it is a marker on an ADVISING schedule, with the season the Advisor or Coordinator chose. It can only be added or changed while the schedule is NOT_STARTED, DRAFT or REOPENED, and only for a student who is eligible (Req 59: every course of semesters 1-6 and all English courses, with one or two failed courses from semesters 1-6 allowed when English is complete). Every change is an `activityLogs` entry (`BACHELOR_PROJECT_SET`, `BACHELOR_PROJECT_REMOVED`).
+- While a schedule has a project, the project takes the student's whole hour allowance, so every other course is extra hours and follows the extra-hours approval and payment flow (7): the schedule's usable hours are the settled extra hours, capped at 34, and an extra-hours request is not limited to allowance + 3. At most two core courses and two humanities may be taken with it. Humanities are German courses (`DE ...`), Seminar, Introduction to Management and Project Management; everything else counts as core.
+
 ## 8. Sprint 3: Third-party calendar OAuth and schedule synchronization (Req 116)
 
 - `CalendarProvider` enum: `GOOGLE | MICROSOFT`.
