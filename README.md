@@ -284,8 +284,8 @@ An Advisor, Coordinator or Administrator sees an advising student's advising rea
 
 - **Allowance by semester:** 34 hours for semesters 3-4, 30 for 5-6, 28 for 7 and 24 from 8. The requirements define none for semesters 1-2, so the summary says so instead of inventing one.
 - **Probation:** a student is on probation when their academic standing is probation or their GPA is 3.70 or above (a higher GPA is worse on the GUC scale). A probation student gets 25% fewer hours, rounded up (34 -> 26, 30 -> 23, 28 -> 21, 24 -> 18), and can't receive extra hours. The schedule's hour limit uses the same rule (`utils/creditHours.js`).
-- **Schedule status:** this term's workflow status and last update, calculated from the draft, approvals, settlement and processing (`NOT_STARTED` when there is no schedule yet).
-- **Bachelor project:** the student must have completed every course of semesters 1-6 of their major (electives left out) and every English course: AS 102, SM 101, CPS 402 and RPW 401, as on the requirement sheet's curriculum tab. One or two failed courses from semesters 1-6 are allowed when all the English courses are complete. A course never taken, unattended or still in progress is not complete and is not excused; a failed English course is never excused. The summary lists what is missing.
+- **Schedule status:** calculated, never chosen. The stored status follows the draft and the processing actions (`NOT_STARTED` when there is no schedule yet, draft, ready for student review, processed, reopened). A draft that is still being built is refined by what is waiting on it: a pending extra-hours approval shows as `PENDING_APPROVAL`, an approved request the student hasn't settled (or a payment still running) as `AWAITING_PAYMENT_CHOICE`, and a deferred charge as `DEFERRED_TO_NEXT_INSTALLMENT`; paying, withdrawing or a rejection ends the wait. Staff see the calculated status everywhere (advising list and details, directory, summary, schedule header, coordinator dashboard); the stored one is what the edit rules keep checking, so nothing about editing changes. `READY_TO_PROCESS` is not produced: there is no student acceptance step to put between review and processing.
+- **Bachelor project:** the student must have completed every course of semesters 1-6 of their major (electives left out) and every English course: AS 102, SM 101, CPS 402 and RPW 401, as on the requirement sheet's curriculum tab. One or two failed courses from semesters 1-6 are allowed when all the English courses are complete. A course never taken, unattended or still in progress is not complete and is not excused; a failed English course is never excused. An English course the catalogue doesn't have for the student's major can't be completed, so it blocks (and is listed as "not in the catalogue") instead of being left out. The summary lists what is missing.
 
 ### API
 
@@ -301,7 +301,7 @@ An Advisor, Coordinator or Administrator sees an advising student's advising rea
 
 ### Frontend
 
-The "Credit hours and bachelor project" card sits on an advising student's Details page for all three roles (`/advisor/students/:studentId`, `/coordinator/students/:studentId`, `/admin/students/:studentId`), under the cards that already show the advising reason and the schedule status.
+The "Credit hours and bachelor project" card sits on an advising student's Details page for all three roles (`/advisor/students/:studentId`, `/coordinator/students/:studentId`, `/admin/students/:studentId`), under the cards that already show the advising reason and the schedule status. The bachelor-project half says "Eligible" or "Not eligible" once, shows progress on the shared progress bar (`40 / 42 courses`), then lists the courses that matter, ticked or crossed with no headings: what is left first, then the English courses. A long list shows its first five rows and a "Show N more" button.
 
 ### Try it
 
@@ -315,7 +315,7 @@ An Advisor or Coordinator adds the bachelor project to an eligible advising stud
 
 ### Rules
 
-- **Who and when:** only an eligible student (Req 59), and only while the schedule is a draft (not started, draft or reopened) within the advising period. A student with no schedule yet gets a draft that holds just the project. Choosing another season changes it; choosing the same one changes nothing. It can be removed again while the schedule is a draft. Every change is in the audit log.
+- **Who and when:** only an eligible student (Req 59), and only while the schedule is a draft (not started, draft or reopened) within the advising period. A student with no schedule yet gets a draft that holds just the project, and a schedule with only the project is valid: it can be marked ready and processed ("up to four courses" includes none). Choosing another season changes it; choosing the same one changes nothing. It can be removed again while the schedule is a draft. Every change is in the audit log.
 - **Extra hours:** the project uses the student's whole credit-hour allowance, so every other course is extra hours and follows the existing approval and payment flow. The schedule's usable hours are the settled extra hours (never more than 34), and an extra-hours request isn't limited to allowance + 3. Approval alone adds nothing; the hours become usable once the student pays or defers. Probation students can't receive extra hours at all.
 - **Course mix:** at most two core courses and two humanities, so at most four courses with the project. Humanities are German courses (`DE ...`), Seminar, Introduction to Management and Project Management; any other course counts as core. A schedule that breaks this can be saved while drafting, but validation lists it and blocks marking it ready, and an extra-hours request that breaks it is refused.
 
@@ -334,7 +334,9 @@ An Advisor or Coordinator adds the bachelor project to an eligible advising stud
 | 409 | `NOT_ELIGIBLE` | The student isn't eligible; the message lists what is missing |
 | 409 | `INVALID_WORKFLOW_STATE` / `ADVISING_CLOSED` | The schedule isn't a draft (reopen it first), or the advising period is closed |
 
-The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` while it is on the schedule, and validation adds a `BACHELOR_PROJECT` category.
+**Checked again, and recorded:** eligibility is re-checked whenever the schedule is validated, so a student who stops being eligible after the project was added gets a `BACHELOR_NOT_ELIGIBLE` issue that blocks marking ready and processing (drafts can still be saved; removing the project clears it). The project has no course to enroll in, so the student hears of it in the Ready for Student Review and Processed notifications ("with your bachelor project in Spring"), sees it on My Schedule once the schedule is released, and the processing audit entry records the season.
+
+The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject` and `calculatedStatus`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` while it is on the schedule, and validation adds a `BACHELOR_PROJECT` category.
 
 ### Frontend
 
