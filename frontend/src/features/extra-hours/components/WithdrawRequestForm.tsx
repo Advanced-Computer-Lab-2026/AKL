@@ -45,9 +45,6 @@ export function WithdrawRequestForm({
 
   return (
     <section aria-label="Withdraw" className="flex flex-col gap-3">
-      <p className="text-muted-foreground">
-        You can withdraw this request until the coordinator decides on it.
-      </p>
       {error && <Alert>{error}</Alert>}
       {isConfirming ? (
         <div className="flex flex-col gap-3">

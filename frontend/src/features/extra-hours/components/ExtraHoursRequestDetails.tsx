@@ -135,12 +135,7 @@ export function ExtraHoursRequestDetails({
           aria-label="Eligibility checks"
           className="flex flex-col gap-2"
         >
-          <h3 className="font-semibold">
-            Eligibility checks{" "}
-            <span className="text-xs font-normal text-muted-foreground">
-              at submission
-            </span>
-          </h3>
+          <h3 className="font-semibold">Eligibility checks</h3>
           <ul className="flex flex-col gap-1">
             {eligibilityChecks(request).map((check) => (
               <li key={check} className="flex items-start gap-2">

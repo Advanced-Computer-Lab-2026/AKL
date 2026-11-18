@@ -32,11 +32,13 @@ export function SettlementActions({
     <div
       role="group"
       aria-label="Settle this charge"
-      className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-4"
+      className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-4"
     >
-      <Button onClick={() => setOpenDialog("pay")}>Pay now</Button>
       <Button variant="outline" onClick={() => setOpenDialog("defer")}>
         Add to next installment
+      </Button>
+      <Button variant="success" onClick={() => setOpenDialog("pay")}>
+        Pay now
       </Button>
       <PayNowDialog
         requestId={requestId}

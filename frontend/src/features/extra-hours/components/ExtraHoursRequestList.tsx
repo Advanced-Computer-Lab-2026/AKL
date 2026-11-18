@@ -45,18 +45,6 @@ function requestColumns({
   return [
     ...(showStudent ? [studentColumn] : []),
     {
-      key: "decision",
-      header: "Decision",
-      isCardAside: true,
-      cell: (request) => (
-        <ExtraHoursRequestDialog
-          request={request}
-          canDecide={canDecide}
-          onDecided={onDecided}
-        />
-      ),
-    },
-    {
       key: "courses",
       header: "Courses",
       isRowHeader: !showStudent,
@@ -69,6 +57,18 @@ function requestColumns({
             {requestedHours} h
           </p>
         </div>
+      ),
+    },
+    {
+      key: "decision",
+      header: "Decision",
+      isCardAside: true,
+      cell: (request) => (
+        <ExtraHoursRequestDialog
+          request={request}
+          canDecide={canDecide}
+          onDecided={onDecided}
+        />
       ),
     },
     {
@@ -155,11 +155,6 @@ export function ExtraHoursRequestList({
             ) : undefined
           }
         >
-          <p className="px-5 pb-3 text-sm text-muted-foreground">
-            {canDecide
-              ? "Select a request's decision to see its courses, cost and eligibility checks, and to approve or reject a pending one."
-              : "Select a request's decision to see its courses, cost and eligibility checks."}
-          </p>
           {requests.length === 0 ? (
             <ListEmptyState message={emptyMessage} />
           ) : (
