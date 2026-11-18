@@ -27,6 +27,7 @@ import {
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
+  MY_GRADUATION_PLAN_PATH,
   MY_PREFERENCES_PATH,
   MY_FINANCIALS_PATH,
   OLD_WALLET_PATH,
@@ -55,6 +56,7 @@ import { GraduationPlansPage } from "@/pages/GraduationPlansPage";
 import { GroupScheduleEditorPage } from "@/pages/GroupScheduleEditorPage";
 import { GroupSchedulesPage } from "@/pages/GroupSchedulesPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MyGraduationPlanPage } from "@/pages/MyGraduationPlanPage";
 import { MyPreferencesPage } from "@/pages/MyPreferencesPage";
 import { MyRecordsPage } from "@/pages/MyRecordsPage";
 import { Profile } from "@/pages/Profile";
@@ -115,6 +117,10 @@ export function App() {
           <Route
             path={MY_TRANSCRIPT_PATH}
             element={<MyRecordsPage page="transcript" />}
+          />
+          <Route
+            path={MY_GRADUATION_PLAN_PATH}
+            element={<MyGraduationPlanPage />}
           />
           <Route path={MY_PREFERENCES_PATH} element={<MyPreferencesPage />} />
           <Route path={MY_FINANCIALS_PATH} element={<FinancialsPage />}>

@@ -30,6 +30,7 @@ import {
   ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
+  MY_GRADUATION_PLAN_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
@@ -79,6 +80,12 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     {
       label: "Academic history",
       to: MY_ACADEMIC_HISTORY_PATH,
+      icon: History,
+      advisingOnly: true,
+    },
+    {
+      label: "Graduation plan",
+      to: MY_GRADUATION_PLAN_PATH,
       icon: GraduationCap,
       advisingOnly: true,
     },

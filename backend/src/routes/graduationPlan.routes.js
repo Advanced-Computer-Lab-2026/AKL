@@ -18,6 +18,13 @@ const {
 const controller = require("../controllers/graduationPlan.controller");
 
 /**
+ * GET /api/graduation-plans/mine (Req 114): the logged-in advising student's
+ * accepted graduation plan, or `plan: null` until the coordinator accepts one.
+ * Allowed: STUDENT (advising); a normal student gets 403.
+ */
+router.get("/mine", authenticate, requireRole(Role.STUDENT), controller.getMyPlan);
+
+/**
  * GET /api/graduation-plans/candidates: the advisor's own advising students who
  * may get a graduation plan (semester 9 and up), with the plan the advisor can see. Query: q (student ID, name or
  * GUC email), page, limit. Allowed: active ADVISOR.

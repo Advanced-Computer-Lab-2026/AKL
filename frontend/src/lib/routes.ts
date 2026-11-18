@@ -120,6 +120,8 @@ export function studentAcademicHistoryPath(
 
 export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
+/** An advising student's accepted graduation plan (Req 114). */
+export const MY_GRADUATION_PLAN_PATH = `${ROLE_HOME.STUDENT}/graduation-plan`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
 /** An advising student's money: the wallet tab (#89) is the root. */
 export const MY_FINANCIALS_PATH = `${ROLE_HOME.STUDENT}/financials`;
