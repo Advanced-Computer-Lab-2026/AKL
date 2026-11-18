@@ -62,7 +62,9 @@ export function ExtraHoursRequestSummary({
       <p className="text-sm text-muted-foreground">
         {hours.graduatingWithinYear
           ? `Graduating within a year, so the limit is the ${MAX_TOTAL_HOURS} h maximum.`
-          : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`}
+          : hours.allowance === 0
+            ? `The bachelor project uses the allowance, so every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
+            : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`}
       </p>
 
       <section aria-label="Cost" className="flex flex-col gap-2">

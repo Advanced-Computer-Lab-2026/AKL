@@ -21,6 +21,7 @@ const CATEGORY_LABEL: Record<ValidationCategory, string> = {
   CLASHES: "Timetable clashes",
   CAPACITY: "Capacity",
   CREDIT_HOURS: "Credit hours",
+  BACHELOR_PROJECT: "Bachelor project",
   EXTRA_HOURS: "Unresolved approvals and payment choices",
   SLOT_CHANGE_REQUESTS: "Pending slot-change requests",
 };
