@@ -40,11 +40,7 @@ export interface HoursRequest {
   history: { action: string; note?: string; at: string }[];
 }
 export type ExtraHoursDecision =
-  | "PENDING"
-  | "APPROVED"
-  | "REJECTED"
-  | "WITHDRAWN"
-  | "CANCELLED";
+  "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
 export type SettlementOption = "NONE" | "WALLET" | "GATEWAY" | "INSTALLMENT";
 export type SettlementStatus =
   | "NOT_APPLICABLE"
@@ -107,7 +103,14 @@ export interface Settlement {
   reversedAt?: string;
 }
 export interface Detail {
-  request: HoursRequest;
+  request: Omit<
+    ExtraHoursRequestRow,
+    "student" | "requestedBy" | "decisionBy"
+  > & {
+    student: Person | string;
+    requestedBy: Person | string;
+    decisionBy?: Person | string | null;
+  };
   settlement: Settlement | null;
   attempts: { _id: string; status: string; createdAt: string }[];
 }

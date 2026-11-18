@@ -19,7 +19,8 @@
     "test:slot-changes": "node --test tests/slotChange.integration.cjs",
     "test:advising-summary": "node --test tests/advisingSummary.integration.cjs",
     "test:bachelor-project": "node --test tests/bachelorProject.integration.cjs",
-    "stripe:listen": "node src/scripts/stripeListen.js"
+    "stripe:listen": "node src/scripts/stripeListen.js",
+    "dev:stripe": "node src/scripts/stripeListen.js --serve"
   },
   "keywords": [],
   "author": "",

@@ -63,6 +63,7 @@ export interface MyRequestRecord {
   request: ExtraHoursRequestRow;
   /** Null until it is paid or deferred, and for a failed card payment. */
   settlement: Settlement | null;
+  attempts: Detail["attempts"];
 }
 
 /**
@@ -79,13 +80,20 @@ export async function fetchMyExtraHours(
     { token },
   );
   return Promise.all(
-    items.map(async (request) => ({
-      request,
-      settlement:
-        request.settlementOption === "NONE"
-          ? null
-          : (await getDetail(token, request._id)).settlement,
-    })),
+    items.map(async (request) => {
+      const detail = await getDetail(token, request._id);
+      return {
+        request: {
+          ...request,
+          ...detail.request,
+          student: request.student,
+          requestedBy: request.requestedBy,
+          decisionBy: request.decisionBy,
+        },
+        settlement: detail.settlement,
+        attempts: detail.attempts,
+      };
+    }),
   );
 }
 /** GET /students/me/wallet: the balance a wallet payment draws from ("7600.00"). */
@@ -123,3 +131,19 @@ export async function downloadReceipt(token: string | null, id: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Hosted checkout stays on Stripe; card details never pass through this API. */
+export const startCardCheckout = (token: string, requestId: string) =>
+  apiRequest<{ checkoutUrl: string }>(
+    `/extra-hours/${encodeURIComponent(requestId)}/checkout`,
+    { token, method: "POST" },
+  );
+export const updateCardAttempt = (
+  token: string,
+  attemptId: string,
+  cancel = false,
+) =>
+  apiRequest<{ status: string }>(
+    `/extra-hours/attempts/${encodeURIComponent(attemptId)}/${cancel ? "cancel" : "refresh"}`,
+    { token, method: "POST" },
+  );
