@@ -143,7 +143,7 @@ export function SlotChangeRequestForm({
     >
       {error && <Alert>{error}</Alert>}
       <fieldset disabled={busy} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
             id="change-current-slot"
             label="Assigned course and slot"
