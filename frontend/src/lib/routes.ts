@@ -54,6 +54,9 @@ export function graduationPlanEditorPath(studentId: string) {
 
 /** The coordinator's submitted graduation plans (Reqs 110-112). */
 export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
+export const COORDINATOR_SCHEDULE_HISTORY_PATH = `${ROLE_HOME.COORDINATOR}/schedule-history`;
+export const ADMIN_SCHEDULES_PATH = `${ROLE_HOME.ADMINISTRATOR}/schedules`;
+export const ADMIN_SCHEDULE_HISTORY_PATH = `${ADMIN_SCHEDULES_PATH}/history`;
 
 /** One submission of a plan, for the coordinator to review and decide (Req 113). */
 export const GRADUATION_PLAN_REVIEW_ROUTE = `${COORDINATOR_GRADUATION_PLANS_PATH}/:submissionId`;
@@ -62,6 +65,27 @@ export function graduationPlanReviewPath(submissionId: string) {
   return GRADUATION_PLAN_REVIEW_ROUTE.replace(
     ":submissionId",
     encodeURIComponent(submissionId),
+  );
+}
+
+/** The Advisor's and Coordinator's slot-change requests (Reqs 43-48); a request opens under it. */
+export function slotChangesPath(role: StudentViewerRole) {
+  return `${ROLE_HOME[role]}/slot-changes`;
+}
+
+/** Route pattern for one slot-change request, for <Route path>. */
+export function slotChangeRequestRoute(role: StudentViewerRole) {
+  return `${slotChangesPath(role)}/:requestId`;
+}
+
+/** Link to one slot-change request. */
+export function slotChangeRequestPath(
+  role: StudentViewerRole,
+  requestId: string,
+) {
+  return slotChangeRequestRoute(role).replace(
+    ":requestId",
+    encodeURIComponent(requestId),
   );
 }
 
@@ -96,6 +120,8 @@ export function studentAcademicHistoryPath(
 
 export const MY_ACADEMIC_HISTORY_PATH = `${ROLE_HOME.STUDENT}/academic-history`;
 export const MY_TRANSCRIPT_PATH = `${ROLE_HOME.STUDENT}/transcript`;
+/** An advising student's accepted graduation plan (Req 114). */
+export const MY_GRADUATION_PLAN_PATH = `${ROLE_HOME.STUDENT}/graduation-plan`;
 export const MY_PREFERENCES_PATH = `${ROLE_HOME.STUDENT}/preferences`;
 /** An advising student's money: the wallet tab (#89) is the root. */
 export const MY_FINANCIALS_PATH = `${ROLE_HOME.STUDENT}/financials`;
@@ -129,7 +155,7 @@ export function studentListPath(role: Role) {
 export function studentPagePath(
   role: Role,
   studentId: string,
-  page?: "schedule",
+  page?: "schedule" | "schedule-history",
 ) {
   const root = `${studentListPath(role)}/${encodeURIComponent(studentId)}`;
   return page ? `${root}/${page}` : root;

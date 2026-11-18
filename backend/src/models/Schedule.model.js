@@ -17,6 +17,7 @@ const scheduleSchema = new mongoose.Schema(
      * @type {mongoose.Types.ObjectId}
      */
     extraHoursRevision: { type: Number, default: 0 },
+    processingVersion: { type: Number, default: 0 },
     reservedSlots: { type: [ref("SlotGroup")], default: [] },
     student: ref("User", true),
     /**
@@ -48,6 +49,12 @@ const scheduleSchema = new mongoose.Schema(
      * @type {embedded.ScheduleEntry[]}
      */
     entries: { type: [embedded.ScheduleEntry], default: [] },
+    /**
+     * The bachelor project added to this schedule and the season it will be taken in
+     * (SchemaPlan.md section 7.2); absent when there is none.
+     * @type {embedded.BachelorProject}
+     */
+    bachelorProject: embedded.BachelorProject,
     /**
      * The current state of the schedule in the workflow process.
      * @type {String}

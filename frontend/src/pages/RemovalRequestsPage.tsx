@@ -3,6 +3,7 @@ import * as React from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Highlight } from "@/components/Highlight";
 import { DateField } from "@/components/DateField";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
@@ -14,6 +15,7 @@ import {
   fetchRemovalRequests,
   REMOVAL_REASON_LABEL,
   RemovalStatusDialog,
+  RemovalStatusPill,
 } from "@/features/academic-history";
 import type { RemovalRequestRow } from "@/features/academic-history";
 import { getAdvisorOptions } from "@/features/advisor-management";
@@ -67,10 +69,12 @@ export function RemovalRequestsPage() {
       isRowHeader: true,
       cell: (request) => (
         <div className="min-w-0">
-          <span className="font-semibold">{request.student.fullName}</span>
+          <span className="font-semibold">
+            <Highlight text={request.student.fullName} search={q} />
+          </span>
           {request.student.studentId && (
             <p className="text-sm text-muted-foreground tabular-nums">
-              {request.student.studentId}
+              <Highlight text={request.student.studentId} search={q} />
             </p>
           )}
         </div>
@@ -80,11 +84,13 @@ export function RemovalRequestsPage() {
       key: "status",
       header: "Status",
       isCardAside: true,
-      cell: (request) => (
-        <RemovalStatusDialog request={request} onDecided={resource.reload} />
-      ),
+      cell: (request) => <RemovalStatusPill status={request.status} />,
     },
-    { key: "course", header: "Course", cell: (request) => request.course.code },
+    {
+      key: "course",
+      header: "Course",
+      cell: (request) => <Highlight text={request.course.code} search={q} />,
+    },
     {
       key: "reason",
       header: "Reason",
@@ -93,12 +99,29 @@ export function RemovalRequestsPage() {
     {
       key: "advisor",
       header: "Advisor",
-      cell: (request) => request.requestedBy?.fullName ?? "—",
-    },
+      cell: (request) =>
+        request.requestedBy ? (
+          <div className="min-w-0">
+            <Highlight text={request.requestedBy.fullName} search={q} />
+            <p className="text-sm text-muted-foreground">
+              <Highlight text={request.requestedBy.email} search={q} />
+            </p>
+          </div>
+        ) : (
+          "—"
+        ),    },
     {
       key: "submitted",
       header: "Submitted",
       cell: (request) => new Date(request.createdAt).toLocaleDateString(),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      isHeaderHidden: true,
+      cell: (request) => (
+        <RemovalStatusDialog request={request} onDecided={resource.reload} />
+      ),
     },
   ];
 
@@ -118,7 +141,7 @@ export function RemovalRequestsPage() {
         onSearch={setQ}
         debounceMs={300}
         searchLabel="Search removal requests"
-        placeholder="Student ID, course code, or advisor name or email"
+        placeholder="Student name or ID, course code, or advisor name or email"
         filters={{
           activeCount: [q, advisor, status, date].filter(Boolean).length,
           onClear: clear,
@@ -182,10 +205,6 @@ export function RemovalRequestsPage() {
               ) : undefined
             }
           >
-            <p className="px-5 pb-3 text-sm text-muted-foreground">
-              Select a request's status to approve or reject it, with an
-              optional response note.
-            </p>
             {requests.length === 0 ? (
               <ListEmptyState message="No removal requests match." />
             ) : (

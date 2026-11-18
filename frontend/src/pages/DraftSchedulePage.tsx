@@ -17,6 +17,7 @@ import {
 } from "@/features/schedule";
 import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useApiResource } from "@/hooks/useApiResource";
+import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useAuth } from "@/hooks/useAuth";
 
 const EDITABLE = new Set(["NOT_STARTED", "DRAFT", "REOPENED"]);
@@ -33,6 +34,7 @@ export function DraftSchedulePage() {
   );
   const creditHours = useApiResource(fetchCreditHours, studentId);
   const eligibility = useApiResource(fetchCourseEligibility, studentId);
+  const student = useApiResource(fetchDirectoryStudent, studentId);
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
   // For the loading / locked header below; the form has its own.
   const leave = useLeaveEditor(doneHref);
@@ -56,6 +58,14 @@ export function DraftSchedulePage() {
         <DraftScheduleForm
           options={options.state.data}
           studentId={studentId}
+          studentName={
+            student.state.status === "ready" ? student.state.data.fullName : undefined
+          }
+          studentInfo={
+            student.state.status === "ready"
+              ? `${student.state.data.studentProfile.major} · Semester ${student.state.data.studentProfile.currentSemester}`
+              : undefined
+          }
           entries={schedule?.entries ?? []}
           heldSlotIds={schedule?.reservedSlots ?? []}
           scheduledCourses={schedule?.courses ?? []}
@@ -85,11 +95,7 @@ export function DraftSchedulePage() {
               ? eligibility.state.data
               : null
           }
-          context={
-            <div className="shrink-0 rounded-xl border border-border bg-card p-4">
-              <StudentPreferencesView studentId={studentId} />
-            </div>
-          }
+          context={<StudentPreferencesView studentId={studentId} />}
         />
       </div>
     );

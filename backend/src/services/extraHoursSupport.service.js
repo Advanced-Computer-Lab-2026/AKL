@@ -63,13 +63,19 @@ const options = async (actor, studentId) => {
     },
     term,
     schedule,
-    allowance: R.allowance(student.studentProfile),
+    allowance: withProject(R.allowance(student.studentProfile), schedule),
     assessment,
     installments,
     offerings: offerings.filter((o) => o.course),
     slots,
   };
 };
+/** With a bachelor project the allowance is used up, so every course is extra hours (Req 60). */
+const withProject = (allowance, schedule) => ({
+  ...allowance,
+  standard: R.allowanceWithProject(allowance.standard, schedule),
+  hasBachelorProject: R.hasBachelorProject(schedule),
+});
 const assess = async (actor, studentId, body) => {
   if (actor.role !== E.Role.COORDINATOR)
     R.fail("Coordinator access required.", "FORBIDDEN", 403);

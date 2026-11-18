@@ -8,9 +8,10 @@ import {
   SETTLEMENT_STATUS_TONE,
 } from "../labels";
 import { formatEgp } from "../requestRules";
-import type { ExtraHoursRequestRow, Settlement } from "../types";
+import type { Detail, ExtraHoursRequestRow, Settlement } from "../types";
 import { CostBreakdownTable } from "./CostBreakdownTable";
 import { RequestHistoryDisclosure } from "./RequestHistoryDisclosure";
+import { GatewayActions } from "./GatewayActions";
 import { SettlementActions } from "./SettlementActions";
 import { SettlementSummary } from "./SettlementSummary";
 
@@ -26,6 +27,7 @@ interface ApprovedRequestCardProps {
   request: ExtraHoursRequestRow;
   /** Its payment or deferred charge; null until it is settled. */
   settlement: Settlement | null;
+  attempts?: Detail["attempts"];
   /** Called once the student settles it, so the list can reload. */
   onSettled: () => void;
 }
@@ -38,6 +40,7 @@ interface ApprovedRequestCardProps {
 export function ApprovedRequestCard({
   request,
   settlement,
+  attempts = [],
   onSettled,
 }: ApprovedRequestCardProps) {
   const isRejected = request.decision === "REJECTED";
@@ -76,13 +79,26 @@ export function ApprovedRequestCard({
         </p>
       )}
       <CostBreakdownTable items={request.items} />
-      {request.settlementStatus === "AWAITING_PAYMENT_CHOICE" && (
-        <SettlementActions
-          requestId={request._id}
-          amountCents={request.amountCents}
-          onSettled={onSettled}
-        />
-      )}
+      {request.decision === "APPROVED" &&
+        !settlement &&
+        ["AWAITING_PAYMENT_CHOICE", "FAILED", "CANCELLED"].includes(
+          request.settlementStatus,
+        ) && (
+          <SettlementActions
+            requestId={request._id}
+            amountCents={request.amountCents}
+            onSettled={onSettled}
+          />
+        )}
+      {request.decision === "APPROVED" &&
+        !settlement &&
+        request.settlementStatus === "PROCESSING" && (
+          <GatewayActions
+            requestId={request._id}
+            attempts={attempts}
+            onUpdated={onSettled}
+          />
+        )}
       {settlement && (
         <SettlementSummary
           requestId={request._id}

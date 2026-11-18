@@ -15,6 +15,8 @@ interface MarkReadyFormProps {
   validation: ResourceState<ScheduleValidation>;
   /** Called once the draft is ready, so the schedule can reload. */
   onMarked: () => void;
+  /** Renders without its own card, to sit inside the validation card. */
+  embedded?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function MarkReadyForm({
   studentId,
   validation,
   onMarked,
+  embedded = false,
 }: MarkReadyFormProps) {
   const { token } = useAuth();
   const { isSaving, submit } = useFormSubmit();
@@ -38,7 +41,7 @@ export function MarkReadyForm({
       : validation.status === "error"
         ? "The schedule couldn't be checked, so it can't be marked ready yet."
         : issueCount > 0
-          ? `Fix the ${issueCount} ${issueCount === 1 ? "issue" : "issues"} listed under Validation first.`
+          ? `Fix the ${issueCount} ${issueCount === 1 ? "issue" : "issues"} listed above first.`
           : null;
 
   const handleClick = () => {
@@ -57,35 +60,34 @@ export function MarkReadyForm({
     });
   };
 
-  return (
-    <SectionCard title="Release to the student" className="shrink-0">
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          Marks this draft Ready for Student Review. The student can then see
-          it read-only and request slot changes before it is processed. Every
-          required course needs its lecture, tutorial and lab slots, and no
-          validation issue may remain.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            onClick={handleClick}
-            disabled={isSaving || isBlocked}
-            aria-describedby={
-              blockedReason ? "mark-ready-blocked-reason" : undefined
-            }
+  const body = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          onClick={handleClick}
+          disabled={isSaving || isBlocked}
+          aria-describedby={
+            blockedReason ? "mark-ready-blocked-reason" : undefined
+          }
+        >
+          {isSaving ? "Marking…" : "Mark ready for student review"}
+        </Button>
+        {blockedReason && (
+          <p
+            id="mark-ready-blocked-reason"
+            className="text-sm text-muted-foreground"
           >
-            {isSaving ? "Marking…" : "Mark ready for student review"}
-          </Button>
-          {blockedReason && (
-            <p
-              id="mark-ready-blocked-reason"
-              className="text-sm text-muted-foreground"
-            >
-              {blockedReason}
-            </p>
-          )}
-        </div>
+            {blockedReason}
+          </p>
+        )}
       </div>
+    </div>
+  );
+  return embedded ? (
+    body
+  ) : (
+    <SectionCard title="Release to the student" className="shrink-0">
+      {body}
     </SectionCard>
   );
 }

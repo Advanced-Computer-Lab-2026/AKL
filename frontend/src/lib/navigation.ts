@@ -12,12 +12,13 @@ import {
   FileMinus,
   FileText,
   GraduationCap,
+  History,
   Layers,
   LayoutDashboard,
   MessageSquare,
+  Replace,
   SlidersHorizontal,
   UserCheck,
-  UserPlus,
   Users,
   Wallet,
 } from "lucide-react";
@@ -25,12 +26,16 @@ import {
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
   COORDINATOR_GRADUATION_PLANS_PATH,
+  COORDINATOR_SCHEDULE_HISTORY_PATH,
+  ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
+  MY_GRADUATION_PLAN_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
   MY_FINANCIALS_PATH,
+  slotChangesPath,
 } from "@/lib/routes";
 
 export interface NavItem {
@@ -43,6 +48,13 @@ export interface NavItem {
   advisingOnly?: boolean;
   /** Only shown to normal (not advising) students. */
   normalOnly?: boolean;
+  /** Makes this item a collapsible group; the group itself has no route. */
+  children?: readonly NavItem[];
+}
+
+/** Leaf links only, for the mobile nav which has no collapsibles. */
+export function flattenNavItems(items: readonly NavItem[]): NavItem[] {
+  return items.flatMap((item) => item.children ?? [item]);
 }
 
 /** The Administrator's academic terms list; new/edit pages live under it. */
@@ -68,6 +80,12 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     {
       label: "Academic history",
       to: MY_ACADEMIC_HISTORY_PATH,
+      icon: History,
+      advisingOnly: true,
+    },
+    {
+      label: "Graduation plan",
+      to: MY_GRADUATION_PLAN_PATH,
       icon: GraduationCap,
       advisingOnly: true,
     },
@@ -83,19 +101,33 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   ADVISOR: [
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
     { label: "Advising Students", to: "/advisor/students", icon: Users },
+    { label: "Slot Changes", to: slotChangesPath("ADVISOR"), icon: Replace },
     { label: "Graduation Plans", to: GRADUATION_PLANS_PATH, icon: GraduationCap },
     { label: "Messages", icon: MessageSquare },
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
     { label: "Students", to: "/coordinator/students", icon: Users },
-    { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },
-    { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
+    {
+      label: "Schedule",
+      icon: Calendar,
+      children: [
+        { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
+        { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
+        { label: "Schedule History", to: COORDINATOR_SCHEDULE_HISTORY_PATH, icon: History },
+      ],
+    },
+    {
+      label: "Requests",
+      icon: ClipboardList,
+      children: [
+        { label: "Course Removal", to: "/coordinator/removal-requests", icon: FileMinus },
+        { label: "Extra Hours", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
+        { label: "Slot Changes", to: slotChangesPath("COORDINATOR"), icon: Replace },
+      ],
+    },
     { label: "Graduation Plans", to: COORDINATOR_GRADUATION_PLANS_PATH, icon: GraduationCap },
-    { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },
-    { label: "Template Schedules", to: "/coordinator/schedule-templates", icon: CalendarRange },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
-    { label: "Assignment", to: "/coordinator/assignment", icon: UserPlus },
     { label: "Courses", icon: BookOpen },
     { label: "Messages", icon: MessageSquare },
   ],
@@ -105,6 +137,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Academic Terms", to: ADMIN_TERMS_ROUTE, icon: CalendarClock },
     { label: "Courses", to: ADMIN_COURSES_ROUTE, icon: BookOpen },
     { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE, icon: Layers },
+    { label: "Schedules", to: ADMIN_SCHEDULES_PATH, icon: History },
   ],
 };
 

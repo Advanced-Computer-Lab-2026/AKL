@@ -40,11 +40,7 @@ export interface HoursRequest {
   history: { action: string; note?: string; at: string }[];
 }
 export type ExtraHoursDecision =
-  | "PENDING"
-  | "APPROVED"
-  | "REJECTED"
-  | "WITHDRAWN"
-  | "CANCELLED";
+  "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "CANCELLED";
 export type SettlementOption = "NONE" | "WALLET" | "GATEWAY" | "INSTALLMENT";
 export type SettlementStatus =
   | "NOT_APPLICABLE"
@@ -107,7 +103,14 @@ export interface Settlement {
   reversedAt?: string;
 }
 export interface Detail {
-  request: HoursRequest;
+  request: Omit<
+    ExtraHoursRequestRow,
+    "student" | "requestedBy" | "decisionBy"
+  > & {
+    student: Person | string;
+    requestedBy: Person | string;
+    decisionBy?: Person | string | null;
+  };
   settlement: Settlement | null;
   attempts: { _id: string; status: string; createdAt: string }[];
 }
@@ -136,7 +139,12 @@ export interface Options {
   term: { _id: string; academicYear?: string; season: string };
   schedule: { workflowStatus: string; entries: Entry[] } | null;
   /** `standard` is already reduced on probation. */
-  allowance: { standard: number; probation: boolean };
+  /** `standard` is 0 while the schedule has a bachelor project: it uses the allowance up. */
+  allowance: {
+    standard: number;
+    probation: boolean;
+    hasBachelorProject?: boolean;
+  };
   /** The coordinator's graduation evidence for this term, if any. */
   assessment: { expectedGraduationDate: string | null } | null;
   offerings: OptionOffering[];

@@ -3,7 +3,13 @@ import { Info } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ResourceContent } from "@/components/ResourceContent";
+import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useClientPagination } from "@/hooks/useClientPagination";
 
@@ -59,7 +65,6 @@ const BASE_COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
   {
     key: "credits",
     header: "Credit hours",
-    className: "text-right tabular-nums",
     cell: (course) => course.creditHours,
   },
   {
@@ -122,13 +127,20 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
   );
-  const columns: readonly DataTableColumn<MandatoryCourse>[] = [
+  const { user } = useAuth();
+  const columnsFor = (advisorId: string | null) => [
     ...BASE_COLUMNS,
     {
       key: "removal",
       header: "Removal",
-      cell: (course) => (
-        <RemovalCell studentId={studentId} course={course} onChanged={reload} />
+      cell: (course: MandatoryCourse) => (
+        <RemovalCell
+          studentId={studentId}
+          course={course}
+          // Only the assigned advisor may request removals.
+          canRequest={user?.id === advisorId}
+          onChanged={reload}
+        />
       ),
     },
   ];
@@ -139,25 +151,36 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
       onRetry={reload}
       loadingLabel="Loading mandatory courses"
     >
-      {({ mandatoryCourses, totalCreditHours }) => (
+      {({ mandatoryCourses, totalCreditHours, advisorId }) => (
         <ListPanel
           title="Mandatory Courses"
           isTitleVisible={false}
-          description={`${mandatoryCourses.length} ${
-            mandatoryCourses.length === 1 ? "course" : "courses"
-          } · ${totalCreditHours} credit hours`}
+          description={
+            <span className="inline-flex items-center gap-2">
+              {mandatoryCourses.length}{" "}
+              {mandatoryCourses.length === 1 ? "course" : "courses"} ·{" "}
+              {totalCreditHours} credit hours
+              <Popover>
+                <PopoverTrigger
+                  openOnHover
+                  aria-label="About mandatory courses"
+                  className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Info aria-hidden="true" className="size-4" />
+                </PopoverTrigger>
+                <PopoverContent align="start" className="font-normal">
+                  Failed and unattended courses are mandatory unless a
+                  coordinator approves a removal request for them.
+                </PopoverContent>
+              </Popover>
+            </span>
+          }
         >
-          <p className="flex items-start gap-2 px-5 pb-3 text-sm text-muted-foreground">
-            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            Failed and unattended courses are mandatory unless a coordinator
-            approves a removal request for them.
-          </p>
-          {mandatoryCourses.length === 0 ? (
-            <p className="px-5 pb-5 text-muted-foreground">
-              No failed or unattended courses.
-            </p>
-          ) : (
-            <MandatoryTable courses={mandatoryCourses} columns={columns} />
+          {mandatoryCourses.length > 0 && (
+            <MandatoryTable
+              courses={mandatoryCourses}
+              columns={columnsFor(advisorId)}
+            />
           )}
         </ListPanel>
       )}
