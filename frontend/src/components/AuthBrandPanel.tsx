@@ -17,7 +17,14 @@ interface Block {
 
 const DAY_LABELS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"] as const;
 const SLOT_TIMES = ["8:15", "10:00", "11:45", "1:45", "3:45"] as const;
-const HUES: readonly Hue[] = ["sage", "lake", "apricot", "iris", "plum", "honey"];
+const HUES: readonly Hue[] = [
+  "sage",
+  "lake",
+  "apricot",
+  "iris",
+  "plum",
+  "honey",
+];
 
 const TOTAL_COLUMNS = DAY_LABELS.length; // 6
 const TOTAL_ROWS = SLOT_TIMES.length; // 5
@@ -147,7 +154,8 @@ const BLOCK_CLASSES =
 const todayColumn = () => [1, 2, 3, 4, 5, -1, 0][new Date().getDay()];
 
 function WeekBlocks() {
-  const { generation, currentBlocks, previousBlocks } = useRandomScheduleCycle();
+  const { generation, currentBlocks, previousBlocks } =
+    useRandomScheduleCycle();
   const [today] = React.useState(todayColumn);
 
   return (
@@ -260,8 +268,8 @@ export function AuthBrandPanel() {
         <Logo surface="sidebar" className="h-9 lg:h-16 xl:h-20" />
         <ArabicLogo surface="sidebar" className="h-9 lg:h-16 xl:h-20" />
       </div>
-      <p className="hidden max-w-md font-heading text-3xl leading-tight font-semibold text-balance lg:block xl:text-4xl">
-        Your whole semester, on one calm page.
+      <p className="hidden font-heading text-2xl leading-tight font-semibold whitespace-nowrap lg:block xl:text-3xl 2xl:text-4xl">
+        Schedule without the hassle.
       </p>
       <div
         aria-hidden="true"
