@@ -2,6 +2,7 @@
   "name": "akl",
   "private": true,
   "scripts": {
+    "dev:stripe": "concurrently --names api,web --prefix-colors blue,green --kill-others \"npm --prefix backend run dev:stripe\" \"npm:dev:frontend\"",
     "dev": "concurrently --names api,web --prefix-colors blue,green --kill-others-on-fail \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",

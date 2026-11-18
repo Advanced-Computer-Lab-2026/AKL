@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -25,11 +26,15 @@ export function MyExtraHoursView() {
           </div>
         ) : (
           <div className="flex flex-col gap-6">
-            {records.map(({ request, settlement }) => (
+            <Button variant="outline" onClick={reload}>
+              Refresh payment records
+            </Button>
+            {records.map(({ request, settlement, attempts }) => (
               <ApprovedRequestCard
                 key={request._id}
                 request={request}
                 settlement={settlement}
+                attempts={attempts}
                 onSettled={reload}
               />
             ))}

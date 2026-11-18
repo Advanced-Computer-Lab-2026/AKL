@@ -25,7 +25,6 @@ import {
   GroupByStudentTypeSection,
   PendingWorkTable,
   type BlockingParty,
-  type PendingRequestType,
   type PendingWorkDashboardApiResponse,
   type PendingWorkFilters,
   type StudentType,
@@ -50,9 +49,8 @@ export function CoordinatorDashboardPage() {
 
   const [searchInput, setSearchInput] = React.useState("");
 
-  const [data, setData] = React.useState<PendingWorkDashboardApiResponse | null>(
-    null,
-  );
+  const [data, setData] =
+    React.useState<PendingWorkDashboardApiResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -103,12 +101,12 @@ export function CoordinatorDashboardPage() {
 
   const hasActiveFilters = Boolean(
     filters.studentType ||
-      filters.workflowStatus ||
-      filters.blockingBy ||
-      filters.requestType ||
-      filters.advisorId ||
-      filters.onlyPendingWork ||
-      filters.q,
+    filters.workflowStatus ||
+    filters.blockingBy ||
+    filters.requestType ||
+    filters.advisorId ||
+    filters.onlyPendingWork ||
+    filters.q,
   );
 
   return (

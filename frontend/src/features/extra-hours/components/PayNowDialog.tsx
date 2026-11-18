@@ -1,16 +1,18 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
-import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { cn } from "@/lib/utils";
 
-import { fetchMyWalletBalance, settleExtraHoursRequest } from "../api";
+import {
+  fetchMyWalletBalance,
+  settleExtraHoursRequest,
+  startCardCheckout,
+} from "../api";
 import { formatEgp } from "../requestRules";
 
 interface PayOptionProps {
@@ -18,10 +20,19 @@ interface PayOptionProps {
   title: string;
   detail: React.ReactNode;
   isDisabled: boolean;
+  checked: boolean;
+  onChange: () => void;
 }
 
-/** One way to pay, as a radio card. Only the wallet can be chosen for now. */
-function PayOption({ id, title, detail, isDisabled }: PayOptionProps) {
+/** One way to pay, as a radio card. Card checkout is hosted by Stripe. */
+function PayOption({
+  id,
+  title,
+  detail,
+  isDisabled,
+  checked,
+  onChange,
+}: PayOptionProps) {
   return (
     <label
       htmlFor={id}
@@ -37,7 +48,8 @@ function PayOption({ id, title, detail, isDisabled }: PayOptionProps) {
         type="radio"
         name="pay-method"
         className="mt-1 size-4 shrink-0 accent-primary"
-        defaultChecked={!isDisabled}
+        checked={checked}
+        onChange={onChange}
         disabled={isDisabled}
       />
       <span className="flex flex-col gap-0.5">
@@ -66,10 +78,11 @@ function PayNowBody({
 }: PayNowBodyProps) {
   const { token } = useAuth();
   const wallet = useApiResource(fetchMyWalletBalance);
-  const { isSaving, error, submit } = useFormSubmit();
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [method, setMethod] = React.useState<"WALLET" | "GATEWAY">("GATEWAY");
   const amount = formatEgp(amountCents);
 
-  if (wallet.state.status === "loading") {
+  if (wallet.state.status === "loading" && method === "WALLET") {
     return <IconLoader label="Loading your wallet balance" size="sm" />;
   }
   // If the balance can't be read, the server still checks it when paying.
@@ -81,20 +94,29 @@ function PayNowBody({
     balanceCents === null ? 0 : Math.max(0, amountCents - balanceCents);
   const canUseWallet = shortCents === 0;
 
-  const pay = () => {
-    if (!token || !canUseWallet) return;
+  const pay = async () => {
+    if (!token || isSaving || (method === "WALLET" && !canUseWallet)) return;
+    setIsSaving(true);
     onBusyChange(true);
-    void submit(async () => {
-      try {
+    try {
+      if (method === "GATEWAY") {
+        const checkout = await startCardCheckout(token, requestId);
+        window.location.assign(checkout.checkoutUrl);
+      } else {
         await settleExtraHoursRequest(token, requestId, "WALLET");
-      } finally {
-        onBusyChange(false);
+        toast.success(
+          `Paid ${amount} from your wallet. Your extra hours are active.`,
+        );
+        onPaid();
       }
-      toast.success(
-        `Paid ${amount} from your wallet. Your extra hours are active.`,
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not start payment.",
       );
-      onPaid();
-    });
+    } finally {
+      setIsSaving(false);
+      onBusyChange(false);
+    }
   };
 
   return (
@@ -104,7 +126,9 @@ function PayNowBody({
         <PayOption
           id={`pay-wallet-${requestId}`}
           title="Wallet"
-          isDisabled={!canUseWallet}
+          isDisabled={!canUseWallet || isSaving}
+          checked={method === "WALLET"}
+          onChange={() => setMethod("WALLET")}
           detail={
             balanceCents === null
               ? "Your balance couldn't be loaded; it's checked when you pay."
@@ -116,20 +140,24 @@ function PayNowBody({
         <PayOption
           id={`pay-card-${requestId}`}
           title="Card"
-          isDisabled
-          detail="Card payment isn't available yet."
+          isDisabled={isSaving}
+          checked={method === "GATEWAY"}
+          onChange={() => setMethod("GATEWAY")}
+          detail="Continue to Stripe test checkout. No real money is charged."
         />
       </fieldset>
       <p className="text-muted-foreground">
         Your extra hours and courses are activated once the payment goes
         through.
       </p>
-      {error && <Alert>{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" disabled={isSaving} onClick={onCancel}>
           Cancel
         </Button>
-        <Button disabled={isSaving || !canUseWallet} onClick={pay}>
+        <Button
+          disabled={isSaving || (method === "WALLET" && !canUseWallet)}
+          onClick={pay}
+        >
           {isSaving ? "Paying…" : `Pay ${amount}`}
         </Button>
       </div>

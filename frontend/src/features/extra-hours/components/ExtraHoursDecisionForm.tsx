@@ -70,7 +70,12 @@ export function ExtraHoursDecisionForm({
         required
         maxLength={MAX_NOTE_LENGTH}
         value={note}
-        error={noteError ?? fieldErrors.note}
+        error={
+          noteError ??
+          (Array.isArray(fieldErrors.note)
+            ? fieldErrors.note.join(" ")
+            : fieldErrors.note)
+        }
         disabled={isSaving}
         onChange={(event) => setNote(event.target.value)}
       />
