@@ -16,6 +16,7 @@ import {
   Layers,
   LayoutDashboard,
   MessageSquare,
+  Replace,
   SlidersHorizontal,
   UserCheck,
   UserPlus,
@@ -34,6 +35,7 @@ import {
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
   MY_FINANCIALS_PATH,
+  slotChangesPath,
 } from "@/lib/routes";
 
 export interface NavItem {
@@ -86,6 +88,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
   ADVISOR: [
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
     { label: "Advising Students", to: "/advisor/students", icon: Users },
+    { label: "Slot Changes", to: slotChangesPath("ADVISOR"), icon: Replace },
     { label: "Graduation Plans", to: GRADUATION_PLANS_PATH, icon: GraduationCap },
     { label: "Messages", icon: MessageSquare },
   ],
@@ -94,6 +97,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Students", to: "/coordinator/students", icon: Users },
     { label: "Removal Requests", to: "/coordinator/removal-requests", icon: FileMinus },
     { label: "Extra-hours Requests", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
+    { label: "Slot Changes", to: slotChangesPath("COORDINATOR"), icon: Replace },
     { label: "Graduation Plans", to: COORDINATOR_GRADUATION_PLANS_PATH, icon: GraduationCap },
     { label: "Schedule History", to: COORDINATOR_SCHEDULE_HISTORY_PATH, icon: History },
     { label: "Group Schedules", to: "/coordinator/group-schedules", icon: CalendarDays },

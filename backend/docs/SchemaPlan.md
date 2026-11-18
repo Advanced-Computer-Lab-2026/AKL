@@ -617,7 +617,20 @@ All additions below are additive; existing documents remain valid. Money in thes
 
 Settlement adds the approved entries to an unprocessed schedule only once. Subsequent draft writes must retain active paid/deferred additions until cancellation. Approval alone never adds entries. Processing validates mandatory courses, prerequisites, published/eligible offerings, hours, slots, conflicts and capacity, and blocks unresolved extra-hours requests. Reservations and enrollment creation are atomic. Cancellation is coordinator-only and requires a reason and an unprocessed schedule (reopen first); paid charges refund once to wallet, deferred charges cancel without wallet credit. No email is sent by these flows.
 
-Graduation planning is owned by a separate feature; the coordinator assessment is an explicit integration record, not a guess from semester or GPA. Slot-change request storage has not landed; processing exposes a pending-request guard for integration with that feature. New APIs use existing `/api` prefix.
+Graduation planning is owned by a separate feature; the coordinator assessment is an explicit integration record, not a guess from semester or GPA. New APIs use existing `/api` prefix.
+
+### 7.1 Slot-change requests (Req 40-42 student side, Req 43-48 staff side)
+
+- `SlotChangeStatus` enum: `PENDING | APPROVED | REJECTED | WITHDRAWN`.
+- `slotChangeRequests` / SlotChangeRequest: an advising student's request to change ONE assigned lecture, tutorial or lab slot of the ready-for-review schedule.
+  - `student`: `ObjectId -> users` (required), `term`: `ObjectId -> academicTerms` (required), `schedule`: `ObjectId -> schedules` (required)
+  - `course`: `ObjectId -> courses` (required), `offering`: `ObjectId -> courseOfferings` (required), `slotType`: `SlotType` (required, the component)
+  - `currentSlot`: `ObjectId -> slotGroups` (required): the slot the student holds when asking; it identifies which of a course's slot fields is meant
+  - `note`: `String?` (the student's optional preference, max 1000)
+  - `status`: `SlotChangeStatus` = `PENDING`; `statusUpdatedAt`: `Date` (required, set on creation and on every transition)
+  - `replacementSlot`: `ObjectId -> slotGroups ?` (set only when approved), `responseNote`: `String?` (max 1000), `decidedBy`: `ObjectId -> users ?`, `decidedAt`: `Date?`
+  - Indexes: `{ term, status, createdAt: -1 }`, `{ student, term, createdAt: -1 }`, `{ schedule, status }`, and a unique partial `{ schedule, currentSlot }` where `status = PENDING` (one open request per held slot).
+  - Rules: the student side (Reqs 40-42) creates and withdraws; the staff side (Reqs 43-48) lists, searches, filters, compares and decides. An Advisor sees only requests of students they currently advise; a Coordinator sees all. A request is decided once: approval needs a replacement slot of the same offering and component, revalidated for seats and timetable clashes, and then the schedule entry and both slots' `assignedCount` change in one transaction (`schedules.reservedSlots` follows). Rejection changes nothing else. The schedule stays Ready for Student Review while requests are pending, and processing is blocked until none are `PENDING` (`advisingLifecycle.service.js`). Every decision is an `activityLogs` entry and a `SLOT_CHANGE_DECIDED` notification.
 
 Extra-hours settlement uses integer piastres; if a verified captured gateway payment can no longer be applied (deadline, eligibility or offering changed), it is refunded once to the student's wallet in the same transaction, the request is cancelled, and the reversal is recorded. Pending directory request type `EXTRA_HOURS` is derived from requests with `open=true`.
 

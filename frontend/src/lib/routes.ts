@@ -68,6 +68,27 @@ export function graduationPlanReviewPath(submissionId: string) {
   );
 }
 
+/** The Advisor's and Coordinator's slot-change requests (Reqs 43-48); a request opens under it. */
+export function slotChangesPath(role: StudentViewerRole) {
+  return `${ROLE_HOME[role]}/slot-changes`;
+}
+
+/** Route pattern for one slot-change request, for <Route path>. */
+export function slotChangeRequestRoute(role: StudentViewerRole) {
+  return `${slotChangesPath(role)}/:requestId`;
+}
+
+/** Link to one slot-change request. */
+export function slotChangeRequestPath(
+  role: StudentViewerRole,
+  requestId: string,
+) {
+  return slotChangeRequestRoute(role).replace(
+    ":requestId",
+    encodeURIComponent(requestId),
+  );
+}
+
 /** Link to one advising student's details. */
 export function advisingStudentDetailsPath(studentId: string) {
   return ADVISING_STUDENT_DETAILS_ROUTE.replace(

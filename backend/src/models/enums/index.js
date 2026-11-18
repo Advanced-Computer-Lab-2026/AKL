@@ -155,6 +155,8 @@ module.exports = Object.freeze({
     "CUSTOM",
   ]),
   RequestStatus: values(["PENDING", "APPROVED", "REJECTED"]),
+  // A student can also withdraw a pending slot-change request (Req 42).
+  SlotChangeStatus: values(["PENDING", "APPROVED", "REJECTED", "WITHDRAWN"]),
   MandatoryRemovalReason: values([
     "MAKEUP_ELIGIBILITY",
     "DEFERRAL_OVER_157_HOURS",

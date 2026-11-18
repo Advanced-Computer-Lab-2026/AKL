@@ -13,8 +13,10 @@
     "plan:decide": "node src/scripts/decideGraduationPlan.js",
     "test": "jest",
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
+    "seed:slot-changes": "node src/scripts/seedSlotChanges.js",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
     "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
+    "test:slot-changes": "node --test tests/slotChange.integration.cjs",
     "stripe:listen": "node src/scripts/stripeListen.js"
   },
   "keywords": [],

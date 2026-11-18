@@ -4,6 +4,7 @@ const R = require("./extraHoursRules.service");
 const { getCurrentTerm } = require("../utils/term");
 const { assertCoursesUnchanged, dropDraftPlanOnReopen } = require("./graduationPlanLock.service");
 const { notifyStudent } = require("./notification.service");
+const { countPendingForSchedule } = require("./slotChange.service");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
   const student = await R.studentFor(studentId, session);
@@ -20,14 +21,12 @@ const load = async (actor, studentId, session) => {
 const MAX_HOURS = 34;
 const C = R.IssueCategory;
 /**
- * Pre-processing slot-change requests. Their storage has not landed
- * (SchemaPlan.md section 7: "Slot-change request storage has not landed"), so
- * none can be pending yet and this returns 0. When that feature adds its
- * collection, count this schedule's PENDING requests here: processing is then
- * blocked by them with no other change. New requests must go through
- * `assertSlotChangeRequestAllowed` below.
+ * Pre-processing slot-change requests (SchemaPlan.md section 7.1): the schedule's PENDING ones
+ * block processing until an Advisor or Coordinator approves or rejects them
+ * (slotChange.service.js). New requests must go through `assertSlotChangeRequestAllowed` below.
  */
-const pendingSlotChangeRequests = async (/* schedule, session */) => 0;
+const pendingSlotChangeRequests = (schedule, session) =>
+  countPendingForSchedule(schedule, session);
 /**
  * The only window for a pre-processing slot-change request: an advising
  * schedule that is Ready for Student Review. Once processed (finalized), or
