@@ -1,7 +1,6 @@
-import "@fontsource-variable/noto-naskh-arabic";
-
 import * as React from "react";
 
+import { ArabicLogo } from "@/components/ArabicLogo";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
@@ -259,13 +258,7 @@ export function AuthBrandPanel() {
     <div className="flex flex-col gap-4 border-b border-sidebar-border bg-sidebar px-5 py-5 text-sidebar-foreground sm:px-8 lg:gap-10 lg:border-r lg:border-b-0 lg:p-10 xl:p-14">
       <div className="flex items-center justify-between gap-6">
         <Logo surface="sidebar" className="h-9 lg:h-16 xl:h-20" />
-        <span
-          lang="ar"
-          dir="rtl"
-          className="font-['Noto_Naskh_Arabic_Variable',serif] text-3xl leading-none font-semibold lg:text-6xl xl:text-7xl"
-        >
-          جدول
-        </span>
+        <ArabicLogo surface="sidebar" className="h-9 lg:h-16 xl:h-20" />
       </div>
       <p className="hidden max-w-md font-heading text-3xl leading-tight font-semibold text-balance lg:block xl:text-4xl">
         Your whole semester, on one calm page.
