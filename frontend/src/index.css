@@ -23,6 +23,8 @@
     --color-failed-foreground: var(--failed-foreground);
     --color-passed: var(--passed);
     --color-passed-foreground: var(--passed-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
     --font-heading: 'Fraunces Variable', Georgia, serif;
     --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -392,6 +394,9 @@
     /* Passed results: soft green here, the brand sage in dark mode. */
     --passed: var(--brand-pale-sage);
     --passed-foreground: var(--brand-espresso);
+    /* Success actions, e.g. "Pay now": the brand's sage in every palette. */
+    --success: var(--brand-sage);
+    --success-foreground: var(--brand-espresso);
     /* Logo dot: tan on light surfaces, sage on dark ones (brand guide, "The mark"). */
     --logo-dot: var(--brand-tan);
     --sidebar-logo-dot: var(--brand-sage);
