@@ -156,6 +156,7 @@ describe("GET /api/students/:studentId/mandatory-courses: content", () => {
       success: true,
       data: {
         student: { id: youssef._id, fullName: "Student 55-4321", studentId: "55-4321", major: "CS" },
+        advisorId: null,
         mandatoryCourses: [
           {
             courseId: "m2",

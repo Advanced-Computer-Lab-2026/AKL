@@ -15,12 +15,19 @@ import {
 interface RemovalCellProps {
   studentId: string;
   course: MandatoryCourse;
+  /** Only the student's assigned advisor may request (or resubmit) a removal. */
+  canRequest: boolean;
   /** Reloads the list after a request or a decision. */
   onChanged: () => void;
 }
 
 /** A course's removal state: advisors request it, coordinators decide a pending one. */
-export function RemovalCell({ studentId, course, onChanged }: RemovalCellProps) {
+export function RemovalCell({
+  studentId,
+  course,
+  canRequest,
+  onChanged,
+}: RemovalCellProps) {
   const { token, user } = useAuth();
   const { isSaving, submit } = useFormSubmit();
   const [isOpen, setIsOpen] = React.useState(false);
@@ -33,7 +40,9 @@ export function RemovalCell({ studentId, course, onChanged }: RemovalCellProps) 
         await decideMandatoryRemoval(token, studentId, request.id, decision);
       } catch (caught) {
         toast.error(
-          caught instanceof Error ? caught.message : "Could not save the decision.",
+          caught instanceof Error
+            ? caught.message
+            : "Could not save the decision.",
         );
         return;
       }
@@ -52,7 +61,11 @@ export function RemovalCell({ studentId, course, onChanged }: RemovalCellProps) 
         </span>
         {user?.role === "COORDINATOR" && (
           <div className="flex gap-2">
-            <Button size="sm" disabled={isSaving} onClick={() => decide("APPROVED")}>
+            <Button
+              size="sm"
+              disabled={isSaving}
+              onClick={() => decide("APPROVED")}
+            >
               Approve
             </Button>
             <Button
@@ -76,15 +89,20 @@ export function RemovalCell({ studentId, course, onChanged }: RemovalCellProps) 
           Last request rejected
         </span>
       )}
-      {user?.role === "ADVISOR" && (
+      {user?.role === "ADVISOR" && canRequest && (
         <>
           <Button size="sm" variant="outline" onClick={() => setIsOpen(true)}>
-            Request removal
+            {request?.status === "REJECTED"
+              ? "Resubmit request"
+              : "Request removal"}
           </Button>
           <RemovalRequestDialog
             key={course.courseId}
             studentId={studentId}
             course={course}
+            rejectedReason={
+              request?.status === "REJECTED" ? request.reason : undefined
+            }
             open={isOpen}
             onOpenChange={setIsOpen}
             onRequested={onChanged}

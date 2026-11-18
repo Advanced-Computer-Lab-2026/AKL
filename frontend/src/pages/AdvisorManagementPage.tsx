@@ -1,6 +1,7 @@
 import { SectionCard } from "@/components/SectionCard";
 import { AdvisorAddForm } from "@/features/advisor-management";
 import { AdvisorRemoveForm } from "@/features/advisor-management";
+import { StudentAssignmentPage } from "@/pages/StudentAssignmentPage";
 
 export function AdvisorManagementPage() {
   return (
@@ -23,6 +24,8 @@ export function AdvisorManagementPage() {
           <AdvisorRemoveForm />
         </SectionCard>
       </div>
+
+      <StudentAssignmentPage />
     </div>
   );
 }

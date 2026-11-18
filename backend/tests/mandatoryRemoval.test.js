@@ -25,7 +25,10 @@ const course = (courseId, courseCode, latestStatus, sitting) => ({
 });
 
 const setup = ({ hours = 100, mandatory }) => {
-  findAdvisingStudent.mockResolvedValue({ _id: STUDENT, studentProfile: { completedCreditHours: hours } });
+  findAdvisingStudent.mockResolvedValue({
+    _id: STUDENT,
+    studentProfile: { completedCreditHours: hours, advisorHistory: [{ advisor: { _id: ADVISOR._id } }] },
+  });
   getMandatoryCourses.mockResolvedValue({ mandatoryCourses: mandatory });
 };
 
@@ -40,6 +43,20 @@ beforeEach(() => {
   jest.spyOn(Schedule, "findOne").mockReturnValue({ select: () => ({ lean: async () => null }) });
   jest.spyOn(Schedule, "updateOne").mockResolvedValue({});
   jest.spyOn(Course, "find").mockReturnValue({ select: () => ({ lean: async () => [] }) });
+});
+
+describe("createRemovalRequest: only the assigned advisor", () => {
+  test("another advisor is refused, and so is any advisor once the assignment has ended", async () => {
+    setup({ mandatory: [course(MATH, "MATH 301", "FAILED", "REGULAR")] });
+    await rejectedWith(createRemovalRequest({ _id: ID(4) }, STUDENT, MATH, { reason: "MAKEUP_ELIGIBILITY" }), "NOT_ASSIGNED_ADVISOR");
+
+    findAdvisingStudent.mockResolvedValue({
+      _id: STUDENT,
+      studentProfile: { completedCreditHours: 100, advisorHistory: [{ advisor: { _id: ADVISOR._id }, endedAt: new Date() }] },
+    });
+    await rejectedWith(request(MATH, "MAKEUP_ELIGIBILITY"), "NOT_ASSIGNED_ADVISOR");
+    expect(MandatoryRemovalRequest.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("createRemovalRequest: makeup eligibility", () => {

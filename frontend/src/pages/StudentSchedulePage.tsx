@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -11,15 +12,19 @@ import {
   ReopenScheduleForm,
   ScheduleValidationCard,
   StudentScheduleView,
+  type ScheduleValidation,
+  type ScheduleView,
 } from "@/features/schedule";
 import { fetchDirectoryStudent } from "@/features/student-directory/api";
-import { useApiResource } from "@/hooks/useApiResource";
+import { useApiResource, type ResourceState } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { extraHoursRequestPath } from "@/lib/routes";
 
 interface ReviewPanelProps {
   studentId: string;
+  validation: ResourceState<ScheduleValidation>;
+  onRecheck: () => void;
   /** A draft (not yet released) can be marked ready. */
   canMarkReady: boolean;
   /** Ready for Student Review: can be processed. */
@@ -31,32 +36,70 @@ interface ReviewPanelProps {
 /** Validation issues, and the next step (mark ready / process) enabled only once there are none. */
 function ReviewPanel({
   studentId,
+  validation,
+  onRecheck,
   canMarkReady,
   canProcess,
   onChanged,
 }: ReviewPanelProps) {
-  const validation = useApiResource(fetchScheduleValidation, studentId);
-
   return (
     <>
       <ScheduleValidationCard
-        state={validation.state}
+        state={validation}
+        onRecheck={onRecheck}
+        footer={
+          canMarkReady ? (
+            <MarkReadyForm
+              embedded
+              studentId={studentId}
+              validation={validation}
+              onMarked={onChanged}
+            />
+          ) : canProcess ? (
+            <ProcessScheduleForm
+              embedded
+              studentId={studentId}
+              validation={validation}
+              onProcessed={onChanged}
+            />
+          ) : undefined
+        }
+      />
+    </>
+  );
+}
+
+interface ValidatedScheduleProps extends Omit<
+  ReviewPanelProps,
+  "validation" | "onRecheck"
+> {
+  schedule: ScheduleView;
+  actions: React.ReactNode;
+}
+
+/** The schedule with its credit hours, followed by the validation card. */
+function ValidatedSchedule({
+  schedule,
+  actions,
+  ...panel
+}: ValidatedScheduleProps) {
+  const validation = useApiResource(fetchScheduleValidation, panel.studentId);
+  return (
+    <>
+      <StudentScheduleView
+        schedule={schedule}
+        actions={actions}
+        hours={
+          validation.state.status === "ready"
+            ? validation.state.data.hours
+            : undefined
+        }
+      />
+      <ReviewPanel
+        {...panel}
+        validation={validation.state}
         onRecheck={validation.reload}
       />
-      {canMarkReady && (
-        <MarkReadyForm
-          studentId={studentId}
-          validation={validation.state}
-          onMarked={onChanged}
-        />
-      )}
-      {canProcess && (
-        <ProcessScheduleForm
-          studentId={studentId}
-          validation={validation.state}
-          onProcessed={onChanged}
-        />
-      )}
     </>
   );
 }
@@ -102,49 +145,55 @@ function ScheduleBody({
     (isDraft ||
       (state.status === "error" && state.code === "SCHEDULE_NOT_FOUND"));
 
+  const editActions = canEditDraft ? (
+    <>
+      {/* #83: only advisors submit extra-hours requests, for a draft. */}
+      {user?.role === "ADVISOR" && isDraft && (
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<Link to={extraHoursRequestPath(studentId)} />}
+        >
+          Request extra hours
+        </Button>
+      )}
+      <Button nativeButton={false} render={<Link to="edit" />}>
+        {isDraft ? "Edit draft" : "Create draft"}
+      </Button>
+    </>
+  ) : null;
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
-      {canEditDraft && (
-        <div className="flex flex-wrap justify-end gap-2">
-          {/* #83: only advisors submit extra-hours requests, for a draft. */}
-          {user?.role === "ADVISOR" && isDraft && (
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link to={extraHoursRequestPath(studentId)} />}
-            >
-              Request extra hours
-            </Button>
-          )}
-          <Button nativeButton={false} render={<Link to="edit" />}>
-            {isDraft ? "Edit draft" : "Create draft"}
-          </Button>
-        </div>
+      {/* No schedule yet, so there's no card to hold the button. */}
+      {!schedule && editActions && (
+        <div className="flex flex-wrap justify-end gap-2">{editActions}</div>
       )}
 
       {state.status === "loading" && <IconLoader label="Loading schedule" />}
-      {state.status === "ready" && (
-        <StudentScheduleView schedule={state.data} />
-      )}
+      {state.status === "ready" &&
+        (canValidate ? (
+          // Remounts (re-checks) when the workflow status changes, e.g. after marking ready.
+          <ValidatedSchedule
+            key={state.data.workflowStatus}
+            schedule={state.data}
+            actions={editActions}
+            studentId={studentId}
+            canMarkReady={canMarkReady}
+            canProcess={
+              state.data.workflowStatus === "READY_FOR_STUDENT_REVIEW"
+            }
+            onChanged={reload}
+          />
+        ) : (
+          <StudentScheduleView schedule={state.data} actions={editActions} />
+        ))}
       {state.status === "error" &&
         (state.code === "SCHEDULE_NOT_FOUND" ? (
           <Alert variant="info">{state.message}</Alert>
         ) : (
           <Alert>{state.message}</Alert>
         ))}
-
-      {canValidate && (
-        // Remounts (re-checks) when the workflow status changes, e.g. after marking ready.
-        <ReviewPanel
-          key={schedule.workflowStatus}
-          studentId={studentId}
-          canMarkReady={canMarkReady}
-          canProcess={
-            schedule.workflowStatus === "READY_FOR_STUDENT_REVIEW"
-          }
-          onChanged={reload}
-        />
-      )}
 
       {canReopen && (
         <ReopenScheduleForm studentId={studentId} onReopened={reload} />
