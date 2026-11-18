@@ -8,7 +8,7 @@
  * eligible when all the English courses are complete.
  */
 
-const { EnrollmentStatus } = require("../models/enums");
+const { CourseType, EnrollmentStatus } = require("../models/enums");
 
 /** The last semester whose courses must be complete. */
 const LAST_REQUIRED_SEMESTER = 6;
@@ -18,6 +18,53 @@ const MAX_OUTSTANDING_FAILED_COURSES = 2;
 
 /** The English courses on the requirement sheet's curriculum tab; all must be complete. */
 const ENGLISH_COURSE_CODES = Object.freeze(["AS 102", "SM 101", "CPS 402", "RPW 401"]);
+
+/** With the project a student may take at most this many core courses... */
+const MAX_CORE_WITH_PROJECT = 2;
+/** ...and at most this many humanities (Req 60: two core courses and two humanities, four in all). */
+const MAX_HUMANITIES_WITH_PROJECT = 2;
+
+const GERMAN_CODE = /^DE\s/i;
+const HUMANITIES_NAME = /^(seminar|introduction to management|project management)$/i;
+
+/**
+ * Humanities are German courses, Seminar, Introduction to Management and Project Management
+ * (Req 60), found by code and name because the catalogue only marks some of them HUMA.
+ *
+ * @param {{ code: string, name: string, courseType?: string }} course
+ */
+const isHumanitiesCourse = (course) =>
+  course.courseType === CourseType.HUMA ||
+  GERMAN_CODE.test(String(course.code ?? "")) ||
+  HUMANITIES_NAME.test(String(course.name ?? "").trim());
+
+/**
+ * What is wrong with the courses taken alongside the bachelor project: more than two core courses
+ * or more than two humanities (so never more than four courses). Everything that isn't a
+ * humanities course counts as core.
+ *
+ * @param {{ code: string, name: string, courseType?: string }[]} courses - Every course of the schedule.
+ * @returns {{ code: string, message: string }[]}
+ */
+const bachelorCourseIssues = (courses) => {
+  const humanities = courses.filter(isHumanitiesCourse);
+  const core = courses.filter((course) => !isHumanitiesCourse(course));
+  const codes = (list) => list.map((course) => course.code).join(", ");
+  const issues = [];
+  if (core.length > MAX_CORE_WITH_PROJECT) {
+    issues.push({
+      code: "BACHELOR_TOO_MANY_CORE",
+      message: `With the bachelor project a student may take at most ${MAX_CORE_WITH_PROJECT} core courses; this schedule has ${core.length} (${codes(core)}).`,
+    });
+  }
+  if (humanities.length > MAX_HUMANITIES_WITH_PROJECT) {
+    issues.push({
+      code: "BACHELOR_TOO_MANY_HUMANITIES",
+      message: `With the bachelor project a student may take at most ${MAX_HUMANITIES_WITH_PROJECT} humanities courses; this schedule has ${humanities.length} (${codes(humanities)}).`,
+    });
+  }
+  return issues;
+};
 
 /**
  * How a student stands in one course: PASSED once any attempt passed; FAILED when there is a failed
@@ -117,7 +164,11 @@ const assessBachelorEligibility = ({ requiredCourses, englishCourses, statusesBy
 module.exports = {
   ENGLISH_COURSE_CODES,
   LAST_REQUIRED_SEMESTER,
+  MAX_CORE_WITH_PROJECT,
+  MAX_HUMANITIES_WITH_PROJECT,
   MAX_OUTSTANDING_FAILED_COURSES,
   assessBachelorEligibility,
+  bachelorCourseIssues,
+  isHumanitiesCourse,
   outcomeOf,
 };

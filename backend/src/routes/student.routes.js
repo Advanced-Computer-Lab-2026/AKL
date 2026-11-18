@@ -24,6 +24,8 @@ const schedulingPreferenceViewController = require("../controllers/schedulingPre
 const mandatoryCoursesController = require("../controllers/mandatoryCourses.controller");
 const creditHoursController = require("../controllers/creditHours.controller");
 const advisingSummaryController = require("../controllers/advisingSummary.controller");
+const bachelorProjectController = require("../controllers/bachelorProject.controller");
+const { setBachelorProjectSchema } = require("../validators/bachelorProject.validator");
 const walletController = require("../controllers/wallet.controller");
 const probationWarningController = require("../controllers/probationWarning.controller");
 const coordinatorDashboardController = require("../controllers/coordinatorDashboard.controller");
@@ -205,6 +207,37 @@ router.get(
   authenticate,
   requireRole(Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR),
   advisingSummaryController.getAdvisingSummary,
+);
+
+/**
+ * Req 60: the bachelor project on an advising student's schedule.
+ * GET  /api/students/:studentId/bachelor-project: the project (or null), eligibility with what is
+ *   missing, the season options and whether it can change now.
+ * PUT  /api/students/:studentId/bachelor-project { season: "WINTER" | "SPRING" }: add it, or change
+ *   its season, for an eligible student while the schedule is a draft.
+ * DELETE the same path: take it off (while a draft).
+ * Allowed: active ADVISOR, COORDINATOR. Errors: 400 INVALID_STUDENT_ID / VALIDATION_ERROR, 403,
+ * 404 STUDENT_NOT_FOUND / NO_BACHELOR_PROJECT, 409 NOT_ELIGIBLE / INVALID_WORKFLOW_STATE /
+ * ADVISING_CLOSED.
+ */
+router.get(
+  "/:studentId/bachelor-project",
+  authenticate,
+  requireRole(...advisingStaff),
+  bachelorProjectController.getBachelorProject,
+);
+router.put(
+  "/:studentId/bachelor-project",
+  authenticate,
+  requireRole(...advisingStaff),
+  validate(setBachelorProjectSchema),
+  bachelorProjectController.setBachelorProject,
+);
+router.delete(
+  "/:studentId/bachelor-project",
+  authenticate,
+  requireRole(...advisingStaff),
+  bachelorProjectController.removeBachelorProject,
 );
 
 /**
