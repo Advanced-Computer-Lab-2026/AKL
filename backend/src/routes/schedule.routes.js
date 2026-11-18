@@ -70,6 +70,18 @@ router.get("/schedules/options", requireRole(Role.ADVISOR, Role.COORDINATOR), as
  * Coordinator/admin audit history for processed and reopened advising schedules.
  */
 router.get(
+  "/schedules/history/export/csv",
+  requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
+  validate(scheduleHistoryQuerySchema, "query"),
+  asyncHandler(controller.exportScheduleHistoryCsv),
+);
+router.get(
+  "/schedules/history/export",
+  requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
+  validate(scheduleHistoryQuerySchema, "query"),
+  asyncHandler(controller.exportScheduleHistory),
+);
+router.get(
   "/schedules/history",
   requireRole(Role.COORDINATOR, Role.ADMINISTRATOR),
   validate(scheduleHistoryQuerySchema, "query"),
