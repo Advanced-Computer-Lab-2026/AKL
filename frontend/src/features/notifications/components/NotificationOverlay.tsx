@@ -117,12 +117,15 @@ export function NotificationOverlay({
               return (
                 <li
                   key={n._id}
-                  className="group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 rounded-xl px-3 transition-colors cursor-pointer"
+                  className={cn(
+                    "group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer",
+                    "border-l-4 pl-2.5 pr-3 rounded-r-xl",
+                    !n.isRead ? "border-l-primary" : "border-l-transparent",
+                  )}
                   onClick={() => void handleOpenItem(n)}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="size-2 shrink-0 rounded-full bg-primary" />
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",

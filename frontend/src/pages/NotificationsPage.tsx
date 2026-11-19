@@ -197,7 +197,7 @@ export function NotificationsPage() {
                   message="You don't have any notifications yet."
                 />
               ) : (
-                <ul className="divide-y divide-border px-5">
+                <ul className="divide-y divide-border">
                   {items.map((notification) => (
                     <NotificationRow
                       key={notification._id}

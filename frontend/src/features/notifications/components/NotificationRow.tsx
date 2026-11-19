@@ -35,15 +35,14 @@ export function NotificationRow({
   };
 
   return (
-    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
+    <li
+      className={cn(
+        "flex flex-col gap-3 py-4 pl-4 pr-5 sm:flex-row sm:items-start sm:justify-between border-l-4 transition-colors",
+        !n.isRead ? "border-l-primary" : "border-l-transparent",
+      )}
+    >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          {!n.isRead && (
-            <span
-              aria-label="Unread"
-              className="size-2 shrink-0 rounded-full bg-primary"
-            />
-          )}
           <span
             className={cn(
               "rounded-full px-2.5 py-0.5 text-xs font-medium",
