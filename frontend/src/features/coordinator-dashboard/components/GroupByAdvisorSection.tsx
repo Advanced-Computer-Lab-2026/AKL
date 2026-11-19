@@ -4,18 +4,19 @@ import { cn } from "@/lib/utils";
 import type { AdvisorBreakdownItem } from "../types";
 
 interface GroupByAdvisorSectionProps {
-  advisors: AdvisorBreakdownItem[];
+  advisors?: AdvisorBreakdownItem[];
   activeAdvisorId?: string[] | string;
   onSelectAdvisor: (advisorId: string) => void;
 }
 
 export function GroupByAdvisorSection({
-  advisors,
+  advisors = [],
   activeAdvisorId,
   onSelectAdvisor,
 }: GroupByAdvisorSectionProps) {
-  const unassigned = advisors.find((a) => a.advisorId === "UNASSIGNED");
-  const assignedList = advisors.filter((a) => a.advisorId !== "UNASSIGNED");
+  const safeAdvisors = advisors ?? [];
+  const unassigned = safeAdvisors.find((a) => a.advisorId === "UNASSIGNED");
+  const assignedList = safeAdvisors.filter((a) => a.advisorId !== "UNASSIGNED");
 
   const isAdvisorActive = (id: string) =>
     Array.isArray(activeAdvisorId)

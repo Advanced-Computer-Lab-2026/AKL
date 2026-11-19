@@ -22,7 +22,7 @@ export function GroupByStudentTypeSection({
   activeBlockingBy,
   onFilterChange,
 }: GroupByStudentTypeSectionProps) {
-  const { NORMAL, ADVISING } = data;
+  const { NORMAL, ADVISING } = data ?? {};
 
   const isTypeActive = (type: StudentType) =>
     Array.isArray(activeStudentType)
@@ -96,7 +96,7 @@ export function GroupByStudentTypeSection({
         title="Normal Students"
         aside={
           <span className="rounded-full bg-pill px-3 py-1 font-heading text-sm font-semibold text-pill-foreground">
-            {NORMAL.total} total
+            {NORMAL?.total ?? 0} total
           </span>
         }
       >
@@ -120,7 +120,7 @@ export function GroupByStudentTypeSection({
                 Open Swaps
               </span>
               <span className="font-heading text-2xl font-bold text-pill-urgent-foreground">
-                {NORMAL.openSwapsCount}
+                {NORMAL?.openSwapsCount ?? 0}
               </span>
               <span className="text-xs text-muted-foreground">
                 Awaiting match / action
@@ -141,7 +141,7 @@ export function GroupByStudentTypeSection({
                 Completed Swaps
               </span>
               <span className="font-heading text-2xl font-bold text-passed-foreground">
-                {NORMAL.completedSwapsCount}
+                {NORMAL?.completedSwapsCount ?? 0}
               </span>
               <span className="text-xs text-muted-foreground">
                 Finalized swaps
@@ -162,7 +162,7 @@ export function GroupByStudentTypeSection({
                 Standard Assigned
               </span>
               <span className="font-heading text-2xl font-bold">
-                {NORMAL.statusBreakdown.SCHEDULE_ASSIGNED ?? 0}
+                {NORMAL?.statusBreakdown?.SCHEDULE_ASSIGNED ?? 0}
               </span>
               <span className="text-xs text-muted-foreground">
                 Active schedule
@@ -180,7 +180,7 @@ export function GroupByStudentTypeSection({
                 isStatusActive("NO_SCHEDULE") && "bg-muted font-bold text-foreground",
               )}
             >
-              No schedule ({NORMAL.statusBreakdown.NO_SCHEDULE ?? 0})
+              No schedule ({NORMAL?.statusBreakdown?.NO_SCHEDULE ?? 0})
             </button>
             <button
               type="button"
@@ -191,7 +191,7 @@ export function GroupByStudentTypeSection({
                   "bg-muted font-bold text-foreground",
               )}
             >
-              Withdrawn ({NORMAL.statusBreakdown.SWAP_WITHDRAWN ?? 0})
+              Withdrawn ({NORMAL?.statusBreakdown?.SWAP_WITHDRAWN ?? 0})
             </button>
             <button
               type="button"
@@ -202,7 +202,7 @@ export function GroupByStudentTypeSection({
                   "bg-muted font-bold text-foreground",
               )}
             >
-              Expired ({NORMAL.statusBreakdown.SWAP_EXPIRED ?? 0})
+              Expired ({NORMAL?.statusBreakdown?.SWAP_EXPIRED ?? 0})
             </button>
           </div>
         </div>
@@ -213,7 +213,7 @@ export function GroupByStudentTypeSection({
         title="Advising Students Lifecycle"
         aside={
           <span className="rounded-full bg-pill px-3 py-1 font-heading text-sm font-semibold text-pill-foreground">
-            {ADVISING.total} total
+            {ADVISING?.total ?? 0} total
           </span>
         }
       >
@@ -228,37 +228,37 @@ export function GroupByStudentTypeSection({
               {
                 stage: "draft",
                 label: "1. Draft",
-                count: ADVISING.lifecyclePipeline.draft,
+                count: ADVISING?.lifecyclePipeline?.draft ?? 0,
                 hint: "Draft / Reopened",
               },
               {
                 stage: "review",
                 label: "2. Review",
-                count: ADVISING.lifecyclePipeline.review,
+                count: ADVISING?.lifecyclePipeline?.review ?? 0,
                 hint: "Student Review",
               },
               {
                 stage: "changeRequest",
                 label: "3. Slot Change",
-                count: ADVISING.lifecyclePipeline.changeRequest,
+                count: ADVISING?.lifecyclePipeline?.changeRequest ?? 0,
                 hint: "Change Requested",
               },
               {
                 stage: "approval",
                 label: "4. Approval",
-                count: ADVISING.lifecyclePipeline.approval,
+                count: ADVISING?.lifecyclePipeline?.approval ?? 0,
                 hint: "Pending Coordinator",
               },
               {
                 stage: "settlement",
                 label: "5. Settlement",
-                count: ADVISING.lifecyclePipeline.settlement,
+                count: ADVISING?.lifecyclePipeline?.settlement ?? 0,
                 hint: "Payment / Deferred",
               },
               {
                 stage: "processing",
                 label: "6. Processed",
-                count: ADVISING.lifecyclePipeline.processing,
+                count: ADVISING?.lifecyclePipeline?.processing ?? 0,
                 hint: "Ready / Processed",
               },
             ].map(({ stage, label, count, hint }) => (
@@ -267,7 +267,7 @@ export function GroupByStudentTypeSection({
                 type="button"
                 onClick={() =>
                   onFilterChange({
-                    studentType: "ADVISING",
+                    studentType: ["ADVISING"],
                   })
                 }
                 className="flex flex-col rounded-lg border border-border bg-card/60 p-2 text-left transition hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-ring"
@@ -293,25 +293,25 @@ export function GroupByStudentTypeSection({
                 {
                   by: "COORDINATOR" as BlockingParty,
                   label: "Coordinator",
-                  count: ADVISING.blockedBy.COORDINATOR ?? 0,
+                  count: ADVISING?.blockedBy?.COORDINATOR ?? 0,
                   className: "bg-pill-urgent text-pill-urgent-foreground",
                 },
                 {
                   by: "ADVISOR" as BlockingParty,
                   label: "Advisor",
-                  count: ADVISING.blockedBy.ADVISOR ?? 0,
+                  count: ADVISING?.blockedBy?.ADVISOR ?? 0,
                   className: "bg-pill text-pill-foreground",
                 },
                 {
                   by: "STUDENT" as BlockingParty,
                   label: "Student",
-                  count: ADVISING.blockedBy.STUDENT ?? 0,
+                  count: ADVISING?.blockedBy?.STUDENT ?? 0,
                   className: "bg-pill text-pill-foreground",
                 },
                 {
                   by: "FINANCE" as BlockingParty,
                   label: "Finance",
-                  count: ADVISING.blockedBy.FINANCE ?? 0,
+                  count: ADVISING?.blockedBy?.FINANCE ?? 0,
                   className: "bg-pill text-pill-foreground",
                 },
               ].map(({ by, label, count, className }) => (

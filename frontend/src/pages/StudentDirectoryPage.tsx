@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { X } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
@@ -20,6 +20,7 @@ import {
   countActiveDirectoryFilters,
   EMPTY_DIRECTORY_FILTERS,
   filterDirectoryStudents,
+  type DirectoryArrayFilterKey,
   type DirectoryFilters,
 } from "@/features/student-directory/filters";
 import { cn } from "@/lib/utils";
@@ -85,37 +86,6 @@ export function StudentDirectoryPage() {
     resetPage();
   }, [parseParams, resetPage]);
 
-  const syncParamsToUrl = (newFilters: DirectoryFilters, newSearch: string) => {
-    const nextParams = new URLSearchParams();
-    if (newSearch.trim()) nextParams.set("q", newSearch.trim());
-    if (newFilters.onlyPendingWork) nextParams.set("onlyPendingWork", "true");
-    if (newFilters.studentType.length)
-      nextParams.set("studentType", newFilters.studentType.join(","));
-    if (newFilters.assignedAdvisor.length)
-      nextParams.set("assignedAdvisor", newFilters.assignedAdvisor.join(","));
-    if (newFilters.major.length)
-      nextParams.set("major", newFilters.major.join(","));
-    if (newFilters.currentSemester.length)
-      nextParams.set("currentSemester", newFilters.currentSemester.join(","));
-    if (newFilters.academicStanding.length)
-      nextParams.set("academicStanding", newFilters.academicStanding.join(","));
-    if (newFilters.workflowStatus.length)
-      nextParams.set("workflowStatus", newFilters.workflowStatus.join(","));
-    if (newFilters.blockingStep.length)
-      nextParams.set("blockingStep", newFilters.blockingStep.join(","));
-    if (newFilters.accountStatus.length)
-      nextParams.set("accountStatus", newFilters.accountStatus.join(","));
-    setSearchParams(nextParams, { replace: true });
-  };
-
-  // Synchronize state when URL query parameters change (e.g. navigation from dashboard)
-  React.useEffect(() => {
-    const { q, parsedFilters } = parseParams();
-    setSearchTerm(q);
-    setFilters(parsedFilters);
-    resetPage();
-  }, [parseParams, resetPage]);
-
   const syncParamsToUrl = (
     newFilters: DirectoryFilters,
     newSearch: string,
@@ -149,7 +119,7 @@ export function StudentDirectoryPage() {
     resetPage();
   };
 
-  const changeFilter = (field: keyof DirectoryFilters, value: string[]) => {
+  const changeFilter = (field: DirectoryArrayFilterKey, value: string[]) => {
     const next = { ...filters, [field]: value };
     setFilters(next);
     syncParamsToUrl(next, searchTerm);
@@ -164,10 +134,10 @@ export function StudentDirectoryPage() {
   };
 
   const removeArrayFilterItem = (
-    field: keyof DirectoryFilters,
+    field: DirectoryArrayFilterKey,
     item: string,
   ) => {
-    const current = (filters[field] as string[]) || [];
+    const current = filters[field] || [];
     const nextList = current.filter((x) => x !== item);
     const updated = { ...filters, [field]: nextList };
     setFilters(updated);
@@ -253,7 +223,7 @@ export function StudentDirectoryPage() {
               </button>
             </span>
           )}
-          {filters.studentType.map((type) => (
+          {filters.studentType?.map((type) => (
             <span
               key={type}
               className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
@@ -269,137 +239,7 @@ export function StudentDirectoryPage() {
               </button>
             </span>
           ))}
-          {filters.workflowStatus.map((status) => (
-            <span
-              key={status}
-              className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
-            >
-              Status: <strong>{status}</strong>
-              <button
-                type="button"
-                onClick={() => removeArrayFilterItem("workflowStatus", status)}
-                className="hover:text-destructive"
-                aria-label={`Remove workflow status ${status}`}
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-          {filters.blockingStep.map((step) => (
-            <span
-              key={step}
-              className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
-            >
-              Blocking: <strong>{step}</strong>
-              <button
-                type="button"
-                onClick={() => removeArrayFilterItem("blockingStep", step)}
-                className="hover:text-destructive"
-                aria-label={`Remove blocking step ${step}`}
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-          {filters.assignedAdvisor.map((adv) => {
-            const advisorObj = state.advisors.find((a) => a.id === adv);
-            const advisorLabel =
-              advisorObj?.fullName ||
-              (adv === "__UNASSIGNED__" || adv === "UNASSIGNED"
-                ? "Unassigned"
-                : adv);
-            return (
-              <span
-                key={adv}
-                className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
-              >
-                Advisor: <strong>{advisorLabel}</strong>
-                <button
-                  type="button"
-                  onClick={() => removeArrayFilterItem("assignedAdvisor", adv)}
-                  className="hover:text-destructive"
-                  aria-label={`Remove advisor filter ${advisorLabel}`}
-                >
-                  <X className="size-3" />
-                </button>
-              </span>
-            );
-          })}
-          {filters.major.map((m) => (
-            <span
-              key={m}
-              className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
-            >
-              Major: <strong>{m}</strong>
-              <button
-                type="button"
-                onClick={() => removeArrayFilterItem("major", m)}
-                className="hover:text-destructive"
-                aria-label={`Remove major ${m}`}
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-          {searchTerm.trim() && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5">
-              Search: <strong>"{searchTerm.trim()}"</strong>
-              <button
-                type="button"
-                onClick={() => changeSearch("")}
-                className="hover:text-destructive"
-                aria-label="Clear search text"
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={clearAll}
-            className="ml-auto flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Clear all filters
-          </button>
-        </div>
-      )}
-
-      {/* Active Filter Indicators */}
-      {isFiltering && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 text-xs">
-          <span className="font-semibold text-muted-foreground">
-            Active filters:
-          </span>
-          {filters.onlyPendingWork && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5">
-              <strong>Only pending work</strong>
-              <button
-                type="button"
-                onClick={removeOnlyPending}
-                className="hover:text-destructive"
-                aria-label="Remove only pending work filter"
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          )}
-          {filters.studentType.map((type) => (
-            <span
-              key={type}
-              className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
-            >
-              Type: <strong>{type}</strong>
-              <button
-                type="button"
-                onClick={() => removeArrayFilterItem("studentType", type)}
-                className="hover:text-destructive"
-                aria-label={`Remove student type ${type}`}
-              >
-                <X className="size-3" />
-              </button>
-            </span>
-          ))}
-          {filters.workflowStatus.map((status) => (
+          {filters.workflowStatus?.map((status) => (
             <span
               key={status}
               className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
@@ -417,7 +257,7 @@ export function StudentDirectoryPage() {
               </button>
             </span>
           ))}
-          {filters.blockingStep.map((step) => (
+          {filters.blockingStep?.map((step) => (
             <span
               key={step}
               className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
@@ -433,8 +273,9 @@ export function StudentDirectoryPage() {
               </button>
             </span>
           ))}
-          {filters.assignedAdvisor.map((adv) => {
-            const advisorObj = state.advisors.find((a) => a.id === adv);
+          {filters.assignedAdvisor?.map((adv) => {
+            const advisors = state.status === "ready" ? state.advisors : [];
+            const advisorObj = advisors.find((a) => a.id === adv);
             const advisorLabel =
               advisorObj?.fullName ||
               (adv === "__UNASSIGNED__" || adv === "UNASSIGNED"
@@ -457,7 +298,7 @@ export function StudentDirectoryPage() {
               </span>
             );
           })}
-          {filters.major.map((m) => (
+          {filters.major?.map((m) => (
             <span
               key={m}
               className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"

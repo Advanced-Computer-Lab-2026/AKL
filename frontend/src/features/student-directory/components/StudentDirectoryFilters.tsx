@@ -1,14 +1,14 @@
 import { MultiSelectField } from "@/components/MultiSelectField";
 import type { AdvisorOption, DirectoryStudent } from "../api";
 import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
-import type { DirectoryFilters } from "../filters";
+import type { DirectoryArrayFilterKey, DirectoryFilters } from "../filters";
 
 interface StudentDirectoryFiltersProps {
   students: DirectoryStudent[];
   /** Every advisor from the database. */
   advisors: readonly AdvisorOption[];
   value: DirectoryFilters;
-  onChange: (field: keyof DirectoryFilters, value: string[]) => void;
+  onChange: (field: DirectoryArrayFilterKey, value: string[]) => void;
 }
 
 interface FilterOption {
@@ -17,7 +17,7 @@ interface FilterOption {
 }
 
 interface FilterSelectProps {
-  id: keyof DirectoryFilters;
+  id: DirectoryArrayFilterKey;
   label: string;
   value: string[];
   options: FilterOption[];
@@ -50,21 +50,26 @@ function uniqueOptions(values: string[], format: (value: string) => string) {
 }
 
 export function StudentDirectoryFilters({
-  students,
-  advisors: allAdvisors,
+  students = [],
+  advisors: allAdvisors = [],
   value,
   onChange,
 }: StudentDirectoryFiltersProps) {
+  const safeStudents = students ?? [];
+  const safeAdvisors = allAdvisors ?? [];
+
   // Every advisor from the database, plus any seen in the list (so none is missing).
   const advisors = new Map<string, { fullName: string; isRemoved: boolean }>();
-  for (const advisor of allAdvisors) {
-    advisors.set(advisor.id, {
-      fullName: advisor.fullName,
-      isRemoved: advisor.isRemoved,
-    });
+  for (const advisor of safeAdvisors) {
+    if (advisor?.id) {
+      advisors.set(advisor.id, {
+        fullName: advisor.fullName,
+        isRemoved: advisor.isRemoved,
+      });
+    }
   }
-  for (const student of students) {
-    const advisor = student.studentProfile.assignedAdvisor;
+  for (const student of safeStudents) {
+    const advisor = student?.studentProfile?.assignedAdvisor;
     if (advisor && !advisors.has(advisor.id)) {
       advisors.set(advisor.id, {
         fullName: advisor.fullName,
@@ -90,16 +95,18 @@ export function StudentDirectoryFilters({
   // Just the numbers (1, 2, 4, 5), read from the students themselves.
   const semesterOptions = [
     ...new Set(
-      students.map((student) => student.studentProfile.currentSemester),
+      safeStudents
+        .map((student) => student?.studentProfile?.currentSemester)
+        .filter((sem): sem is number => typeof sem === "number"),
     ),
   ]
     .sort((left, right) => left - right)
     .map((semester) => ({ value: String(semester), label: String(semester) }));
 
   const blockingSteps = uniqueOptions(
-    students
-      .map((student) => student.studentProfile.blockingStep?.text)
-      .filter((step): step is string => step !== undefined),
+    safeStudents
+      .map((student) => student?.studentProfile?.blockingStep?.text)
+      .filter((step): step is string => Boolean(step)),
     (text) => text,
   );
 
@@ -127,7 +134,9 @@ export function StudentDirectoryFilters({
         label="Major"
         value={value.major}
         options={uniqueOptions(
-          students.map((student) => student.studentProfile.major),
+          safeStudents
+            .map((student) => student?.studentProfile?.major)
+            .filter((m): m is string => Boolean(m)),
           formatDirectoryMajor,
         )}
         onChange={(next) => onChange("major", next)}
@@ -154,7 +163,9 @@ export function StudentDirectoryFilters({
         label="Workflow status"
         value={value.workflowStatus}
         options={uniqueOptions(
-          students.map((student) => student.studentProfile.workflowStatus),
+          safeStudents
+            .map((student) => student?.studentProfile?.workflowStatus)
+            .filter((st): st is string => Boolean(st)),
           formatDirectoryLabel,
         )}
         onChange={(next) => onChange("workflowStatus", next)}

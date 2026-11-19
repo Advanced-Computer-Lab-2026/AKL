@@ -122,6 +122,9 @@ export function PendingWorkTable({
       key: "blockingStep",
       header: "Blocking Step",
       cell: (row) => {
+        if (!row.blockingStep?.by) {
+          return <span className="text-xs text-muted-foreground">None</span>;
+        }
         const partyMeta = BLOCKING_PARTY_META[row.blockingStep.by] || {
           label: row.blockingStep.by,
           badgeClass: "bg-pill text-pill-foreground",
@@ -149,7 +152,7 @@ export function PendingWorkTable({
       key: "requests",
       header: "Requests Awaiting Action",
       cell: (row) => {
-        if (!row.pendingRequests.length) {
+        if (!row.pendingRequests?.length) {
           return <span className="text-xs text-muted-foreground">None</span>;
         }
         return (

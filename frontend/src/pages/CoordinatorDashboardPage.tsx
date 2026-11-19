@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import {
   AlertCircle,
   Clock,
@@ -274,7 +274,7 @@ export function CoordinatorDashboardPage() {
             >
               <ListFilter className="size-4" />
               2. Requests Awaiting Action (
-              {data.summary.byRequestType.reduce((sum, r) => sum + r.count, 0)})
+              {(data.summary?.byRequestType ?? []).reduce((sum, r) => sum + r.count, 0)})
             </button>
             <button
               type="button"
@@ -287,7 +287,7 @@ export function CoordinatorDashboardPage() {
               )}
             >
               <Layers className="size-4" />
-              3. Workload by Advisor ({data.summary.byAdvisor.length})
+              3. Workload by Advisor ({data.summary?.byAdvisor?.length ?? 0})
             </button>
           </div>
 
@@ -310,7 +310,7 @@ export function CoordinatorDashboardPage() {
 
           {activeTab === "requests" && (
             <GroupByRequestTypeSection
-              requests={data.summary.byRequestType}
+              requests={data.summary?.byRequestType ?? []}
               activeRequestType={filters.requestType}
               onSelectRequestType={handleToggleRequestType}
             />
@@ -318,7 +318,7 @@ export function CoordinatorDashboardPage() {
 
           {activeTab === "advisors" && (
             <GroupByAdvisorSection
-              advisors={data.summary.byAdvisor}
+              advisors={data.summary?.byAdvisor ?? []}
               activeAdvisorId={filters.advisorId}
               onSelectAdvisor={handleToggleAdvisor}
             />
@@ -395,7 +395,7 @@ export function CoordinatorDashboardPage() {
                 </span>
               ))}
               {filters.advisorId?.map((id) => {
-                const adv = data.summary.byAdvisor.find((a) => a.advisorId === id);
+                const adv = data.summary?.byAdvisor?.find((a) => a.advisorId === id);
                 return (
                   <span
                     key={id}
@@ -470,7 +470,7 @@ export function CoordinatorDashboardPage() {
               panel: (
                 <CoordinatorFilterFields
                   filters={filters}
-                  advisors={data.summary.byAdvisor}
+                  advisors={data.summary?.byAdvisor ?? []}
                   onChange={(changes) => {
                     setFilters((prev) => ({
                       ...prev,
@@ -504,25 +504,14 @@ export function CoordinatorDashboardPage() {
           />
 
           {/* Student Pending-Work Summary Card */}
-          <div className="flex flex-col gap-3">
-            <div>
-              <h2 className="font-heading text-lg font-semibold text-foreground">
-                Student Pending-Work Worklist
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Summary of pending student actions. Click the card to view and manage in the Students Directory.
-              </p>
-            </div>
-
-            <PendingWorkSummaryCard
-              summary={data.summary}
-              items={data.items}
-              totalCount={data.meta.total}
-              filters={filters}
-              searchQuery={searchInput}
-              onNavigate={handleNavigateToStudents}
-            />
-          </div>
+          <PendingWorkSummaryCard
+            summary={data.summary}
+            items={data.items}
+            totalCount={data.meta?.total ?? 0}
+            filters={filters}
+            searchQuery={searchInput}
+            onNavigate={handleNavigateToStudents}
+          />
         </>
       )}
     </div>

@@ -11,7 +11,7 @@ import { REQUEST_TYPE_LABELS } from "../labels";
 
 interface CoordinatorFilterFieldsProps {
   filters: PendingWorkFilters;
-  advisors: AdvisorBreakdownItem[];
+  advisors?: AdvisorBreakdownItem[];
   onChange: (changes: Partial<PendingWorkFilters>) => void;
 }
 
@@ -53,11 +53,11 @@ const REQUEST_TYPE_OPTIONS = Object.entries(REQUEST_TYPE_LABELS).map(
 
 export function CoordinatorFilterFields({
   filters,
-  advisors,
+  advisors = [],
   onChange,
 }: CoordinatorFilterFieldsProps) {
   const advisorOptions = React.useMemo(() => {
-    const list = advisors.map((a) => ({
+    const list = (advisors ?? []).map((a) => ({
       value: a.advisorId,
       label: a.isRemoved ? `${a.fullName} (removed)` : a.fullName,
     }));

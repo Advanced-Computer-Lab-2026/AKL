@@ -24,31 +24,29 @@ export interface PendingWorkSummaryCardProps {
 
 export function PendingWorkSummaryCard({
   summary,
-  items,
-  totalCount,
+  items = [],
+  totalCount = 0,
   filters,
   searchQuery,
   onNavigate,
   className,
 }: PendingWorkSummaryCardProps) {
   // Compute pending metrics from summary
-  const advisingPipeline = summary.byStudentType.ADVISING.lifecyclePipeline;
+  const advisingPipeline = summary?.byStudentType?.ADVISING?.lifecyclePipeline;
   const openAdvisingCount =
-    (advisingPipeline.draft || 0) +
-    (advisingPipeline.review || 0) +
-    (advisingPipeline.changeRequest || 0) +
-    (advisingPipeline.approval || 0) +
-    (advisingPipeline.settlement || 0);
+    (advisingPipeline?.draft || 0) +
+    (advisingPipeline?.review || 0) +
+    (advisingPipeline?.changeRequest || 0) +
+    (advisingPipeline?.approval || 0) +
+    (advisingPipeline?.settlement || 0);
 
-  const pendingRequestsCount = summary.byRequestType.reduce(
-    (sum, r) => sum + r.count,
-    0,
-  );
+  const pendingRequestsCount =
+    summary?.byRequestType?.reduce((sum, r) => sum + r.count, 0) ?? 0;
 
   const blockedByCoordinatorCount =
-    summary.byStudentType.ADVISING.blockedBy?.COORDINATOR || 0;
+    summary?.byStudentType?.ADVISING?.blockedBy?.COORDINATOR || 0;
   const blockedByAdvisorCount =
-    summary.byStudentType.ADVISING.blockedBy?.ADVISOR || 0;
+    summary?.byStudentType?.ADVISING?.blockedBy?.ADVISOR || 0;
 
   // Filter items that are pending
   const isPending = (s: PendingWorkStudentRow) =>
@@ -222,9 +220,9 @@ export function PendingWorkSummaryCard({
                             Blocked: {st.blockingStep.by}
                           </span>
                         )}
-                      {st.pendingRequests.length > 0 && (
+                      {(st.pendingRequests?.length ?? 0) > 0 && (
                         <span className="rounded-md bg-pill-urgent px-2 py-0.5 text-[11px] font-medium text-pill-urgent-foreground">
-                          {st.pendingRequests.length} req
+                          {st.pendingRequests?.length} req
                         </span>
                       )}
                     </div>

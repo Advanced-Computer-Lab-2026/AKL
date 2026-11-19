@@ -6,7 +6,7 @@ import { REQUEST_TYPE_LABELS } from "../labels";
 import type { PendingRequestType, RequestTypeBreakdownItem } from "../types";
 
 interface GroupByRequestTypeSectionProps {
-  requests: RequestTypeBreakdownItem[];
+  requests?: RequestTypeBreakdownItem[];
   activeRequestType?: PendingRequestType[] | PendingRequestType;
   onSelectRequestType: (type: PendingRequestType) => void;
 }
@@ -17,11 +17,12 @@ const REQUEST_DESTINATIONS: Partial<Record<PendingRequestType, string>> = {
 };
 
 export function GroupByRequestTypeSection({
-  requests,
+  requests = [],
   activeRequestType,
   onSelectRequestType,
 }: GroupByRequestTypeSectionProps) {
-  const totalPending = requests.reduce((sum, r) => sum + r.count, 0);
+  const safeRequests = requests ?? [];
+  const totalPending = safeRequests.reduce((sum, r) => sum + r.count, 0);
 
   const isTypeSelected = (type: PendingRequestType) =>
     Array.isArray(activeRequestType)
@@ -45,7 +46,7 @@ export function GroupByRequestTypeSection({
       }
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {requests.map((item) => {
+        {safeRequests.map((item) => {
           const isSelected = isTypeSelected(item.type);
           const workspaceUrl = REQUEST_DESTINATIONS[item.type];
 
