@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { SelectField } from "@/components/SelectField";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
   const { token } = useAuth();
   const [filters, setFilters] = React.useState({
     q: "",
-    action: "",
+    action: [] as string[],
     from: "",
     to: "",
   });
@@ -101,12 +102,12 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
     }
   };
   const clearFilters = () => {
-    setFilters({ q: "", action: "", from: "", to: "" });
+    setFilters({ q: "", action: [], from: "", to: "" });
     setPage(1);
   };
   const activeFilterCount =
     Number(Boolean(filters.q)) +
-    Number(Boolean(filters.action)) +
+    filters.action.length +
     Number(Boolean(filters.from || filters.to));
 
   const studentColumn: DataTableColumn<ScheduleHistoryRow> = {
@@ -182,22 +183,22 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
           onClear: clearFilters,
           panel: (
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
+              <MultiSelectField
                 id="schedule-history-action"
                 label="Action"
+                placeholder="All actions"
                 value={filters.action}
-                onChange={(event) => {
+                onChange={(next) => {
                   setFilters((current) => ({
                     ...current,
-                    action: event.target.value,
+                    action: next,
                   }));
                   setPage(1);
                 }}
               >
-                <option value="">All actions</option>
                 <option value="PROCESSED">Processed</option>
                 <option value="REOPENED">Reopened</option>
-              </SelectField>
+              </MultiSelectField>
               <DateRangeField
                 id="schedule-history-date-range"
                 label="Date range"

@@ -779,9 +779,22 @@ const listSubmittedPlans = async ({
   limit = DEFAULT_LIMIT,
 } = {}) => {
   const filter = {};
-  if (status) filter.status = status;
+  if (status) {
+    if (Array.isArray(status)) {
+      filter.status = status.length === 1 ? status[0] : { $in: status };
+    } else {
+      filter.status = status;
+    }
+  }
   // aggregate() doesn't cast strings to ObjectIds.
-  if (advisor) filter.submittedBy = new mongoose.Types.ObjectId(advisor);
+  if (advisor) {
+    if (Array.isArray(advisor)) {
+      const ids = advisor.map((id) => new mongoose.Types.ObjectId(id));
+      filter.submittedBy = ids.length === 1 ? ids[0] : { $in: ids };
+    } else {
+      filter.submittedBy = new mongoose.Types.ObjectId(advisor);
+    }
+  }
   if (submittedFrom || submittedTo) {
     filter.submittedAt = {};
     if (submittedFrom) filter.submittedAt.$gte = new Date(`${submittedFrom}T00:00:00.000Z`);

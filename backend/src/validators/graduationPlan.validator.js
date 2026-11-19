@@ -33,6 +33,13 @@ const createPlanSchema = z.object({
     .default([]),
 });
 
+const toArray = (val) => {
+  if (val === undefined || val === null || val === "") return undefined;
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
+  return val;
+};
+
 /**
  * GET /api/graduation-plans query (Reqs 110-112): q matches a student ID or the
  * advisor's name or GUC email; status, advisor and the submission date range filter.
@@ -40,8 +47,14 @@ const createPlanSchema = z.object({
 const submittedPlansQuerySchema = z
   .object({
     q: z.string().trim().max(100).optional(),
-    status: z.enum(["SUBMITTED", "ACCEPTED", "REJECTED"]).optional().catch(undefined),
-    advisor: objectId("Advisor").optional(),
+    status: z.preprocess(
+      toArray,
+      z.array(z.enum(["SUBMITTED", "ACCEPTED", "REJECTED"])).min(1).optional(),
+    ),
+    advisor: z.preprocess(
+      toArray,
+      z.array(objectId("Advisor")).min(1).optional(),
+    ),
     submittedFrom: optionalDate("Submitted from"),
     submittedTo: optionalDate("Submitted to"),
     ...paginationQuery,

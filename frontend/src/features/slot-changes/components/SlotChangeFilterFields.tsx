@@ -1,5 +1,5 @@
 import { DateRangeField } from "@/components/DateRangeField";
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 
 import type { SlotChangeFilters } from "../filters";
 import { STATUS_LABEL, STATUS_OPTIONS } from "../labels";
@@ -11,7 +11,7 @@ interface SlotChangeFilterFieldsProps {
   values: SlotChangeFilters;
   /** Dropdown contents from the server; null until the first load finishes. */
   options: SlotChangeListMeta["options"] | null;
-  onChange: (field: DropdownField, value: string) => void;
+  onChange: (field: DropdownField, value: string[]) => void;
   onDatesChange: (range: { from: string; to: string }) => void;
 }
 
@@ -24,49 +24,42 @@ export function SlotChangeFilterFields({
 }: SlotChangeFilterFieldsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-      <SelectField
+      <MultiSelectField
         id="filter-status"
         label="Status"
         value={values.status}
-        onChange={(event) => onChange("status", event.target.value)}
-      >
-        <option value="">Any status</option>
-        {STATUS_OPTIONS.map((status) => (
-          <option key={status} value={status}>
-            {STATUS_LABEL[status]}
-          </option>
-        ))}
-      </SelectField>
+        placeholder="Any status"
+        options={STATUS_OPTIONS.map((status) => ({
+          value: status,
+          label: STATUS_LABEL[status],
+        }))}
+        onChange={(val) => onChange("status", val)}
+      />
 
-      <SelectField
+      <MultiSelectField
         id="filter-course"
         label="Course"
         value={values.course}
-        onChange={(event) => onChange("course", event.target.value)}
-      >
-        <option value="">All courses</option>
-        {options?.courses.map((course) => (
-          <option key={course.id} value={course.id}>
-            {course.code} · {course.name}
-          </option>
-        ))}
-      </SelectField>
+        placeholder="All courses"
+        options={(options?.courses ?? []).map((course) => ({
+          value: course.id,
+          label: `${course.code} · ${course.name}`,
+        }))}
+        onChange={(val) => onChange("course", val)}
+      />
 
       {options?.advisors && (
-        <SelectField
+        <MultiSelectField
           id="filter-advisor"
           label="Advisor"
           value={values.advisor}
-          onChange={(event) => onChange("advisor", event.target.value)}
-        >
-          <option value="">All advisors</option>
-          {options.advisors.map((advisor) => (
-            <option key={advisor.id} value={advisor.id}>
-              {advisor.fullName}
-              {advisor.isRemoved ? " (removed)" : ""}
-            </option>
-          ))}
-        </SelectField>
+          placeholder="All advisors"
+          options={options.advisors.map((advisor) => ({
+            value: advisor.id,
+            label: advisor.fullName + (advisor.isRemoved ? " (removed)" : ""),
+          }))}
+          onChange={(val) => onChange("advisor", val)}
+        />
       )}
 
       <DateRangeField

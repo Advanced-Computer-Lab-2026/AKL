@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { ArrowRight, Bell, Check, ExternalLink } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, Check, ExternalLink } from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -24,10 +24,12 @@ import {
 import {
   getNotificationImportance,
   getNotificationImportanceWeight,
-  getNotificationTypeBadge,
 } from "../labels";
 import type { Notification } from "../types";
-import { getNotificationTargetHref } from "../utils";
+import {
+  getNotificationTargetHref,
+  sortNotificationsUnreadFirst,
+} from "../utils";
 
 export { NOTIFICATIONS_CHANGED };
 const POLL_MS = 60_000;
@@ -59,26 +61,23 @@ export function NotificationMenu({
   const [markingAll, setMarkingAll] = React.useState(false);
   const [busyItem, setBusyItem] = React.useState<string | null>(null);
 
-  const loadNotifications = React.useCallback(() => {
-    if (!token) return;
-    return fetchNotifications(token, 1, 30, true)
-      .then((res) => {
-        const items = res.items || [];
-        const total = res.meta?.total ?? items.length;
-        setUnreadCount(total);
+  const hasLoadedOnce = React.useRef(false);
 
-        // Sort by importance descending, then newest first
-        const sorted = [...items].sort((a, b) => {
-          const weightDiff =
-            getNotificationImportanceWeight(b.type) -
-            getNotificationImportanceWeight(a.type);
-          if (weightDiff !== 0) return weightDiff;
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        });
+  const loadNotifications = React.useCallback(async () => {
+    if (!token || !user) return;
+    try {
+      if (!hasLoadedOnce.current) {
+        setIsLoading(true);
+      }
+      const res = await fetchNotifications(token, 1, 30, true);
+      hasLoadedOnce.current = true;
+      const items = res.items || [];
+      const total = res.meta?.total ?? items.length;
+      setUnreadCount(total);
 
-        setUnreadNotifications(sorted);
+      // Sort with unread always above read, regardless of priority and date
+      const sorted = sortNotificationsUnreadFirst(items);
+      setUnreadNotifications(sorted);
 
         // Offline high-importance notifications toast
         if (user?.id && getNotificationPopupsEnabled()) {
@@ -135,11 +134,14 @@ export function NotificationMenu({
   const handleMarkRead = async (id: string) => {
     if (!token) return;
     setBusyItem(id);
+    // Optimistic update: instantly remove from unread and reduce count
+    setUnreadNotifications((prev) => prev.filter((n) => n._id !== id));
+    setUnreadCount((c) => Math.max(0, c - 1));
     try {
       await markNotificationAsRead(token, id);
-      setUnreadNotifications((prev) => prev.filter((n) => n._id !== id));
-      setUnreadCount((c) => Math.max(0, c - 1));
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      void loadNotifications();
     } finally {
       setBusyItem(null);
     }
@@ -148,27 +150,28 @@ export function NotificationMenu({
   const handleMarkAllRead = async () => {
     if (!token) return;
     setMarkingAll(true);
+    const prevNotifications = unreadNotifications;
+    const prevCount = unreadCount;
+    // Optimistic update: instantly clear unread state
+    setUnreadNotifications([]);
+    setUnreadCount(0);
     try {
       await markAllNotificationsAsRead(token);
-      setUnreadNotifications([]);
-      setUnreadCount(0);
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      setUnreadNotifications(prevNotifications);
+      setUnreadCount(prevCount);
     } finally {
       setMarkingAll(false);
     }
   };
 
-  const handleOpenItem = async (notification: Notification) => {
+  const handleOpenItem = (notification: Notification) => {
     const targetHref = getNotificationTargetHref(notification, user?.role);
-    setBusyItem(notification._id);
-    try {
-      if (!notification.isRead) {
-        await handleMarkRead(notification._id);
-      }
-    } finally {
-      setBusyItem(null);
-    }
     setIsOpen(false);
+    if (!notification.isRead && token) {
+      void handleMarkRead(notification._id);
+    }
     if (targetHref) {
       navigate(targetHref);
     } else {
@@ -176,8 +179,8 @@ export function NotificationMenu({
     }
   };
 
-  // Do not render the notifications button on the notifications page specifically
-  if (pathname === NOTIFICATIONS_ROUTE) {
+  // Do not render if not signed in, or on the notifications page specifically
+  if (!user || !token || pathname === NOTIFICATIONS_ROUTE) {
     return null;
   }
 
@@ -256,7 +259,6 @@ export function NotificationMenu({
               ) : (
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
                   {topFourUnread.map((n) => {
-                    const badge = getNotificationTypeBadge(n.type);
                     const importance = getNotificationImportance(n.type);
                     const targetHref = getNotificationTargetHref(n, user?.role);
                     const isBusy = busyItem === n._id;
@@ -264,27 +266,34 @@ export function NotificationMenu({
                     return (
                       <li
                         key={n._id}
-                        className="group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 rounded-xl px-3 transition-colors cursor-pointer"
+                        className={cn(
+                          "group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer",
+                          "border-l-4 pl-2.5 pr-3 rounded-r-xl",
+                          !n.isRead ? "border-l-primary" : "border-l-transparent",
+                        )}
                         onClick={() => void handleOpenItem(n)}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="size-2 shrink-0 rounded-full bg-primary" />
-                            <span
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
-                                badge.badgeClass,
-                              )}
-                            >
-                              {badge.label}
-                            </span>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="text-sm font-semibold text-foreground line-clamp-1">
+                              {n.title}
+                            </p>
                             {importance === "HIGH" && (
-                              <span className="rounded-full bg-pill-urgent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-pill-urgent-foreground">
-                                High
-                              </span>
+                              <AlertTriangle
+                                className="size-3.5 shrink-0 text-destructive dark:text-red-400"
+                                aria-label="High importance"
+                                title="High importance"
+                              />
+                            )}
+                            {importance === "MEDIUM" && (
+                              <AlertTriangle
+                                className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
+                                aria-label="Medium importance"
+                                title="Medium importance"
+                              />
                             )}
                           </div>
-                          <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                          <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
                             {new Date(n.createdAt).toLocaleDateString("en-GB", {
                               day: "numeric",
                               month: "short",
@@ -292,9 +301,6 @@ export function NotificationMenu({
                           </span>
                         </div>
 
-                        <p className="text-sm font-semibold text-foreground line-clamp-1">
-                          {n.title}
-                        </p>
                         <p className="text-xs text-muted-foreground line-clamp-2">
                           {n.message}
                         </p>

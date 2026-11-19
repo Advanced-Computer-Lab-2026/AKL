@@ -51,9 +51,6 @@ const env = Object.freeze({
   googleCalendarClientId: process.env.GOOGLE_CALENDAR_CLIENT_ID || undefined,
   googleCalendarClientSecret: process.env.GOOGLE_CALENDAR_CLIENT_SECRET || undefined,
   googleCalendarRedirectUri: process.env.GOOGLE_CALENDAR_REDIRECT_URI || undefined,
-  microsoftCalendarClientId: process.env.MICROSOFT_CALENDAR_CLIENT_ID || undefined,
-  microsoftCalendarClientSecret: process.env.MICROSOFT_CALENDAR_CLIENT_SECRET || undefined,
-  microsoftCalendarRedirectUri: process.env.MICROSOFT_CALENDAR_REDIRECT_URI || undefined,
   advisingReminderDaysBefore: Number(process.env.ADVISING_REMINDER_DAYS_BEFORE || 3),
 });
 

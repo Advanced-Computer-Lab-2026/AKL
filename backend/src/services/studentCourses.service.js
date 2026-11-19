@@ -45,7 +45,13 @@ const REGISTERED_COURSES_VISIBILITY = Object.freeze({
     NormalWorkflowStatus.SWAP_WITHDRAWN,
     NormalWorkflowStatus.SWAP_EXPIRED,
   ]),
-  [ScheduleType.ADVISING]: Object.freeze([AdvisingWorkflowStatus.PROCESSED]),
+  [ScheduleType.ADVISING]: Object.freeze([
+    AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW,
+    AdvisingWorkflowStatus.AWAITING_PAYMENT_CHOICE,
+    AdvisingWorkflowStatus.DEFERRED_TO_NEXT_INSTALLMENT,
+    AdvisingWorkflowStatus.READY_TO_PROCESS,
+    AdvisingWorkflowStatus.PROCESSED,
+  ]),
 });
 
 /**

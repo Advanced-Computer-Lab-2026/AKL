@@ -1,11 +1,11 @@
-import { ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
 
-import { getNotificationTypeBadge } from "../labels";
+import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
 
@@ -23,42 +23,42 @@ export function NotificationRow({
   onMarkRead,
 }: NotificationRowProps) {
   const navigate = useNavigate();
-  const badge = getNotificationTypeBadge(n.type);
+  const importance = getNotificationImportance(n.type);
   const targetHref = getNotificationTargetHref(n, role);
 
-  const handleOpenTarget = async () => {
+  const handleOpenTarget = () => {
     if (!targetHref) return;
     if (!n.isRead && !busy) {
-      await onMarkRead(n._id);
+      void onMarkRead(n._id);
     }
     navigate(targetHref);
   };
 
   return (
-    <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
+    <li
+      className={cn(
+        "flex flex-col gap-3 py-4 pl-4 pr-5 sm:flex-row sm:items-start sm:justify-between border-l-4 transition-colors",
+        !n.isRead ? "border-l-primary" : "border-l-transparent",
+      )}
+    >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          {!n.isRead && (
-            <span
-              aria-label="Unread"
-              className="size-2 shrink-0 rounded-full bg-primary"
+          <p className="font-semibold">{n.title}</p>
+          {importance === "HIGH" && (
+            <AlertTriangle
+              className="size-4 shrink-0 text-destructive dark:text-red-400"
+              aria-label="High importance"
+              title="High importance"
             />
           )}
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-xs font-medium",
-              badge.badgeClass,
-            )}
-          >
-            {badge.label}
-          </span>
-          {!n.isRead && (
-            <span className="rounded-full bg-pill-urgent px-2 py-0.5 text-xs font-medium text-pill-urgent-foreground">
-              New
-            </span>
+          {importance === "MEDIUM" && (
+            <AlertTriangle
+              className="size-4 shrink-0 text-amber-500 dark:text-amber-400"
+              aria-label="Medium importance"
+              title="Medium importance"
+            />
           )}
         </div>
-        <p className="mt-1.5 font-semibold">{n.title}</p>
         <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
         <p className="mt-1 text-xs text-muted-foreground">
           {new Date(n.createdAt).toLocaleString()}
@@ -66,22 +66,31 @@ export function NotificationRow({
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
         {targetHref && (
-          <Button
-            variant="outline"
-            size="sm"
+          <button
+            type="button"
             disabled={busy}
-            onClick={() => void handleOpenTarget()}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleOpenTarget();
+            }}
+            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
           >
-            View
+            View details
             <ArrowRight className="size-3.5" />
-          </Button>
+          </button>
         )}
         {!n.isRead && (
           <Button
+            type="button"
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void onMarkRead(n._id)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void onMarkRead(n._id);
+            }}
           >
             Mark as read
           </Button>

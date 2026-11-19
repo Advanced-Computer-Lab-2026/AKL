@@ -18,7 +18,7 @@ const calendarConnectionSchema = new mongoose.Schema(
      */
     student: ref("User", true),
     /**
-     * The supported third-party OAuth calendar provider (GOOGLE or MICROSOFT).
+     * The supported third-party OAuth calendar provider (GOOGLE).
      * @type {String}
      */
     provider: {

@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 
 import { Logo } from "@/components/Logo";
+import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationMenu } from "@/features/notifications";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import {
@@ -242,6 +243,10 @@ export function AppSidebar({
             side="right"
             className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
           />
+          <LogoutButton
+            iconOnly
+            className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-failed"
+          />
         </div>
       ) : (
         <div className="mt-auto flex flex-col items-center gap-2 py-1">
@@ -266,10 +271,16 @@ export function AppSidebar({
             </div>
           </NavLink>
           {showControls && (
-            <NotificationMenu
-              side="right"
-              className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-muted"
-            />
+            <>
+              <NotificationMenu
+                side="right"
+                className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-muted"
+              />
+              <LogoutButton
+                iconOnly
+                className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-muted hover:text-failed"
+              />
+            </>
           )}
         </div>
       )}

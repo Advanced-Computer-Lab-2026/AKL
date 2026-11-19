@@ -1,3 +1,4 @@
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { SelectField } from "@/components/SelectField";
 import {
   MAJOR_LABEL,
@@ -29,64 +30,50 @@ export function CourseFilterFields({
 }: CourseFilterFieldsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      <SelectField
+      <MultiSelectField
         id="catalogue-major"
         label="Major"
+        placeholder="All majors"
         value={filters.major}
-        onChange={(event) =>
-          onChange({ major: event.target.value as Major | "" })
-        }
-      >
-        <option value="">All majors</option>
-        {MAJORS.map((major) => (
-          <option key={major} value={major}>
-            {MAJOR_LABEL[major]}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        options={MAJORS.map((major) => ({
+          value: major,
+          label: MAJOR_LABEL[major],
+        }))}
+        onChange={(values) => onChange({ major: values as Major[] })}
+      />
+      <MultiSelectField
         id="catalogue-semester"
         label="Semester"
+        placeholder="All semesters"
         value={filters.semester}
-        onChange={(event) => onChange({ semester: event.target.value })}
-      >
-        <option value="">All semesters</option>
-        {SEMESTERS.map((semester) => (
-          <option key={semester} value={semester}>
-            {semester}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        options={SEMESTERS.map((semester) => ({
+          value: String(semester),
+          label: `Semester ${semester}`,
+        }))}
+        onChange={(values) => onChange({ semester: values })}
+      />
+      <MultiSelectField
         id="catalogue-type"
         label="Type"
+        placeholder="All types"
         value={filters.courseType}
-        onChange={(event) =>
-          onChange({ courseType: event.target.value as CourseType | "" })
-        }
-      >
-        <option value="">All types</option>
-        {COURSE_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {COURSE_TYPE_LABEL[type]}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        options={COURSE_TYPES.map((type) => ({
+          value: type,
+          label: COURSE_TYPE_LABEL[type],
+        }))}
+        onChange={(values) => onChange({ courseType: values as CourseType[] })}
+      />
+      <MultiSelectField
         id="catalogue-season"
         label="Offered in"
+        placeholder="Any season"
         value={filters.season}
-        onChange={(event) =>
-          onChange({ season: event.target.value as Season | "" })
-        }
-      >
-        <option value="">Any season</option>
-        {SEASONS.map((season) => (
-          <option key={season} value={season}>
-            {SEASON_LABEL[season]}
-          </option>
-        ))}
-      </SelectField>
+        options={SEASONS.map((season) => ({
+          value: season,
+          label: SEASON_LABEL[season],
+        }))}
+        onChange={(values) => onChange({ season: values as Season[] })}
+      />
       <SelectField
         id="catalogue-availability"
         label="Show"

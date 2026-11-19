@@ -122,6 +122,9 @@ export function PendingWorkTable({
       key: "blockingStep",
       header: "Blocking Step",
       cell: (row) => {
+        if (!row.blockingStep?.by) {
+          return <span className="text-xs text-muted-foreground">None</span>;
+        }
         const partyMeta = BLOCKING_PARTY_META[row.blockingStep.by] || {
           label: row.blockingStep.by,
           badgeClass: "bg-pill text-pill-foreground",
@@ -149,7 +152,7 @@ export function PendingWorkTable({
       key: "requests",
       header: "Requests Awaiting Action",
       cell: (row) => {
-        if (!row.pendingRequests.length) {
+        if (!row.pendingRequests?.length) {
           return <span className="text-xs text-muted-foreground">None</span>;
         }
         return (
@@ -177,6 +180,21 @@ export function PendingWorkTable({
               month: "short",
             })
           : "—",
+    },
+    {
+      key: "details",
+      header: "Details",
+      isHeaderHidden: true,
+      className: "text-right text-sm whitespace-nowrap",
+      cell: (row) => (
+        <Link
+          to={getStudentHref(row.studentId)}
+          className="font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          View details
+          <span className="sr-only"> for {row.fullName}</span>
+        </Link>
+      ),
     },
   ];
 

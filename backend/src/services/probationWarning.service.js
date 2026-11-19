@@ -41,13 +41,26 @@ const resolveTargetTerm = async (termId) => {
  *   warnedStudents: Array<{ id: string, studentId: string, email: string, consecutiveProbationSemesters: number }>
  * }>}
  */
-const evaluateAndSendProbationWarnings = async ({ termId, actorId } = {}) => {
+const evaluateAndSendProbationWarnings = async ({
+  termId,
+  actorId,
+  email,
+  studentId,
+  force = false,
+} = {}) => {
   const term = await resolveTargetTerm(termId);
-  const students = await User.find({
+  const studentQuery = {
     role: Role.STUDENT,
     isActive: true,
     "studentProfile.studentType": StudentType.ADVISING,
-  });
+  };
+  if (email) {
+    studentQuery.email = email.toLowerCase().trim();
+  }
+  if (studentId) {
+    studentQuery["studentProfile.studentId"] = studentId.trim();
+  }
+  const students = await User.find(studentQuery);
 
   const termLabel = `${term.season} ${term.academicYear}`;
   let evaluatedCount = 0;
@@ -75,7 +88,7 @@ const evaluateAndSendProbationWarnings = async ({ termId, actorId } = {}) => {
     const isEligibleForWarning =
       profile.academicStanding === AcademicStanding.PROBATION &&
       consecutiveCount >= 2 &&
-      String(profile.lastProbationWarningTerm || "") !== String(term._id);
+      (force || String(profile.lastProbationWarningTerm || "") !== String(term._id));
 
     if (isEligibleForWarning) {
       const subject = `Academic Probation Warning — ${termLabel}`;

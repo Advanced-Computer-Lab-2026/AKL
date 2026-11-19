@@ -27,9 +27,27 @@ interface ListChanges extends Partial<SlotChangeFilters> {
 export function useSlotChangeFilters() {
   const [params, setParams] = useSearchParams();
 
-  const filters: SlotChangeFilters = { ...NO_SLOT_CHANGE_FILTERS };
-  for (const key of FILTER_KEYS)
-    filters[key] = (params.get(PARAM[key]) ?? "").trim();
+  const filters: SlotChangeFilters = React.useMemo(
+    () => ({
+      search: (params.get("q") ?? "").trim(),
+      status: (params.get("status") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      course: (params.get("course") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      advisor: (params.get("advisor") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      from: (params.get("from") ?? "").trim(),
+      to: (params.get("to") ?? "").trim(),
+    }),
+    [params],
+  );
+
   const parsedPage = Number(params.get("page"));
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
 
@@ -39,9 +57,23 @@ export function useSlotChangeFilters() {
         (current) => {
           const next = new URLSearchParams();
           for (const key of FILTER_KEYS) {
-            const value =
-              (key in changes ? changes[key] : current.get(PARAM[key])) ?? "";
-            if (value.trim()) next.set(PARAM[key], value.trim());
+            const raw =
+              key in changes
+                ? changes[key]
+                : key === "search"
+                  ? (current.get("q") ?? "")
+                  : ["status", "course", "advisor"].includes(key)
+                    ? (current.get(PARAM[key]) ?? "")
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                    : (current.get(PARAM[key]) ?? "");
+
+            if (Array.isArray(raw)) {
+              if (raw.length > 0) next.set(PARAM[key], raw.join(","));
+            } else if (typeof raw === "string" && raw.trim()) {
+              next.set(PARAM[key], raw.trim());
+            }
           }
           if (changes.page && changes.page > 1) {
             next.set("page", String(changes.page));

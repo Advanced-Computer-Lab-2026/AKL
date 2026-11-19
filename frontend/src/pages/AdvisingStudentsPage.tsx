@@ -43,21 +43,56 @@ interface ListChanges extends Partial<AdvisingFilterValues> {
 function useListState() {
   const [params, setParams] = useSearchParams();
 
-  const filters = Object.fromEntries(
-    FILTER_KEYS.map((key) => [key, (params.get(PARAM[key]) ?? "").trim()]),
-  ) as unknown as AdvisingFilterValues;
+  const filters = React.useMemo<AdvisingFilterValues>(() => {
+    return {
+      advisor: (params.get("advisor") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      major: (params.get("major") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      advisingReason: (params.get("reason") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      scheduleStatus: (params.get("status") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      pendingRequestType: (params.get("request") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      search: (params.get("q") ?? "").trim(),
+    };
+  }, [params]);
+
   const parsedPage = Number(params.get("page"));
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
 
   const update = React.useCallback(
-    (changes: ListChanges, { replace = false } = {}) => {
+    (changes: Partial<AdvisingFilterValues> & { page?: number }, { replace = false } = {}) => {
       setParams(
         (current) => {
           const next = new URLSearchParams();
           for (const key of FILTER_KEYS) {
-            const value =
-              (key in changes ? changes[key] : current.get(PARAM[key])) ?? "";
-            if (value.trim()) next.set(PARAM[key], value.trim());
+            const raw =
+              key in changes
+                ? changes[key]
+                : key === "search"
+                  ? current.get("q") ?? ""
+                  : (current.get(PARAM[key]) ?? "")
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+
+            if (Array.isArray(raw)) {
+              if (raw.length > 0) next.set(PARAM[key], raw.join(","));
+            } else if (typeof raw === "string" && raw.trim()) {
+              next.set(PARAM[key], raw.trim());
+            }
           }
           if (changes.page && changes.page > 1)
             next.set("page", String(changes.page));
@@ -86,7 +121,13 @@ export function AdvisingStudentsPage() {
     pageSize,
   );
   const panelRef = React.useRef<HTMLElement>(null);
-  const activeCount = Object.values(filters).filter(Boolean).length;
+  const activeCount =
+    filters.advisor.length +
+    filters.major.length +
+    filters.advisingReason.length +
+    filters.scheduleStatus.length +
+    filters.pendingRequestType.length +
+    (filters.search ? 1 : 0);
   const isFiltering = activeCount > 0;
 
   const handleSearch = React.useCallback(
@@ -130,10 +171,14 @@ export function AdvisingStudentsPage() {
         maxLength={100}
         actions={
           <MyStudentsButton
-            isActive={filters.advisor === "me"}
+            isActive={filters.advisor.includes("me")}
             count={meta?.counts.mine ?? null}
             onToggle={() =>
-              update({ advisor: filters.advisor === "me" ? "" : "me" })
+              update({
+                advisor: filters.advisor.includes("me")
+                  ? filters.advisor.filter((a) => a !== "me")
+                  : [...filters.advisor, "me"],
+              })
             }
           />
         }

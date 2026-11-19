@@ -272,7 +272,7 @@ export interface DraftEntryInput {
 }
 
 /** Req 116: Supported OAuth 2.0 third-party calendar providers. */
-export type CalendarProvider = "GOOGLE" | "MICROSOFT";
+export type CalendarProvider = "GOOGLE";
 
 export interface CalendarConnectionSummary {
   provider: CalendarProvider;

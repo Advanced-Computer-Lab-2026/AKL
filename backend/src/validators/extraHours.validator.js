@@ -11,6 +11,13 @@ const entry = z.strictObject({
   tutorialSlot2: id.nullish(),
   labSlot2: id.nullish(),
 });
+const toArray = (val) => {
+  if (val === undefined || val === null || val === "") return undefined;
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
+  return val;
+};
+
 module.exports = {
   params: z.object({
     requestId: id.optional(),
@@ -52,9 +59,9 @@ module.exports = {
     student: id.optional(),
     requestedBy: id.optional(),
     term: id.optional(),
-    decision: z.enum(Object.values(E.ExtraHoursDecision)).optional(),
-    settlementOption: z.enum(Object.values(E.SettlementOption)).optional(),
-    settlementStatus: z.enum(Object.values(E.SettlementStatus)).optional(),
+    decision: z.preprocess(toArray, z.array(z.enum(Object.values(E.ExtraHoursDecision))).min(1).optional()),
+    settlementOption: z.preprocess(toArray, z.array(z.enum(Object.values(E.SettlementOption))).min(1).optional()),
+    settlementStatus: z.preprocess(toArray, z.array(z.enum(Object.values(E.SettlementStatus))).min(1).optional()),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   }),

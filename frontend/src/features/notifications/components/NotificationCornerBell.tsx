@@ -24,7 +24,10 @@ import {
   getNotificationImportanceWeight,
 } from "../labels";
 import type { Notification } from "../types";
-import { getNotificationTargetHref } from "../utils";
+import {
+  getNotificationTargetHref,
+  sortNotificationsUnreadFirst,
+} from "../utils";
 import { NotificationOverlay } from "./NotificationOverlay";
 
 export { NOTIFICATIONS_CHANGED };
@@ -46,25 +49,38 @@ export function NotificationCornerBell() {
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(true);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const hasLoadedOnce = React.useRef(false);
 
   // Load and sort unread notifications
-  const loadNotifications = React.useCallback(() => {
-    if (!token) return;
-    return fetchNotifications(token, 1, 30, true)
-      .then((res) => {
-        const items = res.items || [];
-        const total = res.meta?.total ?? items.length;
-        setUnreadCount(total);
+  const loadNotifications = React.useCallback(async () => {
+    if (!token || !user) return;
+    try {
+      if (!hasLoadedOnce.current) {
+        setIsLoading(true);
+      }
+      const res = await fetchNotifications(token, 1, 30, true);
+      hasLoadedOnce.current = true;
+      const items = res.items || [];
+      const total = res.meta?.total ?? items.length;
+      setUnreadCount(total);
 
-        // Sort by importance descending, then newest first
-        const sorted = [...items].sort((a, b) => {
-          const weightDiff =
-            getNotificationImportanceWeight(b.type) -
-            getNotificationImportanceWeight(a.type);
-          if (weightDiff !== 0) return weightDiff;
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
+      // Sort with unread always above read, regardless of priority and date
+      const sorted = sortNotificationsUnreadFirst(items);
+      setUnreadNotifications(sorted);
+
+      // Requirement 3: Check for high-importance notifications received while logged out
+      if (user?.id && getNotificationPopupsEnabled()) {
+        const lastLogout = getLastLogout(user.id);
+        const offlineHighImportance = sorted.filter((n) => {
+          if (getNotificationImportance(n.type) !== "HIGH") return false;
+          if (n.isRead) return false;
+          if (hasBeenToastedInSession(user.id, n._id)) return false;
+
+          // Received while user was offline (after last logout, or unread high importance)
+          if (lastLogout) {
+            return new Date(n.createdAt) >= lastLogout;
+          }
+          return true;
         });
 
         setUnreadNotifications(sorted);
@@ -153,25 +169,36 @@ export function NotificationCornerBell() {
 
   const handleMarkRead = async (id: string) => {
     if (!token) return;
-    await markNotificationAsRead(token, id);
     setUnreadNotifications((prev) => prev.filter((n) => n._id !== id));
     setUnreadCount((c) => Math.max(0, c - 1));
-    window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    try {
+      await markNotificationAsRead(token, id);
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      void loadNotifications();
+    }
   };
 
   const handleMarkAllRead = async () => {
     if (!token) return;
-    await markAllNotificationsAsRead(token);
+    const prevNotifications = unreadNotifications;
+    const prevCount = unreadCount;
     setUnreadNotifications([]);
     setUnreadCount(0);
-    window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    try {
+      await markAllNotificationsAsRead(token);
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      setUnreadNotifications(prevNotifications);
+      setUnreadCount(prevCount);
+    }
   };
 
   // Top 4 unread notifications
   const topFourUnread = unreadNotifications.slice(0, 4);
 
-  // Do not render the notifications corner button on the notifications page specifically
-  if (pathname === NOTIFICATIONS_ROUTE) {
+  // Do not render the notifications corner button if not signed in, or on the notifications page specifically
+  if (!user || !token || pathname === NOTIFICATIONS_ROUTE) {
     return null;
   }
 

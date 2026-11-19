@@ -147,8 +147,8 @@ export function CourseOfferingList({
               onClick={() => onView(o)}
               className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
             >
-              View
-              <span className="sr-only"> {o.course.code} offering</span>
+              View details
+              <span className="sr-only"> for {o.course.code} offering</span>
             </button>
             <Button
               variant="ghost"

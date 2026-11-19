@@ -11,12 +11,28 @@ const optional = (schema) =>
 /** A day (2026-11-18) or a moment (2026-11-18T09:00:00.000Z): the bounds of the submission-date filter. */
 const dateBound = z.union([z.iso.date(), z.iso.datetime()]);
 
+const toArray = (val) => {
+  if (val === undefined || val === null || val === "") return undefined;
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
+  return val;
+};
+
 /** GET /api/slot-change-requests query. */
 const listQuerySchema = z.object({
   q: optional(z.string().trim().max(100, "Search must be at most 100 characters")),
-  status: optional(z.enum(Object.values(SlotChangeStatus), { error: "Choose a valid status" })),
-  advisor: optional(objectId("Advisor")),
-  course: optional(objectId("Course")),
+  status: z.preprocess(
+    toArray,
+    z.array(z.enum(Object.values(SlotChangeStatus))).min(1).optional(),
+  ),
+  advisor: z.preprocess(
+    toArray,
+    z.array(objectId("Advisor")).min(1).optional(),
+  ),
+  course: z.preprocess(
+    toArray,
+    z.array(objectId("Course")).min(1).optional(),
+  ),
   from: optional(dateBound),
   to: optional(dateBound),
   page: z.coerce.number().int().min(1).default(1),

@@ -1,4 +1,4 @@
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { Button } from "@/components/ui/button";
 import type { ResourceState } from "@/hooks/useApiResource";
 
@@ -12,8 +12,8 @@ import type { ExtraHoursRequestFilters } from "../requestFilters";
 type AdvisorOption = { id: string; fullName: string; isRemoved: boolean };
 
 interface AdvisorFilterProps {
-  value: string;
-  onChange: (value: string) => void;
+  value: string[];
+  onChange: (value: string[]) => void;
   state: ResourceState<readonly AdvisorOption[]>;
   onRetry: () => void;
 }
@@ -27,16 +27,16 @@ function AdvisorFilter({
 }: AdvisorFilterProps) {
   return (
     <div className="flex flex-col gap-2">
-      <SelectField
+      <MultiSelectField
         id="filter-advisor"
         label="Requesting advisor"
+        placeholder={
+          state.status === "loading" ? "Loading advisors…" : "All advisors"
+        }
         value={value}
         disabled={state.status !== "ready"}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
       >
-        <option value="">
-          {state.status === "loading" ? "Loading advisors…" : "All advisors"}
-        </option>
         {state.status === "ready" &&
           state.data.map((advisor) => (
             <option key={advisor.id} value={advisor.id}>
@@ -44,7 +44,7 @@ function AdvisorFilter({
               {advisor.isRemoved ? " (removed)" : ""}
             </option>
           ))}
-      </SelectField>
+      </MultiSelectField>
       {state.status === "error" && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-destructive">
           Couldn&apos;t load the advisors.
@@ -59,7 +59,7 @@ function AdvisorFilter({
 
 interface ExtraHoursRequestFilterFieldsProps {
   values: ExtraHoursRequestFilters;
-  onChange: (key: keyof ExtraHoursRequestFilters, value: string) => void;
+  onChange: (key: keyof ExtraHoursRequestFilters, value: string[]) => void;
   /**
    * Every advisor, removed ones too: their earlier requests stay listed.
    * Leave out to hide the advisor filter, e.g. on one student's page.
@@ -86,45 +86,45 @@ export function ExtraHoursRequestFilterFields({
           onRetry={advisors.onRetry}
         />
       )}
-      <SelectField
+      <MultiSelectField
         id="filter-decision"
         label="Decision"
+        placeholder="Any decision"
         value={values.decision}
-        onChange={(event) => onChange("decision", event.target.value)}
+        onChange={(val) => onChange("decision", val)}
       >
-        <option value="">Any decision</option>
         {Object.entries(DECISION_LABEL).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </SelectField>
-      <SelectField
+      </MultiSelectField>
+      <MultiSelectField
         id="filter-settlement-option"
         label="Settlement option"
+        placeholder="Any option"
         value={values.settlementOption}
-        onChange={(event) => onChange("settlementOption", event.target.value)}
+        onChange={(val) => onChange("settlementOption", val)}
       >
-        <option value="">Any option</option>
         {Object.entries(SETTLEMENT_OPTION_LABEL).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </SelectField>
-      <SelectField
+      </MultiSelectField>
+      <MultiSelectField
         id="filter-settlement-status"
         label="Settlement status"
+        placeholder="Any status"
         value={values.settlementStatus}
-        onChange={(event) => onChange("settlementStatus", event.target.value)}
+        onChange={(val) => onChange("settlementStatus", val)}
       >
-        <option value="">Any status</option>
         {Object.entries(SETTLEMENT_STATUS_LABEL).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </SelectField>
+      </MultiSelectField>
     </div>
   );
 }

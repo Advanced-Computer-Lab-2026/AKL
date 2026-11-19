@@ -12,6 +12,9 @@ const runProbationWarnings = asyncHandler(async (req, res) => {
   const result = await evaluateAndSendProbationWarnings({
     termId: req.body?.termId,
     actorId: req.user?._id || req.user?.id,
+    email: req.body?.email,
+    studentId: req.body?.studentId,
+    force: req.body?.force,
   });
   return res.status(200).json({
     success: true,

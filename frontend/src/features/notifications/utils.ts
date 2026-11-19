@@ -2,6 +2,7 @@ import type { Role } from "@/lib/auth-types";
 import { COORDINATOR_EXTRA_HOURS_ROUTE } from "@/lib/navigation";
 import {
   advisingStudentDetailsPath,
+  COORDINATOR_GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_EXTRA_HOURS_PATH,
   MY_FINANCIALS_PATH,
@@ -10,7 +11,51 @@ import {
   studentPagePath,
 } from "@/lib/routes";
 
+import { getNotificationImportanceWeight } from "./labels";
 import type { Notification } from "./types";
+
+/**
+ * Checks whether a notification or warning is system-related (e.g. system outage,
+ * maintenance, or infrastructure-level broadcast) as opposed to a user-specific
+ * or account-specific workflow update.
+ */
+export function isSystemNotification(
+  notification: Notification | { type?: string; title?: string },
+): boolean {
+  const type = (notification.type || "").toUpperCase();
+  const title = (notification.title || "").toLowerCase();
+  return (
+    type === "SYSTEM" ||
+    type.startsWith("SYSTEM_") ||
+    type === "MAINTENANCE" ||
+    title.includes("system") ||
+    title.includes("maintenance") ||
+    title.includes("server")
+  );
+}
+
+/**
+ * Sorts notifications so that unread notifications are ALWAYS above read notifications,
+ * no matter their priority or date.
+ * Within the same read status, higher importance comes first, then newest first.
+ */
+export function sortNotificationsUnreadFirst(
+  notifications: Notification[],
+): Notification[] {
+  return [...notifications].sort((a, b) => {
+    // 1. Unread always above read, regardless of priority and date
+    if (a.isRead !== b.isRead) {
+      return a.isRead ? 1 : -1;
+    }
+    // 2. Higher importance first
+    const weightDiff =
+      getNotificationImportanceWeight(b.type) -
+      getNotificationImportanceWeight(a.type);
+    if (weightDiff !== 0) return weightDiff;
+    // 3. Newest first
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+}
 
 /**
  * Resolves the in-app navigation path for a notification based on its `type`,
@@ -76,6 +121,7 @@ export function getNotificationTargetHref(
       case "EXTRA_HOURS_ACTION_REQUIRED":
         return COORDINATOR_EXTRA_HOURS_ROUTE;
       case "GRADUATION_PLAN_SUBMITTED":
+        return COORDINATOR_GRADUATION_PLANS_PATH;
       case "EXIT_EXAM_ACTION_REQUIRED":
       case "FINANCIAL_REVERSAL_ACTION_REQUIRED":
         if (related?.model === "USER" && related.id) {

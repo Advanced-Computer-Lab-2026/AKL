@@ -281,30 +281,36 @@ const getPendingWorkDashboard = async (query = {}) => {
   // 5. Filter, Sort, and Paginate Student Worklist
   let filtered = [...allRows];
 
-  if (query.studentType) {
-    filtered = filtered.filter((r) => r.studentType === query.studentType);
+  if (query.studentType && query.studentType.length > 0) {
+    const types = Array.isArray(query.studentType) ? query.studentType : [query.studentType];
+    filtered = filtered.filter((r) => types.includes(r.studentType));
   }
 
-  if (query.workflowStatus) {
-    filtered = filtered.filter((r) => r.workflowStatus === query.workflowStatus);
+  if (query.workflowStatus && query.workflowStatus.length > 0) {
+    const statuses = Array.isArray(query.workflowStatus) ? query.workflowStatus : [query.workflowStatus];
+    filtered = filtered.filter((r) => statuses.includes(r.workflowStatus));
   }
 
-  if (query.blockingBy) {
-    filtered = filtered.filter((r) => r.blockingStep?.by === query.blockingBy);
+  if (query.blockingBy && query.blockingBy.length > 0) {
+    const blockings = Array.isArray(query.blockingBy) ? query.blockingBy : [query.blockingBy];
+    filtered = filtered.filter((r) => blockings.includes(r.blockingStep?.by || "NONE"));
   }
 
-  if (query.requestType) {
+  if (query.requestType && query.requestType.length > 0) {
+    const reqTypes = Array.isArray(query.requestType) ? query.requestType : [query.requestType];
     filtered = filtered.filter((r) =>
-      r.pendingRequests.some((req) => req.type === query.requestType),
+      r.pendingRequests.some((req) => reqTypes.includes(req.type)),
     );
   }
 
-  if (query.advisorId) {
-    if (query.advisorId === "UNASSIGNED") {
-      filtered = filtered.filter((r) => r.studentType === StudentType.ADVISING && !r.advisor);
-    } else {
-      filtered = filtered.filter((r) => r.advisor?.id === query.advisorId);
-    }
+  if (query.advisorId && query.advisorId.length > 0) {
+    const advisorsFilter = Array.isArray(query.advisorId) ? query.advisorId : [query.advisorId];
+    filtered = filtered.filter((r) => {
+      if (advisorsFilter.includes("UNASSIGNED") && r.studentType === StudentType.ADVISING && !r.advisor) {
+        return true;
+      }
+      return r.advisor?.id && advisorsFilter.includes(r.advisor.id);
+    });
   }
 
   if (query.onlyPendingWork) {

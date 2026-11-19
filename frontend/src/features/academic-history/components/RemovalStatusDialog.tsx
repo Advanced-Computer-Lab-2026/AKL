@@ -70,9 +70,14 @@ export function RemovalStatusDialog({
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
-        {isPending ? "Respond" : "View details"}
-      </Button>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        View details
+        <span className="sr-only"> for {request.student.fullName}</span>
+      </button>
       <Dialog open={isOpen} onOpenChange={setIsOpen} title="Removal request">
         <div className="flex flex-col gap-3 text-sm">
           {request.note && (

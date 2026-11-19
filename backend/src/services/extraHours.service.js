@@ -388,19 +388,29 @@ const list = async (actor, query) => {
     "settlementStatus",
     "term",
   ])
-    if (query[key]) filter[key] = query[key];
+    if (query[key]) {
+      if (Array.isArray(query[key])) {
+        filter[key] = query[key].length === 1 ? query[key][0] : { $in: query[key] };
+      } else {
+        filter[key] = query[key];
+      }
+    }
   if (query.decision) {
-    if (
-      actor.role === E.Role.STUDENT &&
-      [E.ExtraHoursDecision.PENDING, E.ExtraHoursDecision.WITHDRAWN].includes(
-        query.decision,
-      )
-    )
-      return {
-        data: [],
-        meta: { page: query.page, limit: query.limit, total: 0 },
-      };
-    filter.decision = query.decision;
+    const decisions = Array.isArray(query.decision) ? query.decision : [query.decision];
+    if (actor.role === E.Role.STUDENT) {
+      const allowed = decisions.filter(
+        (d) => ![E.ExtraHoursDecision.PENDING, E.ExtraHoursDecision.WITHDRAWN].includes(d),
+      );
+      if (allowed.length === 0) {
+        return {
+          data: [],
+          meta: { page: query.page, limit: query.limit, total: 0 },
+        };
+      }
+      filter.decision = allowed.length === 1 ? allowed[0] : { $in: allowed };
+    } else {
+      filter.decision = decisions.length === 1 ? decisions[0] : { $in: decisions };
+    }
   }
   const total = await M.ExtraHoursRequest.countDocuments(filter);
   const data = await M.ExtraHoursRequest.find(filter)

@@ -122,7 +122,7 @@ export function SlotChangeList({
           sourceId={request.id}
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
-          {request.status === "PENDING" ? "Review" : "View"}
+          {request.status === "PENDING" ? "Review" : "View details"}
           <span className="sr-only">
             {" "}
             {request.course?.code} request from {request.student?.fullName}

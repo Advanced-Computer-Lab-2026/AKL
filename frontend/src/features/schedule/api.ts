@@ -213,7 +213,7 @@ export function fetchCalendarConnectionStatus(token: string) {
   });
 }
 
-/** Req 116: OAuth 2.0 authorization URL for Google Calendar or Microsoft Outlook. */
+/** Req 116: OAuth 2.0 authorization URL for Google Calendar. */
 export function fetchCalendarOAuthUrl(
   token: string,
   provider: CalendarProvider,

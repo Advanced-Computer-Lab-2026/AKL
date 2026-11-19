@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowRight, Check, ExternalLink } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ExternalLink } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -7,10 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
-import {
-  getNotificationImportance,
-  getNotificationTypeBadge,
-} from "../labels";
+import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
 
@@ -40,17 +37,12 @@ export function NotificationOverlay({
 
   if (!isOpen) return null;
 
-  const handleOpenItem = async (notification: Notification) => {
+  const handleOpenItem = (notification: Notification) => {
     const targetHref = getNotificationTargetHref(notification, user?.role);
-    setBusyItem(notification._id);
-    try {
-      if (!notification.isRead) {
-        await onMarkRead(notification._id);
-      }
-    } finally {
-      setBusyItem(null);
-    }
     onClose();
+    if (!notification.isRead) {
+      void onMarkRead(notification._id);
+    }
     if (targetHref) {
       navigate(targetHref);
     } else {
@@ -114,7 +106,6 @@ export function NotificationOverlay({
         ) : (
           <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
             {topFourUnread.map((n) => {
-              const badge = getNotificationTypeBadge(n.type);
               const importance = getNotificationImportance(n.type);
               const targetHref = getNotificationTargetHref(n, user?.role);
               const isBusy = busyItem === n._id;
@@ -122,27 +113,34 @@ export function NotificationOverlay({
               return (
                 <li
                   key={n._id}
-                  className="group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 rounded-xl px-3 transition-colors cursor-pointer"
+                  className={cn(
+                    "group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer",
+                    "border-l-4 pl-2.5 pr-3 rounded-r-xl",
+                    !n.isRead ? "border-l-primary" : "border-l-transparent",
+                  )}
                   onClick={() => void handleOpenItem(n)}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="size-2 shrink-0 rounded-full bg-primary" />
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
-                          badge.badgeClass,
-                        )}
-                      >
-                        {badge.label}
-                      </span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-sm font-semibold text-foreground line-clamp-1">
+                        {n.title}
+                      </p>
                       {importance === "HIGH" && (
-                        <span className="rounded-full bg-pill-urgent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-pill-urgent-foreground">
-                          High
-                        </span>
+                        <AlertTriangle
+                          className="size-3.5 shrink-0 text-destructive dark:text-red-400"
+                          aria-label="High importance"
+                          title="High importance"
+                        />
+                      )}
+                      {importance === "MEDIUM" && (
+                        <AlertTriangle
+                          className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
+                          aria-label="Medium importance"
+                          title="Medium importance"
+                        />
                       )}
                     </div>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
                       {new Date(n.createdAt).toLocaleDateString("en-GB", {
                         day: "numeric",
                         month: "short",
@@ -150,9 +148,6 @@ export function NotificationOverlay({
                     </span>
                   </div>
 
-                  <p className="text-sm font-semibold text-foreground line-clamp-1">
-                    {n.title}
-                  </p>
                   <p className="text-xs text-muted-foreground line-clamp-2">
                     {n.message}
                   </p>

@@ -56,17 +56,16 @@ export function BachelorProjectSection({
         </StatusPill>
       </div>
 
-      <div className="flex items-center gap-3">
-        <ProgressBar
-          value={project.completedCount}
-          max={project.totalCount}
-          label="Courses completed"
-          className="h-2 flex-1 bg-card"
-        />
-        <span className="text-sm whitespace-nowrap tabular-nums">
-          {project.completedCount} / {project.totalCount} courses
-        </span>
-      </div>
+      {project.isEligible && project.summary && (
+        <p className="text-sm">{project.summary}</p>
+      )}
+      {project.reasons.length > 0 && (
+        <ul className="list-disc pl-5 text-sm">
+          {project.reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      )}
 
       {failed > 0 && (
         <p className="text-sm text-muted-foreground">

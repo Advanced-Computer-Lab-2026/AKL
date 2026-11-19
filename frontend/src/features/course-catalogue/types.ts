@@ -44,12 +44,12 @@ export interface CourseInput {
   prerequisites: string[];
 }
 
-/** The catalogue's search box and filter dropdowns. "" means "any". */
+/** The catalogue's search box and filter dropdowns. Empty array means "any". */
 export interface CourseFilters {
   search: string;
-  major: Major | "";
-  semester: string;
-  courseType: CourseType | "";
-  season: Season | "";
+  major: Major[];
+  semester: string[];
+  courseType: CourseType[];
+  season: Season[];
   availability: Availability;
 }

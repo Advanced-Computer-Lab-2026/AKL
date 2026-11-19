@@ -132,11 +132,11 @@ export interface PendingWorkMeta {
 }
 
 export interface PendingWorkFilters {
-  studentType?: StudentType;
-  workflowStatus?: string;
-  blockingBy?: BlockingParty;
-  requestType?: PendingRequestType;
-  advisorId?: string;
+  studentType?: StudentType[];
+  workflowStatus?: string[];
+  blockingBy?: BlockingParty[];
+  requestType?: PendingRequestType[];
+  advisorId?: string[];
   onlyPendingWork?: boolean;
   q?: string;
   sortBy?: "statusUpdatedAt" | "fullName" | "studentId";

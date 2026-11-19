@@ -41,7 +41,7 @@ export function StudentDirectoryTable({
           <div className="text-sm text-muted-foreground">
             <span className="tabular-nums">
               <Highlight
-                text={student.studentProfile.studentId}
+                text={student.studentProfile?.studentId ?? ""}
                 search={search}
               />
             </span>
@@ -57,33 +57,36 @@ export function StudentDirectoryTable({
       header: "Type",
       className: "text-sm",
       cell: (student) =>
-        formatDirectoryLabel(student.studentProfile.studentType),
+        formatDirectoryLabel(student.studentProfile?.studentType ?? "NORMAL"),
     },
     {
       key: "major",
       header: "Major",
       className: "max-w-44 text-sm",
-      cell: (student) => formatDirectoryMajor(student.studentProfile.major),
+      cell: (student) =>
+        formatDirectoryMajor(student.studentProfile?.major ?? ""),
     },
     {
       key: "semester",
       header: "Semester",
       className: "text-sm",
-      cell: (student) => student.studentProfile.currentSemester,
+      cell: (student) => student.studentProfile?.currentSemester ?? "-",
     },
     {
       key: "standing",
       header: "Academic standing",
       className: "text-sm",
       cell: (student) =>
-        formatDirectoryLabel(student.studentProfile.academicStanding),
+        formatDirectoryLabel(
+          student.studentProfile?.academicStanding ?? "GOOD_ACADEMIC_STANDING",
+        ),
     },
     {
       key: "advisor",
       header: "Advisor",
       className: "text-sm",
       cell: (student) =>
-        student.studentProfile.assignedAdvisor?.fullName ?? (
+        student.studentProfile?.assignedAdvisor?.fullName ?? (
           <span className="text-muted-foreground">Not assigned</span>
         ),
     },
@@ -92,7 +95,9 @@ export function StudentDirectoryTable({
       header: "Workflow status",
       isCardAside: true,
       cell: (student) => (
-        <WorkflowStatusBadge status={student.studentProfile.workflowStatus} />
+        <WorkflowStatusBadge
+          status={student.studentProfile?.workflowStatus ?? "PROCESSED"}
+        />
       ),
     },
     {
@@ -100,7 +105,7 @@ export function StudentDirectoryTable({
       header: "Blocking step",
       className: "max-w-56 text-sm",
       cell: (student) =>
-        student.studentProfile.blockingStep?.text ?? (
+        student.studentProfile?.blockingStep?.text ?? (
           <span className="text-muted-foreground">None</span>
         ),
     },
@@ -111,7 +116,7 @@ export function StudentDirectoryTable({
       // May wrap onto two lines so the column stays narrow.
       cell: (student) => (
         <LastUpdated
-          iso={student.studentProfile.lastUpdatedAt}
+          iso={student.studentProfile?.lastUpdatedAt ?? null}
           className="whitespace-normal"
         />
       ),
