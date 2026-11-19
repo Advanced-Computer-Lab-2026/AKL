@@ -124,23 +124,26 @@ export function NotificationOverlay({
                   )}
                   onClick={() => void handleOpenItem(n)}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                      <p className="text-sm font-semibold text-foreground line-clamp-1">
+                        {n.title}
+                      </p>
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+                          "rounded-full px-2 py-0.5 text-[11px] font-medium leading-none shrink-0",
                           badge.badgeClass,
                         )}
                       >
                         {badge.label}
                       </span>
                       {importance === "HIGH" && (
-                        <span className="rounded-full bg-pill-urgent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-pill-urgent-foreground">
+                        <span className="rounded-full bg-pill-urgent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-pill-urgent-foreground shrink-0">
                           High
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
                       {new Date(n.createdAt).toLocaleDateString("en-GB", {
                         day: "numeric",
                         month: "short",
@@ -148,9 +151,6 @@ export function NotificationOverlay({
                     </span>
                   </div>
 
-                  <p className="text-sm font-semibold text-foreground line-clamp-1">
-                    {n.title}
-                  </p>
                   <p className="text-xs text-muted-foreground line-clamp-2">
                     {n.message}
                   </p>

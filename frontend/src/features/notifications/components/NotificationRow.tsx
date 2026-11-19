@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
 
-import { getNotificationTypeBadge } from "../labels";
+import { getNotificationImportance, getNotificationTypeBadge } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
 
@@ -24,6 +24,7 @@ export function NotificationRow({
 }: NotificationRowProps) {
   const navigate = useNavigate();
   const badge = getNotificationTypeBadge(n.type);
+  const importance = getNotificationImportance(n.type);
   const targetHref = getNotificationTargetHref(n, role);
 
   const handleOpenTarget = () => {
@@ -43,6 +44,7 @@ export function NotificationRow({
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
+          <p className="font-semibold">{n.title}</p>
           <span
             className={cn(
               "rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -51,13 +53,12 @@ export function NotificationRow({
           >
             {badge.label}
           </span>
-          {!n.isRead && (
+          {importance === "HIGH" && (
             <span className="rounded-full bg-pill-urgent px-2 py-0.5 text-xs font-medium text-pill-urgent-foreground">
-              New
+              High
             </span>
           )}
         </div>
-        <p className="mt-1.5 font-semibold">{n.title}</p>
         <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
         <p className="mt-1 text-xs text-muted-foreground">
           {new Date(n.createdAt).toLocaleString()}
