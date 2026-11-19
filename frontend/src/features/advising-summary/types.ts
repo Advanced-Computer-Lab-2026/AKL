@@ -29,7 +29,13 @@ export interface BachelorProject {
   summary: string;
   /** What is in the way; empty when eligible. */
   reasons: string[];
-  english: (CourseSummary & { isComplete: boolean })[];
+  /** Every English course that must be complete; one the catalogue lacks has no name. */
+  english: {
+    code: string;
+    name: string | null;
+    isComplete: boolean;
+    isMissingFromCatalogue?: boolean;
+  }[];
   /** Failed courses of semesters 1–6 still to pass. */
   failedCourses: CourseSummary[];
   /** Semester 1–6 courses never taken, unattended or in progress. */

@@ -158,6 +158,7 @@ const getRegisteredCourses = async ({ studentId, studentType }) => {
 };
 
 module.exports = {
+  isScheduleVisible,
   EMPTY_REASON,
   REGISTERED_COURSES_VISIBILITY,
   findVisibleCurrentSchedule,

@@ -127,9 +127,10 @@ const getDetailedPendingRequests = async (studentIds, term) => {
     Schedule.find({
       student: { $in: studentIds },
       term: term._id,
-      normalStatus: "SWAP_REQUEST_OPEN",
+      scheduleType: "STANDARD",
+      workflowStatus: "SWAP_REQUEST_OPEN",
     })
-      .select("_id student normalStatus statusUpdatedAt createdAt")
+      .select("_id student workflowStatus statusUpdatedAt createdAt")
       .sort({ createdAt: 1 })
       .lean(),
   ]);

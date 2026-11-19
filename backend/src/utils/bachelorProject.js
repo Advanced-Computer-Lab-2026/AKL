@@ -88,14 +88,15 @@ const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
  * @param {Object} input
  * @param {{ _id: any, code: string, name: string }[]} input.requiredCourses - The student's
  *   curriculum for semesters 1-6 (without electives).
- * @param {{ _id: any, code: string, name: string }[]} input.englishCourses - The English courses in
- *   the student's catalogue.
+ * @param {{ _id: any, code: string, name: string }[]} input.englishCourses - The English courses
+ *   found in the student's catalogue.
  * @param {Map<string, string[]>} input.statusesByCourse - Course id -> the student's enrollment statuses.
+ * @param {string[]} [input.englishCodes] - Every English course that must be complete.
  * @returns {{
  *   isEligible: boolean,
  *   summary: string,
  *   reasons: string[],
- *   english: { code: string, name: string, isComplete: boolean }[],
+ *   english: { code: string, name: string|null, isComplete: boolean, isMissingFromCatalogue?: boolean }[],
  *   failedCourses: { code: string, name: string }[],
  *   notCompletedCourses: { code: string, name: string }[],
  *   completedCount: number,
@@ -103,11 +104,23 @@ const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
  *   maxFailedAllowed: number,
  * }}
  */
-const assessBachelorEligibility = ({ requiredCourses, englishCourses, statusesByCourse }) => {
+const assessBachelorEligibility = ({
+  requiredCourses,
+  englishCourses,
+  statusesByCourse,
+  englishCodes = ENGLISH_COURSE_CODES,
+}) => {
   const outcome = (course) => outcomeOf(statusesByCourse.get(String(course._id)));
 
-  const english = englishCourses
-    .map((course) => ({ ...brief(course), isComplete: outcome(course) === "PASSED" }))
+  // Every English course on the sheet counts. One the catalogue doesn't have for this major can't
+  // be completed, so it is reported instead of being quietly left out.
+  const english = englishCodes
+    .map((code) => {
+      const course = englishCourses.find((candidate) => candidate.code === code);
+      return course
+        ? { ...brief(course), isComplete: outcome(course) === "PASSED" }
+        : { code, name: null, isComplete: false, isMissingFromCatalogue: true };
+    })
     .sort(byCode);
   const englishIds = new Set(englishCourses.map((course) => String(course._id)));
 
@@ -119,10 +132,16 @@ const assessBachelorEligibility = ({ requiredCourses, englishCourses, statusesBy
     .map(brief)
     .sort(byCode);
 
-  const missingEnglish = english.filter((course) => !course.isComplete);
+  const incompleteEnglish = english.filter((course) => !course.isComplete && !course.isMissingFromCatalogue);
+  const absentEnglish = english.filter((course) => course.isMissingFromCatalogue);
   const reasons = [];
-  if (missingEnglish.length > 0) {
-    reasons.push(`English not complete: ${missingEnglish.map((course) => course.code).join(", ")}.`);
+  if (incompleteEnglish.length > 0) {
+    reasons.push(`English not complete: ${incompleteEnglish.map((course) => course.code).join(", ")}.`);
+  }
+  if (absentEnglish.length > 0) {
+    reasons.push(
+      `${absentEnglish.map((course) => course.code).join(", ")} ${absentEnglish.length === 1 ? "is" : "are"} not in the catalogue for this major, so ${absentEnglish.length === 1 ? "it" : "they"} can't be completed.`,
+    );
   }
   if (notCompletedCourses.length > 0) {
     reasons.push(
@@ -140,12 +159,14 @@ const assessBachelorEligibility = ({ requiredCourses, englishCourses, statusesBy
   const completedCount =
     others.length - failedCourses.length - notCompletedCourses.length + english.filter((c) => c.isComplete).length;
 
-  let summary = "";
+  // The screens show the eligible / not eligible label themselves, so the sentence only adds what
+  // that label doesn't say: why not, or on what terms.
+  let summary = reasons.join(" ");
   if (isEligible) {
     summary =
       failedCourses.length > 0
-        ? `Eligible: all English courses are complete, and ${plural(failedCourses.length, "failed course")} from semesters 1-${LAST_REQUIRED_SEMESTER} ${failedCourses.length === 1 ? "is" : "are"} within the limit of ${MAX_OUTSTANDING_FAILED_COURSES}.`
-        : `Eligible: every course of semesters 1-${LAST_REQUIRED_SEMESTER} and all English courses are complete.`;
+        ? `All English courses are complete, and ${plural(failedCourses.length, "failed course")} from semesters 1-${LAST_REQUIRED_SEMESTER} ${failedCourses.length === 1 ? "is" : "are"} within the limit of ${MAX_OUTSTANDING_FAILED_COURSES}.`
+        : `Every course of semesters 1-${LAST_REQUIRED_SEMESTER} and all English courses are complete.`;
   }
 
   return {

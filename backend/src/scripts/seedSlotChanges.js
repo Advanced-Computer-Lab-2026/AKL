@@ -121,7 +121,7 @@ const seedStudent = async (term, { email, requests }) => {
       throw new Error(`Slot-change demo seed requires a database name containing "${REQUIRED_DB_NAME_PART}" (this one is "${dbName}").`);
     }
     console.log(`Database: ${dbName}`);
-    await M.SlotChangeRequest.createIndexes();
+    await M.SlotChangeRequest.syncIndexes();
     const term = await getCurrentTerm();
     for (const student of DEMO) await seedStudent(term, student);
   } catch (error) {

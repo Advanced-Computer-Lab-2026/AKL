@@ -19,6 +19,7 @@ const {
   deriveAdvisingLifecycleBucket,
   getBlockingInfo,
 } = require("../utils/blockingStep");
+const { calculateWorkflowStatuses } = require("./workflowStatus.service");
 const { getDetailedPendingRequests } = require("../utils/pendingRequests");
 
 /**
@@ -67,14 +68,19 @@ const getPendingWorkDashboard = async (query = {}) => {
       term: term._id,
     })
       .select(
-        "student scheduleType workflowStatus normalStatus financialStatus statusUpdatedAt createdAt",
+        "student scheduleType workflowStatus financialStatus statusUpdatedAt createdAt",
       )
       .lean(),
     getDetailedPendingRequests(studentIds, term),
   ]);
 
+  // Req 59: an advising schedule's status takes pending approvals and payment choices into account.
+  const calculated = await calculateWorkflowStatuses(schedules);
   const scheduleMap = new Map(
-    schedules.map((sch) => [String(sch.student), sch]),
+    schedules.map((sch) => [
+      String(sch.student),
+      { ...sch, ...calculated.get(String(sch._id)) },
+    ]),
   );
 
   // 3. Process every student into a standardized worklist item
@@ -101,7 +107,7 @@ const getPendingWorkDashboard = async (query = {}) => {
     let lifecycleStage;
 
     if (studentType === StudentType.NORMAL) {
-      workflowStatus = schedule?.normalStatus || (schedule ? NormalWorkflowStatus.SCHEDULE_ASSIGNED : "NO_SCHEDULE");
+      workflowStatus = schedule?.workflowStatus || (schedule ? NormalWorkflowStatus.SCHEDULE_ASSIGNED : "NO_SCHEDULE");
       blockingStep = deriveNormalBlockingStep(workflowStatus);
       lifecycleStage = "normalSwap";
     } else {

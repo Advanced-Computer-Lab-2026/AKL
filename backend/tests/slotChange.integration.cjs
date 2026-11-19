@@ -180,6 +180,44 @@ const fixture = async () => {
   };
 };
 
+test("student-created requests can be approved in the staff API and read back with the student's response and replacement", async () => {
+  await M.SlotChangeRequest.deleteMany({ student: f.student1._id });
+  const submitted = await request(app).post("/api/schedules/me/change-requests").set(auth(f.student1)).send({
+    courseId: String(f.courseB._id), componentType: "LECTURE", currentSlotId: String(f.slots.bL1._id), preferenceNote: "Thursday please",
+  });
+  expect(submitted.status).toBe(201);
+  const requestId = submitted.body.data._id;
+  const detail = await request(app).get(`/api/slot-change-requests/${requestId}`).set(auth(f.advisor1));
+  expect(detail.status).toBe(200);
+  expect(detail.body.data).toMatchObject({ slotType: "LECTURE", note: "Thursday please" });
+  const decision = await request(app).post(`/api/slot-change-requests/${requestId}/decision`).set(auth(f.advisor1)).send({
+    decision: "APPROVED", replacementSlotId: String(f.slots.bL2._id), note: "Thursday approved",
+  });
+  expect(decision.status).toBe(200);
+  const history = await request(app).get("/api/schedules/me/change-requests").set(auth(f.student1));
+  expect(history.status).toBe(200);
+  expect(history.body.data.requests.find(item => item._id === requestId)).toMatchObject({
+    componentType: "LECTURE", response: "Thursday approved", status: "APPROVED", replacementSlot: { _id: String(f.slots.bL2._id) },
+  });
+  expect((await M.Schedule.findById(f.schedule1._id)).workflowStatus).toBe(E.AdvisingWorkflowStatus.READY_FOR_STUDENT_REVIEW);
+});
+
+test("the schedule review endpoints retain staff advisor scoping", async () => {
+  const decision = await request(app).post(`/api/schedule-change-requests/${f.r1._id}/decision`).set(auth(f.advisor2)).send({ status: "REJECTED", response: "Not my student" });
+  expect(decision.status).toBe(404);
+  const list = await request(app).get(`/api/students/${f.student1._id}/schedule/change-requests`).set(auth(f.advisor2));
+  expect(list.status).toBe(404);
+  expect((await M.SlotChangeRequest.findById(f.r1._id)).status).toBe("PENDING");
+});
+
+test("canonical staff requests can be rejected in the student schedule review UI without losing another pending request", async () => {
+  const decision = await request(app).post(`/api/schedule-change-requests/${f.r1._id}/decision`).set(auth(f.advisor1)).send({ status: "REJECTED", response: "Keep the lecture" });
+  expect(decision.status).toBe(200);
+  expect((await M.SlotChangeRequest.findById(f.r1._id)).responseNote).toBe("Keep the lecture");
+  expect((await M.SlotChangeRequest.findById(f.r3._id)).status).toBe("PENDING");
+  expect((await M.Schedule.findById(f.schedule1._id)).workflowStatus).toBe(E.AdvisingWorkflowStatus.CHANGE_REQUEST_PENDING);
+});
+
 beforeEach(async () => {
   await Promise.all(Object.values(M).map((model) => model.deleteMany({})));
   f = await fixture();

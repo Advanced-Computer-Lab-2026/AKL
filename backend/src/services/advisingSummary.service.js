@@ -5,10 +5,9 @@
  * Administrators. Everything is calculated from the database; nothing is chosen by hand.
  */
 
-const { Course, CourseEnrollment, Schedule } = require("../models");
-const { AcademicStanding, CourseType, Faculty, Role } = require("../models/enums");
+const { Schedule } = require("../models");
+const { AcademicStanding, Role } = require("../models/enums");
 const AppError = require("../utils/AppError");
-const { assessBachelorEligibility, ENGLISH_COURSE_CODES, LAST_REQUIRED_SEMESTER } = require("../utils/bachelorProject");
 const { getBlockingInfo } = require("../utils/blockingStep");
 const {
   PROBATION_GPA,
@@ -18,6 +17,8 @@ const {
 } = require("../utils/creditHours");
 const { getCurrentTerm } = require("../utils/term");
 const { findAdvisingStudent } = require("./academicHistory.service");
+const { getBachelorEligibility } = require("./bachelorEligibility.service");
+const { calculateWorkflowStatuses } = require("./workflowStatus.service");
 const { assertStaff } = require("./extraHoursRules.service");
 
 /** Hard ceiling on a schedule's hours, however many are allowed. */
@@ -50,47 +51,6 @@ const describeCreditHours = (profile) => {
 };
 
 /**
- * Bachelor-project eligibility from the catalogue and the student's enrollments
- * (utils/bachelorProject.js has the rule).
- */
-const getBachelorEligibility = async (student) => {
-  const profile = student.studentProfile;
-  const inCatalogue = {
-    faculty: profile.faculty ?? Faculty.MET,
-    majors: profile.major,
-    isAvailable: true,
-  };
-  const [required, english] = await Promise.all([
-    Course.find({
-      ...inCatalogue,
-      recommendedSemester: { $lte: LAST_REQUIRED_SEMESTER },
-      courseType: { $ne: CourseType.ELECTIVE },
-    })
-      .select("code name")
-      .lean(),
-    Course.find({ ...inCatalogue, code: { $in: ENGLISH_COURSE_CODES } })
-      .select("code name")
-      .lean(),
-  ]);
-
-  const enrollments = await CourseEnrollment.find({
-    student: student._id,
-    course: { $in: [...required, ...english].map((course) => course._id) },
-  })
-    .select("course status")
-    .lean();
-  const statusesByCourse = new Map();
-  for (const { course, status } of enrollments) {
-    statusesByCourse.set(String(course), [...(statusesByCourse.get(String(course)) ?? []), status]);
-  }
-
-  // English courses count once even though they also belong to semesters 1-4.
-  const seen = new Set(english.map((course) => String(course._id)));
-  const requiredCourses = [...required.filter((course) => !seen.has(String(course._id))), ...english];
-  return assessBachelorEligibility({ requiredCourses, englishCourses: english, statusesByCourse });
-};
-
-/**
  * @param {{ _id: any, role: string }} actor - The signed-in Advisor, Coordinator or Administrator.
  * @param {string} studentId - An ADVISING student's user id.
  * @returns {Promise<Object>}
@@ -108,11 +68,16 @@ const getAdvisingSummary = async (actor, studentId) => {
   } catch (err) {
     if (!(err instanceof AppError) || err.code !== "NO_ACTIVE_TERM") throw err;
   }
-  const schedule = term
+  const stored = term
     ? await Schedule.findOne({ student: student._id, term: term._id })
         .select("scheduleType workflowStatus statusUpdatedAt")
         .lean()
     : null;
+  // The status is calculated from the draft, pending approvals, payment choice and processing.
+  const schedule = stored && {
+    ...stored,
+    ...(await calculateWorkflowStatuses([stored])).get(String(stored._id)),
+  };
 
   return {
     student: {
@@ -137,4 +102,4 @@ const getAdvisingSummary = async (actor, studentId) => {
   };
 };
 
-module.exports = { describeCreditHours, getAdvisingSummary, getBachelorEligibility };
+module.exports = { describeCreditHours, getAdvisingSummary };

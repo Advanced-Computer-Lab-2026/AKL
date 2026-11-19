@@ -7,7 +7,7 @@ export const DAYS = [
   "THURSDAY",
 ] as const;
 
-export type Day = (typeof DAYS)[number];
+export type Day = (typeof DAYS)[number] | "FRIDAY";
 
 export interface ScheduleSession {
   courseCode: string;
@@ -23,11 +23,49 @@ export interface ScheduleSession {
 
 export type SlotType = ScheduleSession["type"];
 
+export interface RequestSlot {
+  _id: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  room: string;
+  groupNumber: number;
+}
+
+export type SlotChangeStatus =
+  "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+
+/** Existing slot-change records returned by the student and staff APIs. */
+export interface SlotChangeRequest {
+  _id: string;
+  course: { code: string; name: string } | null;
+  offering: string;
+  componentType: SlotType;
+  currentSlot: RequestSlot | null;
+  replacementSlot?: RequestSlot | null;
+  /** The slot the student asked to change to, if they named one. */
+  requestedSlot?: RequestSlot | null;
+  preferenceNote: string;
+  createdAt: string;
+  status: SlotChangeStatus;
+  response?: string;
+}
+
+export interface SlotChangeRequestList {
+  requests: SlotChangeRequest[];
+  canRequest: boolean;
+  advisingDeadline: string | null;
+  /** Every slot of the schedule's offerings, for choosing the slot to change to. */
+  slotOptions?: (SlotOption & { offering: string })[];
+}
+
 export interface ScheduleView {
   id: string;
   student: { id: string; fullName: string };
   scheduleType: string;
   workflowStatus: string;
+  /** What staff are shown: the status refined by a pending approval or payment choice (Req 59). */
+  calculatedStatus?: string;
   /** The picked offerings and slots, for editing a draft. */
   entries: TemplateEntry[];
   /** Slots this schedule holds a seat in (advising drafts hold seats once saved). */
@@ -298,4 +336,3 @@ export interface CalendarSyncResult {
   lastSyncedAt: string;
   events: CalendarSyncedEventItem[];
 }
-

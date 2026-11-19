@@ -2,6 +2,10 @@ const router = require("express").Router();
 const AppError = require("../utils/AppError");
 
 router.get("/health", (req, res) => res.json({ ok: true }));
+router.use(
+  "/extra-hours/financial-records",
+  require("./extraHoursFinancialRecords.routes"),
+);
 router.use("/extra-hours", require("./extraHours.routes"));
 router.use("/auth", require("./auth.routes"));
 router.use("/profile", require("./profile.routes"));
@@ -14,6 +18,7 @@ router.use("/slot-change-requests", require("./slotChange.routes"));
 router.use("/notifications", require("./notification.routes"));
 router.use("/courses", require("./course.routes"));
 router.use("/academic-terms", require("./academicTerm.routes"));
+router.use("/", require("./scheduleRequest.routes"));
 router.use("/", require("./schedule.routes"));
 router.use("/course-offerings", require("./courseOffering.routes"));
 

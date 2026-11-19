@@ -4,12 +4,42 @@ const {
   BLOCKING_PARTIES,
   getBlockingInfo,
   getStatusesBlockedBy,
+  deriveNormalBlockingStep,
+  deriveAdvisingLifecycleBucket,
 } = require("../src/utils/blockingStep");
 
 const withAdvisor = { studentProfile: { advisorHistory: [{ advisor: "a1", endedAt: null }] } };
 const withoutAdvisor = { studentProfile: { advisorHistory: [] } };
 const endedAdvisor = { studentProfile: { advisorHistory: [{ advisor: "a1", endedAt: new Date() }] } };
 const advising = (workflowStatus) => ({ scheduleType: "ADVISING", workflowStatus });
+
+describe("dashboard workflow derivation", () => {
+  test.each([
+    ["NO_SCHEDULE", "SYSTEM"],
+    ["SCHEDULE_ASSIGNED", "NONE"],
+    ["SWAP_REQUEST_OPEN", "STUDENT"],
+    ["SWAP_COMPLETED", "NONE"],
+    ["SWAP_WITHDRAWN", "NONE"],
+    ["SWAP_EXPIRED", "NONE"],
+  ])("normal %s waits on %s", (status, by) => {
+    expect(deriveNormalBlockingStep(status)).toEqual({ by, text: expect.any(String) });
+  });
+
+  test.each([
+    ["NOT_STARTED", "draft"],
+    ["DRAFT", "draft"],
+    ["REOPENED", "draft"],
+    ["READY_FOR_STUDENT_REVIEW", "review"],
+    ["CHANGE_REQUEST_PENDING", "changeRequest"],
+    ["PENDING_APPROVAL", "approval"],
+    ["AWAITING_PAYMENT_CHOICE", "settlement"],
+    ["DEFERRED_TO_NEXT_INSTALLMENT", "settlement"],
+    ["READY_TO_PROCESS", "processing"],
+    ["PROCESSED", "processing"],
+  ])("advising %s belongs to %s", (status, stage) => {
+    expect(deriveAdvisingLifecycleBucket(status)).toBe(stage);
+  });
+});
 
 describe("ADVISING_BLOCKERS", () => {
   test("has an entry for every advising workflow status (fails if a status is added without one)", () => {

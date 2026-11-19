@@ -1,45 +1,72 @@
 /**
- * @file SlotChangeRequest.model.js
- * @description An advising student's request to change one assigned lecture, tutorial or lab slot of
- * their Ready for Student Review schedule, and the Advisor's or Coordinator's decision on it.
+ * SchemaPlan.md section 7.1: one shared collection for student requests (40-42)
+ * and staff review (43-48). Retain the existing student API's field names while
+ * synchronizing them with the staff API's names, including older saved records.
  */
-
-const { mongoose, values, ref } = require("./modelUtils");
-
-// SchemaPlan.md section 7.1: slotChangeRequests (Reqs 40-48).
-const slotChangeRequestSchema = new mongoose.Schema(
+const { mongoose, ref, values } = require("./modelUtils");
+const schema = new mongoose.Schema(
   {
     student: ref("User", true),
     term: ref("AcademicTerm", true),
     schedule: ref("Schedule", true),
     course: ref("Course", true),
     offering: ref("CourseOffering", true),
-    /** The component being changed: LECTURE, TUTORIAL or LAB. */
     slotType: { type: String, enum: values("SlotType"), required: true },
-    /** The slot the student holds when asking; says which of the course's slot fields is meant. */
+    componentType: { type: String, enum: values("SlotType") },
+    slotField: String,
     currentSlot: ref("SlotGroup", true),
-    /** The student's optional preference, e.g. a group or a day. */
-    note: { type: String, trim: true, maxlength: 1000 },
+    /** The slot the student would like instead (optional; staff still choose the replacement). */
+    requestedSlot: ref("SlotGroup"),
+    note: { type: String, trim: true, maxlength: 2000 },
+    preferenceNote: { type: String, trim: true, maxlength: 2000 },
     status: { type: String, enum: values("SlotChangeStatus"), required: true, default: "PENDING" },
-    /** Set on creation and on every transition. */
-    statusUpdatedAt: { type: Date, required: true },
-    /** Set only when approved: the slot the student moves into. */
+    statusUpdatedAt: { type: Date, required: true, default: Date.now },
     replacementSlot: ref("SlotGroup"),
-    /** The Advisor's or Coordinator's note on the decision. */
-    responseNote: { type: String, trim: true, maxlength: 1000 },
+    responseNote: { type: String, trim: true, maxlength: 2000 },
+    response: { type: String, trim: true, maxlength: 2000 },
     decidedBy: ref("User"),
+    respondedBy: ref("User"),
     decidedAt: Date,
+    respondedAt: Date,
   },
   { timestamps: true },
 );
 
-slotChangeRequestSchema.index({ term: 1, status: 1, createdAt: -1 });
-slotChangeRequestSchema.index({ student: 1, term: 1, createdAt: -1 });
-slotChangeRequestSchema.index({ schedule: 1, status: 1 });
-// One open request per held slot: asking again about the same slot has to wait for the answer.
-slotChangeRequestSchema.index(
-  { schedule: 1, currentSlot: 1 },
-  { unique: true, partialFilterExpression: { status: "PENDING" } },
-);
-
-module.exports = mongoose.model("SlotChangeRequest", slotChangeRequestSchema, "slotChangeRequests");
+const pairs = [
+  ["slotType", "componentType"], ["note", "preferenceNote"],
+  ["responseNote", "response"], ["decidedBy", "respondedBy"], ["decidedAt", "respondedAt"],
+];
+function synchronize(document, changes) {
+  for (const [canonical, studentField] of pairs) {
+    if (changes && document.isModified(canonical)) document.set(studentField, document.get(canonical));
+    else if (changes && document.isModified(studentField)) document.set(canonical, document.get(studentField));
+    else if (document.get(canonical) == null) document.set(canonical, document.get(studentField));
+    else if (document.get(studentField) == null) document.set(studentField, document.get(canonical));
+  }
+}
+schema.post("init", document => synchronize(document, false));
+schema.pre("validate", function () {
+  synchronize(this, true);
+  if (this.isModified("status")) this.statusUpdatedAt = new Date();
+});
+// Keep both public API shapes consistent when an update bypasses document.save().
+schema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function () {
+  const update = this.getUpdate();
+  if (!update || Array.isArray(update)) return;
+  for (const fields of [update, update.$set, update.$unset]) {
+    if (!fields) continue;
+    for (const [canonical, studentField] of pairs) {
+      if (Object.hasOwn(fields, canonical)) fields[studentField] = fields[canonical];
+      else if (Object.hasOwn(fields, studentField)) fields[canonical] = fields[studentField];
+    }
+  }
+  if (Object.hasOwn(update.$set ?? update, "status")) {
+    update.$set ??= {};
+    update.$set.statusUpdatedAt = new Date();
+  }
+});
+schema.index({ term: 1, status: 1, createdAt: -1 });
+schema.index({ student: 1, term: 1, createdAt: -1 });
+schema.index({ schedule: 1, status: 1 });
+schema.index({ schedule: 1, currentSlot: 1 }, { unique: true, partialFilterExpression: { status: "PENDING" } });
+module.exports = mongoose.model("SlotChangeRequest", schema, "slotChangeRequests");

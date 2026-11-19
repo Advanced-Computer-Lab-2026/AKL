@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 
-import { Alert } from "@/components/Alert";
 import { Button } from "@/components/ui/button";
 
 import { useTermForm } from "../hooks/useTermForm";
@@ -22,7 +21,7 @@ export function TermForm({ term, doneHref }: TermFormProps) {
     <form
       noValidate
       onSubmit={form.handleSubmit}
-      className="flex flex-col gap-6"
+      className="flex w-full max-w-5xl flex-col gap-5"
     >
       <TermIdentitySection
         academicYear={form.values.academicYear}
@@ -37,18 +36,20 @@ export function TermForm({ term, doneHref }: TermFormProps) {
         onChange={form.setValue}
       />
 
-      <div aria-live="polite">{form.error && <Alert>{form.error}</Alert>}</div>
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" disabled={form.isSaving}>
-          {form.isSaving
-            ? "Saving…"
-            : form.isEditing
-              ? "Save changes"
-              : "Create term"}
-        </Button>
-        <Button variant="outline" size="lg" render={<Link to={doneHref} />}>
-          Cancel
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+        <p className="text-sm text-muted-foreground">All dates are required.</p>
+        <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
+          <Button variant="outline" size="lg" render={<Link to={doneHref} />}>
+            Cancel
+          </Button>
+          <Button type="submit" size="lg" disabled={form.isSaving}>
+            {form.isSaving
+              ? "Saving…"
+              : form.isEditing
+                ? "Save changes"
+                : "Create term"}
+          </Button>
+        </div>
       </div>
     </form>
   );

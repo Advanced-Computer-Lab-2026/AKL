@@ -7,7 +7,11 @@ const ACTIONS = ["SCHEDULE_PROCESS", "SCHEDULE_REOPEN"];
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const list = async (actor, { studentId, q, action, from, to, page, limit }) => {
+const list = async (
+  actor,
+  { studentId, q, action, from, to, page, limit },
+  { paginate = true } = {},
+) => {
   if (![Role.COORDINATOR, Role.ADMINISTRATOR].includes(actor.role)) {
     throw new AppError("Coordinator or administrator access required.", 403, "FORBIDDEN");
   }
@@ -36,18 +40,23 @@ const list = async (actor, { studentId, q, action, from, to, page, limit }) => {
     createdAt.$lt = exclusiveEnd;
   }
   if (Object.keys(createdAt).length > 0) filter.createdAt = createdAt;
+  let exportStudent = null;
   if (studentId) {
     const student = await User.findOne({
       _id: studentId,
       role: Role.STUDENT,
       "studentProfile.studentType": StudentType.ADVISING,
     })
-      .select("_id")
+      .select("_id fullName studentProfile.studentId")
       .lean();
     if (!student) {
       throw new AppError("Advising student not found.", 404, "STUDENT_NOT_FOUND");
     }
     filter.student = student._id;
+    exportStudent = {
+      fullName: student.fullName,
+      studentId: student.studentProfile.studentId,
+    };
   }
   const search = q?.trim();
   if (search) {
@@ -71,7 +80,11 @@ const list = async (actor, { studentId, q, action, from, to, page, limit }) => {
     .select("entityId")
     .lean();
   const scheduleIds = [...new Set(candidates.map(({ entityId }) => String(entityId)))];
-  if (scheduleIds.length === 0) return sortAndPage([], { page, limit });
+  if (scheduleIds.length === 0) {
+    return paginate
+      ? sortAndPage([], { page, limit })
+      : { rows: [], student: exportStudent };
+  }
 
   const logs = await ActivityLog.find({
     entityType: "schedules",
@@ -153,7 +166,12 @@ const list = async (actor, { studentId, q, action, from, to, page, limit }) => {
   });
 
   filteredRows.reverse();
-  return sortAndPage(filteredRows, { page, limit });
+  return paginate
+    ? sortAndPage(filteredRows, { page, limit })
+    : { rows: filteredRows, student: exportStudent };
 };
 
-module.exports = { list };
+module.exports = {
+  list,
+  listForExport: (actor, query) => list(actor, query, { paginate: false }),
+};

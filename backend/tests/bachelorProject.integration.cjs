@@ -347,3 +347,60 @@ test("the schedule view and the extra-hours options carry the project", async ()
   const options = await request(app).get(`/api/extra-hours/students/${id}/options`).set(auth(f.advisor));
   expect(options.body.data.allowance).toMatchObject({ standard: 0, hasBachelorProject: true, probation: false });
 });
+
+test("a schedule with only the project can be marked ready and processed; the student hears of it and it is recorded", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  // "Up to four courses" includes none: an empty schedule is fine with the project.
+  expect(await issueCodes(f.eligible)).not.toContain("DRAFT_INCOMPLETE");
+
+  await lifecycle.change(f.advisor, id, "ready");
+  const ready = await M.Notification.findOne({ recipient: f.eligible._id, type: "ADVISING_SCHEDULE_READY_FOR_REVIEW" });
+  expect(ready.message).toContain("with your bachelor project in Spring");
+  // The student sees it on their own schedule once it is released.
+  const released = await request(app).get("/api/schedules/me").set(auth(f.eligible));
+  expect(released.body.data.bachelorProject).toMatchObject({ season: "SPRING" });
+
+  await lifecycle.change(f.advisor, id, "process");
+  const processed = await M.Notification.findOne({ recipient: f.eligible._id, type: "SCHEDULE_PROCESSED" });
+  expect(processed.message).toContain("with your bachelor project in Spring");
+  const schedule = await scheduleOf(f.eligible);
+  expect(schedule.workflowStatus).toBe("PROCESSED");
+  const log = await M.ActivityLog.findOne({ action: "SCHEDULE_PROCESS", entityId: schedule._id });
+  expect(log.details.bachelorProject).toBe("SPRING");
+
+  // Without the project an empty schedule is still refused.
+  const without = await bachelor.setBachelorProject(f.advisor, String(f.other._id), "WINTER");
+  expect(without.project.season).toBe("WINTER");
+  await bachelor.removeBachelorProject(f.advisor, String(f.other._id));
+  expect(await issueCodes(f.other)).toContain("DRAFT_INCOMPLETE");
+});
+
+test("eligibility is checked again: a student who stops being eligible can't move on until it is fixed", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_NOT_ELIGIBLE");
+
+  // A record changes after the project was added: RPW 401 is no longer a pass (it is being retaken).
+  const rpw = f.done.find((course) => course.code === "RPW 401");
+  await M.CourseEnrollment.updateOne({ student: f.eligible._id, course: rpw._id }, { $set: { status: "IN_PROGRESS" } });
+  const { issues } = await lifecycle.issues(f.advisor, id);
+  const issue = issues.find((i) => i.code === "BACHELOR_NOT_ELIGIBLE");
+  expect(issue.category).toBe("BACHELOR_PROJECT");
+  expect(issue.message).toMatch(/no longer eligible.*English not complete: RPW 401/);
+  await rejects(lifecycle.change(f.advisor, id, "ready"), "BACHELOR_NOT_ELIGIBLE");
+
+  // Drafting can go on, and removing the project clears the issue.
+  await draft(f.eligible, "core1");
+  await bachelor.removeBachelorProject(f.advisor, id);
+  expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_NOT_ELIGIBLE");
+});
+
+test("an English course missing from the catalogue blocks the project instead of being skipped", async () => {
+  await M.Course.updateOne({ code: "RPW 401" }, { $set: { isAvailable: false } });
+  const error = await bachelor.setBachelorProject(f.advisor, String(f.other._id), "WINTER").catch((e) => e);
+  expect(error).toMatchObject({ code: "NOT_ELIGIBLE", statusCode: 409 });
+  expect(error.message).toMatch(/RPW 401 is not in the catalogue for this major/);
+  const { eligibility } = await bachelor.getBachelorProject(f.advisor, String(f.other._id));
+  expect(eligibility.english.find((c) => c.code === "RPW 401")).toMatchObject({ isMissingFromCatalogue: true, isComplete: false });
+});

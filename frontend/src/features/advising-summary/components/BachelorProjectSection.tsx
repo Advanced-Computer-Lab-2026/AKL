@@ -1,37 +1,59 @@
-import { Check, X } from "lucide-react";
-
+import { ProgressBar } from "@/components/ProgressBar";
 import { StatusPill } from "@/components/StatusPill";
 
 import type { BachelorProject } from "../types";
-import { CourseList } from "./CourseList";
+import { RequirementList, type RequirementItem } from "./RequirementList";
 
 interface BachelorProjectSectionProps {
   project: BachelorProject;
 }
 
-/** Whether the student may take the bachelor project, and what is missing if not (Req 59). */
+/** What is left first (crosses), then what is done (ticks). */
+function requirementItems(project: BachelorProject): RequirementItem[] {
+  const english = project.english.map((course) => ({
+    code: course.code,
+    name: course.isMissingFromCatalogue ? "not in the catalogue" : course.name,
+    isComplete: course.isComplete,
+  }));
+  return [
+    ...project.failedCourses.map((course) => ({
+      ...course,
+      isComplete: false,
+      note: "failed",
+    })),
+    ...project.notCompletedCourses.map((course) => ({
+      ...course,
+      isComplete: false,
+    })),
+    ...english.filter((course) => !course.isComplete),
+    ...english.filter((course) => course.isComplete),
+  ];
+}
+
+/**
+ * Whether the student may take the bachelor project (Req 59): one label, how
+ * far along they are, and the courses that matter, each ticked or crossed.
+ */
 export function BachelorProjectSection({
   project,
 }: BachelorProjectSectionProps) {
+  const failed = project.failedCourses.length;
+
   return (
     <section
       aria-labelledby="bachelor-project-heading"
       className="flex flex-col gap-3 rounded-xl bg-muted px-4 py-4"
     >
-      <h3
-        id="bachelor-project-heading"
-        className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-      >
-        Bachelor project
-      </h3>
-
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3
+          id="bachelor-project-heading"
+          className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        >
+          Bachelor project
+        </h3>
         <StatusPill tone={project.isEligible ? "on" : "off"}>
           {project.isEligible ? "Eligible" : "Not eligible"}
         </StatusPill>
-        <span className="text-sm text-muted-foreground tabular-nums">
-          {project.completedCount} of {project.totalCount} courses complete
-        </span>
       </div>
 
       {project.isEligible && project.summary && (
@@ -45,37 +67,15 @@ export function BachelorProjectSection({
         </ul>
       )}
 
-      {project.english.length > 0 && (
-        <div>
-          <h4 className="text-sm font-semibold">English courses</h4>
-          <ul className="mt-1 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
-            {project.english.map((course) => (
-              <li key={course.code} className="flex items-center gap-1.5">
-                {course.isComplete ? (
-                  <Check aria-hidden="true" className="size-4 shrink-0" />
-                ) : (
-                  <X
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-destructive"
-                  />
-                )}
-                <span className="font-semibold tabular-nums">
-                  {course.code}
-                </span>
-                <span className="text-muted-foreground">
-                  {course.isComplete ? "complete" : "not complete"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {failed > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {failed > project.maxFailedAllowed
+            ? `${failed} failed courses; at most ${project.maxFailedAllowed} are allowed.`
+            : `${failed} of ${project.maxFailedAllowed} allowed failed courses.`}
+        </p>
       )}
 
-      <CourseList
-        title={`Failed, still to pass (${project.failedCourses.length} of ${project.maxFailedAllowed} allowed)`}
-        courses={project.failedCourses}
-      />
-      <CourseList title="Not completed" courses={project.notCompletedCourses} />
+      <RequirementList items={requirementItems(project)} />
     </section>
   );
 }

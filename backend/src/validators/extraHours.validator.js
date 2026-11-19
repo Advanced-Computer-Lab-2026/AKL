@@ -53,11 +53,11 @@ module.exports = {
   }),
   studentSearch: z.object({ q: z.string().trim().min(1).max(100) }),
   query: z.object({
-    studentId: z
-      .string()
-      .regex(/^\d{2}-\d{4,5}$/)
-      .optional(),
-    requestedBy: z.preprocess(toArray, z.array(id).min(1).optional()),
+    // Part of a student ID, e.g. "64-12" or "345".
+    studentId: z.string().trim().min(1).max(20).optional(),
+    // One student's requests, by their record id.
+    student: id.optional(),
+    requestedBy: id.optional(),
     term: id.optional(),
     decision: z.preprocess(toArray, z.array(z.enum(Object.values(E.ExtraHoursDecision))).min(1).optional()),
     settlementOption: z.preprocess(toArray, z.array(z.enum(Object.values(E.SettlementOption))).min(1).optional()),

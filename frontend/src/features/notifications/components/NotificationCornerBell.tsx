@@ -43,9 +43,11 @@ export function NotificationCornerBell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = React.useState(false);
-  const [unreadNotifications, setUnreadNotifications] = React.useState<Notification[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = React.useState<
+    Notification[]
+  >([]);
   const [unreadCount, setUnreadCount] = React.useState(0);
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(true);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const hasLoadedOnce = React.useRef(false);
 
@@ -81,31 +83,50 @@ export function NotificationCornerBell() {
           return true;
         });
 
-        // Trigger toast for up to 3 offline high-importance notifications
-        offlineHighImportance.slice(0, 3).forEach((n) => {
-          markAsToastedInSession(user.id, n._id);
-          const targetHref = getNotificationTargetHref(n, user.role);
+        setUnreadNotifications(sorted);
 
-          toast.warning(n.title, {
-            description: n.message,
-            duration: 8000,
-            action: targetHref
-              ? {
-                  label: "View",
-                  onClick: () => {
-                    navigate(targetHref);
-                  },
-                }
-              : undefined,
+        // Requirement 3: Check for high-importance notifications received while logged out
+        if (user?.id && getNotificationPopupsEnabled()) {
+          const lastLogout = getLastLogout(user.id);
+          const offlineHighImportance = sorted.filter((n) => {
+            if (getNotificationImportance(n.type) !== "HIGH") return false;
+            if (n.isRead) return false;
+            if (hasBeenToastedInSession(user.id, n._id)) return false;
+
+            // Received while user was offline (after last logout, or unread high importance)
+            if (lastLogout) {
+              return new Date(n.createdAt) >= lastLogout;
+            }
+            return true;
           });
-        });
-      }
-    } catch {
-      // Background poll failure is non-blocking
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token, user?.id, user?.role, navigate]);
+
+          // Trigger toast for up to 3 offline high-importance notifications
+          offlineHighImportance.slice(0, 3).forEach((n) => {
+            markAsToastedInSession(user.id, n._id);
+            const targetHref = getNotificationTargetHref(n, user.role);
+
+            toast.warning(n.title, {
+              description: n.message,
+              duration: 8000,
+              action: targetHref
+                ? {
+                    label: "View",
+                    onClick: () => {
+                      navigate(targetHref);
+                    },
+                  }
+                : undefined,
+            });
+          });
+        }
+      })
+      .catch(() => {
+        // Background poll failure is non-blocking
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, [token, user, navigate]);
 
   React.useEffect(() => {
     void loadNotifications();

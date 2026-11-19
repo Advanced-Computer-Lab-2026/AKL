@@ -13,6 +13,7 @@ import {
   ReopenScheduleForm,
   ScheduleValidationCard,
   StudentScheduleView,
+  SlotChangeRequestsPanel,
   type ScheduleValidation,
   type ScheduleView,
 } from "@/features/schedule";
@@ -178,6 +179,13 @@ function ScheduleBody({
       )}
 
       {state.status === "loading" && <IconLoader label="Loading schedule" />}
+      {isStaffEditor && isAdvising && schedule && (
+        <SlotChangeRequestsPanel
+          schedule={schedule}
+          studentId={studentId}
+          onChanged={refresh}
+        />
+      )}
       {state.status === "ready" &&
         (canValidate ? (
           // Remounts (re-checks) when the workflow status or the bachelor project changes, e.g. after marking ready.
@@ -192,6 +200,18 @@ function ScheduleBody({
             }
             onChanged={refresh}
           />
+        ) : state.data.workflowStatus === "CHANGE_REQUEST_PENDING" ? (
+          <details className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <summary className="cursor-pointer font-heading text-xl font-semibold">
+              View the student's full timetable
+            </summary>
+            <div className="mt-5">
+              <StudentScheduleView
+                schedule={state.data}
+                actions={editActions}
+              />
+            </div>
+          </details>
         ) : (
           <StudentScheduleView schedule={state.data} actions={editActions} />
         ))}

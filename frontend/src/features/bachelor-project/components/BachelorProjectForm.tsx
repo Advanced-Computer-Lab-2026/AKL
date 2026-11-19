@@ -88,8 +88,9 @@ export function BachelorProjectForm({
         )}
       </div>
 
-      <p className="text-sm">{eligibility.summary}</p>
-      {eligibility.reasons.length > 0 && (
+      {eligibility.isEligible ? (
+        <p className="text-sm">{eligibility.summary}</p>
+      ) : (
         <ul className="list-disc pl-5 text-sm">
           {eligibility.reasons.map((reason) => (
             <li key={reason}>{reason}</li>

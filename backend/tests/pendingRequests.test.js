@@ -1,12 +1,23 @@
-jest.mock("../src/models", () => ({ ExtraHoursRequest: { find: jest.fn() } }));
-const { ExtraHoursRequest } = require("../src/models");
+jest.mock("../src/models", () => ({
+  ExtraHoursRequest: { find: jest.fn() },
+  MandatoryRemovalRequest: { find: jest.fn() },
+  SlotChangeRequest: { find: jest.fn() },
+}));
+const { ExtraHoursRequest, MandatoryRemovalRequest, SlotChangeRequest } = require("../src/models");
 const {
   PENDING_REQUEST_TYPES,
   getPendingRequestTypesByStudent,
 } = require("../src/utils/pendingRequests");
-beforeEach(() => jest.clearAllMocks());
-test("advertises the implemented extra-hours request type", () => {
-  expect(PENDING_REQUEST_TYPES).toEqual(["EXTRA_HOURS"]);
+beforeEach(() => {
+  jest.clearAllMocks();
+  MandatoryRemovalRequest.find.mockReturnValue({ select: () => ({ lean: async () => [] }) });
+  SlotChangeRequest.find.mockReturnValue({ select: () => ({ lean: async () => [] }) });
+});
+test("advertises the dashboard request categories", () => {
+  expect(PENDING_REQUEST_TYPES).toEqual([
+    "MANDATORY_REMOVAL", "EXTRA_HOURS", "SLOT_CHANGE", "GROUP_SWAP",
+    "GRADUATION_PLAN", "EXIT_EXAM", "FINANCIAL_REVERSAL",
+  ]);
   expect(Object.isFrozen(PENDING_REQUEST_TYPES)).toBe(true);
 });
 test("groups unresolved requests without duplicate types", async () => {
@@ -27,7 +38,7 @@ test("groups unresolved requests without duplicate types", async () => {
   expect(ExtraHoursRequest.find).toHaveBeenCalledWith({
     student: { $in: ["s1", "s2", "s3"] },
     term: "t1",
-    open: true,
+    $or: [{ open: true }, { decision: "PENDING" }],
   });
 });
 test("does not query without students or a current term", async () => {

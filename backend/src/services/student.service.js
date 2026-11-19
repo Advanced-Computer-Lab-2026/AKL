@@ -24,6 +24,7 @@ const {
   MAX_LIMIT,
 } = require("../config/constants");
 const AppError = require("../utils/AppError");
+const { REQUESTS_LOOKUP, calculatedStatusExpression } = require("../utils/workflowStatus");
 const {
   BLOCKING_PARTIES,
   getBlockingInfo,
@@ -175,11 +176,20 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
             pipeline: [
               { $match: { term: termId } },
               { $limit: 1 },
+              // Req 59: the status shown is calculated, not just the stored one (utils/workflowStatus.js).
+              REQUESTS_LOOKUP,
+              { $addFields: { calculatedStatus: calculatedStatusExpression() } },
               {
                 $project: {
                   _id: 0,
-                  workflowStatus: 1,
-                  statusUpdatedAt: 1,
+                  workflowStatus: "$calculatedStatus",
+                  statusUpdatedAt: {
+                    $cond: [
+                      { $eq: ["$calculatedStatus", "$workflowStatus"] },
+                      "$statusUpdatedAt",
+                      { $max: "$requests.updatedAt" },
+                    ],
+                  },
                 },
               },
             ],

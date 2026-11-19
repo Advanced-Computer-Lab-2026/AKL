@@ -1,3 +1,4 @@
+import { OfferingConflicts } from "./CopyOfferingsForm";
 import * as React from "react";
 import { Link } from "react-router";
 
@@ -97,6 +98,7 @@ export function OfferingDetailsDialog({
       title={`${offering.course?.code || "Course"} - ${offering.course?.name || "Offering Details"}`}
     >
       <div className="flex flex-col gap-5 max-w-2xl">
+        {offeringId && <OfferingConflicts key={offeringId} offeringId={offeringId} />}
         <div className="flex items-center justify-between border-b pb-3">
           <StatusPill
             tone={

@@ -27,6 +27,8 @@ import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
+  COORDINATOR_FINANCE_PATH,
+  ADMIN_FINANCE_PATH,
   ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
@@ -138,6 +140,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Courses", to: ADMIN_COURSES_ROUTE, icon: BookOpen },
     { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE, icon: Layers },
     { label: "Schedules", to: ADMIN_SCHEDULES_PATH, icon: History },
+    { label: "Finance", to: ADMIN_FINANCE_PATH, icon: Wallet },
   ],
 };
 

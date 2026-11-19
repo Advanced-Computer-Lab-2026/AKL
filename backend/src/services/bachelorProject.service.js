@@ -16,7 +16,7 @@ const {
 } = require("../utils/bachelorProject");
 const { getCurrentTerm } = require("../utils/term");
 const R = require("./extraHoursRules.service");
-const { getBachelorEligibility } = require("./advisingSummary.service");
+const { getBachelorEligibility } = require("./bachelorEligibility.service");
 
 const { fail } = R;
 

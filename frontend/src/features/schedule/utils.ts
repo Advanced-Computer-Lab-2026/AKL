@@ -18,6 +18,7 @@ export const DAY_LABEL: Record<Day, string> = {
   TUESDAY: "Tue",
   WEDNESDAY: "Wed",
   THURSDAY: "Thu",
+  FRIDAY: "Fri",
 };
 
 export function groupLabel({ major, semester, groupNumber }: GroupSummary) {
@@ -62,6 +63,15 @@ export function calendarSyncDisabledReason(
     return "Only a processed schedule can be synchronized to your calendar.";
   }
   return null;
+}
+
+/** "Bachelor project in Spring", or null when the schedule has none (Req 60). */
+export function bachelorProjectLabel(
+  schedule: Pick<ScheduleView, "bachelorProject">,
+) {
+  const season = schedule.bachelorProject?.season;
+  if (!season) return null;
+  return `Bachelor project in ${season === "WINTER" ? "Winter" : "Spring"}`;
 }
 
 /** "Group 1 · Tutorial 2", or just the parts the schedule has; null when it has neither. */
@@ -109,8 +119,7 @@ const JS_DAY: Day[] = [
 
 export function todayKey(now = new Date()): Day | null {
   const day = now.getDay();
-  // Friday has no sessions.
-  return day === 5 ? null : JS_DAY[day];
+  return day === 5 ? "FRIDAY" : JS_DAY[day];
 }
 
 /** "08:30" -> 8.5 */
@@ -165,7 +174,7 @@ export function buildPreview(
   parts: PreviewPart[],
 ): Pick<ScheduleView, "week" | "courses"> {
   const week = Object.fromEntries(
-    DAYS.map((day) => [day, []]),
+    [...DAYS, "FRIDAY"].map((day) => [day, []]),
   ) as unknown as Record<Day, ScheduleSession[]>;
   for (const { option, slotIds } of parts) {
     for (const slot of option.slots.filter((s) => slotIds.includes(s.id))) {
@@ -181,7 +190,7 @@ export function buildPreview(
       });
     }
   }
-  for (const day of DAYS) {
+  for (const day of visibleScheduleDays({ week })) {
     week[day].sort((a, b) => a.startTime.localeCompare(b.startTime));
   }
   // Every course is listed, chosen or not, so a course keeps its colour as slots are picked.
@@ -326,4 +335,13 @@ export function templateParts(
         ]
       : [];
   });
+}
+
+export function visibleScheduleDays(
+  schedule: Pick<ScheduleView, "week">,
+): Day[] {
+  return [
+    ...DAYS,
+    ...(schedule.week.FRIDAY?.length ? ["FRIDAY" as const] : []),
+  ];
 }

@@ -2,8 +2,9 @@ import { TriangleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { DAYS, type ScheduleSession, type ScheduleView } from "../types";
+import { type ScheduleSession, type ScheduleView } from "../types";
 import {
+  visibleScheduleDays,
   courseSlot,
   DAY_LABEL,
   SLOT_CLASS,
@@ -37,7 +38,7 @@ function periodPosition(hours: number) {
   return PERIOD_HOURS.length;
 }
 
-const typeLabel =(type: string, short = false) =>
+const typeLabel = (type: string, short = false) =>
   short
     ? type.slice(0, 3)[0] + type.slice(1, 3).toLowerCase()
     : type[0] + type.slice(1).toLowerCase();
@@ -78,9 +79,10 @@ interface WeekGridProps {
 /** Days run down the side and hours across the top. */
 export function WeekGrid({
   schedule,
-  highlightOverlaps = true,
+  highlightOverlaps = false,
 }: WeekGridProps) {
   const today = todayKey();
+  const days = visibleScheduleDays(schedule);
 
   const hourCount = PERIODS.length;
   const percent = (value: number) => `${(value / hourCount) * 100}%`;
@@ -104,7 +106,7 @@ export function WeekGrid({
         </div>
 
         <div className="mt-2 flex flex-1 flex-col gap-1">
-          {DAYS.map((day) => {
+          {days.map((day) => {
             const lanes = layoutLanes(schedule.week[day]);
             const laneCount = Math.max(
               1,

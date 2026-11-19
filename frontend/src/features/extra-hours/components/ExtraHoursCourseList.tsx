@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/Checkbox";
 import { StatusPill } from "@/components/StatusPill";
 
 import type { RequestCourse } from "../hooks/useExtraHoursRequest";
@@ -21,10 +22,8 @@ function CourseRow({
 
   return (
     <li className="flex items-center gap-3 rounded-control border border-border px-3 py-2">
-      <input
+      <Checkbox
         id={id}
-        type="checkbox"
-        className="size-4 shrink-0 accent-primary"
         checked={isSelected}
         disabled={isDisabled}
         onChange={(event) => onToggle(event.target.checked)}

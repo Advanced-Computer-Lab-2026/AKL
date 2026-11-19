@@ -1,6 +1,5 @@
 import * as React from "react";
 
-import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { getAdvisorOptions } from "@/features/advisor-management";
@@ -11,9 +10,6 @@ import {
   type ExtraHoursRequestFilters,
 } from "@/features/extra-hours";
 import { useApiResource } from "@/hooks/useApiResource";
-
-/** A full GUC student ID, "64-12345": the server only matches whole IDs. */
-const STUDENT_ID_PATTERN = /^\d{2}-\d{4,5}$/;
 
 /** #84–87: the coordinator's extra-hours requests, searchable by student ID and filterable. */
 export function ExtraHoursRequestsPage() {
@@ -69,23 +65,17 @@ export function ExtraHoursRequestsPage() {
           ),
         }}
       />
-      {isPartialId ? (
-        <Alert variant="info">
-          Enter the full student ID, like 64-12345, to search.
-        </Alert>
-      ) : (
-        <ExtraHoursRequestList
-          // New filters start again at the first page.
-          key={JSON.stringify(filters)}
-          filters={filters}
-          canDecide
-          emptyMessage={
-            activeCount > 0
-              ? "No requests match these filters."
-              : "No extra-hours requests yet."
-          }
-        />
-      )}
+      <ExtraHoursRequestList
+        // New filters start again at the first page.
+        key={JSON.stringify(filters)}
+        filters={filters}
+        canDecide
+        emptyMessage={
+          activeCount > 0
+            ? "No requests match these filters."
+            : "No extra-hours requests yet."
+        }
+      />
     </div>
   );
 }

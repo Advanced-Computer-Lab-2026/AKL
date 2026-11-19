@@ -3,6 +3,8 @@ const request = require("supertest");
 
 jest.mock("../src/models", () => ({
   ExtraHoursRequest: { find: jest.fn() },
+  MandatoryRemovalRequest: { find: jest.fn() },
+  SlotChangeRequest: { find: jest.fn() },
   User: { findOne: jest.fn(), findById: jest.fn(), find: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
   Schedule: { findOne: jest.fn(), find: jest.fn() },
@@ -77,6 +79,7 @@ const STUDENTS = [
 
 // `staleBlockingStep` imitates the old stored field: it must be ignored.
 const schedule = (student, term, workflowStatus, staleBlockingStep, statusUpdatedAt) => ({
+  _id: `sch-${student}-${term}`,
   student,
   term,
   scheduleType: "ADVISING",
@@ -113,6 +116,8 @@ beforeEach(() => {
 
   const logins = [nada, omar, removed, mona, karim, saraLogin];
   models.ExtraHoursRequest.find.mockReturnValue(query([]));
+  models.MandatoryRemovalRequest.find.mockReturnValue(query([]));
+  models.SlotChangeRequest.find.mockReturnValue(query([]));
   models.User.findById.mockImplementation((id) =>
     query(logins.find((u) => u._id === String(id)) ?? null),
   );
@@ -257,7 +262,7 @@ describe("GET /api/advising-students: filter options come from the database and 
   });
 
   test("extra-hours is available as a pending request filter", async () => {
-    expect((await list(nada)).body.meta.options.pendingRequestTypes).toEqual(["EXTRA_HOURS"]);
+    expect((await list(nada)).body.meta.options.pendingRequestTypes).toContain("EXTRA_HOURS");
   });
 });
 
@@ -364,7 +369,7 @@ describe("GET /api/advising-students: validation", () => {
     ["major", "?major=MECH"],
     ["advisingReason", "?advisingReason=BORED"],
     ["scheduleStatus", "?scheduleStatus=DONE"],
-    ["pendingRequestType", "?pendingRequestType=SLOT_CHANGE"],
+    ["pendingRequestType", "?pendingRequestType=UNKNOWN_REQUEST"],
     ["page", "?page=0"],
     ["limit", "?limit=1000"],
   ])("400 with a field error for a bad %s", async (field, qs) => {

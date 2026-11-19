@@ -89,7 +89,15 @@ export function ScheduleExportActions({
   const [calendarStatus, setCalendarStatus] =
     React.useState<CalendarConnectionStatus | null>(null);
   const [isCalendarDialogOpen, setIsCalendarDialogOpen] = React.useState(false);
-  const [isCompletingOAuth, setIsCompletingOAuth] = React.useState(false);
+  const oauthCode = searchParams.get("code");
+  const oauthState = searchParams.get("state");
+  const isCompletingOAuth = Boolean(token && oauthCode && oauthState);
+  const oauthCompletion = React.useRef<{
+    token: string;
+    code: string;
+    state: string;
+    request: Promise<CalendarConnectionStatus>;
+  } | null>(null);
   const [oauthMessage, setOauthMessage] = React.useState<{
     variant: "success" | "error";
     text: string;
@@ -117,25 +125,29 @@ export function ScheduleExportActions({
 
   React.useEffect(() => {
     if (!token) return;
-    const code = searchParams.get("code");
-    const state = searchParams.get("state");
+    const code = oauthCode;
+    const state = oauthState;
     if (!code || !state) return;
 
     let isCurrent = true;
-    setIsCompletingOAuth(true);
-    setOauthMessage(null);
-
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete("code");
-    nextParams.delete("state");
-    nextParams.delete("scope");
-    nextParams.delete("authuser");
-    nextParams.delete("prompt");
-    setSearchParams(nextParams, { replace: true });
-
     const redirectUri = `${window.location.origin}${window.location.pathname}`;
-    completeCalendarOAuth(token, { code, state, redirectUri })
+    // Reuse the exchange when Strict Mode restarts the effect: OAuth codes
+    // can only be exchanged once.
+    if (
+      oauthCompletion.current?.token !== token ||
+      oauthCompletion.current.code !== code ||
+      oauthCompletion.current.state !== state
+    ) {
+      oauthCompletion.current = {
+        token,
+        code,
+        state,
+        request: completeCalendarOAuth(token, { code, state, redirectUri }),
+      };
+    }
+    oauthCompletion.current.request
       .then((status) => {
+        if (!isCurrent) return;
         if (typeof BroadcastChannel !== "undefined") {
           const channel = new BroadcastChannel(CALENDAR_OAUTH_CHANNEL);
           channel.postMessage({ type: "OAUTH_CONNECTED", status });
@@ -152,7 +164,6 @@ export function ScheduleExportActions({
           window.close();
           return;
         }
-        if (!isCurrent) return;
         setCalendarStatus(status);
         setOauthMessage({
           variant: "success",
@@ -161,6 +172,7 @@ export function ScheduleExportActions({
         setIsCalendarDialogOpen(true);
       })
       .catch((err: unknown) => {
+        if (!isCurrent) return;
         const message =
           err instanceof Error
             ? err.message
@@ -181,20 +193,37 @@ export function ScheduleExportActions({
           window.close();
           return;
         }
-        if (!isCurrent) return;
         setOauthMessage({
           variant: "error",
           text: message,
         });
       })
       .finally(() => {
-        if (isCurrent) setIsCompletingOAuth(false);
+        if (!isCurrent) return;
+        // Clear callback parameters after consuming the result, so updating
+        // the URL cannot cancel the effect before it updates the screen.
+        setSearchParams(
+          (current) => {
+            const nextParams = new URLSearchParams(current);
+            for (const key of [
+              "code",
+              "state",
+              "scope",
+              "authuser",
+              "prompt",
+            ]) {
+              nextParams.delete(key);
+            }
+            return nextParams;
+          },
+          { replace: true },
+        );
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [token, searchParams, setSearchParams]);
+  }, [token, oauthCode, oauthState, setSearchParams]);
 
   const download = async () => {
     if (!schedule) return;
@@ -237,7 +266,7 @@ export function ScheduleExportActions({
         />
       </div>
       {downloadError && <Alert>{downloadError}</Alert>}
-      {oauthMessage && (
+      {!isCompletingOAuth && oauthMessage && (
         <Alert variant={oauthMessage.variant}>{oauthMessage.text}</Alert>
       )}
       <CalendarSyncDialog

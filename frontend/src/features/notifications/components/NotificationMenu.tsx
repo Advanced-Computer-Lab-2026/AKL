@@ -53,9 +53,11 @@ export function NotificationMenu({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = React.useState(false);
-  const [unreadNotifications, setUnreadNotifications] = React.useState<Notification[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = React.useState<
+    Notification[]
+  >([]);
   const [unreadCount, setUnreadCount] = React.useState(0);
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(true);
   const [markingAll, setMarkingAll] = React.useState(false);
   const [busyItem, setBusyItem] = React.useState<string | null>(null);
 
@@ -77,44 +79,46 @@ export function NotificationMenu({
       const sorted = sortNotificationsUnreadFirst(items);
       setUnreadNotifications(sorted);
 
-      // Offline high-importance notifications toast
-      if (user?.id && getNotificationPopupsEnabled()) {
-        const lastLogout = getLastLogout(user.id);
-        const offlineHighImportance = sorted.filter((n) => {
-          if (getNotificationImportance(n.type) !== "HIGH") return false;
-          if (n.isRead) return false;
-          if (hasBeenToastedInSession(user.id, n._id)) return false;
+        // Offline high-importance notifications toast
+        if (user?.id && getNotificationPopupsEnabled()) {
+          const lastLogout = getLastLogout(user.id);
+          const offlineHighImportance = sorted.filter((n) => {
+            if (getNotificationImportance(n.type) !== "HIGH") return false;
+            if (n.isRead) return false;
+            if (hasBeenToastedInSession(user.id, n._id)) return false;
 
-          if (lastLogout) {
-            return new Date(n.createdAt) >= lastLogout;
-          }
-          return true;
-        });
-
-        offlineHighImportance.slice(0, 3).forEach((n) => {
-          markAsToastedInSession(user.id, n._id);
-          const targetHref = getNotificationTargetHref(n, user.role);
-
-          toast.warning(n.title, {
-            description: n.message,
-            duration: 8000,
-            action: targetHref
-              ? {
-                  label: "View",
-                  onClick: () => {
-                    navigate(targetHref);
-                  },
-                }
-              : undefined,
+            if (lastLogout) {
+              return new Date(n.createdAt) >= lastLogout;
+            }
+            return true;
           });
-        });
-      }
-    } catch {
-      // Non-blocking
-    } finally {
-      setIsLoading(false);
-    }
-  }, [token, user?.id, user?.role, navigate]);
+
+          offlineHighImportance.slice(0, 3).forEach((n) => {
+            markAsToastedInSession(user.id, n._id);
+            const targetHref = getNotificationTargetHref(n, user.role);
+
+            toast.warning(n.title, {
+              description: n.message,
+              duration: 8000,
+              action: targetHref
+                ? {
+                    label: "View",
+                    onClick: () => {
+                      navigate(targetHref);
+                    },
+                  }
+                : undefined,
+            });
+          });
+        }
+      })
+      .catch(() => {
+        // Non-blocking
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, [token, user, navigate]);
 
   React.useEffect(() => {
     void loadNotifications();

@@ -22,6 +22,19 @@ export function fetchMySchedule(token: string) {
   return apiRequest<ScheduleView>("/schedules/me", { token });
 }
 
+/** Req 39/42: the server derives ownership from the signed-in student. */
+export function withdrawScheduleRequest(
+  token: string,
+  kind: "swap" | "slot-change",
+  requestId: string,
+) {
+  const collection = kind === "swap" ? "swap-requests" : "change-requests";
+  return apiRequest<unknown>(
+    `/schedules/me/${collection}/${encodeURIComponent(requestId)}/withdraw`,
+    { token, method: "POST" },
+  );
+}
+
 /** Req 34: the signed-in normal student's whole-schedule swap options. */
 export function fetchSwapOptions(token: string) {
   return apiRequest<SwapOptions>("/schedules/me/swap-options", { token });
@@ -252,4 +265,3 @@ export function disconnectCalendar(token: string, provider?: CalendarProvider) {
     },
   );
 }
-
