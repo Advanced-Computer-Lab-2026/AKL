@@ -2,7 +2,6 @@ import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
-  CheckCircle2,
   Clock,
   FilterX,
   Layers,
@@ -14,7 +13,6 @@ import {
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
-import { PageHeader } from "@/components/PageHeader";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
@@ -195,34 +193,6 @@ export function CoordinatorDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Pending-Work Dashboard"
-        description="System-derived workflow statuses, blocking steps, and requests awaiting action across all students."
-        action={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={loadDashboard}
-            className="flex items-center gap-2"
-          >
-            <RefreshCw className={cn("size-4", loading && "animate-spin")} />
-            Refresh
-          </Button>
-        }
-      />
-
-      {/* System-Derived Read-Only Statuses Callout (Req 122 constraint) */}
-      <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/60 p-4 text-xs text-muted-foreground shadow-sm">
-        <CheckCircle2 className="size-4 shrink-0 text-primary mt-0.5" />
-        <div>
-          <strong className="text-foreground">System-Derived Statuses: </strong>
-          Workflow statuses and blocking steps are system-derived from completed
-          actions and cannot be manually overwritten by an Advisor. This view
-          covers normal-student group swaps and advising-student draft, review,
-          change-request, approval, settlement, and processing states.
-        </div>
-      </div>
-
       {error && (
         <Alert>
           <AlertCircle className="size-4" />
@@ -248,22 +218,33 @@ export function CoordinatorDashboardPage() {
                 {data.term.season} {data.term.academicYear}
               </span>
             </div>
-            {data.term.advisingDeadline && (
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Clock className="size-3.5 text-pill-urgent-foreground" />
-                <span>Advising Deadline:</span>
-                <span className="font-semibold text-foreground">
-                  {new Date(data.term.advisingDeadline).toLocaleDateString(
-                    "en-GB",
-                    {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    },
-                  )}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center gap-4">
+              {data.term.advisingDeadline && (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Clock className="size-3.5 text-pill-urgent-foreground" />
+                  <span>Advising Deadline:</span>
+                  <span className="font-semibold text-foreground">
+                    {new Date(data.term.advisingDeadline).toLocaleDateString(
+                      "en-GB",
+                      {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      },
+                    )}
+                  </span>
+                </div>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={loadDashboard}
+                className="flex items-center gap-2"
+              >
+                <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+                Refresh
+              </Button>
+            </div>
           </div>
 
           {/* Grouping View Tabs */}

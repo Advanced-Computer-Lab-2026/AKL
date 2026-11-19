@@ -19,9 +19,7 @@ interface ScheduleHistoryViewProps {
   studentId?: string;
 }
 
-export function ScheduleHistoryView({
-  studentId,
-}: ScheduleHistoryViewProps) {
+export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
   const [filters, setFilters] = React.useState({
     q: "",
     action: [] as string[],

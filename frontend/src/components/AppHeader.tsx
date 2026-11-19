@@ -1,4 +1,5 @@
 import { Logo } from "@/components/Logo";
+import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationMenu } from "@/features/notifications";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,10 @@ export function AppHeader({ firstName, isDashboard }: AppHeaderProps) {
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <NotificationMenu side="bottom" className="md:hidden" />
+        <LogoutButton
+          iconOnly
+          className="border-transparent bg-transparent text-foreground hover:bg-muted hover:text-failed md:hidden"
+        />
       </div>
     </header>
   );

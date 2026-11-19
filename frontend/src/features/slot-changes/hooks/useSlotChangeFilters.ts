@@ -27,14 +27,26 @@ interface ListChanges extends Partial<SlotChangeFilters> {
 export function useSlotChangeFilters() {
   const [params, setParams] = useSearchParams();
 
-  const filters: SlotChangeFilters = React.useMemo(() => ({
-    search: (params.get("q") ?? "").trim(),
-    status: (params.get("status") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-    course: (params.get("course") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-    advisor: (params.get("advisor") ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-    from: (params.get("from") ?? "").trim(),
-    to: (params.get("to") ?? "").trim(),
-  }), [params]);
+  const filters: SlotChangeFilters = React.useMemo(
+    () => ({
+      search: (params.get("q") ?? "").trim(),
+      status: (params.get("status") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      course: (params.get("course") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      advisor: (params.get("advisor") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      from: (params.get("from") ?? "").trim(),
+      to: (params.get("to") ?? "").trim(),
+    }),
+    [params],
+  );
 
   const parsedPage = Number(params.get("page"));
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
@@ -49,10 +61,13 @@ export function useSlotChangeFilters() {
               key in changes
                 ? changes[key]
                 : key === "search"
-                  ? current.get("q") ?? ""
+                  ? (current.get("q") ?? "")
                   : ["status", "course", "advisor"].includes(key)
-                    ? (current.get(PARAM[key]) ?? "").split(",").map((s) => s.trim()).filter(Boolean)
-                    : current.get(PARAM[key]) ?? "";
+                    ? (current.get(PARAM[key]) ?? "")
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                    : (current.get(PARAM[key]) ?? "");
 
             if (Array.isArray(raw)) {
               if (raw.length > 0) next.set(PARAM[key], raw.join(","));
