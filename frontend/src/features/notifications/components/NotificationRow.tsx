@@ -1,11 +1,11 @@
-import { ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
 
-import { getNotificationImportance, getNotificationTypeBadge } from "../labels";
+import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
 
@@ -23,7 +23,6 @@ export function NotificationRow({
   onMarkRead,
 }: NotificationRowProps) {
   const navigate = useNavigate();
-  const badge = getNotificationTypeBadge(n.type);
   const importance = getNotificationImportance(n.type);
   const targetHref = getNotificationTargetHref(n, role);
 
@@ -45,18 +44,19 @@ export function NotificationRow({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold">{n.title}</p>
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-xs font-medium",
-              badge.badgeClass,
-            )}
-          >
-            {badge.label}
-          </span>
           {importance === "HIGH" && (
-            <span className="rounded-full bg-pill-urgent px-2 py-0.5 text-xs font-medium text-pill-urgent-foreground">
-              High
-            </span>
+            <AlertTriangle
+              className="size-4 shrink-0 text-destructive dark:text-red-400"
+              aria-label="High importance"
+              title="High importance"
+            />
+          )}
+          {importance === "MEDIUM" && (
+            <AlertTriangle
+              className="size-4 shrink-0 text-amber-500 dark:text-amber-400"
+              aria-label="Medium importance"
+              title="Medium importance"
+            />
           )}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>

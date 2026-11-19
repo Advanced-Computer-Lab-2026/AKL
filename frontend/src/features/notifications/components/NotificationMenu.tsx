@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { ArrowRight, Bell, Check, ExternalLink } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bell, Check, ExternalLink } from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -24,7 +24,6 @@ import {
 import {
   getNotificationImportance,
   getNotificationImportanceWeight,
-  getNotificationTypeBadge,
 } from "../labels";
 import type { Notification } from "../types";
 import {
@@ -256,7 +255,6 @@ export function NotificationMenu({
               ) : (
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
                   {topFourUnread.map((n) => {
-                    const badge = getNotificationTypeBadge(n.type);
                     const importance = getNotificationImportance(n.type);
                     const targetHref = getNotificationTargetHref(n, user?.role);
                     const isBusy = busyItem === n._id;
@@ -272,22 +270,23 @@ export function NotificationMenu({
                         onClick={() => void handleOpenItem(n)}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
                             <p className="text-sm font-semibold text-foreground line-clamp-1">
                               {n.title}
                             </p>
-                            <span
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[11px] font-medium leading-none shrink-0",
-                                badge.badgeClass,
-                              )}
-                            >
-                              {badge.label}
-                            </span>
                             {importance === "HIGH" && (
-                              <span className="rounded-full bg-pill-urgent px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-pill-urgent-foreground shrink-0">
-                                High
-                              </span>
+                              <AlertTriangle
+                                className="size-3.5 shrink-0 text-destructive dark:text-red-400"
+                                aria-label="High importance"
+                                title="High importance"
+                              />
+                            )}
+                            {importance === "MEDIUM" && (
+                              <AlertTriangle
+                                className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
+                                aria-label="Medium importance"
+                                title="Medium importance"
+                              />
                             )}
                           </div>
                           <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
