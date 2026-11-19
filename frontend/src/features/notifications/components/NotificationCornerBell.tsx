@@ -24,7 +24,10 @@ import {
   getNotificationImportanceWeight,
 } from "../labels";
 import type { Notification } from "../types";
-import { getNotificationTargetHref } from "../utils";
+import {
+  getNotificationTargetHref,
+  sortNotificationsUnreadFirst,
+} from "../utils";
 import { NotificationOverlay } from "./NotificationOverlay";
 
 export { NOTIFICATIONS_CHANGED };
@@ -59,17 +62,8 @@ export function NotificationCornerBell() {
       const total = res.meta?.total ?? items.length;
       setUnreadCount(total);
 
-      // Sort by importance descending, then newest first
-      const sorted = [...items].sort((a, b) => {
-        const weightDiff =
-          getNotificationImportanceWeight(b.type) -
-          getNotificationImportanceWeight(a.type);
-        if (weightDiff !== 0) return weightDiff;
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      });
-
+      // Sort with unread always above read, regardless of priority and date
+      const sorted = sortNotificationsUnreadFirst(items);
       setUnreadNotifications(sorted);
 
       // Requirement 3: Check for high-importance notifications received while logged out

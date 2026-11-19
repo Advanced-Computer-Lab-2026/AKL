@@ -27,7 +27,10 @@ import {
   getNotificationTypeBadge,
 } from "../labels";
 import type { Notification } from "../types";
-import { getNotificationTargetHref } from "../utils";
+import {
+  getNotificationTargetHref,
+  sortNotificationsUnreadFirst,
+} from "../utils";
 
 export { NOTIFICATIONS_CHANGED };
 const POLL_MS = 60_000;
@@ -71,17 +74,8 @@ export function NotificationMenu({
       const total = res.meta?.total ?? items.length;
       setUnreadCount(total);
 
-      // Sort by importance descending, then newest first
-      const sorted = [...items].sort((a, b) => {
-        const weightDiff =
-          getNotificationImportanceWeight(b.type) -
-          getNotificationImportanceWeight(a.type);
-        if (weightDiff !== 0) return weightDiff;
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      });
-
+      // Sort with unread always above read, regardless of priority and date
+      const sorted = sortNotificationsUnreadFirst(items);
       setUnreadNotifications(sorted);
 
       // Offline high-importance notifications toast

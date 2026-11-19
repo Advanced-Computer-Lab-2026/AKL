@@ -13,6 +13,7 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NotificationRow,
+  sortNotificationsUnreadFirst,
   type Notification,
   type NotificationPageMeta,
 } from "@/features/notifications";
@@ -40,7 +41,7 @@ export function NotificationsPage() {
       setErrorMessage("");
       try {
         const res = await fetchNotifications(token, p, ps, false);
-        setItems(res.items || []);
+        setItems(sortNotificationsUnreadFirst(res.items || []));
         setMeta(res.meta);
         setStatus("ready");
       } catch (err: unknown) {
@@ -67,9 +68,11 @@ export function NotificationsPage() {
 
   const handleMarkOneRead = async (id: string) => {
     if (!token) return;
-    // Optimistic in-place update: zero page refresh, zero flash, zero layout jump
+    // Optimistic in-place update with unread always sorted above read
     setItems((prev) =>
-      prev.map((item) => (item._id === id ? { ...item, isRead: true } : item)),
+      sortNotificationsUnreadFirst(
+        prev.map((item) => (item._id === id ? { ...item, isRead: true } : item)),
+      ),
     );
     setBusyAction(id);
     setActionError("");
@@ -79,7 +82,9 @@ export function NotificationsPage() {
     } catch (error: unknown) {
       // Revert on error
       setItems((prev) =>
-        prev.map((item) => (item._id === id ? { ...item, isRead: false } : item)),
+        sortNotificationsUnreadFirst(
+          prev.map((item) => (item._id === id ? { ...item, isRead: false } : item)),
+        ),
       );
       setActionError(
         error instanceof Error
@@ -95,7 +100,9 @@ export function NotificationsPage() {
     if (!token) return;
     const previousItems = items;
     // Optimistic in-place update for all items
-    setItems((prev) => prev.map((item) => ({ ...item, isRead: true })));
+    setItems((prev) =>
+      sortNotificationsUnreadFirst(prev.map((item) => ({ ...item, isRead: true }))),
+    );
     setBusyAction("all");
     setActionError("");
     try {

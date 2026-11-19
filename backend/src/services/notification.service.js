@@ -70,7 +70,7 @@ const listNotifications = async (
   const [total, notifications] = await Promise.all([
     Notification.countDocuments(query),
     Notification.find(query)
-      .sort({ createdAt: -1 })
+      .sort({ isRead: 1, createdAt: -1 })
       .skip((resolvedPage - 1) * resolvedLimit)
       .limit(resolvedLimit)
       .lean(),

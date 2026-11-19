@@ -11,7 +11,31 @@ import {
   studentPagePath,
 } from "@/lib/routes";
 
+import { getNotificationImportanceWeight } from "./labels";
 import type { Notification } from "./types";
+
+/**
+ * Sorts notifications so that unread notifications are ALWAYS above read notifications,
+ * no matter their priority or date.
+ * Within the same read status, higher importance comes first, then newest first.
+ */
+export function sortNotificationsUnreadFirst(
+  notifications: Notification[],
+): Notification[] {
+  return [...notifications].sort((a, b) => {
+    // 1. Unread always above read, regardless of priority and date
+    if (a.isRead !== b.isRead) {
+      return a.isRead ? 1 : -1;
+    }
+    // 2. Higher importance first
+    const weightDiff =
+      getNotificationImportanceWeight(b.type) -
+      getNotificationImportanceWeight(a.type);
+    if (weightDiff !== 0) return weightDiff;
+    // 3. Newest first
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+}
 
 /**
  * Resolves the in-app navigation path for a notification based on its `type`,
