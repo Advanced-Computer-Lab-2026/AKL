@@ -34,7 +34,9 @@ export function BachelorProjectSection({
         </span>
       </div>
 
-      <p className="text-sm">{project.summary}</p>
+      {project.isEligible && project.summary && (
+        <p className="text-sm">{project.summary}</p>
+      )}
       {project.reasons.length > 0 && (
         <ul className="list-disc pl-5 text-sm">
           {project.reasons.map((reason) => (

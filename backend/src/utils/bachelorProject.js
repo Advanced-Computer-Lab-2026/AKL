@@ -140,7 +140,7 @@ const assessBachelorEligibility = ({ requiredCourses, englishCourses, statusesBy
   const completedCount =
     others.length - failedCourses.length - notCompletedCourses.length + english.filter((c) => c.isComplete).length;
 
-  let summary = "Not eligible yet.";
+  let summary = "";
   if (isEligible) {
     summary =
       failedCourses.length > 0
