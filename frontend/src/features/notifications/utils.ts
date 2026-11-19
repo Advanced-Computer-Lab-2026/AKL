@@ -15,6 +15,26 @@ import { getNotificationImportanceWeight } from "./labels";
 import type { Notification } from "./types";
 
 /**
+ * Checks whether a notification or warning is system-related (e.g. system outage,
+ * maintenance, or infrastructure-level broadcast) as opposed to a user-specific
+ * or account-specific workflow update.
+ */
+export function isSystemNotification(
+  notification: Notification | { type?: string; title?: string },
+): boolean {
+  const type = (notification.type || "").toUpperCase();
+  const title = (notification.title || "").toLowerCase();
+  return (
+    type === "SYSTEM" ||
+    type.startsWith("SYSTEM_") ||
+    type === "MAINTENANCE" ||
+    title.includes("system") ||
+    title.includes("maintenance") ||
+    title.includes("server")
+  );
+}
+
+/**
  * Sorts notifications so that unread notifications are ALWAYS above read notifications,
  * no matter their priority or date.
  * Within the same read status, higher importance comes first, then newest first.

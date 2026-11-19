@@ -1,4 +1,5 @@
 import * as React from "react";
+import { toast } from "sonner";
 
 import { setUnauthorizedHandler } from "@/lib/api";
 import { fetchCurrentUser, loginRequest } from "@/lib/auth-api";
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     activeToken.current = null;
     clearSession();
+    toast.dismiss();
     setState({ session: null, status: "ready" });
   }, [state.session]);
 

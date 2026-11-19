@@ -63,7 +63,7 @@ export function NotificationMenu({
   const hasLoadedOnce = React.useRef(false);
 
   const loadNotifications = React.useCallback(async () => {
-    if (!token) return;
+    if (!token || !user) return;
     try {
       if (!hasLoadedOnce.current) {
         setIsLoading(true);
@@ -176,8 +176,8 @@ export function NotificationMenu({
     }
   };
 
-  // Do not render the notifications button on the notifications page specifically
-  if (pathname === NOTIFICATIONS_ROUTE) {
+  // Do not render if not signed in, or on the notifications page specifically
+  if (!user || !token || pathname === NOTIFICATIONS_ROUTE) {
     return null;
   }
 

@@ -51,7 +51,7 @@ export function NotificationCornerBell() {
 
   // Load and sort unread notifications
   const loadNotifications = React.useCallback(async () => {
-    if (!token) return;
+    if (!token || !user) return;
     try {
       if (!hasLoadedOnce.current) {
         setIsLoading(true);
@@ -176,8 +176,8 @@ export function NotificationCornerBell() {
   // Top 4 unread notifications
   const topFourUnread = unreadNotifications.slice(0, 4);
 
-  // Do not render the notifications corner button on the notifications page specifically
-  if (pathname === NOTIFICATIONS_ROUTE) {
+  // Do not render the notifications corner button if not signed in, or on the notifications page specifically
+  if (!user || !token || pathname === NOTIFICATIONS_ROUTE) {
     return null;
   }
 
