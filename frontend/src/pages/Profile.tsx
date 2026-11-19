@@ -376,16 +376,16 @@ function PreferencesSection() {
           </Button>
         </div>
 
-        {/* 3. Notification popups enable/disable button */}
+        {/* 3. Popups enable/disable button */}
         <div className="flex flex-col justify-between gap-4 pt-6 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">
-              Notification popups
+              Popups
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {popupsEnabled
-                ? "Popup alerts are enabled for incoming high-importance notifications."
-                : "Popup alerts are currently disabled."}
+                ? "All popups, alerts, and notifications are enabled."
+                : "All popups are disabled, including warning alerts and notification popups."}
             </p>
           </div>
           <Button
