@@ -30,10 +30,17 @@ export function StudentExtraHoursView({
 }: StudentExtraHoursViewProps) {
   const [values, setValues] =
     React.useState<ExtraHoursRequestFilters>(NO_REQUEST_FILTERS);
-  const chosen = Object.fromEntries(
-    Object.entries(values).filter(([, value]) => value),
-  );
-  const activeCount = Object.keys(chosen).length;
+  const chosen: Record<string, string> = {};
+  if (values.requestedBy.length > 0) chosen.requestedBy = values.requestedBy.join(",");
+  if (values.decision.length > 0) chosen.decision = values.decision.join(",");
+  if (values.settlementOption.length > 0) chosen.settlementOption = values.settlementOption.join(",");
+  if (values.settlementStatus.length > 0) chosen.settlementStatus = values.settlementStatus.join(",");
+
+  const activeCount =
+    values.requestedBy.length +
+    values.decision.length +
+    values.settlementOption.length +
+    values.settlementStatus.length;
 
   return (
     <div className="flex flex-col gap-4">

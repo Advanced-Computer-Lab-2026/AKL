@@ -7,8 +7,8 @@ import {
   Layers,
   ListFilter,
   RefreshCw,
-  Search,
   Users,
+  X,
 } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
@@ -16,15 +16,18 @@ import { IconLoader } from "@/components/IconLoader";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import {
+  CoordinatorFilterFields,
   fetchPendingWorkDashboard,
   GroupByAdvisorSection,
   GroupByRequestTypeSection,
   GroupByStudentTypeSection,
   PendingWorkTable,
+  REQUEST_TYPE_LABELS,
   type BlockingParty,
+  type PendingRequestType,
   type PendingWorkDashboardApiResponse,
   type PendingWorkFilters,
   type StudentType,
@@ -99,15 +102,71 @@ export function CoordinatorDashboardPage() {
     });
   };
 
+  const removeFilterItem = (
+    key: "studentType" | "workflowStatus" | "blockingBy" | "requestType" | "advisorId",
+    item: string,
+  ) => {
+    setFilters((prev) => {
+      const current = prev[key] as string[] | undefined;
+      if (!current) return prev;
+      const next = current.filter((x) => x !== item);
+      return {
+        ...prev,
+        [key]: next.length > 0 ? next : undefined,
+        page: 1,
+      };
+    });
+  };
+
+  const handleToggleRequestType = (reqType: PendingRequestType) => {
+    setFilters((prev) => {
+      const current = prev.requestType ?? [];
+      const next = current.includes(reqType)
+        ? current.filter((t) => t !== reqType)
+        : [...current, reqType];
+      return {
+        ...prev,
+        requestType: next.length > 0 ? next : undefined,
+        page: 1,
+      };
+    });
+  };
+
+  const handleToggleAdvisor = (advisorId: string) => {
+    setFilters((prev) => {
+      const current = prev.advisorId ?? [];
+      const next = current.includes(advisorId)
+        ? current.filter((id) => id !== advisorId)
+        : [...current, advisorId];
+      return {
+        ...prev,
+        advisorId: next.length > 0 ? next : undefined,
+        page: 1,
+      };
+    });
+  };
+
   const hasActiveFilters = Boolean(
-    filters.studentType ||
-    filters.workflowStatus ||
-    filters.blockingBy ||
-    filters.requestType ||
-    filters.advisorId ||
+    (filters.studentType && filters.studentType.length > 0) ||
+    (filters.workflowStatus && filters.workflowStatus.length > 0) ||
+    (filters.blockingBy && filters.blockingBy.length > 0) ||
+    (filters.requestType && filters.requestType.length > 0) ||
+    (filters.advisorId && filters.advisorId.length > 0) ||
     filters.onlyPendingWork ||
-    filters.q,
+    searchInput.trim(),
   );
+
+  const activeCount = React.useMemo(() => {
+    let count = 0;
+    if (filters.studentType) count += filters.studentType.length;
+    if (filters.workflowStatus) count += filters.workflowStatus.length;
+    if (filters.blockingBy) count += filters.blockingBy.length;
+    if (filters.requestType) count += filters.requestType.length;
+    if (filters.advisorId) count += filters.advisorId.length;
+    if (filters.onlyPendingWork) count += 1;
+    if (searchInput.trim()) count += 1;
+    return count;
+  }, [filters, searchInput]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -247,13 +306,7 @@ export function CoordinatorDashboardPage() {
             <GroupByRequestTypeSection
               requests={data.summary.byRequestType}
               activeRequestType={filters.requestType}
-              onSelectRequestType={(reqType) => {
-                setFilters((prev) => ({
-                  ...prev,
-                  requestType: reqType,
-                  page: 1,
-                }));
-              }}
+              onSelectRequestType={handleToggleRequestType}
             />
           )}
 
@@ -261,13 +314,7 @@ export function CoordinatorDashboardPage() {
             <GroupByAdvisorSection
               advisors={data.summary.byAdvisor}
               activeAdvisorId={filters.advisorId}
-              onSelectAdvisor={(advisorId) => {
-                setFilters((prev) => ({
-                  ...prev,
-                  advisorId,
-                  page: 1,
-                }));
-              }}
+              onSelectAdvisor={handleToggleAdvisor}
             />
           )}
 
@@ -277,39 +324,119 @@ export function CoordinatorDashboardPage() {
               <span className="font-semibold text-muted-foreground">
                 Active filters:
               </span>
-              {filters.studentType && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
-                  Type: <strong>{filters.studentType}</strong>
+              {filters.studentType?.map((type) => (
+                <span
+                  key={type}
+                  className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
+                >
+                  Type: <strong>{type}</strong>
+                  <button
+                    type="button"
+                    onClick={() => removeFilterItem("studentType", type)}
+                    className="hover:text-destructive"
+                    aria-label={`Remove student type ${type}`}
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
-              )}
-              {filters.workflowStatus && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
-                  Status: <strong>{filters.workflowStatus}</strong>
+              ))}
+              {filters.workflowStatus?.map((status) => (
+                <span
+                  key={status}
+                  className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
+                >
+                  Status: <strong>{status}</strong>
+                  <button
+                    type="button"
+                    onClick={() => removeFilterItem("workflowStatus", status)}
+                    className="hover:text-destructive"
+                    aria-label={`Remove status ${status}`}
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
-              )}
-              {filters.blockingBy && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
-                  Blocked by: <strong>{filters.blockingBy}</strong>
+              ))}
+              {filters.blockingBy?.map((by) => (
+                <span
+                  key={by}
+                  className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
+                >
+                  Blocked by: <strong>{by}</strong>
+                  <button
+                    type="button"
+                    onClick={() => removeFilterItem("blockingBy", by)}
+                    className="hover:text-destructive"
+                    aria-label={`Remove blocker ${by}`}
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
-              )}
-              {filters.requestType && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
-                  Request: <strong>{filters.requestType}</strong>
+              ))}
+              {filters.requestType?.map((type) => (
+                <span
+                  key={type}
+                  className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
+                >
+                  Request: <strong>{REQUEST_TYPE_LABELS[type] || type}</strong>
+                  <button
+                    type="button"
+                    onClick={() => removeFilterItem("requestType", type)}
+                    className="hover:text-destructive"
+                    aria-label={`Remove request type ${type}`}
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
-              )}
-              {filters.advisorId && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
-                  Advisor: <strong>{filters.advisorId}</strong>
-                </span>
-              )}
+              ))}
+              {filters.advisorId?.map((id) => {
+                const adv = data.summary.byAdvisor.find((a) => a.advisorId === id);
+                return (
+                  <span
+                    key={id}
+                    className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5"
+                  >
+                    Advisor: <strong>{adv?.fullName || id}</strong>
+                    <button
+                      type="button"
+                      onClick={() => removeFilterItem("advisorId", id)}
+                      className="hover:text-destructive"
+                      aria-label={`Remove advisor ${adv?.fullName || id}`}
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                );
+              })}
               {filters.onlyPendingWork && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5">
                   <strong>Only pending work</strong>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        onlyPendingWork: undefined,
+                        page: 1,
+                      }))
+                    }
+                    className="hover:text-destructive"
+                    aria-label="Remove only pending work filter"
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
               )}
-              {filters.q && (
-                <span className="rounded-full bg-pill px-2.5 py-0.5">
-                  Search: <strong>"{filters.q}"</strong>
+              {searchInput.trim() && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5">
+                  Search: <strong>"{searchInput.trim()}"</strong>
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput("")}
+                    className="hover:text-destructive"
+                    aria-label="Clear search text"
+                  >
+                    <X className="size-3" />
+                  </button>
                 </span>
               )}
               <button
@@ -323,55 +450,32 @@ export function CoordinatorDashboardPage() {
             </div>
           )}
 
-          {/* Search & Filter Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[15rem] max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search by student name, ID, or email..."
-                className="h-10 w-full rounded-xl border border-input bg-card pl-9 pr-4 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={filters.studentType || ""}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    studentType: (e.target.value as StudentType) || undefined,
-                    page: 1,
-                  }))
-                }
-                className="h-10 rounded-xl border border-input bg-card px-3 text-xs outline-none"
-              >
-                <option value="">All Student Types</option>
-                <option value="NORMAL">Normal</option>
-                <option value="ADVISING">Advising</option>
-              </Select>
-
-              <Select
-                value={filters.blockingBy || ""}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    blockingBy: (e.target.value as BlockingParty) || undefined,
-                    page: 1,
-                  }))
-                }
-                className="h-10 rounded-xl border border-input bg-card px-3 text-xs outline-none"
-              >
-                <option value="">All Blocking Parties</option>
-                <option value="COORDINATOR">Blocked by Coordinator</option>
-                <option value="ADVISOR">Blocked by Advisor</option>
-                <option value="STUDENT">Blocked by Student</option>
-                <option value="FINANCE">Blocked by Finance</option>
-                <option value="NONE">No Blocker (Completed)</option>
-              </Select>
-
+          {/* Search & Filter Bar (Shared Filter Component) */}
+          <SearchFilterBar
+            searchValue={searchInput}
+            onSearch={setSearchInput}
+            debounceMs={300}
+            maxLength={100}
+            searchLabel="Search pending work by student name, ID, or email"
+            placeholder="Search by student name, ID, or email..."
+            filters={{
+              activeCount,
+              onClear: handleClearFilters,
+              panel: (
+                <CoordinatorFilterFields
+                  filters={filters}
+                  advisors={data.summary.byAdvisor}
+                  onChange={(changes) => {
+                    setFilters((prev) => ({
+                      ...prev,
+                      ...changes,
+                      page: 1,
+                    }));
+                  }}
+                />
+              ),
+            }}
+            actions={
               <button
                 type="button"
                 onClick={() =>
@@ -382,16 +486,16 @@ export function CoordinatorDashboardPage() {
                   }))
                 }
                 className={cn(
-                  "h-10 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-ring",
+                  "flex h-14 items-center gap-2 rounded-2xl border px-4 font-semibold text-sm transition focus-visible:outline-2 focus-visible:outline-ring",
                   filters.onlyPendingWork
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 Only Pending Work
               </button>
-            </div>
-          </div>
+            }
+          />
 
           {/* Student Worklist Table */}
           <ListPanel

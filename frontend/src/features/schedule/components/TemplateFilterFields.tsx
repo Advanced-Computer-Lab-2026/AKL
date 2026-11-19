@@ -1,4 +1,4 @@
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 
 import type { TemplateFilters } from "../templateFilters";
 import type { ScheduleTemplate } from "../types";
@@ -35,45 +35,39 @@ export function TemplateFilterFields({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      <SelectField
+      <MultiSelectField
         id="templates-major"
         label="Major"
         value={value.major}
-        onChange={(event) => onChange({ major: event.target.value })}
-      >
-        <option value="">All majors</option>
-        {majors.map((major) => (
-          <option key={major} value={major}>
-            {major}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        placeholder="All majors"
+        options={majors.map((major) => ({
+          value: major,
+          label: major,
+        }))}
+        onChange={(val) => onChange({ major: val })}
+      />
+      <MultiSelectField
         id="templates-semester"
         label="Semester"
         value={value.semester}
-        onChange={(event) => onChange({ semester: event.target.value })}
-      >
-        <option value="">All semesters</option>
-        {semesters.map((semester) => (
-          <option key={semester} value={semester}>
-            {semester}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        placeholder="All semesters"
+        options={semesters.map((semester) => ({
+          value: String(semester),
+          label: `Semester ${semester}`,
+        }))}
+        onChange={(val) => onChange({ semester: val })}
+      />
+      <MultiSelectField
         id="templates-status"
         label="Status"
         value={value.status}
-        onChange={(event) => onChange({ status: event.target.value })}
-      >
-        <option value="">All statuses</option>
-        {Object.entries(STATUS_LABEL).map(([status, label]) => (
-          <option key={status} value={status}>
-            {label}
-          </option>
-        ))}
-      </SelectField>
+        placeholder="All statuses"
+        options={Object.entries(STATUS_LABEL).map(([status, label]) => ({
+          value: status,
+          label,
+        }))}
+        onChange={(val) => onChange({ status: val })}
+      />
     </div>
   );
 }

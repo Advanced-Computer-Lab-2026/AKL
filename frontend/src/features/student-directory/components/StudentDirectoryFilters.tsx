@@ -1,4 +1,4 @@
-import { Select } from "@/components/ui/select";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import type { AdvisorOption, DirectoryStudent } from "../api";
 import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
 import type { DirectoryFilters } from "../filters";
@@ -8,7 +8,7 @@ interface StudentDirectoryFiltersProps {
   /** Every advisor from the database. */
   advisors: readonly AdvisorOption[];
   value: DirectoryFilters;
-  onChange: (field: keyof DirectoryFilters, value: string) => void;
+  onChange: (field: keyof DirectoryFilters, value: string[]) => void;
 }
 
 interface FilterOption {
@@ -19,9 +19,9 @@ interface FilterOption {
 interface FilterSelectProps {
   id: keyof DirectoryFilters;
   label: string;
-  value: string;
+  value: string[];
   options: FilterOption[];
-  onChange: (value: string) => void;
+  onChange: (value: string[]) => void;
 }
 
 function FilterSelect({
@@ -32,24 +32,14 @@ function FilterSelect({
   onChange,
 }: FilterSelectProps) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={`student-filter-${id}`} className="text-sm font-semibold">
-        {label}
-      </label>
-      <Select
-        id={`student-filter-${id}`}
-        className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">All</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
-    </div>
+    <MultiSelectField
+      id={`student-filter-${id}`}
+      label={label}
+      value={value}
+      options={options}
+      placeholder="All"
+      onChange={onChange}
+    />
   );
 }
 

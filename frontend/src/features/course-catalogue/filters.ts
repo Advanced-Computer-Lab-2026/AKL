@@ -4,17 +4,22 @@ import type { CourseFilters } from "./types";
 
 export const DEFAULT_FILTERS: CourseFilters = {
   search: "",
-  major: "",
-  semester: "",
-  courseType: "",
-  season: "",
+  major: [],
+  semester: [],
+  courseType: [],
+  season: [],
   availability: "AVAILABLE",
 };
 
 /** True when any filter differs from the default (so "Clear filters" is useful). */
 export function hasActiveFilters(filters: CourseFilters) {
-  return (Object.keys(DEFAULT_FILTERS) as (keyof CourseFilters)[]).some(
-    (key) => filters[key] !== DEFAULT_FILTERS[key],
+  return (
+    Boolean(filters.search.trim()) ||
+    filters.major.length > 0 ||
+    filters.semester.length > 0 ||
+    filters.courseType.length > 0 ||
+    filters.season.length > 0 ||
+    filters.availability !== DEFAULT_FILTERS.availability
   );
 }
 
@@ -24,9 +29,14 @@ export function hasActiveFilters(filters: CourseFilters) {
  * so it doesn't count.
  */
 export function countActiveFilters(filters: CourseFilters) {
-  return (Object.keys(DEFAULT_FILTERS) as (keyof CourseFilters)[]).filter(
-    (key) => filters[key] !== DEFAULT_FILTERS[key],
-  ).length;
+  let count = 0;
+  if (filters.search.trim()) count += 1;
+  count += filters.major.length;
+  count += filters.semester.length;
+  count += filters.courseType.length;
+  count += filters.season.length;
+  if (filters.availability !== DEFAULT_FILTERS.availability) count += 1;
+  return count;
 }
 
 /** The `GET /courses` query string for these filters and page; empty filters are left out. */
@@ -39,8 +49,11 @@ export function toCourseQuery(
     page: String(page),
     limit: String(pageSize),
   });
-  for (const [key, value] of Object.entries(filters)) {
-    if (value.trim() !== "") params.set(key, value.trim());
-  }
+  if (filters.search.trim()) params.set("search", filters.search.trim());
+  if (filters.major.length > 0) params.set("major", filters.major.join(","));
+  if (filters.semester.length > 0) params.set("semester", filters.semester.join(","));
+  if (filters.courseType.length > 0) params.set("courseType", filters.courseType.join(","));
+  if (filters.season.length > 0) params.set("season", filters.season.join(","));
+  if (filters.availability) params.set("availability", filters.availability);
   return params.toString();
 }

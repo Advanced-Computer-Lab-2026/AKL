@@ -35,23 +35,23 @@ export interface AdvisingStudent {
   lastUpdatedAt: string | null;
 }
 
-/** The dropdown filters (and search) the advisor can combine. "" means "not filtering". */
+/** The dropdown filters (and search) the advisor can combine. Empty array means "not filtering". */
 export interface AdvisingFilterValues {
   /** "me", "unassigned" or an advisor id. */
-  advisor: string;
-  major: string;
-  advisingReason: string;
-  scheduleStatus: string;
-  pendingRequestType: string;
+  advisor: string[];
+  major: string[];
+  advisingReason: string[];
+  scheduleStatus: string[];
+  pendingRequestType: string[];
   search: string;
 }
 
 export const NO_FILTERS: AdvisingFilterValues = {
-  advisor: "",
-  major: "",
-  advisingReason: "",
-  scheduleStatus: "",
-  pendingRequestType: "",
+  advisor: [],
+  major: [],
+  advisingReason: [],
+  scheduleStatus: [],
+  pendingRequestType: [],
   search: "",
 };
 
@@ -95,7 +95,11 @@ export function fetchAdvisingStudents(
   });
   const { search, ...dropdowns } = filters;
   for (const [key, value] of Object.entries(dropdowns)) {
-    if (value) params.set(key, value);
+    if (Array.isArray(value) && value.length > 0) {
+      params.set(key, value.join(","));
+    } else if (typeof value === "string" && value.trim()) {
+      params.set(key, value.trim());
+    }
   }
   if (search) params.set("q", search);
 

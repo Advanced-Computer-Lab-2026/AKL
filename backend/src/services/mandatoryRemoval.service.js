@@ -196,22 +196,42 @@ const toDate = (value, endOfDay) => {
   return date;
 };
 
+const toArray = (val) => {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  return String(val).split(",").map((s) => s.trim()).filter(Boolean);
+};
+
 /**
  * A coordinator lists the current term's removal requests, newest first.
  *
- * @param {{ q?: string, advisor?: string, status?: string, from?: string, to?: string }} filters
+ * @param {{ q?: string, advisor?: string|string[], status?: string|string[], from?: string, to?: string }} filters
  *   q matches the student's name or GUC ID, the course code, or the requesting advisor's name or email;
  *   from/to bound the submission date (inclusive). A page past the end is clamped to the last one.
  */
 const listRemovalRequests = async ({ q, advisor, status, from, to, page, limit } = {}) => {
-  if (status && !Object.values(RequestStatus).includes(status)) {
-    throw new AppError("Invalid status filter.", 400, "INVALID_STATUS");
-  }
-  if (advisor && !mongoose.isValidObjectId(advisor)) throw new AppError("Invalid advisor ID.", 400, "INVALID_ADVISOR_ID");
   const term = await getCurrentTerm();
   const query = { term: term._id };
-  if (status) query.status = status;
-  if (advisor) query.requestedBy = advisor;
+
+  const statuses = toArray(status);
+  if (statuses.length > 0) {
+    for (const s of statuses) {
+      if (!Object.values(RequestStatus).includes(s)) {
+        throw new AppError("Invalid status filter.", 400, "INVALID_STATUS");
+      }
+    }
+    query.status = statuses.length === 1 ? statuses[0] : { $in: statuses };
+  }
+
+  const advisors = toArray(advisor);
+  if (advisors.length > 0) {
+    for (const a of advisors) {
+      if (!mongoose.isValidObjectId(a)) {
+        throw new AppError("Invalid advisor ID.", 400, "INVALID_ADVISOR_ID");
+      }
+    }
+    query.requestedBy = advisors.length === 1 ? advisors[0] : { $in: advisors };
+  }
   const [start, end] = [toDate(from), toDate(to, true)];
   if (start || end) query.createdAt = { ...(start && { $gte: start }), ...(end && { $lte: end }) };
 

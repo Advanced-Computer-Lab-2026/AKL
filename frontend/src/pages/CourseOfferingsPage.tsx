@@ -10,6 +10,7 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import { fetchTerms } from "@/features/academic-terms/api";
 import type { AcademicTerm } from "@/features/academic-terms/types";
@@ -165,45 +166,44 @@ export function CourseOfferingsPage() {
         }
       />
 
-      {/* Filter and Term Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-border bg-card p-4 text-card-foreground">
-        <div className="flex items-center gap-3">
-          <label
-            htmlFor="term-selector"
-            className="text-sm font-semibold text-muted-foreground whitespace-nowrap"
-          >
-            Academic Term:
-          </label>
-          <Select
-            id="term-selector"
-            value={selectedTermId}
-            onChange={(e) => handleTermChange(e.target.value)}
-            disabled={loadingTerms}
-            className="h-auto w-auto rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            {terms.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.season} {t.academicYear}
-              </option>
-            ))}
-          </Select>
-          {selectedTerm && (
-            <span className="text-xs text-muted-foreground hidden md:inline">
-              ({selectedTerm.status})
-            </span>
-          )}
-        </div>
-
-        <div className="w-full sm:w-72">
-          <input
-            type="search"
-            placeholder="Filter courses by code or title..."
-            value={searchQuery}
-            onChange={handleSearchChange}
-            className="w-full rounded-lg border border-border bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-        </div>
-      </div>
+      {/* Search and Term Filter Bar */}
+      <SearchFilterBar
+        searchValue={searchQuery}
+        onSearch={(q) => {
+          setSearchQuery(q);
+          resetPage();
+        }}
+        searchLabel="Filter offerings by code or title"
+        placeholder="Filter courses by code or title..."
+        actions={
+          <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 h-14">
+            <label
+              htmlFor="term-selector"
+              className="text-sm font-semibold text-muted-foreground whitespace-nowrap"
+            >
+              Academic Term:
+            </label>
+            <Select
+              id="term-selector"
+              value={selectedTermId}
+              onChange={(e) => handleTermChange(e.target.value)}
+              disabled={loadingTerms}
+              className="h-10 w-auto rounded-lg border border-border bg-background px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {terms.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.season} {t.academicYear}
+                </option>
+              ))}
+            </Select>
+            {selectedTerm && (
+              <span className="text-xs text-muted-foreground hidden md:inline">
+                ({selectedTerm.status})
+              </span>
+            )}
+          </div>
+        }
+      />
 
       {/* Main List Panel */}
       <ListPanel

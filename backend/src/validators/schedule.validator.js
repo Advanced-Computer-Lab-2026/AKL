@@ -102,11 +102,21 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
+const toArray = (val) => {
+  if (val === undefined || val === null || val === "") return undefined;
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
+  return val;
+};
+
 const scheduleHistoryQuerySchema = z.object({
   ...paginationQuery,
   studentId: objectId("Student ID").optional(),
   q: z.string().trim().max(100).optional(),
-  action: z.enum(["PROCESSED", "REOPENED"]).optional(),
+  action: z.preprocess(
+    toArray,
+    z.array(z.enum(["PROCESSED", "REOPENED"])).min(1).optional(),
+  ),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
 }).refine(

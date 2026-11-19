@@ -5,8 +5,8 @@ import type { AdvisorBreakdownItem } from "../types";
 
 interface GroupByAdvisorSectionProps {
   advisors: AdvisorBreakdownItem[];
-  activeAdvisorId?: string;
-  onSelectAdvisor: (advisorId?: string) => void;
+  activeAdvisorId?: string[] | string;
+  onSelectAdvisor: (advisorId: string) => void;
 }
 
 export function GroupByAdvisorSection({
@@ -16,6 +16,11 @@ export function GroupByAdvisorSection({
 }: GroupByAdvisorSectionProps) {
   const unassigned = advisors.find((a) => a.advisorId === "UNASSIGNED");
   const assignedList = advisors.filter((a) => a.advisorId !== "UNASSIGNED");
+
+  const isAdvisorActive = (id: string) =>
+    Array.isArray(activeAdvisorId)
+      ? activeAdvisorId.includes(id)
+      : activeAdvisorId === id;
 
   return (
     <SectionCard
@@ -32,7 +37,7 @@ export function GroupByAdvisorSection({
           <div
             className={cn(
               "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-pill-urgent/80 bg-pill-urgent/15 p-4 text-pill-urgent-foreground",
-              activeAdvisorId === "UNASSIGNED" && "ring-2 ring-foreground",
+              isAdvisorActive("UNASSIGNED") && "ring-2 ring-foreground",
             )}
           >
             <div>
@@ -46,14 +51,10 @@ export function GroupByAdvisorSection({
             </div>
             <button
               type="button"
-              onClick={() =>
-                onSelectAdvisor(
-                  activeAdvisorId === "UNASSIGNED" ? undefined : "UNASSIGNED",
-                )
-              }
+              onClick={() => onSelectAdvisor("UNASSIGNED")}
               className="rounded-lg bg-pill-urgent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
             >
-              {activeAdvisorId === "UNASSIGNED"
+              {isAdvisorActive("UNASSIGNED")
                 ? "Showing Unassigned"
                 : "View Unassigned Students"}
             </button>
@@ -63,7 +64,7 @@ export function GroupByAdvisorSection({
         {/* Advisors Grid */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {assignedList.map((adv) => {
-            const isSelected = activeAdvisorId === adv.advisorId;
+            const isSelected = isAdvisorActive(adv.advisorId);
 
             return (
               <div
@@ -129,9 +130,7 @@ export function GroupByAdvisorSection({
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
-                      onSelectAdvisor(isSelected ? undefined : adv.advisorId)
-                    }
+                    onClick={() => onSelectAdvisor(adv.advisorId)}
                     className="font-semibold text-primary underline-offset-4 hover:underline"
                   >
                     {isSelected ? "Clear filter" : "Filter worklist"}

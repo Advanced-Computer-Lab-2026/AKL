@@ -1,4 +1,4 @@
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { SEASON_LABEL, SEASONS, type Season } from "@/lib/academic-enums";
 
 import type { TermFilters } from "../filters";
@@ -16,36 +16,28 @@ const STATUSES = Object.keys(TERM_STATUS_LABEL) as TermStatus[];
 export function TermFilterFields({ value, onChange }: TermFilterFieldsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <SelectField
+      <MultiSelectField
         id="terms-season"
         label="Season"
         value={value.season}
-        onChange={(event) =>
-          onChange({ season: event.target.value as Season | "" })
-        }
-      >
-        <option value="">All seasons</option>
-        {SEASONS.map((season) => (
-          <option key={season} value={season}>
-            {SEASON_LABEL[season]}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        placeholder="All seasons"
+        options={SEASONS.map((season) => ({
+          value: season,
+          label: SEASON_LABEL[season],
+        }))}
+        onChange={(val) => onChange({ season: val as Season[] })}
+      />
+      <MultiSelectField
         id="terms-status"
         label="Status"
         value={value.status}
-        onChange={(event) =>
-          onChange({ status: event.target.value as TermStatus | "" })
-        }
-      >
-        <option value="">All statuses</option>
-        {STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {TERM_STATUS_LABEL[status]}
-          </option>
-        ))}
-      </SelectField>
+        placeholder="All statuses"
+        options={STATUSES.map((status) => ({
+          value: status,
+          label: TERM_STATUS_LABEL[status],
+        }))}
+        onChange={(val) => onChange({ status: val as TermStatus[] })}
+      />
     </div>
   );
 }

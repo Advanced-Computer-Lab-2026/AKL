@@ -17,11 +17,21 @@ export function fetchPendingWorkDashboard(
 ): Promise<PendingWorkDashboardApiResponse> {
   const params = new URLSearchParams();
 
-  if (filters.studentType) params.set("studentType", filters.studentType);
-  if (filters.workflowStatus) params.set("workflowStatus", filters.workflowStatus);
-  if (filters.blockingBy) params.set("blockingBy", filters.blockingBy);
-  if (filters.requestType) params.set("requestType", filters.requestType);
-  if (filters.advisorId) params.set("advisorId", filters.advisorId);
+  if (filters.studentType && filters.studentType.length > 0) {
+    params.set("studentType", filters.studentType.join(","));
+  }
+  if (filters.workflowStatus && filters.workflowStatus.length > 0) {
+    params.set("workflowStatus", filters.workflowStatus.join(","));
+  }
+  if (filters.blockingBy && filters.blockingBy.length > 0) {
+    params.set("blockingBy", filters.blockingBy.join(","));
+  }
+  if (filters.requestType && filters.requestType.length > 0) {
+    params.set("requestType", filters.requestType.join(","));
+  }
+  if (filters.advisorId && filters.advisorId.length > 0) {
+    params.set("advisorId", filters.advisorId.join(","));
+  }
   if (filters.onlyPendingWork !== undefined) {
     params.set("onlyPendingWork", String(filters.onlyPendingWork));
   }

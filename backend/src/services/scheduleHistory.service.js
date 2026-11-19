@@ -12,13 +12,20 @@ const list = async (actor, { studentId, q, action, from, to, page, limit }) => {
     throw new AppError("Coordinator or administrator access required.", 403, "FORBIDDEN");
   }
 
+  const toAction = (act) => (act === "PROCESSED" ? ACTIONS[0] : ACTIONS[1]);
+  let actionFilter = { $in: ACTIONS };
+  if (action) {
+    if (Array.isArray(action)) {
+      const mapped = action.map(toAction);
+      actionFilter = mapped.length === 1 ? mapped[0] : { $in: mapped };
+    } else {
+      actionFilter = toAction(action);
+    }
+  }
+
   const filter = {
     entityType: "schedules",
-    action: action
-      ? action === "PROCESSED"
-        ? ACTIONS[0]
-        : ACTIONS[1]
-      : { $in: ACTIONS },
+    action: actionFilter,
     entityId: { $exists: true },
   };
   const createdAt = {};

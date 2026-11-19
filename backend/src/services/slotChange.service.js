@@ -154,11 +154,12 @@ const list = async (actor, query) => {
 
   const scope = await visibleStudentIds(actor);
   let students = scope;
-  if (query.advisor) {
+  if (query.advisor && query.advisor.length) {
+    const advisors = Array.isArray(query.advisor) ? query.advisor : [query.advisor];
     // An Advisor's own scope already limits this to their students, so choosing another advisor finds nothing.
     const ofAdvisor = await M.User.find({
       role: E.Role.STUDENT,
-      "studentProfile.advisorHistory": { $elemMatch: { advisor: query.advisor, endedAt: null } },
+      "studentProfile.advisorHistory": { $elemMatch: { advisor: { $in: advisors }, endedAt: null } },
     })
       .select("_id")
       .lean();
@@ -170,8 +171,8 @@ const list = async (actor, query) => {
   const filter = {
     term: term._id,
     ...(students && { student: { $in: students } }),
-    ...(query.status && { status: query.status }),
-    ...(query.course && { course: query.course }),
+    ...(query.status && query.status.length && { status: { $in: Array.isArray(query.status) ? query.status : [query.status] } }),
+    ...(query.course && query.course.length && { course: { $in: Array.isArray(query.course) ? query.course : [query.course] } }),
   };
   const [from, to] = [toBound(query.from, false), toBound(query.to, true)];
   if (from || to) filter.createdAt = { ...(from && { $gte: from }), ...(to && { $lte: to }) };

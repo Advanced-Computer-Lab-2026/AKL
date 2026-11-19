@@ -85,14 +85,39 @@ const updateCourseSchema = z
 
 const Availability = Object.freeze({ AVAILABLE: "AVAILABLE", DELETED: "DELETED", ALL: "ALL" });
 
+const toArray = (val) => {
+  if (val === undefined || val === null || val === "") return undefined;
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") return val.split(",").map((s) => s.trim()).filter(Boolean);
+  return val;
+};
+
+const toSemesterArray = (val) => {
+  const arr = toArray(val);
+  if (!arr) return undefined;
+  return arr.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= MAX_SEMESTER);
+};
+
 /** GET /api/courses query: filters plus pagination. The default hides deleted courses. */
 const listCoursesQuerySchema = z.object({
   ...paginationQuery,
   search: z.string().trim().min(1).optional(),
-  major: oneOf(Major, "Major").optional(),
-  semester: semester("Semester", { coerce: true }).optional(),
-  courseType: oneOf(CourseType, "Course type").optional(),
-  season: oneOf(Season, "Season").optional(),
+  major: z.preprocess(
+    toArray,
+    z.array(oneOf(Major, "Major")).min(1).optional(),
+  ),
+  semester: z.preprocess(
+    toSemesterArray,
+    z.array(z.number().int().min(1).max(MAX_SEMESTER)).min(1).optional(),
+  ),
+  courseType: z.preprocess(
+    toArray,
+    z.array(oneOf(CourseType, "Course type")).min(1).optional(),
+  ),
+  season: z.preprocess(
+    toArray,
+    z.array(oneOf(Season, "Season")).min(1).optional(),
+  ),
   availability: oneOf(Availability, "Availability").default(Availability.AVAILABLE),
 });
 

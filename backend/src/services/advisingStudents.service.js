@@ -77,46 +77,59 @@ const parseListQuery = (query = {}) => {
     fieldErrors.limit = [`limit must be a whole number from 1 to ${MAX_LIMIT}`];
   }
 
-  /** "" / missing -> null (no filter); non-text -> error. */
-  const textValue = (key) => {
-    const value = query[key];
-    if (value === undefined || value === "") return null;
-    if (typeof value !== "string") {
-      fieldErrors[key] = [`${key} must be a single value`];
-      return null;
-    }
-    return value;
+  /** "" / missing -> null (no filter); non-text/empty -> null; comma-split or array -> string[]. */
+  const listValue = (key) => {
+    const raw = query[key];
+    if (raw === undefined || raw === "" || (Array.isArray(raw) && raw.length === 0)) return null;
+    const items = (Array.isArray(raw) ? raw : String(raw).split(","))
+      .map((s) => (typeof s === "string" ? s.trim() : String(s)))
+      .filter(Boolean);
+    return items.length > 0 ? items : null;
   };
 
   const filters = {};
 
-  const advisor = textValue("advisor");
-  if (
-    advisor !== null &&
-    !Object.values(ADVISOR_FILTER).includes(advisor) &&
-    !OBJECT_ID_PATTERN.test(advisor)
-  ) {
-    fieldErrors.advisor = ['advisor must be "me", "unassigned" or an advisor id'];
+  const advisors = listValue("advisor");
+  if (advisors !== null) {
+    for (const adv of advisors) {
+      if (
+        !Object.values(ADVISOR_FILTER).includes(adv) &&
+        !OBJECT_ID_PATTERN.test(adv)
+      ) {
+        fieldErrors.advisor = ['advisor must be "me", "unassigned" or an advisor id'];
+        break;
+      }
+    }
   }
-  filters.advisor = advisor;
+  filters.advisor = advisors;
 
   for (const { key, allowed } of ENUM_FILTERS) {
-    const value = textValue(key);
-    if (value !== null && !allowed.includes(value)) {
-      fieldErrors[key] = [`${key} must be one of: ${allowed.join(", ")}`];
+    const values = listValue(key);
+    if (values !== null) {
+      for (const val of values) {
+        if (!allowed.includes(val)) {
+          fieldErrors[key] = [`${key} must be one of: ${allowed.join(", ")}`];
+          break;
+        }
+      }
     }
-    filters[key] = value;
+    filters[key] = values;
   }
 
-  const pendingRequestType = textValue("pendingRequestType");
-  if (pendingRequestType !== null && !PENDING_REQUEST_TYPES.includes(pendingRequestType)) {
-    fieldErrors.pendingRequestType = [
-      PENDING_REQUEST_TYPES.length === 0
-        ? "No request types are available yet"
-        : `pendingRequestType must be one of: ${PENDING_REQUEST_TYPES.join(", ")}`,
-    ];
+  const pendingRequestTypes = listValue("pendingRequestType");
+  if (pendingRequestTypes !== null) {
+    for (const prt of pendingRequestTypes) {
+      if (!PENDING_REQUEST_TYPES.includes(prt)) {
+        fieldErrors.pendingRequestType = [
+          PENDING_REQUEST_TYPES.length === 0
+            ? "No request types are available yet"
+            : `pendingRequestType must be one of: ${PENDING_REQUEST_TYPES.join(", ")}`,
+        ];
+        break;
+      }
+    }
   }
-  filters.pendingRequestType = pendingRequestType;
+  filters.pendingRequestType = pendingRequestTypes;
 
   if (Object.keys(fieldErrors).length > 0) {
     throw new AppError("Invalid list parameters.", 400, "VALIDATION_ERROR", {
@@ -199,22 +212,23 @@ const compareRows = (a, b) => {
 const matchesFilters = (row, filters, advisorId) => {
   const { advisor, major, advisingReason, scheduleStatus, pendingRequestType } = filters;
 
-  if (advisor === ADVISOR_FILTER.ME && row.assignedAdvisor?.id !== String(advisorId)) {
-    return false;
-  }
-  if (advisor === ADVISOR_FILTER.UNASSIGNED && row.assignedAdvisor !== null) return false;
-  if (
-    advisor !== null &&
-    !Object.values(ADVISOR_FILTER).includes(advisor) &&
-    row.assignedAdvisor?.id !== advisor
-  ) {
-    return false;
+  if (advisor !== null && advisor.length > 0) {
+    const matchesAdvisor = advisor.some((adv) => {
+      if (adv === ADVISOR_FILTER.ME) return row.assignedAdvisor?.id === String(advisorId);
+      if (adv === ADVISOR_FILTER.UNASSIGNED) return row.assignedAdvisor === null;
+      return row.assignedAdvisor?.id === adv;
+    });
+    if (!matchesAdvisor) return false;
   }
 
-  if (major !== null && row.major !== major) return false;
-  if (advisingReason !== null && row.advisingReason !== advisingReason) return false;
-  if (scheduleStatus !== null && row.workflowStatus !== scheduleStatus) return false;
-  if (pendingRequestType !== null && !row.pendingRequestTypes.includes(pendingRequestType)) {
+  if (major !== null && major.length > 0 && !major.includes(row.major)) return false;
+  if (advisingReason !== null && advisingReason.length > 0 && !advisingReason.includes(row.advisingReason)) return false;
+  if (scheduleStatus !== null && scheduleStatus.length > 0 && !scheduleStatus.includes(row.workflowStatus)) return false;
+  if (
+    pendingRequestType !== null &&
+    pendingRequestType.length > 0 &&
+    !pendingRequestType.some((type) => row.pendingRequestTypes.includes(type))
+  ) {
     return false;
   }
   return true;
@@ -325,7 +339,10 @@ const listAdvisingStudents = async (advisorId, query) => {
 
   // A filter counts as active when it's set; the search counts as one too, because "Clear filters" resets it.
   const activeFilterCount =
-    Object.values(filters).filter((value) => value !== null).length + (search ? 1 : 0);
+    Object.values(filters).reduce(
+      (sum, val) => sum + (Array.isArray(val) ? val.length : val !== null ? 1 : 0),
+      0,
+    ) + (search ? 1 : 0);
 
   return {
     data: matching.slice(start, start + limit),

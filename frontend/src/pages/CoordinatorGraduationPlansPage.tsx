@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { TransitionLink } from "@/components/TransitionLink";
 import { Button } from "@/components/ui/button";
 import { getAdvisorOptions } from "@/features/advisor-management";
@@ -139,17 +139,17 @@ const columnsFor = (
   },
 ];
 
-/** The list's filters; "" means any. */
+/** The list's filters; [] or "" means any. */
 interface PlanFilters {
-  status: string;
-  advisor: string;
+  status: string[];
+  advisor: string[];
   submittedFrom: string;
   submittedTo: string;
 }
 
 const NO_FILTERS: PlanFilters = {
-  status: "",
-  advisor: "",
+  status: [],
+  advisor: [],
   submittedFrom: "",
   submittedTo: "",
 };
@@ -227,15 +227,22 @@ export function CoordinatorGraduationPlansPage() {
     values.submittedFrom !== "" &&
     values.submittedTo !== "" &&
     values.submittedFrom > values.submittedTo;
-  // Only the filters in use go to the server.
-  const filters = Object.fromEntries(
-    Object.entries({ q: search.trim(), ...values }).filter(
-      ([, value]) => value,
-    ),
-  );
-  const activeCount = Object.keys(filters).filter((key) => key !== "q").length;
 
-  const change = (key: keyof PlanFilters, value: string) =>
+  // Only the filters in use go to the server.
+  const filters: Record<string, string> = {};
+  if (search.trim()) filters.q = search.trim();
+  if (values.status.length > 0) filters.status = values.status.join(",");
+  if (values.advisor.length > 0) filters.advisor = values.advisor.join(",");
+  if (values.submittedFrom) filters.submittedFrom = values.submittedFrom;
+  if (values.submittedTo) filters.submittedTo = values.submittedTo;
+
+  const activeCount =
+    values.status.length +
+    values.advisor.length +
+    (values.submittedFrom ? 1 : 0) +
+    (values.submittedTo ? 1 : 0);
+
+  const change = <K extends keyof PlanFilters>(key: K, value: PlanFilters[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
   return (
@@ -256,30 +263,30 @@ export function CoordinatorGraduationPlansPage() {
           onClear: () => setValues(NO_FILTERS),
           panel: (
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
+              <MultiSelectField
                 id="filter-plan-status"
                 label="Status"
+                placeholder="All statuses"
                 value={values.status}
-                onChange={(event) => change("status", event.target.value)}
+                onChange={(next) => change("status", next)}
               >
-                <option value="">Any status</option>
                 <option value="SUBMITTED">Published</option>
                 <option value="ACCEPTED">Accepted</option>
                 <option value="REJECTED">Rejected</option>
-              </SelectField>
+              </MultiSelectField>
               <div className="flex flex-col gap-2">
-                <SelectField
+                <MultiSelectField
                   id="filter-plan-advisor"
                   label="Advisor"
+                  placeholder={
+                    advisors.state.status === "loading"
+                      ? "Loading advisors…"
+                      : "All advisors"
+                  }
                   value={values.advisor}
                   disabled={advisors.state.status !== "ready"}
-                  onChange={(event) => change("advisor", event.target.value)}
+                  onChange={(next) => change("advisor", next)}
                 >
-                  <option value="">
-                    {advisors.state.status === "loading"
-                      ? "Loading advisors…"
-                      : "All advisors"}
-                  </option>
                   {advisors.state.status === "ready" &&
                     advisors.state.data.map((advisor) => (
                       <option key={advisor.id} value={advisor.id}>
@@ -287,7 +294,7 @@ export function CoordinatorGraduationPlansPage() {
                         {advisor.isRemoved ? " (removed)" : ""}
                       </option>
                     ))}
-                </SelectField>
+                </MultiSelectField>
                 {advisors.state.status === "error" && (
                   <p className="flex flex-wrap items-center gap-2 text-sm text-destructive">
                     Couldn&apos;t load the advisors.

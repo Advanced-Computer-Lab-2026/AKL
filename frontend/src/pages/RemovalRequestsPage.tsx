@@ -9,7 +9,7 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { useApiResource } from "@/hooks/useApiResource";
 import {
   fetchRemovalRequests,
@@ -25,15 +25,15 @@ import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 export function RemovalRequestsPage() {
   const [filters, setFilters] = React.useState({
     q: "",
-    advisor: "",
-    status: "",
+    advisor: [] as string[],
+    status: [] as string[],
     date: "",
   });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const { q, advisor, status, date } = filters;
   // Any filter change goes back to the first page.
-  const setFilter = (key: keyof typeof filters) => (value: string) => {
+  const setFilter = <K extends keyof typeof filters>(key: K) => (value: (typeof filters)[K]) => {
     setFilters((current) => ({ ...current, [key]: value }));
     setPage(1);
   };
@@ -52,8 +52,8 @@ export function RemovalRequestsPage() {
   const query = new URLSearchParams(
     Object.entries({
       q,
-      advisor,
-      status,
+      advisor: advisor.join(","),
+      status: status.join(","),
       ...day,
       page: String(page),
       limit: String(pageSize),
@@ -61,6 +61,10 @@ export function RemovalRequestsPage() {
   ).toString();
   const resource = useApiResource(fetchRemovalRequests, `?${query}`);
   const advisors = useApiResource(getAdvisorOptions);
+  const activeCount =
+    advisor.length +
+    status.length +
+    (date ? 1 : 0);
 
   const columns: readonly DataTableColumn<RemovalRequestRow>[] = [
     {
@@ -117,8 +121,9 @@ export function RemovalRequestsPage() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "Details",
       isHeaderHidden: true,
+      className: "text-right text-sm whitespace-nowrap",
       cell: (request) => (
         <RemovalStatusDialog request={request} onDecided={resource.reload} />
       ),
@@ -126,7 +131,7 @@ export function RemovalRequestsPage() {
   ];
 
   const clear = () => {
-    setFilters({ q: "", advisor: "", status: "", date: "" });
+    setFilters({ q: "", advisor: [], status: [], date: "" });
     setPage(1);
   };
 
@@ -143,35 +148,40 @@ export function RemovalRequestsPage() {
         searchLabel="Search removal requests"
         placeholder="Student name or ID, course code, or advisor name or email"
         filters={{
-          activeCount: [q, advisor, status, date].filter(Boolean).length,
+          activeCount,
           onClear: clear,
           panel: (
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-              <SelectField
+              <MultiSelectField
                 id="filter-advisor"
                 label="Advisor"
+                placeholder={
+                  advisors.state.status === "loading"
+                    ? "Loading advisors…"
+                    : "All advisors"
+                }
                 value={advisor}
-                onChange={(e) => setFilter("advisor")(e.target.value)}
+                disabled={advisors.state.status !== "ready"}
+                onChange={setFilter("advisor")}
               >
-                <option value="">All advisors</option>
                 {advisors.state.status === "ready" &&
                   advisors.state.data.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.fullName}
                     </option>
                   ))}
-              </SelectField>
-              <SelectField
+              </MultiSelectField>
+              <MultiSelectField
                 id="filter-status"
                 label="Status"
+                placeholder="Any status"
                 value={status}
-                onChange={(e) => setFilter("status")(e.target.value)}
+                onChange={setFilter("status")}
               >
-                <option value="">Any status</option>
                 <option value="PENDING">Pending</option>
                 <option value="APPROVED">Approved</option>
                 <option value="REJECTED">Rejected</option>
-              </SelectField>
+              </MultiSelectField>
               <DateField
                 id="filter-date"
                 label="Submission date"

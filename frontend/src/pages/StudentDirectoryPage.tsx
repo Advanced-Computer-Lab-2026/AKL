@@ -46,7 +46,7 @@ export function StudentDirectoryPage() {
     setSearchTerm(value);
     resetPage();
   };
-  const changeFilter = (field: keyof DirectoryFilters, value: string) => {
+  const changeFilter = (field: keyof DirectoryFilters, value: string[]) => {
     setFilters((current) => ({ ...current, [field]: value }));
     resetPage();
   };

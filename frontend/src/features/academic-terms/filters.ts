@@ -4,11 +4,11 @@ import { TERM_STATUS_LABEL } from "./labels";
 import type { AcademicTerm, TermStatus } from "./types";
 
 export interface TermFilters {
-  season: Season | "";
-  status: TermStatus | "";
+  season: Season[];
+  status: TermStatus[];
 }
 
-export const EMPTY_TERM_FILTERS: TermFilters = { season: "", status: "" };
+export const EMPTY_TERM_FILTERS: TermFilters = { season: [], status: [] };
 
 /**
  * Terms matching the search (every word must appear in "2026-2027 Winter
@@ -26,8 +26,8 @@ export function filterTerms(
       `${term.academicYear} ${SEASON_LABEL[term.season]} ${TERM_STATUS_LABEL[term.status]}`.toLocaleLowerCase();
     return (
       words.every((word) => text.includes(word)) &&
-      (!filters.season || term.season === filters.season) &&
-      (!filters.status || term.status === filters.status)
+      (filters.season.length === 0 || filters.season.includes(term.season)) &&
+      (filters.status.length === 0 || filters.status.includes(term.status))
     );
   });
 }
@@ -37,7 +37,9 @@ export function countActiveTermFilters(
   searchTerm: string,
   filters: TermFilters,
 ) {
-  return (
-    Object.values(filters).filter(Boolean).length + (searchTerm.trim() ? 1 : 0)
-  );
+  let count = 0;
+  if (searchTerm.trim()) count += 1;
+  count += filters.season.length;
+  count += filters.status.length;
+  return count;
 }

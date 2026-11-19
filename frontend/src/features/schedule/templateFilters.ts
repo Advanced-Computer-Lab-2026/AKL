@@ -1,15 +1,15 @@
 import type { ScheduleTemplate } from "./types";
 
 export interface TemplateFilters {
-  major: string;
-  semester: string;
-  status: string;
+  major: string[];
+  semester: string[];
+  status: string[];
 }
 
 export const EMPTY_TEMPLATE_FILTERS: TemplateFilters = {
-  major: "",
-  semester: "",
-  status: "",
+  major: [],
+  semester: [],
+  status: [],
 };
 
 /**
@@ -30,9 +30,9 @@ export function filterTemplates(
       `${group?.major ?? ""} semester ${group?.semester ?? ""} group ${group?.groupNumber ?? ""} ${template.templateIdentifier} ${template.publicationStatus}`.toLocaleLowerCase();
     return (
       words.every((word) => text.includes(word)) &&
-      (!filters.major || group?.major === filters.major) &&
-      (!filters.semester || group?.semester === Number(filters.semester)) &&
-      (!filters.status || template.publicationStatus === filters.status)
+      (filters.major.length === 0 || (group?.major && filters.major.includes(group.major))) &&
+      (filters.semester.length === 0 || (group?.semester && filters.semester.includes(String(group.semester)))) &&
+      (filters.status.length === 0 || filters.status.includes(template.publicationStatus))
     );
   });
 }
@@ -42,7 +42,10 @@ export function countActiveTemplateFilters(
   searchTerm: string,
   filters: TemplateFilters,
 ) {
-  return (
-    Object.values(filters).filter(Boolean).length + (searchTerm.trim() ? 1 : 0)
-  );
+  let count = 0;
+  if (searchTerm.trim()) count += 1;
+  count += filters.major.length;
+  count += filters.semester.length;
+  count += filters.status.length;
+  return count;
 }

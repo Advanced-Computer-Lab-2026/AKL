@@ -7,8 +7,8 @@ import type { PendingRequestType, RequestTypeBreakdownItem } from "../types";
 
 interface GroupByRequestTypeSectionProps {
   requests: RequestTypeBreakdownItem[];
-  activeRequestType?: PendingRequestType;
-  onSelectRequestType: (type?: PendingRequestType) => void;
+  activeRequestType?: PendingRequestType[] | PendingRequestType;
+  onSelectRequestType: (type: PendingRequestType) => void;
 }
 
 const REQUEST_DESTINATIONS: Partial<Record<PendingRequestType, string>> = {
@@ -22,6 +22,11 @@ export function GroupByRequestTypeSection({
   onSelectRequestType,
 }: GroupByRequestTypeSectionProps) {
   const totalPending = requests.reduce((sum, r) => sum + r.count, 0);
+
+  const isTypeSelected = (type: PendingRequestType) =>
+    Array.isArray(activeRequestType)
+      ? activeRequestType.includes(type)
+      : activeRequestType === type;
 
   return (
     <SectionCard
@@ -41,7 +46,7 @@ export function GroupByRequestTypeSection({
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {requests.map((item) => {
-          const isSelected = activeRequestType === item.type;
+          const isSelected = isTypeSelected(item.type);
           const workspaceUrl = REQUEST_DESTINATIONS[item.type];
 
           return (
@@ -94,9 +99,7 @@ export function GroupByRequestTypeSection({
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-xs">
                 <button
                   type="button"
-                  onClick={() =>
-                    onSelectRequestType(isSelected ? undefined : item.type)
-                  }
+                  onClick={() => onSelectRequestType(item.type)}
                   className="font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   {isSelected ? "Clear filter" : "Filter students"}

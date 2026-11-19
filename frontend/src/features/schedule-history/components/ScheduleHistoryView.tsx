@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { SelectField } from "@/components/SelectField";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { useApiResource } from "@/hooks/useApiResource";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { formatFullDateTime } from "@/lib/relativeTime";
@@ -24,20 +24,22 @@ export function ScheduleHistoryView({
 }: ScheduleHistoryViewProps) {
   const [filters, setFilters] = React.useState({
     q: "",
-    action: "",
+    action: [] as string[],
     from: "",
     to: "",
   });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
-  const params = new URLSearchParams(Object.entries({
-    q: filters.q,
-    action: filters.action,
-    from: filters.from,
-    to: filters.to,
-    page: String(page),
-    limit: String(pageSize),
-  }).filter(([, value]) => value));
+  const params = new URLSearchParams(
+    Object.entries({
+      q: filters.q,
+      action: filters.action.join(","),
+      from: filters.from,
+      to: filters.to,
+      page: String(page),
+      limit: String(pageSize),
+    }).filter(([, value]) => value),
+  );
   if (studentId) params.set("studentId", studentId);
   const resource = useApiResource(fetchScheduleHistory, `?${params}`);
   const setSearch = React.useCallback((q: string) => {
@@ -45,12 +47,12 @@ export function ScheduleHistoryView({
     setPage(1);
   }, []);
   const clearFilters = () => {
-    setFilters({ q: "", action: "", from: "", to: "" });
+    setFilters({ q: "", action: [], from: "", to: "" });
     setPage(1);
   };
   const activeFilterCount =
     Number(Boolean(filters.q)) +
-    Number(Boolean(filters.action)) +
+    filters.action.length +
     Number(Boolean(filters.from || filters.to));
 
   const studentColumn: DataTableColumn<ScheduleHistoryRow> = {
@@ -126,22 +128,22 @@ export function ScheduleHistoryView({
           onClear: clearFilters,
           panel: (
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
+              <MultiSelectField
                 id="schedule-history-action"
                 label="Action"
+                placeholder="All actions"
                 value={filters.action}
-                onChange={(event) => {
+                onChange={(next) => {
                   setFilters((current) => ({
                     ...current,
-                    action: event.target.value,
+                    action: next,
                   }));
                   setPage(1);
                 }}
               >
-                <option value="">All actions</option>
                 <option value="PROCESSED">Processed</option>
                 <option value="REOPENED">Reopened</option>
-              </SelectField>
+              </MultiSelectField>
               <DateRangeField
                 id="schedule-history-date-range"
                 label="Date range"

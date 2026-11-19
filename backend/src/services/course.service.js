@@ -172,10 +172,18 @@ const buildListFilter = ({ search, major, semester, courseType, season, availabi
     const pattern = new RegExp(escapeRegExp(search), "i");
     filter.$or = [{ code: pattern }, { name: pattern }];
   }
-  if (major) filter.majors = major;
-  if (semester) filter.recommendedSemester = semester;
-  if (courseType) filter.courseType = courseType;
-  if (season) filter.offeringSeasons = season;
+  if (major && major.length) {
+    filter.majors = { $in: Array.isArray(major) ? major : [major] };
+  }
+  if (semester && semester.length) {
+    filter.recommendedSemester = { $in: Array.isArray(semester) ? semester : [semester] };
+  }
+  if (courseType && courseType.length) {
+    filter.courseType = { $in: Array.isArray(courseType) ? courseType : [courseType] };
+  }
+  if (season && season.length) {
+    filter.offeringSeasons = { $in: Array.isArray(season) ? season : [season] };
+  }
   if (availability !== Availability.ALL) {
     filter.isAvailable = availability === Availability.AVAILABLE;
   }

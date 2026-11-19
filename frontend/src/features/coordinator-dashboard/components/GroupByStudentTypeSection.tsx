@@ -5,13 +5,13 @@ import type { BlockingParty, StudentType, StudentTypeBreakdown } from "../types"
 
 interface GroupByStudentTypeSectionProps {
   data: StudentTypeBreakdown;
-  activeStudentType?: StudentType;
-  activeStatus?: string;
-  activeBlockingBy?: BlockingParty;
+  activeStudentType?: StudentType[] | StudentType;
+  activeStatus?: string[] | string;
+  activeBlockingBy?: BlockingParty[] | BlockingParty;
   onFilterChange: (filters: {
-    studentType?: StudentType;
-    workflowStatus?: string;
-    blockingBy?: BlockingParty;
+    studentType?: StudentType[];
+    workflowStatus?: string[];
+    blockingBy?: BlockingParty[];
   }) => void;
 }
 
@@ -23,6 +23,71 @@ export function GroupByStudentTypeSection({
   onFilterChange,
 }: GroupByStudentTypeSectionProps) {
   const { NORMAL, ADVISING } = data;
+
+  const isTypeActive = (type: StudentType) =>
+    Array.isArray(activeStudentType)
+      ? activeStudentType.includes(type)
+      : activeStudentType === type;
+
+  const isStatusActive = (status: string) =>
+    Array.isArray(activeStatus)
+      ? activeStatus.includes(status)
+      : activeStatus === status;
+
+  const isBlockingActive = (by: BlockingParty) =>
+    Array.isArray(activeBlockingBy)
+      ? activeBlockingBy.includes(by)
+      : activeBlockingBy === by;
+
+  const toggleStatus = (type: StudentType, status: string) => {
+    const currentStatuses = Array.isArray(activeStatus)
+      ? activeStatus
+      : activeStatus
+        ? [activeStatus]
+        : [];
+    const nextStatuses = currentStatuses.includes(status)
+      ? currentStatuses.filter((s) => s !== status)
+      : [...currentStatuses, status];
+
+    const currentTypes = Array.isArray(activeStudentType)
+      ? activeStudentType
+      : activeStudentType
+        ? [activeStudentType]
+        : [];
+    const nextTypes = currentTypes.includes(type)
+      ? currentTypes
+      : [...currentTypes, type];
+
+    onFilterChange({
+      studentType: nextTypes.length > 0 ? nextTypes : undefined,
+      workflowStatus: nextStatuses.length > 0 ? nextStatuses : undefined,
+    });
+  };
+
+  const toggleBlocking = (by: BlockingParty) => {
+    const currentBlockings = Array.isArray(activeBlockingBy)
+      ? activeBlockingBy
+      : activeBlockingBy
+        ? [activeBlockingBy]
+        : [];
+    const nextBlockings = currentBlockings.includes(by)
+      ? currentBlockings.filter((b) => b !== by)
+      : [...currentBlockings, by];
+
+    const currentTypes = Array.isArray(activeStudentType)
+      ? activeStudentType
+      : activeStudentType
+        ? [activeStudentType]
+        : [];
+    const nextTypes = currentTypes.includes("ADVISING")
+      ? currentTypes
+      : [...currentTypes, "ADVISING" as StudentType];
+
+    onFilterChange({
+      studentType: nextTypes.length > 0 ? nextTypes : undefined,
+      blockingBy: nextBlockings.length > 0 ? nextBlockings : undefined,
+    });
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -43,19 +108,10 @@ export function GroupByStudentTypeSection({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <button
               type="button"
-              onClick={() =>
-                onFilterChange({
-                  studentType: "NORMAL",
-                  workflowStatus:
-                    activeStatus === "SWAP_REQUEST_OPEN"
-                      ? undefined
-                      : "SWAP_REQUEST_OPEN",
-                })
-              }
+              onClick={() => toggleStatus("NORMAL", "SWAP_REQUEST_OPEN")}
               className={cn(
                 "flex flex-col items-start rounded-xl border p-3 text-left transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring",
-                activeStudentType === "NORMAL" &&
-                  activeStatus === "SWAP_REQUEST_OPEN"
+                isTypeActive("NORMAL") && isStatusActive("SWAP_REQUEST_OPEN")
                   ? "border-pill-urgent bg-pill-urgent/10"
                   : "border-border bg-card",
               )}
@@ -73,19 +129,10 @@ export function GroupByStudentTypeSection({
 
             <button
               type="button"
-              onClick={() =>
-                onFilterChange({
-                  studentType: "NORMAL",
-                  workflowStatus:
-                    activeStatus === "SWAP_COMPLETED"
-                      ? undefined
-                      : "SWAP_COMPLETED",
-                })
-              }
+              onClick={() => toggleStatus("NORMAL", "SWAP_COMPLETED")}
               className={cn(
                 "flex flex-col items-start rounded-xl border p-3 text-left transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring",
-                activeStudentType === "NORMAL" &&
-                  activeStatus === "SWAP_COMPLETED"
+                isTypeActive("NORMAL") && isStatusActive("SWAP_COMPLETED")
                   ? "border-passed bg-passed/10"
                   : "border-border bg-card",
               )}
@@ -103,19 +150,10 @@ export function GroupByStudentTypeSection({
 
             <button
               type="button"
-              onClick={() =>
-                onFilterChange({
-                  studentType: "NORMAL",
-                  workflowStatus:
-                    activeStatus === "SCHEDULE_ASSIGNED"
-                      ? undefined
-                      : "SCHEDULE_ASSIGNED",
-                })
-              }
+              onClick={() => toggleStatus("NORMAL", "SCHEDULE_ASSIGNED")}
               className={cn(
                 "flex flex-col items-start rounded-xl border p-3 text-left transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring",
-                activeStudentType === "NORMAL" &&
-                  activeStatus === "SCHEDULE_ASSIGNED"
+                isTypeActive("NORMAL") && isStatusActive("SCHEDULE_ASSIGNED")
                   ? "border-primary bg-primary/10"
                   : "border-border bg-card",
               )}
@@ -136,34 +174,20 @@ export function GroupByStudentTypeSection({
             <span>Other:</span>
             <button
               type="button"
-              onClick={() =>
-                onFilterChange({
-                  studentType: "NORMAL",
-                  workflowStatus:
-                    activeStatus === "NO_SCHEDULE" ? undefined : "NO_SCHEDULE",
-                })
-              }
+              onClick={() => toggleStatus("NORMAL", "NO_SCHEDULE")}
               className={cn(
                 "rounded-md px-2 py-0.5 hover:bg-muted",
-                activeStatus === "NO_SCHEDULE" && "bg-muted font-bold text-foreground",
+                isStatusActive("NO_SCHEDULE") && "bg-muted font-bold text-foreground",
               )}
             >
               No schedule ({NORMAL.statusBreakdown.NO_SCHEDULE ?? 0})
             </button>
             <button
               type="button"
-              onClick={() =>
-                onFilterChange({
-                  studentType: "NORMAL",
-                  workflowStatus:
-                    activeStatus === "SWAP_WITHDRAWN"
-                      ? undefined
-                      : "SWAP_WITHDRAWN",
-                })
-              }
+              onClick={() => toggleStatus("NORMAL", "SWAP_WITHDRAWN")}
               className={cn(
                 "rounded-md px-2 py-0.5 hover:bg-muted",
-                activeStatus === "SWAP_WITHDRAWN" &&
+                isStatusActive("SWAP_WITHDRAWN") &&
                   "bg-muted font-bold text-foreground",
               )}
             >
@@ -171,16 +195,10 @@ export function GroupByStudentTypeSection({
             </button>
             <button
               type="button"
-              onClick={() =>
-                onFilterChange({
-                  studentType: "NORMAL",
-                  workflowStatus:
-                    activeStatus === "SWAP_EXPIRED" ? undefined : "SWAP_EXPIRED",
-                })
-              }
+              onClick={() => toggleStatus("NORMAL", "SWAP_EXPIRED")}
               className={cn(
                 "rounded-md px-2 py-0.5 hover:bg-muted",
-                activeStatus === "SWAP_EXPIRED" &&
+                isStatusActive("SWAP_EXPIRED") &&
                   "bg-muted font-bold text-foreground",
               )}
             >
@@ -300,16 +318,11 @@ export function GroupByStudentTypeSection({
                 <button
                   key={by}
                   type="button"
-                  onClick={() =>
-                    onFilterChange({
-                      studentType: "ADVISING",
-                      blockingBy: activeBlockingBy === by ? undefined : by,
-                    })
-                  }
+                  onClick={() => toggleBlocking(by)}
                   className={cn(
                     "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-ring",
                     className,
-                    activeBlockingBy === by && "ring-2 ring-foreground",
+                    isBlockingActive(by) && "ring-2 ring-foreground",
                   )}
                 >
                   <span>{label}:</span>

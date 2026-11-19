@@ -5,16 +5,22 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { PageHeader } from "@/components/PageHeader";
 import { ResourceContent } from "@/components/ResourceContent";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
+  countActiveTemplateFilters,
   DEFAULT_TEMPLATE_SORT,
   deleteTemplate,
+  EMPTY_TEMPLATE_FILTERS,
   fetchOfferingOptions,
   fetchTemplatesPage,
+  filterTemplates,
   SchedulePreview,
+  TemplateFilterFields,
   TemplateTable,
   templateParts,
   type ScheduleTemplate,
+  type TemplateFilters,
 } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -26,6 +32,12 @@ export function ScheduleTemplatesPage() {
     useServerSortedPage(fetchTemplatesPage, DEFAULT_TEMPLATE_SORT);
   const { state: options } = useApiResource(fetchOfferingOptions);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [filters, setFilters] = React.useState<TemplateFilters>(
+    EMPTY_TEMPLATE_FILTERS,
+  );
+  const activeCount = countActiveTemplateFilters(searchTerm, filters);
 
   const [pendingDelete, setPendingDelete] =
     React.useState<ScheduleTemplate | null>(null);
@@ -74,47 +86,75 @@ export function ScheduleTemplatesPage() {
         onRetry={reload}
         loadingLabel="Loading templates"
       >
-        {({ items, meta }) =>
-          meta.total > 0 ? (
-            <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-              <div className="flex min-h-0 flex-col gap-3">
-                <TemplateTable
-                  templates={items}
-                  sort={sort}
-                  onSortChange={setSort}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
-                  onDelete={(template) => {
-                    setDeleteError(null);
-                    setPendingDelete(template);
-                  }}
-                  footer={
-                    <Pagination
-                      meta={meta}
-                      onPageChange={setPage}
-                      onPageSizeChange={setPageSize}
+        {({ items, meta }) => {
+          const filteredItems = filterTemplates(items, searchTerm, filters);
+          return (
+            <div className="flex flex-col gap-4">
+              <SearchFilterBar
+                searchValue={searchTerm}
+                onSearch={setSearchTerm}
+                searchLabel="Search templates"
+                placeholder="Search by major, semester, group, or template name"
+                filters={{
+                  activeCount,
+                  onClear: () => {
+                    setSearchTerm("");
+                    setFilters(EMPTY_TEMPLATE_FILTERS);
+                  },
+                  panel: (
+                    <TemplateFilterFields
+                      templates={items}
+                      value={filters}
+                      onChange={(changes) =>
+                        setFilters((prev) => ({ ...prev, ...changes }))
+                      }
                     />
-                  }
-                />
-              </div>
-              <SchedulePreview
-                untitled
-                parts={parts}
-                emptyText={
-                  selected
-                    ? "This template has no sessions yet."
-                    : "Select a template to see its schedule."
-                }
+                  ),
+                }}
               />
+
+              {meta.total > 0 ? (
+                <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+                  <div className="flex min-h-0 flex-col gap-3">
+                    <TemplateTable
+                      templates={filteredItems}
+                      sort={sort}
+                      onSortChange={setSort}
+                      selectedId={selectedId}
+                      onSelect={setSelectedId}
+                      getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
+                      onDelete={(template) => {
+                        setDeleteError(null);
+                        setPendingDelete(template);
+                      }}
+                      footer={
+                        <Pagination
+                          meta={meta}
+                          onPageChange={setPage}
+                          onPageSizeChange={setPageSize}
+                        />
+                      }
+                    />
+                  </div>
+                  <SchedulePreview
+                    untitled
+                    parts={parts}
+                    emptyText={
+                      selected
+                        ? "This template has no sessions yet."
+                        : "Select a template to see its schedule."
+                    }
+                  />
+                </div>
+              ) : (
+                <Alert variant="info">
+                  No templates yet for the current term. Create a group schedule
+                  first, then add its templates.
+                </Alert>
+              )}
             </div>
-          ) : (
-            <Alert variant="info">
-              No templates yet for the current term. Create a group schedule
-              first, then add its templates.
-            </Alert>
-          )
-        }
+          );
+        }}
       </ResourceContent>
 
       <ConfirmDialog
