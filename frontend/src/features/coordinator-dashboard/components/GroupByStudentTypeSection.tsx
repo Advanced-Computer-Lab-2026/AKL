@@ -1,7 +1,11 @@
 import { SectionCard } from "@/components/SectionCard";
 import { cn } from "@/lib/utils";
 
-import type { BlockingParty, StudentType, StudentTypeBreakdown } from "../types";
+import type {
+  BlockingParty,
+  StudentType,
+  StudentTypeBreakdown,
+} from "../types";
 
 interface GroupByStudentTypeSectionProps {
   data: StudentTypeBreakdown;
@@ -177,10 +181,11 @@ export function GroupByStudentTypeSection({
               onClick={() => toggleStatus("NORMAL", "NO_SCHEDULE")}
               className={cn(
                 "rounded-md px-2 py-0.5 hover:bg-muted",
-                isStatusActive("NO_SCHEDULE") && "bg-muted font-bold text-foreground",
+                isStatusActive("NO_SCHEDULE") &&
+                  "bg-muted font-bold text-foreground",
               )}
             >
-              No schedule ({NORMAL?.statusBreakdown?.NO_SCHEDULE ?? 0})
+              schedule ({NORMAL?.statusBreakdown?.NO_SCHEDULE ?? 0})
             </button>
             <button
               type="button"
@@ -202,7 +207,7 @@ export function GroupByStudentTypeSection({
                   "bg-muted font-bold text-foreground",
               )}
             >
-              Expired ({NORMAL?.statusBreakdown?.SWAP_EXPIRED ?? 0})
+              {NORMAL?.statusBreakdown?.SWAP_EXPIRED ?? 0})
             </button>
           </div>
         </div>

@@ -13,10 +13,8 @@ import {
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
-import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
-  CoordinatorFilterFields,
   fetchPendingWorkDashboard,
   GroupByAdvisorSection,
   GroupByRequestTypeSection,
@@ -48,8 +46,6 @@ export function CoordinatorDashboardPage() {
     onlyPendingWork: true,
   });
 
-  const [searchInput, setSearchInput] = React.useState("");
-
   const [data, setData] =
     React.useState<PendingWorkDashboardApiResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -75,23 +71,7 @@ export function CoordinatorDashboardPage() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  // Debounce search input
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setFilters((prev) => {
-        if (prev.q === searchInput.trim()) return prev;
-        return {
-          ...prev,
-          q: searchInput.trim() || undefined,
-          page: 1,
-        };
-      });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
   const handleClearFilters = () => {
-    setSearchInput("");
     setFilters({
       page: 1,
       limit: filters.limit ?? 20,
@@ -117,16 +97,18 @@ export function CoordinatorDashboardPage() {
     if (filters.advisorId && filters.advisorId.length > 0) {
       params.set("assignedAdvisor", filters.advisorId.join(","));
     }
-    if (searchInput.trim()) {
-      params.set("q", searchInput.trim());
-    }
 
     const qs = params.toString();
     navigate(`/coordinator/students${qs ? `?${qs}` : ""}`);
   };
 
   const removeFilterItem = (
-    key: "studentType" | "workflowStatus" | "blockingBy" | "requestType" | "advisorId",
+    key:
+      | "studentType"
+      | "workflowStatus"
+      | "blockingBy"
+      | "requestType"
+      | "advisorId",
     item: string,
   ) => {
     setFilters((prev) => {
@@ -171,25 +153,11 @@ export function CoordinatorDashboardPage() {
 
   const hasActiveFilters = Boolean(
     (filters.studentType && filters.studentType.length > 0) ||
-    (filters.workflowStatus && filters.workflowStatus.length > 0) ||
-    (filters.blockingBy && filters.blockingBy.length > 0) ||
-    (filters.requestType && filters.requestType.length > 0) ||
-    (filters.advisorId && filters.advisorId.length > 0) ||
-    filters.onlyPendingWork ||
-    searchInput.trim(),
+      (filters.workflowStatus && filters.workflowStatus.length > 0) ||
+      (filters.blockingBy && filters.blockingBy.length > 0) ||
+      (filters.requestType && filters.requestType.length > 0) ||
+    filters.advisorId && filters.advisorId.length > 0,
   );
-
-  const activeCount = React.useMemo(() => {
-    let count = 0;
-    if (filters.studentType) count += filters.studentType.length;
-    if (filters.workflowStatus) count += filters.workflowStatus.length;
-    if (filters.blockingBy) count += filters.blockingBy.length;
-    if (filters.requestType) count += filters.requestType.length;
-    if (filters.advisorId) count += filters.advisorId.length;
-    if (filters.onlyPendingWork) count += 1;
-    if (searchInput.trim()) count += 1;
-    return count;
-  }, [filters, searchInput]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -241,7 +209,9 @@ export function CoordinatorDashboardPage() {
                 onClick={loadDashboard}
                 className="flex items-center gap-2"
               >
-                <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+                <RefreshCw
+                  className={cn("size-4", loading && "animate-spin")}
+                />
                 Refresh
               </Button>
             </div>
@@ -274,7 +244,11 @@ export function CoordinatorDashboardPage() {
             >
               <ListFilter className="size-4" />
               2. Requests Awaiting Action (
-              {(data.summary?.byRequestType ?? []).reduce((sum, r) => sum + r.count, 0)})
+              {(data.summary?.byRequestType ?? []).reduce(
+                (sum, r) => sum + r.count,
+                0,
+              )}
+              )
             </button>
             <button
               type="button"
@@ -395,7 +369,9 @@ export function CoordinatorDashboardPage() {
                 </span>
               ))}
               {filters.advisorId?.map((id) => {
-                const adv = data.summary?.byAdvisor?.find((a) => a.advisorId === id);
+                const adv = data.summary?.byAdvisor?.find(
+                  (a) => a.advisorId === id,
+                );
                 return (
                   <span
                     key={id}
@@ -413,38 +389,6 @@ export function CoordinatorDashboardPage() {
                   </span>
                 );
               })}
-              {filters.onlyPendingWork && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5">
-                  <strong>Only pending work</strong>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        onlyPendingWork: undefined,
-                        page: 1,
-                      }))
-                    }
-                    className="hover:text-destructive"
-                    aria-label="Remove only pending work filter"
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              )}
-              {searchInput.trim() && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-pill px-2.5 py-0.5">
-                  Search: <strong>"{searchInput.trim()}"</strong>
-                  <button
-                    type="button"
-                    onClick={() => setSearchInput("")}
-                    className="hover:text-destructive"
-                    aria-label="Clear search text"
-                  >
-                    <X className="size-3" />
-                  </button>
-                </span>
-              )}
               <button
                 type="button"
                 onClick={handleClearFilters}
@@ -456,60 +400,12 @@ export function CoordinatorDashboardPage() {
             </div>
           )}
 
-          {/* Search & Filter Bar (Shared Filter Component) */}
-          <SearchFilterBar
-            searchValue={searchInput}
-            onSearch={setSearchInput}
-            debounceMs={300}
-            maxLength={100}
-            searchLabel="Search pending work by student name, ID, or email"
-            placeholder="Search by student name, ID, or email..."
-            filters={{
-              activeCount,
-              onClear: handleClearFilters,
-              panel: (
-                <CoordinatorFilterFields
-                  filters={filters}
-                  advisors={data.summary?.byAdvisor ?? []}
-                  onChange={(changes) => {
-                    setFilters((prev) => ({
-                      ...prev,
-                      ...changes,
-                      page: 1,
-                    }));
-                  }}
-                />
-              ),
-            }}
-            actions={
-              <button
-                type="button"
-                onClick={() =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    onlyPendingWork: !prev.onlyPendingWork,
-                    page: 1,
-                  }))
-                }
-                className={cn(
-                  "flex h-14 items-center gap-2 rounded-2xl border px-4 font-semibold text-sm transition focus-visible:outline-2 focus-visible:outline-ring",
-                  filters.onlyPendingWork
-                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                Only Pending Work
-              </button>
-            }
-          />
-
           {/* Student Pending-Work Summary Card */}
           <PendingWorkSummaryCard
             summary={data.summary}
             items={data.items}
             totalCount={data.meta?.total ?? 0}
             filters={filters}
-            searchQuery={searchInput}
             onNavigate={handleNavigateToStudents}
           />
         </>
