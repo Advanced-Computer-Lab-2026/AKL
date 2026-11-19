@@ -2,10 +2,10 @@ import * as React from "react";
 import { Check } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
+import { IconLoader } from "@/components/IconLoader";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
-import { ResourceContent } from "@/components/ResourceContent";
 import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,17 +13,11 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
   NotificationRow,
+  type Notification,
+  type NotificationPageMeta,
 } from "@/features/notifications";
-import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
-
-function loadNotifications(token: string, params: string) {
-  const parsed = new URLSearchParams(params);
-  const page = Number(parsed.get("page") || 1);
-  const pageSize = Number(parsed.get("limit") || DEFAULT_LIST_PAGE_SIZE);
-  return fetchNotifications(token, page, pageSize, false);
-}
 
 export function NotificationsPage() {
   const { token, user } = useAuth();
@@ -32,31 +26,83 @@ export function NotificationsPage() {
   const [busyAction, setBusyAction] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState("");
 
-  const queryKey = `page=${page}&limit=${pageSize}`;
-  const resource = useApiResource(loadNotifications, queryKey);
+  const [items, setItems] = React.useState<Notification[]>([]);
+  const [meta, setMeta] = React.useState<NotificationPageMeta | null>(null);
+  const [status, setStatus] = React.useState<"loading" | "error" | "ready">("loading");
+  const [errorMessage, setErrorMessage] = React.useState("");
+
+  const loadNotifications = React.useCallback(
+    async (p: number, ps: number, isInitial = false) => {
+      if (!token) return;
+      if (isInitial) {
+        setStatus("loading");
+      }
+      setErrorMessage("");
+      try {
+        const res = await fetchNotifications(token, p, ps, false);
+        setItems(res.items || []);
+        setMeta(res.meta);
+        setStatus("ready");
+      } catch (err: unknown) {
+        setErrorMessage(
+          err instanceof Error ? err.message : "Failed to load notifications.",
+        );
+        setStatus("error");
+      }
+    },
+    [token],
+  );
 
   React.useEffect(() => {
-    if (resource.state.status !== "ready") return;
+    void loadNotifications(page, pageSize, true);
+  }, [loadNotifications, page, pageSize]);
 
-    const { meta } = resource.state.data;
+  // Adjust page if out of bounds
+  React.useEffect(() => {
+    if (!meta) return;
     const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
     const validPage = Math.min(Math.max(page, 1), pageCount);
-
     if (page !== validPage) setPage(validPage);
-  }, [page, resource.state]);
+  }, [page, meta]);
 
-  const runAction = async (
-    actionId: string,
-    action: (authToken: string) => Promise<unknown>,
-  ) => {
+  const handleMarkOneRead = async (id: string) => {
     if (!token) return;
-    setBusyAction(actionId);
+    // Optimistic in-place update: zero page refresh, zero flash, zero layout jump
+    setItems((prev) =>
+      prev.map((item) => (item._id === id ? { ...item, isRead: true } : item)),
+    );
+    setBusyAction(id);
     setActionError("");
     try {
-      await action(token);
-      resource.reload();
+      await markNotificationAsRead(token, id);
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
     } catch (error: unknown) {
+      // Revert on error
+      setItems((prev) =>
+        prev.map((item) => (item._id === id ? { ...item, isRead: false } : item)),
+      );
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "Couldn't update notification. Please try again.",
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (!token) return;
+    const previousItems = items;
+    // Optimistic in-place update for all items
+    setItems((prev) => prev.map((item) => ({ ...item, isRead: true })));
+    setBusyAction("all");
+    setActionError("");
+    try {
+      await markAllNotificationsAsRead(token);
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch (error: unknown) {
+      setItems(previousItems);
       setActionError(
         error instanceof Error
           ? error.message
@@ -66,6 +112,8 @@ export function NotificationsPage() {
       setBusyAction(null);
     }
   };
+
+  const hasUnread = items.some((item) => !item.isRead);
 
   return (
     <div className="flex min-h-0 flex-col gap-6">
@@ -78,80 +126,85 @@ export function NotificationsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {resource.state.status === "ready" &&
-            resource.state.data.meta.total > 0 && (
-              <Button
-                variant="outline"
-                disabled={busyAction !== null}
-                onClick={() => void runAction("all", markAllNotificationsAsRead)}
-              >
-                <Check aria-hidden="true" />
-                Mark all as read
-              </Button>
-            )}
+          {status === "ready" && (meta?.total ?? 0) > 0 && hasUnread && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busyAction !== null}
+              onClick={() => void handleMarkAllRead()}
+            >
+              <Check aria-hidden="true" />
+              Mark all as read
+            </Button>
+          )}
         </div>
       </header>
 
       {actionError && <Alert>{actionError}</Alert>}
 
-      <ResourceContent
-        state={resource.state}
-        onRetry={resource.reload}
-        loadingLabel="Loading notifications"
-      >
-        {({ items, meta }) =>
-          (() => {
-            const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
-            const currentPage = Math.min(Math.max(page, 1), pageCount);
-            const isCorrectingPage = page !== currentPage;
+      {status === "loading" && <IconLoader label="Loading notifications" />}
 
-            return (
-              <ListPanel
-                title="Notifications"
-                isTitleVisible={false}
-                description={`${meta.total} ${
-                  meta.total === 1 ? "notification" : "notifications"
-                }`}
-                isBusy={busyAction !== null || isCorrectingPage}
-                footer={
-                  meta.total > 0 ? (
-                    <Pagination
-                      meta={{ ...meta, page: currentPage }}
-                      onPageChange={setPage}
-                      onPageSizeChange={(nextPageSize) => {
-                        setPageSize(nextPageSize);
-                        setPage(1);
-                      }}
-                    />
-                  ) : undefined
-                }
-              >
-                {items.length === 0 && !isCorrectingPage ? (
-                  <ListEmptyState
-                    message="You don't have any notifications yet."
+      {status === "error" && (
+        <div className="flex flex-col items-start gap-3">
+          <Alert>{errorMessage}</Alert>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void loadNotifications(page, pageSize, true)}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {status === "ready" &&
+        meta &&
+        (() => {
+          const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
+          const currentPage = Math.min(Math.max(page, 1), pageCount);
+          const isCorrectingPage = page !== currentPage;
+
+          return (
+            <ListPanel
+              title="Notifications"
+              isTitleVisible={false}
+              description={`${meta.total} ${
+                meta.total === 1 ? "notification" : "notifications"
+              }`}
+              isBusy={busyAction !== null || isCorrectingPage}
+              footer={
+                meta.total > 0 ? (
+                  <Pagination
+                    meta={{ ...meta, page: currentPage }}
+                    onPageChange={setPage}
+                    onPageSizeChange={(nextPageSize) => {
+                      setPageSize(nextPageSize);
+                      setPage(1);
+                    }}
                   />
-                ) : (
-                  <ul className="divide-y divide-border px-5">
-                    {items.map((notification) => (
-                      <NotificationRow
-                        key={notification._id}
-                        notification={notification}
-                        role={user?.role}
-                        busy={busyAction !== null}
-                        onMarkRead={(id) =>
-                          runAction(id, (authToken) =>
-                            markNotificationAsRead(authToken, id),
-                          )
-                        }
-                      />
-                    ))}
-                  </ul>
-                )}
-              </ListPanel>
-            );
-          })()
-        }
-      </ResourceContent>
+                ) : undefined
+              }
+            >
+              {items.length === 0 && !isCorrectingPage ? (
+                <ListEmptyState
+                  message="You don't have any notifications yet."
+                />
+              ) : (
+                <ul className="divide-y divide-border px-5">
+                  {items.map((notification) => (
+                    <NotificationRow
+                      key={notification._id}
+                      notification={notification}
+                      role={user?.role}
+                      busy={busyAction !== null}
+                      onMarkRead={handleMarkOneRead}
+                    />
+                  ))}
+                </ul>
+              )}
+            </ListPanel>
+          );
+        })()}
     </div>
   );
 }

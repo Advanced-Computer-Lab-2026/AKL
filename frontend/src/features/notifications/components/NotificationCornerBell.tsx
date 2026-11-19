@@ -44,13 +44,17 @@ export function NotificationCornerBell() {
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const hasLoadedOnce = React.useRef(false);
 
   // Load and sort unread notifications
   const loadNotifications = React.useCallback(async () => {
     if (!token) return;
     try {
-      setIsLoading(true);
+      if (!hasLoadedOnce.current) {
+        setIsLoading(true);
+      }
       const res = await fetchNotifications(token, 1, 30, true);
+      hasLoadedOnce.current = true;
       const items = res.items || [];
       const total = res.meta?.total ?? items.length;
       setUnreadCount(total);
@@ -150,18 +154,29 @@ export function NotificationCornerBell() {
 
   const handleMarkRead = async (id: string) => {
     if (!token) return;
-    await markNotificationAsRead(token, id);
     setUnreadNotifications((prev) => prev.filter((n) => n._id !== id));
     setUnreadCount((c) => Math.max(0, c - 1));
-    window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    try {
+      await markNotificationAsRead(token, id);
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      void loadNotifications();
+    }
   };
 
   const handleMarkAllRead = async () => {
     if (!token) return;
-    await markAllNotificationsAsRead(token);
+    const prevNotifications = unreadNotifications;
+    const prevCount = unreadCount;
     setUnreadNotifications([]);
     setUnreadCount(0);
-    window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    try {
+      await markAllNotificationsAsRead(token);
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      setUnreadNotifications(prevNotifications);
+      setUnreadCount(prevCount);
+    }
   };
 
   // Top 4 unread notifications

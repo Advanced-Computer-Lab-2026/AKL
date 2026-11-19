@@ -26,10 +26,10 @@ export function NotificationRow({
   const badge = getNotificationTypeBadge(n.type);
   const targetHref = getNotificationTargetHref(n, role);
 
-  const handleOpenTarget = async () => {
+  const handleOpenTarget = () => {
     if (!targetHref) return;
     if (!n.isRead && !busy) {
-      await onMarkRead(n._id);
+      void onMarkRead(n._id);
     }
     navigate(targetHref);
   };
@@ -67,10 +67,15 @@ export function NotificationRow({
       <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
         {targetHref && (
           <Button
+            type="button"
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void handleOpenTarget()}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleOpenTarget();
+            }}
           >
             View
             <ArrowRight className="size-3.5" />
@@ -78,10 +83,15 @@ export function NotificationRow({
         )}
         {!n.isRead && (
           <Button
+            type="button"
             variant="outline"
             size="sm"
             disabled={busy}
-            onClick={() => void onMarkRead(n._id)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void onMarkRead(n._id);
+            }}
           >
             Mark as read
           </Button>

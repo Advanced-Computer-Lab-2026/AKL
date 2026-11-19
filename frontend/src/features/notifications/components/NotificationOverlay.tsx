@@ -40,17 +40,12 @@ export function NotificationOverlay({
 
   if (!isOpen) return null;
 
-  const handleOpenItem = async (notification: Notification) => {
+  const handleOpenItem = (notification: Notification) => {
     const targetHref = getNotificationTargetHref(notification, user?.role);
-    setBusyItem(notification._id);
-    try {
-      if (!notification.isRead) {
-        await onMarkRead(notification._id);
-      }
-    } finally {
-      setBusyItem(null);
-    }
     onClose();
+    if (!notification.isRead) {
+      void onMarkRead(notification._id);
+    }
     if (targetHref) {
       navigate(targetHref);
     } else {

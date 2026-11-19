@@ -57,11 +57,16 @@ export function NotificationMenu({
   const [markingAll, setMarkingAll] = React.useState(false);
   const [busyItem, setBusyItem] = React.useState<string | null>(null);
 
+  const hasLoadedOnce = React.useRef(false);
+
   const loadNotifications = React.useCallback(async () => {
     if (!token) return;
     try {
-      setIsLoading(true);
+      if (!hasLoadedOnce.current) {
+        setIsLoading(true);
+      }
       const res = await fetchNotifications(token, 1, 30, true);
+      hasLoadedOnce.current = true;
       const items = res.items || [];
       const total = res.meta?.total ?? items.length;
       setUnreadCount(total);
@@ -132,11 +137,14 @@ export function NotificationMenu({
   const handleMarkRead = async (id: string) => {
     if (!token) return;
     setBusyItem(id);
+    // Optimistic update: instantly remove from unread and reduce count
+    setUnreadNotifications((prev) => prev.filter((n) => n._id !== id));
+    setUnreadCount((c) => Math.max(0, c - 1));
     try {
       await markNotificationAsRead(token, id);
-      setUnreadNotifications((prev) => prev.filter((n) => n._id !== id));
-      setUnreadCount((c) => Math.max(0, c - 1));
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      void loadNotifications();
     } finally {
       setBusyItem(null);
     }
@@ -145,27 +153,28 @@ export function NotificationMenu({
   const handleMarkAllRead = async () => {
     if (!token) return;
     setMarkingAll(true);
+    const prevNotifications = unreadNotifications;
+    const prevCount = unreadCount;
+    // Optimistic update: instantly clear unread state
+    setUnreadNotifications([]);
+    setUnreadCount(0);
     try {
       await markAllNotificationsAsRead(token);
-      setUnreadNotifications([]);
-      setUnreadCount(0);
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+    } catch {
+      setUnreadNotifications(prevNotifications);
+      setUnreadCount(prevCount);
     } finally {
       setMarkingAll(false);
     }
   };
 
-  const handleOpenItem = async (notification: Notification) => {
+  const handleOpenItem = (notification: Notification) => {
     const targetHref = getNotificationTargetHref(notification, user?.role);
-    setBusyItem(notification._id);
-    try {
-      if (!notification.isRead) {
-        await handleMarkRead(notification._id);
-      }
-    } finally {
-      setBusyItem(null);
-    }
     setIsOpen(false);
+    if (!notification.isRead && token) {
+      void handleMarkRead(notification._id);
+    }
     if (targetHref) {
       navigate(targetHref);
     } else {
