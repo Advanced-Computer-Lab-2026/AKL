@@ -55,6 +55,23 @@ export function CoursesTable({ courses }: CoursesTableProps) {
       className: "text-right tabular-nums",
       cell: (course) => course.creditHours,
     },
+    {
+      key: "details",
+      header: "Details",
+      isHeaderHidden: true,
+      className: "text-right text-sm whitespace-nowrap",
+      cell: (course) => (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={(event) => handleSelect(course, event.currentTarget)}
+          className="font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          View details
+          <span className="sr-only"> for {course.name}</span>
+        </button>
+      ),
+    },
   ];
 
   return (

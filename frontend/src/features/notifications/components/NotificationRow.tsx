@@ -66,20 +66,19 @@ export function NotificationRow({
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
         {targetHref && (
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             disabled={busy}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               handleOpenTarget();
             }}
+            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
           >
-            View
+            View details
             <ArrowRight className="size-3.5" />
-          </Button>
+          </button>
         )}
         {!n.isRead && (
           <Button

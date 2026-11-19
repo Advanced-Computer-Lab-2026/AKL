@@ -178,6 +178,21 @@ export function PendingWorkTable({
             })
           : "—",
     },
+    {
+      key: "details",
+      header: "Details",
+      isHeaderHidden: true,
+      className: "text-right text-sm whitespace-nowrap",
+      cell: (row) => (
+        <Link
+          to={getStudentHref(row.studentId)}
+          className="font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          View details
+          <span className="sr-only"> for {row.fullName}</span>
+        </Link>
+      ),
+    },
   ];
 
   return (

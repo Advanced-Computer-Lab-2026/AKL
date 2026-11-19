@@ -85,15 +85,23 @@ export function CourseTable({
       className: "text-right",
       cell: (course) => (
         <div className="flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => onView(course)}
+            className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline text-sm"
+          >
+            View details
+            <span className="sr-only"> for {course.code}</span>
+          </button>
           <Button
-          variant="ghost"
-          size="icon-sm"
-          title="Edit"
-          render={<Link to={getEditHref(course.id)} />}
-        >
-          <Pencil />
-          <span className="sr-only">Edit {course.code}</span>
-        </Button>
+            variant="ghost"
+            size="icon-sm"
+            title="Edit"
+            render={<Link to={getEditHref(course.id)} />}
+          >
+            <Pencil />
+            <span className="sr-only">Edit {course.code}</span>
+          </Button>
           {course.isAvailable ? (
             <Button
               variant="ghost"

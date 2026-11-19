@@ -97,6 +97,28 @@ function requestColumns({
           year: "numeric",
         }),
     },
+    {
+      key: "details",
+      header: "Details",
+      isHeaderHidden: true,
+      className: "text-right text-sm whitespace-nowrap",
+      cell: (request) => (
+        <ExtraHoursRequestDialog
+          request={request}
+          canDecide={canDecide}
+          onDecided={onDecided}
+          trigger={
+            <>
+              View details
+              <span className="sr-only">
+                {" "}
+                for {request.student.fullName}&apos;s request
+              </span>
+            </>
+          }
+        />
+      ),
+    },
   ];
 }
 

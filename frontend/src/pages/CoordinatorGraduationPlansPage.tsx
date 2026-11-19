@@ -132,7 +132,7 @@ const columnsFor = (
           sourceId={id}
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
-          {status === "SUBMITTED" ? "Review" : "View"}
+          {status === "SUBMITTED" ? "Review" : "View details"}
           <span className="sr-only"> {student.fullName}&apos;s plan</span>
         </TransitionLink>
       ) : null,
