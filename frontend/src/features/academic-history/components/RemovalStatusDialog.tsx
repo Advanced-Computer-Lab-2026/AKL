@@ -71,7 +71,7 @@ export function RemovalStatusDialog({
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
-        View details
+        {isPending ? "Respond" : "View details"}
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen} title="Removal request">
         <div className="flex flex-col gap-3 text-sm">

@@ -36,6 +36,11 @@ export function CreditHoursSummary({
         {selected}
         {limit !== null && ` / ${limit}`} hours selected
       </p>
+      {limit !== null && summary.extra > 0 && (
+        <p className="text-xs text-muted-foreground">
+          ({summary.extra} approved extra hours)
+        </p>
+      )}
       {summary.bachelorProject && (
         <p className="text-xs text-muted-foreground">
           Bachelor project: other courses are extra hours.
