@@ -3,6 +3,7 @@ import { ChevronDown, Pin, PinOff } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 
 import { Logo } from "@/components/Logo";
+import { LogoutButton } from "@/components/LogoutButton";
 import { NotificationMenu } from "@/features/notifications";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import {

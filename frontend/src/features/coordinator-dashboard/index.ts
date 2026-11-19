@@ -6,3 +6,4 @@ export { GroupByRequestTypeSection } from "./components/GroupByRequestTypeSectio
 export { GroupByAdvisorSection } from "./components/GroupByAdvisorSection";
 export { CoordinatorFilterFields } from "./components/CoordinatorFilterFields";
 export { PendingWorkTable } from "./components/PendingWorkTable";
+export { PendingWorkSummaryCard } from "./components/PendingWorkSummaryCard";

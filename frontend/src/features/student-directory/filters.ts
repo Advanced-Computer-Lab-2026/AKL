@@ -9,6 +9,7 @@ export interface DirectoryFilters {
   workflowStatus: string[];
   blockingStep: string[];
   accountStatus: string[];
+  onlyPendingWork?: boolean;
 }
 
 export const EMPTY_DIRECTORY_FILTERS: DirectoryFilters = {
@@ -20,6 +21,7 @@ export const EMPTY_DIRECTORY_FILTERS: DirectoryFilters = {
   workflowStatus: [],
   blockingStep: [],
   accountStatus: [],
+  onlyPendingWork: false,
 };
 
 export function filterDirectoryStudents(
@@ -40,17 +42,19 @@ export function filterDirectoryStudents(
     const matchesAdvisor =
       filters.assignedAdvisor.length === 0 ||
       filters.assignedAdvisor.some((adv) =>
-        adv === "__UNASSIGNED__"
+        adv === "__UNASSIGNED__" || adv === "UNASSIGNED"
           ? !profile.assignedAdvisor
-          : profile.assignedAdvisor?.id === adv,
+          : profile.assignedAdvisor?.id === adv ||
+            profile.assignedAdvisor?.fullName === adv,
       );
 
     const matchesBlockingStep =
       filters.blockingStep.length === 0 ||
       filters.blockingStep.some((step) =>
-        step === "__NONE__"
-          ? !profile.blockingStep
-          : profile.blockingStep?.text === step,
+        step === "__NONE__" || step === "NONE"
+          ? !profile.blockingStep || profile.blockingStep.by === "NONE"
+          : profile.blockingStep?.text === step ||
+            profile.blockingStep?.by === step,
       );
 
     const matchesStudentType =
@@ -78,6 +82,20 @@ export function filterDirectoryStudents(
       (filters.accountStatus.includes("ACTIVE") && student.isActive) ||
       (filters.accountStatus.includes("INACTIVE") && !student.isActive);
 
+    const isPending =
+      (profile.studentType === "ADVISING" &&
+        profile.workflowStatus !== "PROCESSED") ||
+      (profile.studentType === "NORMAL" &&
+        profile.workflowStatus === "SWAP_REQUEST_OPEN") ||
+      Boolean(
+        profile.blockingStep &&
+        profile.blockingStep.by &&
+        profile.blockingStep.by !== "NONE" &&
+        profile.blockingStep.text !== "None",
+      );
+
+    const matchesPendingWork = !filters.onlyPendingWork || isPending;
+
     return (
       matchesSearch &&
       matchesAdvisor &&
@@ -87,7 +105,8 @@ export function filterDirectoryStudents(
       matchesSemester &&
       matchesStanding &&
       matchesWorkflow &&
-      matchesAccountStatus
+      matchesAccountStatus &&
+      matchesPendingWork
     );
   });
 }
@@ -97,8 +116,12 @@ export function countActiveDirectoryFilters(
   searchTerm: string,
   filters: DirectoryFilters,
 ) {
-  const filterCount = Object.values(filters).reduce(
-    (sum, arr) => sum + (Array.isArray(arr) ? arr.length : arr ? 1 : 0),
+  const filterCount = Object.entries(filters).reduce(
+    (sum, [key, val]) => {
+      if (key === "onlyPendingWork") return sum + (val ? 1 : 0);
+      if (Array.isArray(val)) return sum + val.length;
+      return sum + (val ? 1 : 0);
+    },
     0,
   );
   return filterCount + (searchTerm.trim() ? 1 : 0);

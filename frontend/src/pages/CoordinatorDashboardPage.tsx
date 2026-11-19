@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   CheckCircle2,
@@ -13,9 +14,7 @@ import {
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
-import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
-import { Pagination } from "@/components/Pagination";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +23,7 @@ import {
   GroupByAdvisorSection,
   GroupByRequestTypeSection,
   GroupByStudentTypeSection,
-  PendingWorkTable,
+  PendingWorkSummaryCard,
   REQUEST_TYPE_LABELS,
   type BlockingParty,
   type PendingRequestType,
@@ -33,11 +32,11 @@ import {
   type StudentType,
 } from "@/features/coordinator-dashboard";
 import { useAuth } from "@/hooks/useAuth";
-import { studentPagePath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export function CoordinatorDashboardPage() {
   const { token } = useAuth();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = React.useState<
     "studentTypes" | "requests" | "advisors"
@@ -48,6 +47,7 @@ export function CoordinatorDashboardPage() {
     limit: 20,
     sortBy: "statusUpdatedAt",
     sortOrder: "desc",
+    onlyPendingWork: true,
   });
 
   const [searchInput, setSearchInput] = React.useState("");
@@ -99,7 +99,32 @@ export function CoordinatorDashboardPage() {
       limit: filters.limit ?? 20,
       sortBy: "statusUpdatedAt",
       sortOrder: "desc",
+      onlyPendingWork: true,
     });
+  };
+
+  const handleNavigateToStudents = () => {
+    const params = new URLSearchParams();
+    params.set("onlyPendingWork", "true");
+
+    if (filters.studentType && filters.studentType.length > 0) {
+      params.set("studentType", filters.studentType.join(","));
+    }
+    if (filters.workflowStatus && filters.workflowStatus.length > 0) {
+      params.set("workflowStatus", filters.workflowStatus.join(","));
+    }
+    if (filters.blockingBy && filters.blockingBy.length > 0) {
+      params.set("blockingStep", filters.blockingBy.join(","));
+    }
+    if (filters.advisorId && filters.advisorId.length > 0) {
+      params.set("assignedAdvisor", filters.advisorId.join(","));
+    }
+    if (searchInput.trim()) {
+      params.set("q", searchInput.trim());
+    }
+
+    const qs = params.toString();
+    navigate(`/coordinator/students${qs ? `?${qs}` : ""}`);
   };
 
   const removeFilterItem = (
@@ -497,31 +522,26 @@ export function CoordinatorDashboardPage() {
             }
           />
 
-          {/* Student Worklist Table */}
-          <ListPanel
-            title="Student Pending-Work Worklist"
-            description={`Showing ${data.items.length} of ${data.meta.total} students`}
-            isBusy={loading}
-            footer={
-              <Pagination
-                meta={data.meta}
-                onPageChange={(page) =>
-                  setFilters((prev) => ({ ...prev, page }))
-                }
-                onPageSizeChange={(limit) =>
-                  setFilters((prev) => ({ ...prev, limit, page: 1 }))
-                }
-              />
-            }
-          >
-            <PendingWorkTable
-              students={data.items}
-              search={filters.q || ""}
-              getStudentHref={(studentId) =>
-                studentPagePath("COORDINATOR", studentId)
-              }
+          {/* Student Pending-Work Summary Card */}
+          <div className="flex flex-col gap-3">
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-foreground">
+                Student Pending-Work Worklist
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Summary of pending student actions. Click the card to view and manage in the Students Directory.
+              </p>
+            </div>
+
+            <PendingWorkSummaryCard
+              summary={data.summary}
+              items={data.items}
+              totalCount={data.meta.total}
+              filters={filters}
+              searchQuery={searchInput}
+              onNavigate={handleNavigateToStudents}
             />
-          </ListPanel>
+          </div>
         </>
       )}
     </div>
