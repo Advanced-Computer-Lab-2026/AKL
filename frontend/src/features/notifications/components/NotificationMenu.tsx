@@ -1,5 +1,11 @@
 import { Popover } from "@base-ui/react/popover";
-import { AlertTriangle, ArrowRight, Bell, Check, ExternalLink } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  Check,
+  ExternalLink,
+} from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -79,45 +85,43 @@ export function NotificationMenu({
       const sorted = sortNotificationsUnreadFirst(items);
       setUnreadNotifications(sorted);
 
-        // Offline high-importance notifications toast
-        if (user?.id && getNotificationPopupsEnabled()) {
-          const lastLogout = getLastLogout(user.id);
-          const offlineHighImportance = sorted.filter((n) => {
-            if (getNotificationImportance(n.type) !== "HIGH") return false;
-            if (n.isRead) return false;
-            if (hasBeenToastedInSession(user.id, n._id)) return false;
+      // Offline high-importance notifications toast
+      if (user?.id && getNotificationPopupsEnabled()) {
+        const lastLogout = getLastLogout(user.id);
+        const offlineHighImportance = sorted.filter((n) => {
+          if (getNotificationImportance(n.type) !== "HIGH") return false;
+          if (n.isRead) return false;
+          if (hasBeenToastedInSession(user.id, n._id)) return false;
 
-            if (lastLogout) {
-              return new Date(n.createdAt) >= lastLogout;
-            }
-            return true;
+          if (lastLogout) {
+            return new Date(n.createdAt) >= lastLogout;
+          }
+          return true;
+        });
+
+        offlineHighImportance.slice(0, 3).forEach((n) => {
+          markAsToastedInSession(user.id, n._id);
+          const targetHref = getNotificationTargetHref(n, user.role);
+
+          toast.warning(n.title, {
+            description: n.message,
+            duration: 8000,
+            action: targetHref
+              ? {
+                  label: "View",
+                  onClick: () => {
+                    navigate(targetHref);
+                  },
+                }
+              : undefined,
           });
-
-          offlineHighImportance.slice(0, 3).forEach((n) => {
-            markAsToastedInSession(user.id, n._id);
-            const targetHref = getNotificationTargetHref(n, user.role);
-
-            toast.warning(n.title, {
-              description: n.message,
-              duration: 8000,
-              action: targetHref
-                ? {
-                    label: "View",
-                    onClick: () => {
-                      navigate(targetHref);
-                    },
-                  }
-                : undefined,
-            });
-          });
-        }
-      })
-      .catch(() => {
-        // Non-blocking
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+        });
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setIsLoading(false);
+    }
   }, [token, user, navigate]);
 
   React.useEffect(() => {
@@ -269,7 +273,9 @@ export function NotificationMenu({
                         className={cn(
                           "group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer",
                           "border-l-4 pl-2.5 pr-3 rounded-r-xl",
-                          !n.isRead ? "border-l-primary" : "border-l-transparent",
+                          !n.isRead
+                            ? "border-l-primary"
+                            : "border-l-transparent",
                         )}
                         onClick={() => void handleOpenItem(n)}
                       >

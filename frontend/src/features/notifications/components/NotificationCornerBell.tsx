@@ -82,50 +82,30 @@ export function NotificationCornerBell() {
           }
           return true;
         });
+        // Trigger toast for up to 3 offline high-importance notifications
+        offlineHighImportance.slice(0, 3).forEach((n) => {
+          markAsToastedInSession(user.id, n._id);
+          const targetHref = getNotificationTargetHref(n, user.role);
 
-        setUnreadNotifications(sorted);
-
-        // Requirement 3: Check for high-importance notifications received while logged out
-        if (user?.id && getNotificationPopupsEnabled()) {
-          const lastLogout = getLastLogout(user.id);
-          const offlineHighImportance = sorted.filter((n) => {
-            if (getNotificationImportance(n.type) !== "HIGH") return false;
-            if (n.isRead) return false;
-            if (hasBeenToastedInSession(user.id, n._id)) return false;
-
-            // Received while user was offline (after last logout, or unread high importance)
-            if (lastLogout) {
-              return new Date(n.createdAt) >= lastLogout;
-            }
-            return true;
+          toast.warning(n.title, {
+            description: n.message,
+            duration: 8000,
+            action: targetHref
+              ? {
+                  label: "View",
+                  onClick: () => {
+                    navigate(targetHref);
+                  },
+                }
+              : undefined,
           });
-
-          // Trigger toast for up to 3 offline high-importance notifications
-          offlineHighImportance.slice(0, 3).forEach((n) => {
-            markAsToastedInSession(user.id, n._id);
-            const targetHref = getNotificationTargetHref(n, user.role);
-
-            toast.warning(n.title, {
-              description: n.message,
-              duration: 8000,
-              action: targetHref
-                ? {
-                    label: "View",
-                    onClick: () => {
-                      navigate(targetHref);
-                    },
-                  }
-                : undefined,
-            });
-          });
-        }
-      })
-      .catch(() => {
-        // Background poll failure is non-blocking
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+        });
+      }
+    } catch {
+      // Background poll failure is non-blocking
+    } finally {
+      setIsLoading(false);
+    }
   }, [token, user, navigate]);
 
   React.useEffect(() => {
