@@ -254,7 +254,7 @@ export function ExitExamView({ studentId }: { studentId: string }) {
                   : undefined
               }
               aside={
-                failedCourses.length > 0 && blocked ? (
+                failedCourses.length > 0 && blocked && !hasOpenRequest ? (
                   <span className="text-sm text-muted-foreground">
                     {blocked}
                   </span>

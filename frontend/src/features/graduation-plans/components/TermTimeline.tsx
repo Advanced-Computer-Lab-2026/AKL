@@ -3,7 +3,7 @@ import { CircleAlert, Plus, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import type { PlanTerm } from "../api";
+import type { PlanTermRef } from "../api";
 import { termKey, termName } from "../planRules";
 
 const SEASON_LABEL = {
@@ -15,8 +15,11 @@ const SEASON_LABEL = {
 /** Where a term's hours stand against its limits. */
 type HoursState = "ok" | "overAllowed" | "overMax";
 
+/** What the timeline needs of a term: where it falls and whether it is the one in progress. */
+export type TimelineTermRef = PlanTermRef & { isCurrent: boolean };
+
 export interface TimelineTerm {
-  term: PlanTerm;
+  term: TimelineTermRef;
   isIncluded: boolean;
   hours: number;
   count: number;
@@ -35,9 +38,9 @@ interface TermTimelineProps {
   onSelect: (key: string) => void;
   canEdit: boolean;
   onAddSummer: (academicYear: string) => void;
-  onRemove: (term: PlanTerm) => void;
+  onRemove: (term: PlanTermRef) => void;
   /** The next term that can be added after the plan's last one; null when none or read-only. */
-  nextTerm: PlanTerm | null;
+  nextTerm: PlanTermRef | null;
   onAddTerm: () => void;
 }
 

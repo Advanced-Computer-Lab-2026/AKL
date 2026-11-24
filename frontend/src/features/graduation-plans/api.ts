@@ -350,6 +350,8 @@ export function decideSubmittedPlan(
 }
 
 export interface MyPlanTerm extends PlanTermRef {
+  /** The term in progress: its courses are the processed schedule. */
+  isCurrent?: boolean;
   courses: {
     courseId: string;
     courseCode: string;

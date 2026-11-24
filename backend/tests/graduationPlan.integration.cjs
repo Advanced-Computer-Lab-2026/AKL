@@ -32,6 +32,7 @@ const submitPlan = (actor, id, draft) =>
   service.submitPlan(actor, id, asDraft(draft));
 const {
   decidePlan,
+  getMyAcceptedPlan,
   deletePlan,
   getStudentPlan,
   listCandidates,
@@ -915,6 +916,30 @@ describe("schedule lock from the plan", () => {
     expect(await lock.findLockingPlan(f.senior._id)).toMatchObject({
       status: "ACCEPTED",
     });
+  });
+
+  it("shows the student's accepted plan starting with the term in progress", async () => {
+    await M.Schedule.deleteMany({});
+    await makeSchedule(f.senior, "PROCESSED", [f.springB]);
+    // springB is being taken now, so only the other two are left to plan.
+    const left = [at(f.springA, SP), at(f.winterOnly, WI2)];
+    await plan(left);
+    const { plan: submitted } = await submitPlan(
+      f.advisor,
+      String(f.senior._id),
+      left,
+    );
+    await decidePlan(f.coordinator, submitted.id, { outcome: "ACCEPTED" });
+    const { plan: mine } = await getMyAcceptedPlan(f.senior);
+    expect(mine.terms[0]).toMatchObject({
+      isCurrent: true,
+      courses: [{ courseCode: "CSEN 902", creditHours: 8 }],
+      hours: 8,
+    });
+    // Its courses are the schedule's, not planned ones, so they aren't counted as planned.
+    expect(mine.totalCourses).toBe(
+      mine.terms.slice(1).reduce((sum, t) => sum + t.courses.length, 0),
+    );
   });
 
   it("deletes a draft (including a rejected one) on reopen, but keeps a submitted plan", async () => {

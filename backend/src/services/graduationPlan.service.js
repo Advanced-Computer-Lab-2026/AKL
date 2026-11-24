@@ -1425,6 +1425,23 @@ const getMyAcceptedPlan = async (actor) => {
     ),
     hours: term.courses.reduce((sum, c) => sum + c.creditHours, 0),
   }));
+  // The term in progress comes first, with the courses of its processed schedule.
+  const currentTerm = await getCurrentTerm();
+  if (currentTerm) {
+    const [history, schedule] = await Promise.all([
+      getAcademicHistory(actor._id),
+      findCurrentSchedule(actor._id, currentTerm._id),
+    ]);
+    const registered = await loadCurrentCourses(history, schedule);
+    registered.sort((a, b) => a.courseCode.localeCompare(b.courseCode));
+    terms.unshift({
+      season: currentTerm.season,
+      academicYear: currentTerm.academicYear,
+      isCurrent: true,
+      courses: registered,
+      hours: registered.reduce((sum, c) => sum + c.creditHours, 0),
+    });
+  }
   const decision = plan.decision ?? {};
   const exitExam = await ExitExamRequest.findOne({
     student: actor._id,
@@ -1444,8 +1461,13 @@ const getMyAcceptedPlan = async (actor) => {
             name: exitExam.course.name,
           }
         : null,
-      totalCourses: terms.reduce((sum, t) => sum + t.courses.length, 0),
-      totalHours: terms.reduce((sum, t) => sum + t.hours, 0),
+      // Only what the advisor planned: the term in progress is not counted.
+      totalCourses: terms
+        .filter((t) => !t.isCurrent)
+        .reduce((sum, t) => sum + t.courses.length, 0),
+      totalHours: terms
+        .filter((t) => !t.isCurrent)
+        .reduce((sum, t) => sum + t.hours, 0),
       acceptedAt: decision.decidedAt ?? null,
     },
   };

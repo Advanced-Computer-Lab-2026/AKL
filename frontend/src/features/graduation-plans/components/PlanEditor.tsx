@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type {
   PlanDraft,
   PlanStructure,
-  PlanTerm,
+  PlanTermRef,
   StudentGraduationPlan,
 } from "../api";
 import {
@@ -152,7 +152,7 @@ export function PlanEditor({
   };
 
   /** Applies new optional terms, unassigning the courses of any term that left the plan. */
-  const applyStructure = (next: PlanStructure, removed?: PlanTerm) => {
+  const applyStructure = (next: PlanStructure, removed?: PlanTermRef) => {
     const nowIncluded = includedTerms(terms, next);
     const keep = new Set(
       terms.filter((_, i) => nowIncluded[i]).map((t) => termKey(t)),
@@ -181,7 +181,7 @@ export function PlanEditor({
     onSelectTerm(`SUMMER ${year}`);
   };
 
-  const remove = (removed: PlanTerm) =>
+  const remove = (removed: PlanTermRef) =>
     applyStructure(
       removed.season === "SUMMER"
         ? {
