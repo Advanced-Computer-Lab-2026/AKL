@@ -27,15 +27,13 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "../api";
-import {
-  getNotificationImportance,
-  getNotificationImportanceWeight,
-} from "../labels";
+import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import {
   getNotificationTargetHref,
   sortNotificationsUnreadFirst,
 } from "../utils";
+import { formatShortDate } from "@/lib/dateTime";
 
 export { NOTIFICATIONS_CHANGED };
 const POLL_MS = 60_000;
@@ -288,22 +286,21 @@ export function NotificationMenu({
                               <AlertTriangle
                                 className="size-3.5 shrink-0 text-destructive dark:text-red-400"
                                 aria-label="High importance"
-                                title="High importance"
-                              />
+                              >
+                                <title>High importance</title>
+                              </AlertTriangle>
                             )}
                             {importance === "MEDIUM" && (
                               <AlertTriangle
                                 className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
                                 aria-label="Medium importance"
-                                title="Medium importance"
-                              />
+                              >
+                                <title>Medium importance</title>
+                              </AlertTriangle>
                             )}
                           </div>
                           <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
-                            {new Date(n.createdAt).toLocaleDateString("en-GB", {
-                              day: "numeric",
-                              month: "short",
-                            })}
+                            {formatShortDate(n.createdAt)}
                           </span>
                         </div>
 

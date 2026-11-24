@@ -4,6 +4,7 @@ import { useExtraHours } from "../hooks/useExtraHours";
 import { RequestDetails } from "./RequestDetails";
 import { StudentActions } from "./StudentActions";
 import { money } from "../types";
+import { formatDate } from "@/lib/dateTime";
 export function ExtraHoursWorkspace() {
   const state = useExtraHours();
   const [studentId, setStudentId] = useState("");
@@ -151,7 +152,7 @@ export function ExtraHoursWorkspace() {
                     ? r.requestedBy
                     : r.requestedBy.fullName}
                 </td>
-                <td>{new Date(r.createdAt).toLocaleDateString()}</td>
+                <td>{formatDate(r.createdAt)}</td>
                 <td>{r.decision}</td>
                 <td>
                   {r.settlementOption} · {r.settlementStatus}

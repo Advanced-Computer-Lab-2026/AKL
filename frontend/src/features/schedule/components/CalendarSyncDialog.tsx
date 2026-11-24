@@ -21,6 +21,7 @@ import {
 } from "../api";
 import type { CalendarConnectionStatus, CalendarSyncResult } from "../types";
 import { DAY_LABEL } from "../utils";
+import { formatClockRange, formatDateTime as formatDateTimeShared } from "@/lib/dateTime";
 
 export const CALENDAR_OAUTH_CHANNEL = "jadwal-calendar-oauth";
 
@@ -38,13 +39,7 @@ function formatDateTime(value: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDateTimeShared(date);
 }
 
 export function CalendarSyncDialog({
@@ -396,7 +391,8 @@ export function CalendarSyncDialog({
                       {event.courseCode} — {event.courseName} ({event.slotType})
                     </span>
                     <span className="text-muted-foreground">
-                      {DAY_LABEL[event.day]} {event.startTime}–{event.endTime} ·
+                      {DAY_LABEL[event.day]}{" "}
+                      {formatClockRange(event.startTime, event.endTime)} ·
                       Room {event.room}
                       {event.instructors.length > 0
                         ? ` · ${event.instructors.join(", ")}`

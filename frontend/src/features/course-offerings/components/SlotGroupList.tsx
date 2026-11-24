@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 
 import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
 import type { SlotGroup } from "../types";
+import { formatClockRange } from "@/lib/dateTime";
 
 interface SlotGroupListProps {
   slots: readonly SlotGroup[];
@@ -39,7 +40,7 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       className: "w-[20%]",
       cell: (s) => (
         <span className="font-mono text-xs">
-          {s.startTime} - {s.endTime}
+          {formatClockRange(s.startTime, s.endTime)}
         </span>
       ),
     },

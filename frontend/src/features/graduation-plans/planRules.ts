@@ -1,4 +1,11 @@
-import type { PlanAssignment, PlanCourse, PlanTerm, PlanTermRef } from "./api";
+import type {
+  PlanAssignment,
+  PlanCourse,
+  PlanStructure,
+  PlanTerm,
+  PlanTermRef,
+  StudentGraduationPlan,
+} from "./api";
 
 /** "SPRING 2026-2027": one key per plan term. */
 export const termKey = (term: PlanTermRef) =>
@@ -87,9 +94,81 @@ export function termHours(
   );
 }
 
-/** The order courses are listed in a term: mandatory, then usual for the semester, then the rest. */
+/** Usually taken in an earlier semester than the one the student is in during this term. */
+export const isBehind = (course: PlanCourse, term: PlanTerm) =>
+  course.recommendedSemester < term.semester;
+
+/**
+ * The order courses are listed in a term: those usually taken in this
+ * semester, then those the student owes (failed, dropped for attendance, or
+ * usually taken in an earlier semester), then the rest.
+ */
 export function rankInTerm(course: PlanCourse, term: PlanTerm) {
-  if (course.isMandatory) return 0;
-  if (course.recommendedSemester === term.semester) return 1;
+  if (course.recommendedSemester === term.semester) return 0;
+  if (course.history !== null || course.isMandatory || isBehind(course, term))
+    return 1;
   return 2;
 }
+
+/**
+ * Which terms are in the plan: the term in progress and every Winter and
+ * Spring up to semester 10 always; a Summer when it was added (and the term
+ * before it is in the plan); the first `extraTerms` terms after semester 10.
+ * Mirrors the server.
+ */
+export function includedTerms(
+  terms: readonly PlanTerm[],
+  { summers, extraTerms }: PlanStructure,
+) {
+  const included: boolean[] = [];
+  let extraSeen = 0;
+  terms.forEach((term, index) => {
+    if (term.kind === "CURRENT" || term.kind === "BASE") included.push(true);
+    else if (term.kind === "EXTRA") {
+      extraSeen += 1;
+      included.push(extraSeen <= extraTerms);
+    } else {
+      included.push(
+        summers.includes(term.academicYear) && included[index - 1] === true,
+      );
+    }
+  });
+  return included;
+}
+
+/**
+ * The most hours each term may hold (null for a term not in the plan): the
+ * term in progress its allowance, Summer 12, a Winter or Spring its standard
+ * allowance, or 34 in the plan's last year (the three terms ending with the
+ * last one that has courses) unless the student is on probation. Mirrors the server.
+ */
+export function termLimits(
+  { terms, maxTermHours, summerMaxHours, isProbation }: StudentGraduationPlan,
+  hours: readonly number[],
+  included: readonly boolean[],
+) {
+  const last = lastPlannedIndex(hours, included);
+  return terms.map((term, i): number | null => {
+    if (!included[i]) return null;
+    if (term.season === "SUMMER") return summerMaxHours;
+    if (i === 0) return term.allowedHours;
+    if (isProbation === false && isInLastYear(i, last)) return maxTermHours;
+    return term.allowedHours ?? maxTermHours;
+  });
+}
+
+/** The last term of the plan that has courses: the estimated graduation term. */
+export function lastPlannedIndex(
+  hours: readonly number[],
+  included: readonly boolean[],
+) {
+  let last = 0;
+  hours.forEach((h, i) => {
+    if (included[i] && h > 0) last = i;
+  });
+  return last;
+}
+
+/** Whether term `index` is in the year ending with term `last` (three terms, Summers counted). */
+export const isInLastYear = (index: number, last: number) =>
+  index > 0 && index > last - 3 && index <= last;

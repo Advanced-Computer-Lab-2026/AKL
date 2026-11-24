@@ -164,6 +164,8 @@ module.exports = Object.freeze({
     "DEFERRAL_OVER_157_HOURS",
     "DEFERRAL_RESTRICTED_PAIR",
   ]),
+  // Req 108: why an advising student's one failed course can't be repeated before graduation.
+  ExitExamReason: values(["NOT_OFFERED", "NO_VALID_PLACEMENT", "OTHER"]),
   CalendarProvider: values(["GOOGLE"]),
   // A rejected plan goes back to DRAFT (Req 113), so there is no REJECTED status.
   GraduationPlanStatus: values(["DRAFT", "SUBMITTED", "ACCEPTED"]),

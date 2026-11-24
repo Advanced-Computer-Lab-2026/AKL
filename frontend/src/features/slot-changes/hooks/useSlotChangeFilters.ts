@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
-import { NO_SLOT_CHANGE_FILTERS, type SlotChangeFilters } from "../filters";
+import { type SlotChangeFilters } from "../filters";
 
 /** Where each filter lives in the URL, so refresh and the back button keep them. */
 const PARAM: Record<keyof SlotChangeFilters, string> = {

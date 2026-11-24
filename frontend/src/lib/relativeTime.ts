@@ -1,8 +1,6 @@
+import { formatDateTime } from "./dateTime";
+
 const RELATIVE_TIME = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-const FULL_DATE_TIME = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["year", 365 * 24 * 60 * 60],
@@ -24,7 +22,5 @@ export function formatRelativeTime(iso: string, now: Date = new Date()) {
   return "just now";
 }
 
-/** "7 Oct 2026, 11:00" */
-export function formatFullDateTime(iso: string) {
-  return FULL_DATE_TIME.format(new Date(iso));
-}
+/** "Today, 11:00 am", "Yesterday, 3:15 pm" or "7 Oct 2026, 11:00 am" */
+export const formatFullDateTime = (iso: string) => formatDateTime(iso);

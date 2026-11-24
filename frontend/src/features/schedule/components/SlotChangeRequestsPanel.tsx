@@ -13,6 +13,7 @@ import { SlotChangeRequestCard } from "./SlotChangeRequestCard";
 import { SlotChangeRequestForm } from "./SlotChangeRequestForm";
 import { WithdrawScheduleRequestButton } from "./WithdrawScheduleRequestButton";
 import { SlotChangeDecisionForm } from "./SlotChangeDecisionForm";
+import { formatDateTime } from "@/lib/dateTime";
 const path = "/schedules/me/change-requests";
 async function load(token: string, studentId?: string) {
   const data = await apiRequest<SlotChangeRequestList>(
@@ -130,7 +131,7 @@ export function SlotChangeRequestsPanel({
             {data.advisingDeadline && (
               <>
                 {" "}
-                Deadline: {new Date(data.advisingDeadline).toLocaleString()}.
+                Deadline: {formatDateTime(data.advisingDeadline)}.
               </>
             )}
           </p>

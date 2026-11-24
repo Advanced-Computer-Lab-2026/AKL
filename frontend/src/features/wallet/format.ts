@@ -9,16 +9,8 @@ export function formatMoney(amount: string, currency: string) {
   }).format(Number(amount));
 }
 
-/** "9 Oct 2026, 14:05" */
-export function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+/** "Today, 2:05 pm", "Yesterday, 9:00 am" or "9 Oct 2026, 2:05 pm" */
+export { formatDateTime } from "@/lib/dateTime";
 
 export const TRANSACTION_TYPE_LABEL: Record<WalletTransaction["type"], string> =
   {

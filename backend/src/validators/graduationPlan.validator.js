@@ -19,7 +19,11 @@ const candidatesQuerySchema = z.object({
   ...paginationQuery,
 });
 
-/** POST/PUT /api/graduation-plans/students/:studentId body: the courses assigned to plan terms so far. */
+/**
+ * POST/PUT /api/graduation-plans/students/:studentId (and /submit) body: the
+ * courses assigned to plan terms so far, the Summers added (by academic year)
+ * and how many terms were added after semester 10.
+ */
 const createPlanSchema = z.object({
   assignments: z
     .array(
@@ -29,8 +33,13 @@ const createPlanSchema = z.object({
         academicYear: z.string().regex(/^\d{4}-\d{4}$/, "academicYear must look like 2026-2027"),
       }),
     )
-    .max(60, "A plan cannot hold more than 60 courses")
+    .max(80, "A plan cannot hold more than 80 courses")
     .default([]),
+  summers: z
+    .array(z.string().regex(/^\d{4}-\d{4}$/, "A Summer's academic year must look like 2026-2027"))
+    .max(20)
+    .default([]),
+  extraTerms: z.number().int().min(0).max(20).default(0),
 });
 
 const toArray = (val) => {

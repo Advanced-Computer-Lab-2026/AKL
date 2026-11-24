@@ -46,8 +46,8 @@ function useListState() {
 }
 
 /**
- * Req 103: the advising students who may get a graduation plan, from semester 9
- * up, each with whether their remaining courses fit the next term.
+ * Req 103: the advisor's advising students, each of whom may get a graduation
+ * plan, with where their plan stands.
  */
 export function GraduationPlansPage() {
   const { search, page, update } = useListState();
@@ -81,7 +81,7 @@ export function GraduationPlansPage() {
           Graduation Plans
         </h2>
         <p className="text-sm text-muted-foreground">
-          Advising students in semester 9 or later.
+          Your advising students, each with their graduation plan.
         </p>
       </div>
 
@@ -143,7 +143,7 @@ export function GraduationPlansPage() {
               message={
                 isSearching
                   ? "No students match this search."
-                  : "No advising student is in semester 9 or later yet."
+                  : "You have no advising students yet."
               }
             >
               {isSearching && (

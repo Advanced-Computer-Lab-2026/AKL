@@ -23,6 +23,8 @@
     --color-failed-foreground: var(--failed-foreground);
     --color-passed: var(--passed);
     --color-passed-foreground: var(--passed-foreground);
+    --color-unattended: var(--unattended);
+    --color-unattended-foreground: var(--unattended-foreground);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
     --font-heading: 'Fraunces Variable', Georgia, serif;
@@ -394,6 +396,9 @@
     /* Passed results: soft green here, the brand sage in dark mode. */
     --passed: var(--brand-pale-sage);
     --passed-foreground: var(--brand-espresso);
+    /* An unattended course (dropped for attendance): orange, apart from failed (red). */
+    --unattended: var(--jd-apricot-100);
+    --unattended-foreground: var(--jd-apricot-900);
     /* Success actions, e.g. "Pay now": the brand's sage in every palette. */
     --success: var(--brand-sage);
     --success-foreground: var(--brand-espresso);
@@ -451,6 +456,8 @@
     --failed-foreground: var(--brand-espresso);
     --passed: var(--brand-sage);
     --passed-foreground: var(--brand-espresso);
+    --unattended: var(--jd-apricot-300);
+    --unattended-foreground: var(--jd-apricot-900);
     --logo-dot: var(--brand-sage);
     --sidebar-logo-dot: var(--brand-sage);
     --background: var(--brand-espresso);

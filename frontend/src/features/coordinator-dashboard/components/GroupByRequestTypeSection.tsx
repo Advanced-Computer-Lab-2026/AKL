@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 import { REQUEST_TYPE_LABELS } from "../labels";
 import type { PendingRequestType, RequestTypeBreakdownItem } from "../types";
+import { formatShortDate } from "@/lib/dateTime";
 
 interface GroupByRequestTypeSectionProps {
   requests?: RequestTypeBreakdownItem[];
@@ -87,10 +88,7 @@ export function GroupByRequestTypeSection({
                     <div>
                       <span>Oldest: </span>
                       <span className="font-medium">
-                        {new Date(item.oldestCreatedAt).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                        })}
+                        {formatShortDate(item.oldestCreatedAt)}
                       </span>
                     </div>
                   )}

@@ -16,6 +16,7 @@ import {
   type StudentGraduationPlan,
 } from "@/features/graduation-plans/api";
 import { PlanEditor } from "@/features/graduation-plans/components/PlanEditor";
+import { PlanTitle } from "@/features/graduation-plans/components/PlanTitle";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { ApiError } from "@/lib/api";
@@ -97,7 +98,13 @@ export function GraduationPlanReviewPage() {
     <PageHeader
       backHref={COORDINATOR_GRADUATION_PLANS_PATH}
       backLabel="Graduation plans"
-      title={student?.fullName ?? pendingTitle ?? "Graduation plan"}
+      title={
+        student ? (
+          <PlanTitle name={student.fullName} isProbation={data.isProbation} />
+        ) : (
+          (pendingTitle ?? "Graduation plan")
+        )
+      }
       description={
         student
           ? `${student.studentId ?? ""} · ${student.major ? formatMajor(student.major) : "No major"} · Semester ${student.currentSemester}`
@@ -182,7 +189,7 @@ export function GraduationPlanReviewPage() {
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
             {outcome === "ACCEPTED"
-              ? "This confirms the student can finish the remaining requirements within one year. The plan becomes read-only, and the student can see it."
+              ? "This confirms the student can complete the remaining courses as planned. The plan becomes read-only, and the student can see it."
               : "The plan goes back to its advisor as a private draft, with your note, so they can correct it and submit it again."}
           </p>
           <TextAreaField

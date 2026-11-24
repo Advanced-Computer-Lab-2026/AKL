@@ -15,6 +15,7 @@ import type {
 } from "../swapRequestTypes";
 import { SwapRequestForm } from "./SwapRequestForm";
 import { WeekGrid } from "./WeekGrid";
+import { formatDate } from "@/lib/dateTime";
 
 const path = "/schedules/me/swap-requests";
 async function load(token: string) {
@@ -121,11 +122,7 @@ export function SwapRequestsPanel({
             <p>Your registered courses stay the same in a swap.</p>
             <p className="mt-1">
               Swap deadline:{" "}
-              {new Date(c.swapDeadline).toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
+              {formatDate(c.swapDeadline)}
             </p>
           </div>
         </SectionCard>

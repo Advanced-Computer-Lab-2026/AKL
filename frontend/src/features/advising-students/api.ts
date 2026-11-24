@@ -94,7 +94,10 @@ export function fetchAdvisingStudents(
     limit: String(pageSize),
   });
   const { search, ...dropdowns } = filters;
-  for (const [key, value] of Object.entries(dropdowns)) {
+  for (const [key, value] of Object.entries(dropdowns) as [
+    string,
+    string | string[],
+  ][]) {
     if (Array.isArray(value) && value.length > 0) {
       params.set(key, value.join(","));
     } else if (typeof value === "string" && value.trim()) {

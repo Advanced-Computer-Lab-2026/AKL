@@ -31,6 +31,10 @@ const graduationPlanSubmissionSchema = new mongoose.Schema(
       default: [],
     },
     /** SUBMITTED until the coordinator decides. */
+    /** Academic years whose Summer the advisor added to the plan. */
+    summers: { type: [String], default: [] },
+    /** Winter or Spring terms the advisor added after semester 10. */
+    extraTerms: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: values("GraduationPlanSubmissionStatus"),

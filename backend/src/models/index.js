@@ -31,6 +31,7 @@ module.exports = {
   SlotChangeRequest: require("./SlotChangeRequest.model"),
   GraduationPlan: require("./GraduationPlan.model"),
   GraduationPlanSubmission: require("./GraduationPlanSubmission.model"),
+  ExitExamRequest: require("./ExitExamRequest.model"),
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
   CalendarConnection: require("./CalendarConnection.model"),

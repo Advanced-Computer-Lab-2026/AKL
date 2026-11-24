@@ -5,6 +5,7 @@ import type {
   SlotType,
   StudentPreferences,
 } from "./types";
+import { formatClockRange } from "@/lib/dateTime";
 
 export const DAY_LABEL: Record<Day, string> = {
   SATURDAY: "Saturday",
@@ -32,11 +33,6 @@ export const KIND_LABEL: Record<PreferenceKind, string> = {
 
 const SEASON_LABEL = { WINTER: "Winter", SPRING: "Spring", SUMMER: "Summer" };
 
-/** "08:30" -> "8:30" */
-function formatTime(time: string) {
-  return time.replace(/^0/, "");
-}
-
 /** The value part of a preference, e.g. "Sunday" or "8:30–11:45 on Monday". */
 export function describePreference(item: PreferenceItem) {
   switch (item.kind) {
@@ -46,7 +42,7 @@ export function describePreference(item: PreferenceItem) {
       return DAY_LABEL[item.day];
     case "PREFERRED_TIME_RANGE":
     case "AVOIDED_TIME_RANGE": {
-      const range = `${formatTime(item.startTime)}–${formatTime(item.endTime)}`;
+      const range = formatClockRange(item.startTime, item.endTime);
       return item.day
         ? `${range} on ${DAY_LABEL[item.day]}`
         : `${range}, any day`;
@@ -63,13 +59,5 @@ export function formatPreferenceTerm(term: StudentPreferences["term"]) {
   return `${SEASON_LABEL[term.season]} ${term.academicYear.replace("-", "–")}`;
 }
 
-/** "9 Oct 2026, 14:05" */
-export function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+/** "Today, 2:05 pm", "Yesterday, 9:00 am" or "9 Oct 2026, 2:05 pm" */
+export { formatDateTime } from "@/lib/dateTime";

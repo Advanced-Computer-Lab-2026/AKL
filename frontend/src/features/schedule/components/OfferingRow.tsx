@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 import type { OfferingOption, SlotOption, SlotType } from "../types";
 import { DAY_LABEL, slotCount, slotsOverlap } from "../utils";
+import { formatClockRange } from "@/lib/dateTime";
 
 export interface SlotPicks {
   lectureSlot: string;
@@ -39,7 +40,7 @@ const FIELDS: {
 
 /** A slot without its group number, for the fixed lecture. */
 function slotWhen(slot: SlotOption) {
-  return `${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+  return `${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)} · ${slot.room}`;
 }
 
 interface OfferingRowProps {

@@ -13,6 +13,7 @@ import { SETTLEMENT_STATUS_LABEL } from "../labels";
 import { formatEgp } from "../requestRules";
 import type { ExtraHoursRequestRow } from "../types";
 import { ExtraHoursRequestDialog } from "./ExtraHoursRequestDialog";
+import { formatDate } from "@/lib/dateTime";
 
 interface ColumnOptions {
   showStudent: boolean;
@@ -91,11 +92,7 @@ function requestColumns({
       key: "submitted",
       header: "Submitted",
       cell: ({ createdAt }) =>
-        new Date(createdAt).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        }),
+        formatDate(createdAt),
     },
     {
       key: "details",

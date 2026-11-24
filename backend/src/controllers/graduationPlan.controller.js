@@ -53,18 +53,18 @@ const getPlanForStudent = asyncHandler(async (req, res) => {
 const createPlanForStudent = asyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
-    data: await createPlan(req.user, req.params.studentId, req.body.assignments),
+    data: await createPlan(req.user, req.params.studentId, req.body),
   });
 });
 
 /** PUT /api/graduation-plans/students/:studentId */
 const updatePlanForStudent = asyncHandler(async (req, res) => {
-  res.json({ success: true, data: await updatePlan(req.user, req.params.studentId, req.body.assignments) });
+  res.json({ success: true, data: await updatePlan(req.user, req.params.studentId, req.body) });
 });
 
 /** POST /api/graduation-plans/students/:studentId/submit */
 const submitPlanForStudent = asyncHandler(async (req, res) => {
-  res.json({ success: true, data: await submitPlan(req.user, req.params.studentId, req.body.assignments) });
+  res.json({ success: true, data: await submitPlan(req.user, req.params.studentId, req.body) });
 });
 
 /** DELETE /api/graduation-plans/students/:studentId */

@@ -23,15 +23,9 @@ import { PlanStatusPill } from "@/features/graduation-plans/components/PlanStatu
 import { useApiResource } from "@/hooks/useApiResource";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { graduationPlanReviewPath } from "@/lib/routes";
+import { formatDate as formatDay } from "@/lib/dateTime";
 
-const formatDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+const formatDate = (iso: string | null) => (iso ? formatDay(iso) : "—");
 
 /** The list's columns; what matched the search is highlighted, as in the other lists. */
 const columnsFor = (
@@ -249,7 +243,7 @@ export function CoordinatorGraduationPlansPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Graduation Plans"
-        description="Plans advisors submitted for students finishing within one year."
+        description="Graduation plans advisors submitted for their advising students."
       />
       <SearchFilterBar
         searchValue={search}

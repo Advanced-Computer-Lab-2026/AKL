@@ -37,13 +37,6 @@ import {
 const LINK_CLASS =
   "cursor-pointer font-semibold text-primary underline-offset-4 hover:underline";
 
-const COMPACT_DATE_TIME = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 const createColumns = (
   onView: (record: ExtraHoursFinancialRecord) => void,
@@ -127,7 +120,7 @@ const createColumns = (
         dateTime={date}
         title={formatFullDateTime(date)}
       >
-        {COMPACT_DATE_TIME.format(new Date(date))}
+        {formatFullDateTime(date)}
       </time>
     ),
   },

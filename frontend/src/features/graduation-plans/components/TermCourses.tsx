@@ -1,6 +1,7 @@
 import { Check, Lock } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Highlight } from "@/components/Highlight";
 import { cn } from "@/lib/utils";
 
 import type { PlanCourse } from "../api";
@@ -82,6 +83,8 @@ interface TermCoursesProps {
   termName: string;
   canEdit: boolean;
   onToggle: (courseId: string) => void;
+  /** The term's search, highlighted in the code and name. */
+  search?: string;
 }
 
 /** The courses of one plan term, with a note on each. */
@@ -90,6 +93,7 @@ export function TermCourses({
   termName,
   canEdit,
   onToggle,
+  search = "",
 }: TermCoursesProps) {
   const columns: DataTableColumn<TermRow>[] = [
     {
@@ -138,9 +142,11 @@ export function TermCourses({
                 isMuted && "text-muted-foreground",
               )}
             >
-              {code}
+              <Highlight text={code} search={search} />
             </span>
-            <span className="block text-sm text-muted-foreground">{name}</span>
+            <span className="block text-sm text-muted-foreground">
+              <Highlight text={name} search={search} />
+            </span>
           </>
         );
       },

@@ -63,7 +63,7 @@ export function filterDirectoryStudents(
       (filters.blockingStep?.length ?? 0) === 0 ||
       filters.blockingStep.some((step) =>
         step === "__NONE__" || step === "NONE"
-          ? !profile?.blockingStep || profile?.blockingStep?.by === "NONE"
+          ? !profile?.blockingStep || (profile?.blockingStep?.by as string | undefined) === "NONE"
           : profile?.blockingStep?.text === step ||
             profile?.blockingStep?.by === step,
       );
@@ -105,7 +105,7 @@ export function filterDirectoryStudents(
       Boolean(
         profile?.blockingStep &&
         profile?.blockingStep?.by &&
-        profile?.blockingStep?.by !== "NONE" &&
+        (profile?.blockingStep?.by as string | undefined) !== "NONE" &&
         profile?.blockingStep?.text !== "None",
       );
 

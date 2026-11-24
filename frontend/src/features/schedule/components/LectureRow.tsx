@@ -5,9 +5,10 @@ import { SelectField } from "@/components/SelectField";
 
 import type { OfferingOption, SlotOption } from "../types";
 import { DAY_LABEL, slotsOverlap } from "../utils";
+import { formatClockRange } from "@/lib/dateTime";
 
 function lectureLabel(slot: SlotOption, showCapacity = false, isHeld = false) {
-  const when = `${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+  const when = `${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)} · ${slot.room}`;
   if (!showCapacity) return when;
   if (isHeld) return `${when} · seat held for this student`;
   return `${when} · ${slot.remaining === 0 ? "Full" : `${slot.remaining} left`}`;
@@ -117,7 +118,7 @@ function SlotButtons({
               key={slot.id}
               type="button"
               aria-pressed={isPicked}
-              aria-label={`${courseCode} ${label.toLowerCase()} group ${slot.groupNumber}: ${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime}, ${slot.room}, ${seatsSpoken}${isPicked ? ". Picked; click again to remove" : ""}`}
+              aria-label={`${courseCode} ${label.toLowerCase()} group ${slot.groupNumber}: ${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)}, ${slot.room}, ${seatsSpoken}${isPicked ? ". Picked; click again to remove" : ""}`}
               title={isPicked ? "Click again to remove" : undefined}
               disabled={isDisabled}
               onClick={() => onPick(isPicked ? "" : slot.id)}
@@ -128,8 +129,8 @@ function SlotButtons({
               } ${isDisabled ? "cursor-not-allowed opacity-50" : ""}`}
             >
               <span className="font-medium">
-                G{slot.groupNumber} · {DAY_LABEL[slot.day]} {slot.startTime}–
-                {slot.endTime}
+                G{slot.groupNumber} · {DAY_LABEL[slot.day]}{" "}
+                {formatClockRange(slot.startTime, slot.endTime)}
               </span>
               <span
                 className={

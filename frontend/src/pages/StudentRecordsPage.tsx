@@ -7,6 +7,7 @@ import {
   TranscriptView,
 } from "@/features/academic-history";
 import { StudentExtraHoursView } from "@/features/extra-hours";
+import { ExitExamView } from "@/features/graduation-plans";
 import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -62,6 +63,8 @@ function RecordContent({
       return <TranscriptView target={{ kind: "student", studentId }} />;
     case "mandatory-courses":
       return <MandatoryCoursesView studentId={studentId} />;
+    case "exit-exam":
+      return <ExitExamView studentId={studentId} />;
     case "preferences":
       return <StudentPreferencesView studentId={studentId} />;
     case "extra-hours":

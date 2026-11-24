@@ -49,6 +49,22 @@ export function MyPlanView() {
           </ListPanel>
         ) : (
           <div className="flex flex-col gap-5">
+            {plan.terms.length > 0 && (
+              <p className="text-base">
+                Estimated graduation:{" "}
+                <span className="font-heading font-semibold">
+                  {termName(plan.terms[plan.terms.length - 1])}
+                </span>
+              </p>
+            )}
+            {plan.exitExamCourse && (
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  {plan.exitExamCourse.courseCode}
+                </span>{" "}
+                isn&apos;t in a term: your approved exit exam covers it.
+              </p>
+            )}
             {plan.terms.map((term) => (
               <ListPanel
                 key={`${term.season} ${term.academicYear}`}

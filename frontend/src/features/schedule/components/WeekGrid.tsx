@@ -12,14 +12,15 @@ import {
   todayKey,
   toHours,
 } from "../utils";
+import { formatClockRange } from "@/lib/dateTime";
 
 /** The university's class periods (24h start and end hours); the axis shows these, not clock hours. */
 const PERIODS = [
-  ["8:15", "9:45"],
+  ["08:15", "09:45"],
   ["10:00", "11:30"],
-  ["11:45", "1:15"],
-  ["1:45", "3:15"],
-  ["3:45", "5:15"],
+  ["11:45", "13:15"],
+  ["13:45", "15:15"],
+  ["15:45", "17:15"],
 ] as const;
 const PERIOD_HOURS = [
   [8.25, 9.75],
@@ -100,7 +101,7 @@ export function WeekGrid({
               key={from}
               className="flex-1 pl-1 text-xs text-muted-foreground"
             >
-              {from}–{to}
+              {formatClockRange(from, to)}
             </div>
           ))}
         </div>
@@ -154,7 +155,7 @@ export function WeekGrid({
                           left: `calc(${percent(from)} + 2px)`,
                           width: `calc(${percent(length)} - 4px)`,
                         }}
-                        title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${session.startTime}–${session.endTime}`}
+                        title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${formatClockRange(session.startTime, session.endTime)}`}
                         className={cn(
                           "absolute flex flex-col overflow-hidden rounded-lg",
                           "px-2 py-1.5",

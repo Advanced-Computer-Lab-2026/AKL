@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
+import { formatShortDate } from "@/lib/dateTime";
 
 interface NotificationOverlayProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export function NotificationOverlay({
   const { user } = useAuth();
   const navigate = useNavigate();
   const [markingAll, setMarkingAll] = React.useState(false);
-  const [busyItem, setBusyItem] = React.useState<string | null>(null);
+  const [busyItem] = React.useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -129,22 +130,21 @@ export function NotificationOverlay({
                         <AlertTriangle
                           className="size-3.5 shrink-0 text-destructive dark:text-red-400"
                           aria-label="High importance"
-                          title="High importance"
-                        />
+                        >
+                          <title>High importance</title>
+                        </AlertTriangle>
                       )}
                       {importance === "MEDIUM" && (
                         <AlertTriangle
                           className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
                           aria-label="Medium importance"
-                          title="Medium importance"
-                        />
+                        >
+                          <title>Medium importance</title>
+                        </AlertTriangle>
                       )}
                     </div>
                     <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
-                      {new Date(n.createdAt).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                      })}
+                      {formatShortDate(n.createdAt)}
                     </span>
                   </div>
 

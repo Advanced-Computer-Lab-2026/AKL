@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
+import { formatDateTime } from "@/lib/dateTime";
 
 interface NotificationRowProps {
   notification: Notification;
@@ -48,20 +49,22 @@ export function NotificationRow({
             <AlertTriangle
               className="size-4 shrink-0 text-destructive dark:text-red-400"
               aria-label="High importance"
-              title="High importance"
-            />
+            >
+              <title>High importance</title>
+            </AlertTriangle>
           )}
           {importance === "MEDIUM" && (
             <AlertTriangle
               className="size-4 shrink-0 text-amber-500 dark:text-amber-400"
               aria-label="Medium importance"
-              title="Medium importance"
-            />
+            >
+              <title>Medium importance</title>
+            </AlertTriangle>
           )}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {new Date(n.createdAt).toLocaleString()}
+          {formatDateTime(n.createdAt)}
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">

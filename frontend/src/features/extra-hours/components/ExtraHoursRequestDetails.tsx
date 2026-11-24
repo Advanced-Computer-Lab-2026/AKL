@@ -7,14 +7,7 @@ import { SETTLEMENT_OPTION_LABEL, SETTLEMENT_STATUS_LABEL } from "../labels";
 import { formatEgp, hourLimit, MAX_EXTRA_HOURS } from "../requestRules";
 import type { ExtraHoursRequestRow } from "../types";
 import { RequestHistory } from "./RequestHistory";
-
-/** "12 Nov 2026" */
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+import { formatDate } from "@/lib/dateTime";
 
 /** The rules the server checked when the request was submitted, as plain statements. */
 function eligibilityChecks(request: ExtraHoursRequestRow) {

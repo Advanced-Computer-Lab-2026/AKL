@@ -1,4 +1,3 @@
-import { ProgressBar } from "@/components/ProgressBar";
 import { StatusPill } from "@/components/StatusPill";
 
 import type { BachelorProject } from "../types";

@@ -10,6 +10,7 @@ import {
   type SlotOption,
   type SlotType,
 } from "./types";
+import { formatClockRange } from "@/lib/dateTime";
 
 export const DAY_LABEL: Record<Day, string> = {
   SATURDAY: "Sat",
@@ -99,7 +100,7 @@ export function findSlotClash(slots: SlotOption[]) {
     for (let j = i + 1; j < slots.length; j += 1) {
       const [a, b] = [slots[i], slots[j]];
       if (slotsOverlap(a, b)) {
-        return `A ${a.type.toLowerCase()} and a ${b.type.toLowerCase()} overlap on ${DAY_LABEL[a.day]}: ${a.startTime}–${a.endTime} and ${b.startTime}–${b.endTime}.`;
+        return `A ${a.type.toLowerCase()} and a ${b.type.toLowerCase()} overlap on ${DAY_LABEL[a.day]}: ${formatClockRange(a.startTime, a.endTime)} and ${formatClockRange(b.startTime, b.endTime)}.`;
       }
     }
   }
@@ -257,9 +258,9 @@ export function searchOfferings(
   ];
 }
 
-/** "CSEN 501 lecture (Sun 08:30–10:00)". */
+/** "CSEN 501 lecture (Sun 8:30 am – 10:00 am)". */
 export function describeSlot(option: OfferingOption, slot: SlotOption) {
-  return `${option.courseCode} ${slot.type.toLowerCase()} (${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime})`;
+  return `${option.courseCode} ${slot.type.toLowerCase()} (${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)})`;
 }
 
 /** Explains why `slot` of `option` can't join a schedule that has `other`. */

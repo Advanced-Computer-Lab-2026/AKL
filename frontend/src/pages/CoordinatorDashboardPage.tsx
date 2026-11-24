@@ -2,6 +2,7 @@ import * as React from "react";
 import { useNavigate } from "react-router";
 import {
   AlertCircle,
+  CheckCircle2,
   Clock,
   FilterX,
   Layers,
@@ -13,6 +14,7 @@ import {
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import {
   fetchPendingWorkDashboard,
@@ -21,14 +23,13 @@ import {
   GroupByStudentTypeSection,
   PendingWorkSummaryCard,
   REQUEST_TYPE_LABELS,
-  type BlockingParty,
   type PendingRequestType,
   type PendingWorkDashboardApiResponse,
   type PendingWorkFilters,
-  type StudentType,
 } from "@/features/coordinator-dashboard";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/dateTime";
 
 export function CoordinatorDashboardPage() {
   const { token } = useAuth();
@@ -242,14 +243,7 @@ export function CoordinatorDashboardPage() {
                   <Clock className="size-3.5 text-pill-urgent-foreground" />
                   <span>Advising Deadline:</span>
                   <span className="font-semibold text-foreground">
-                    {new Date(data.term.advisingDeadline).toLocaleDateString(
-                      "en-GB",
-                      {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      },
-                    )}
+                    {formatDate(data.term.advisingDeadline)}
                   </span>
                 </div>
               )}

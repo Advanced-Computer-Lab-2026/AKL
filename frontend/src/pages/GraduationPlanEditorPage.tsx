@@ -12,10 +12,11 @@ import {
   fetchStudentPlan,
   saveStudentPlan,
   submitStudentPlan,
-  type PlanAssignment,
+  type PlanDraft,
   type StudentGraduationPlan,
 } from "@/features/graduation-plans/api";
 import { PlanEditor } from "@/features/graduation-plans/components/PlanEditor";
+import { PlanTitle } from "@/features/graduation-plans/components/PlanTitle";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { GRADUATION_PLANS_PATH } from "@/lib/routes";
@@ -38,7 +39,7 @@ export function GraduationPlanEditorPage() {
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   // The assignments waiting for the submit confirmation; null when it's closed.
-  const [toSubmit, setToSubmit] = React.useState<PlanAssignment[] | null>(null);
+  const [toSubmit, setToSubmit] = React.useState<PlanDraft | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   // Lives here so the editor, remounted after a save, stays on the same term.
@@ -67,7 +68,7 @@ export function GraduationPlanEditorPage() {
     };
   }, [token, studentId, attempt]);
 
-  const save = async (assignments: PlanAssignment[]) => {
+  const save = async (draft: PlanDraft) => {
     if (!token || !data) return;
     setIsSaving(true);
     setSaveError(null);
@@ -76,7 +77,7 @@ export function GraduationPlanEditorPage() {
       const { plan } = await saveStudentPlan(
         token,
         studentId,
-        assignments,
+        draft,
         data.plan === null,
       );
       // Reload so the editor starts from what the server saved.
@@ -142,7 +143,13 @@ export function GraduationPlanEditorPage() {
     <PageHeader
       backHref={GRADUATION_PLANS_PATH}
       backLabel="Graduation plans"
-      title={student?.fullName ?? pendingTitle ?? "Graduation plan"}
+      title={
+        student ? (
+          <PlanTitle name={student.fullName} isProbation={data.isProbation} />
+        ) : (
+          (pendingTitle ?? "Graduation plan")
+        )
+      }
       description={
         student
           ? `${student.studentId ?? ""} · ${student.major ? formatMajor(student.major) : "No major"} · Semester ${student.currentSemester}`
@@ -183,9 +190,9 @@ export function GraduationPlanEditorPage() {
           errorMessage={saveError}
           savedAt={savedAt}
           onSave={save}
-          onSubmit={(assignments) => {
+          onSubmit={(draft) => {
             setSubmitError(null);
-            setToSubmit(assignments);
+            setToSubmit(draft);
           }}
           renderHeader={header}
           selectedTermKey={selectedTermKey}

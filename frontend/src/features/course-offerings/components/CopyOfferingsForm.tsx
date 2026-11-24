@@ -9,6 +9,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { apiRequest } from "@/lib/api";
 import { ADMIN_OFFERINGS_ROUTE } from "@/lib/navigation";
 import type { AcademicTerm } from "@/features/academic-terms/types";
+import { formatClockRange } from "@/lib/dateTime";
 interface Conflict {
   offering: string;
   slot: string;
@@ -32,7 +33,8 @@ function ConflictList({ conflicts }: { conflicts: Conflict[] }) {
           {c.kinds
             .map((k) => (k === "ROOM" ? "Room" : "Instructor"))
             .join(" and ")}{" "}
-          conflict: {c.day} {c.startTime}–{c.endTime}, room {c.room}.{" "}
+          conflict: {c.day} {formatClockRange(c.startTime, c.endTime)}, room{" "}
+          {c.room}.{" "}
           <Link
             className="underline"
             to={`${ADMIN_OFFERINGS_ROUTE}/${c.offering}`}

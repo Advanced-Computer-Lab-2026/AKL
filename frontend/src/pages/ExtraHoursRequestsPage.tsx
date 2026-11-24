@@ -17,7 +17,6 @@ export function ExtraHoursRequestsPage() {
   const [values, setValues] =
     React.useState<ExtraHoursRequestFilters>(NO_REQUEST_FILTERS);
   const advisors = useApiResource(getAdvisorOptions);
-  const isPartialId = studentId !== "" && !STUDENT_ID_PATTERN.test(studentId);
 
   // Only the filters in use go to the server.
   const filters: Record<string, string> = {};
