@@ -47,6 +47,7 @@ const BASE_COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
     key: "course",
     header: "Course",
     isRowHeader: true,
+    className: "min-w-52",
     cell: (course) => <CourseName {...course} />,
   },
   {
@@ -125,7 +126,10 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
     ...BASE_COLUMNS,
     {
       key: "removal",
+      // Announced to screen readers; the row action needs no visible heading, as in the other tables.
       header: "Removal",
+      isHeaderHidden: true,
+      className: "w-56 text-center",
       cell: (course: MandatoryCourse) => (
         <RemovalCell
           studentId={studentId}

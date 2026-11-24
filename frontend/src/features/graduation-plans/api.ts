@@ -194,6 +194,8 @@ export interface StudentExitExam {
     courseCode: string;
     name: string;
     creditHours: number;
+    /** Its exit exam was rejected, so it needs a term and can't be asked for again (Req 109). */
+    wasRejected: boolean;
   }[];
   /** The latest request, of any status. */
   request: ExitExam | null;

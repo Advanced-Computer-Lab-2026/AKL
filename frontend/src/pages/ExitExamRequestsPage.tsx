@@ -301,8 +301,8 @@ export function ExitExamRequestsPage() {
         }}
         debounceMs={300}
         maxLength={100}
-        searchLabel="Search exit-exam requests by student, course or advisor"
-        placeholder="Student name or ID, course code, advisor"
+        searchLabel="Search exit-exam requests by student, course or advisor name"
+        placeholder="Student name or ID, course code, advisor name"
         filters={{
           activeCount: status.length,
           onClear: () => {

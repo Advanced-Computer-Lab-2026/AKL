@@ -7,19 +7,17 @@ import { Dialog } from "@/components/Dialog";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { ResourceContent } from "@/components/ResourceContent";
-import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
 import { TextAreaField } from "@/components/TextAreaField";
 import { Button } from "@/components/ui/button";
+import { CourseName } from "@/features/academic-history";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
-import { formatDate } from "@/lib/dateTime";
 
 import {
   fetchStudentExitExam,
   requestExitExam,
-  type ExitExam,
   type ExitExamReason,
   type StudentExitExam,
 } from "../api";
@@ -30,31 +28,43 @@ type FailedCourse = StudentExitExam["failedCourses"][number];
 
 const REASONS = Object.keys(EXIT_EXAM_REASON_LABEL) as ExitExamReason[];
 
-/** Req 108: the request form, for the student's one failed course. */
+/**
+ * Req 108: the request form for the failed course chosen in the table, the one
+ * that can't be repeated before graduation (any other failed course goes in the
+ * plan). The advisor explains why it's the only one.
+ */
 function RequestDialog({
   open,
   onOpenChange,
   studentId,
-  course,
+  courses,
+  initialCourseId,
   onRequested,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   studentId: string;
-  course: FailedCourse;
+  courses: readonly FailedCourse[];
+  /** The row the advisor clicked. */
+  initialCourseId: string;
   onRequested: () => void;
 }) {
   const { token } = useAuth();
   const { isSaving, error, submit } = useFormSubmit();
+  const courseId = initialCourseId;
   const [reason, setReason] = React.useState<ExitExamReason>("NOT_OFFERED");
   const [explanation, setExplanation] = React.useState("");
   const [explanationError, setExplanationError] = React.useState<string>();
+  const course = courses.find((c) => c.courseId === courseId) ?? courses[0];
+  const hasOthers = courses.length > 1;
 
   const send = () => {
     if (!token) return;
     if (!explanation.trim()) {
       setExplanationError(
-        `Explain why ${course.courseCode} can't be repeated before graduation.`,
+        hasOthers
+          ? `Explain why ${course.courseCode} is the only failed course that can't be placed before graduation.`
+          : `Explain why ${course.courseCode} can't be placed before graduation.`,
       );
       return;
     }
@@ -80,9 +90,11 @@ function RequestDialog({
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          The coordinator approves or rejects it. Once approved,{" "}
-          {course.courseCode} needs no term in the graduation plan. A student
-          gets one exit exam.
+          {hasOthers
+            ? "Every other failed course still needs a term in the graduation plan, so explain why this is the only one that can't be placed before graduation. "
+            : ""}
+          The coordinator approves or rejects it. Once approved, the course
+          needs no term in the plan. A student gets one exit exam.
         </p>
         <SelectField
           id="exit-exam-reason"
@@ -136,185 +148,46 @@ function blockedReason(state: StudentExitExam) {
   return null;
 }
 
-const COLUMNS: readonly DataTableColumn<ExitExam>[] = [
-  {
-    key: "course",
-    header: "Course",
-    isRowHeader: true,
-    cell: ({ course }) => (
-      <div className="min-w-0">
-        <span className="font-semibold whitespace-nowrap">
-          {course.courseCode}
-        </span>
-        <p className="text-sm text-muted-foreground">{course.name}</p>
-      </div>
-    ),
-  },
-  {
-    key: "requested",
-    header: "Requested",
-    className: "text-sm whitespace-nowrap tabular-nums",
-    cell: ({ createdAt, requestedBy }) => (
-      <>
-        {formatDate(createdAt)}
-        {requestedBy && (
-          <span className="block text-muted-foreground">
-            {requestedBy.fullName}
-          </span>
-        )}
-      </>
-    ),
-  },
-  {
-    key: "reason",
-    header: "Reason",
-    className: "text-sm",
-    cell: ({ reason, explanation }) => (
-      <div className="min-w-0 max-w-md">
-        <span className="font-semibold">{EXIT_EXAM_REASON_LABEL[reason]}</span>
-        <p className="whitespace-pre-line text-muted-foreground">
-          {explanation}
-        </p>
-      </div>
-    ),
-  },
-  {
-    key: "status",
-    header: "Status",
-    isCardAside: true,
-    cell: ({ status }) => <ExitExamStatusPill status={status} />,
-  },
-  {
-    key: "response",
-    header: "Coordinator's response",
-    className: "text-sm",
-    cell: ({ status, responseNote, decidedAt }) =>
-      status === "PENDING" ? (
-        <span className="text-muted-foreground">Awaiting a decision</span>
-      ) : (
-        <div className="min-w-0 max-w-sm">
-          {responseNote || (
-            <span className="text-muted-foreground">No note</span>
-          )}
-          {decidedAt && (
-            <span className="block text-muted-foreground tabular-nums">
-              {formatDate(decidedAt)}
-            </span>
-          )}
-        </div>
-      ),
-  },
-];
+/** What a failed course's exit exam looks like now: its latest request, if any. */
+function latestFor(state: StudentExitExam, courseId: string) {
+  return state.requests.find((r) => r.course.id === courseId) ?? null;
+}
 
-/** Where the student stands now, and the request action when there is one. */
-function CurrentState({
+/** The row's exit-exam status: the latest request's pill and what it means for the plan. */
+function StatusCell({
+  course,
   state,
-  studentId,
-  onRequested,
 }: {
+  course: FailedCourse;
   state: StudentExitExam;
-  studentId: string;
-  onRequested: () => void;
 }) {
-  const [isOpen, setIsOpen] = React.useState(false);
-  const { failedCourses, request } = state;
-  const isOpenRequest =
-    request?.status === "PENDING" || request?.status === "APPROVED";
-  const only = failedCourses.length === 1 ? failedCourses[0] : null;
-  const blocked = blockedReason(state);
-  const canAsk = only !== null && !isOpenRequest && blocked === null;
-
+  const request = latestFor(state, course.courseId);
+  if (!request) {
+    return <span className="text-muted-foreground">Not requested</span>;
+  }
+  const note = {
+    PENDING: null,
+    APPROVED: "Needs no term in the plan",
+    REJECTED: "Needs a term in the plan",
+  }[request.status];
   return (
-    <div className="flex flex-col gap-3">
-      {request?.status === "PENDING" && (
-        <p className="text-sm">
-          The request for{" "}
-          <span className="font-semibold">{request.course.courseCode}</span> is
-          waiting for the coordinator&apos;s decision.
-        </p>
-      )}
-      {request?.status === "APPROVED" && (
-        <p className="text-sm">
-          <span className="font-semibold">{request.course.courseCode}</span> is
-          covered by the approved exit exam, so it needs no term in the
-          graduation plan.
-        </p>
-      )}
-      {!isOpenRequest && failedCourses.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No failed course left, so an exit exam doesn&apos;t apply.
-        </p>
-      )}
-      {!isOpenRequest && failedCourses.length > 1 && (
-        <p className="text-sm">
-          {failedCourses.length} failed courses left:{" "}
-          <span className="font-semibold">
-            {failedCourses.map((c) => c.courseCode).join(", ")}
-          </span>
-          .{" "}
-          <span className="text-muted-foreground">
-            An exit exam is only for a student with exactly one failed course
-            left, so each needs a term in the graduation plan.
-          </span>
-        </p>
-      )}
-      {!isOpenRequest && only && (
-        <p className="text-sm">
-          {request?.status === "REJECTED" ? (
-            <>
-              The last request was rejected, so{" "}
-              <span className="font-semibold">{only.courseCode}</span> needs a
-              term in the graduation plan, or a new request.
-            </>
-          ) : (
-            <>
-              <span className="font-semibold">{only.courseCode}</span>{" "}
-              {only.name} is the only failed course left.{" "}
-              <span className="text-muted-foreground">
-                If it can&apos;t be repeated before graduation, an exit exam can
-                take its place.
-              </span>
-            </>
-          )}
-        </p>
-      )}
-      {only && !isOpenRequest && blocked && (
-        <p className="text-sm text-muted-foreground">{blocked}</p>
-      )}
-      {canAsk && only && (
-        <>
-          <div>
-            <Button variant="outline" onClick={() => setIsOpen(true)}>
-              {request?.status === "REJECTED"
-                ? "Request again"
-                : "Request exit exam"}
-            </Button>
-          </div>
-          <RequestDialog
-            key={String(isOpen)}
-            open={isOpen}
-            onOpenChange={setIsOpen}
-            studentId={studentId}
-            course={only}
-            onRequested={() => {
-              setIsOpen(false);
-              onRequested();
-            }}
-          />
-        </>
-      )}
+    <div className="flex flex-col items-start gap-1">
+      <ExitExamStatusPill status={request.status} />
+      {note && <span className="text-sm text-muted-foreground">{note}</span>}
     </div>
   );
 }
 
 /**
- * Req 108: the Exit exam tab of an advising student. On top, where the student
- * stands: one failed course left, the advisor may request an exit exam for it;
- * none or more than one, it doesn't apply and the card says why. Below, every
- * request with the coordinator's response (Req 109), newest first.
+ * Req 108: the Exit exam tab of an advising student, laid out like Mandatory
+ * courses: the failed courses left, each with its exit-exam status (Req 109)
+ * and, for the student's advisor, a Request exit exam action. One exit exam per
+ * student, for the course that can't be repeated before graduation; a rejected
+ * course needs a term and can't be asked for again, so one table is enough.
  */
 export function ExitExamView({ studentId }: { studentId: string }) {
   const resource = useApiResource(fetchStudentExitExam, studentId);
+  const [requestFor, setRequestFor] = React.useState<string | null>(null);
 
   return (
     <ResourceContent
@@ -322,40 +195,104 @@ export function ExitExamView({ studentId }: { studentId: string }) {
       onRetry={resource.reload}
       loadingLabel="Loading the exit exam"
     >
-      {(state) => (
-        <div className="flex flex-col gap-5">
-          <SectionCard
-            title="Exit exam"
-            aside={
-              state.request ? (
-                <ExitExamStatusPill status={state.request.status} />
-              ) : undefined
-            }
-          >
-            <CurrentState
-              state={state}
-              studentId={studentId}
-              onRequested={resource.reload}
-            />
-          </SectionCard>
-          <ListPanel
-            title="Requests"
-            description={`${state.requests.length} ${state.requests.length === 1 ? "request" : "requests"}`}
-          >
-            {state.requests.length === 0 ? (
-              <ListEmptyState message="No exit-exam requests yet." />
-            ) : (
-              <DataTable
-                caption="Exit-exam requests"
-                columns={COLUMNS}
-                rows={state.requests}
-                getRowKey={(request) => request.id}
-                minWidthClass="min-w-[56rem]"
+      {(state) => {
+        const { failedCourses, requests } = state;
+        const hasOpenRequest = requests.some(
+          (r) => r.status === "PENDING" || r.status === "APPROVED",
+        );
+        const blocked = blockedReason(state);
+        // A rejected course needs a term, so only the others can be asked for.
+        const askable = failedCourses.filter((c) => !c.wasRejected);
+        const canAsk = !hasOpenRequest && blocked === null;
+        const columns: readonly DataTableColumn<FailedCourse>[] = [
+          {
+            key: "course",
+            header: "Course",
+            isRowHeader: true,
+            cell: (course) => <CourseName {...course} />,
+          },
+          {
+            key: "credits",
+            header: "Credit hours",
+            className: "tabular-nums",
+            cell: (course) => course.creditHours,
+          },
+          {
+            key: "status",
+            header: "Status",
+            isCardAside: true,
+            cell: (course) => <StatusCell course={course} state={state} />,
+          },
+          {
+            key: "action",
+            // Announced to screen readers; the row action needs no visible heading, as in the other tables.
+            header: "Request",
+            isHeaderHidden: true,
+            className: "w-56 text-center",
+            cell: (course) =>
+              canAsk &&
+              !course.wasRejected &&
+              !latestFor(state, course.courseId) ? (
+                <Button
+                  size="lg"
+                  onClick={() => setRequestFor(course.courseId)}
+                >
+                  Request exit exam
+                  <span className="sr-only"> for {course.courseCode}</span>
+                </Button>
+              ) : null,
+          },
+        ];
+
+        return (
+          <div className="flex flex-col gap-5">
+            <ListPanel
+              title="Failed courses"
+              description={
+                failedCourses.length > 0
+                  ? "One exit exam per student, for the failed course that can't be repeated before graduation. The others need a term in the graduation plan."
+                  : undefined
+              }
+              aside={
+                failedCourses.length > 0 && blocked ? (
+                  <span className="text-sm text-muted-foreground">
+                    {blocked}
+                  </span>
+                ) : undefined
+              }
+            >
+              {failedCourses.length === 0 ? (
+                <ListEmptyState message="No failed courses, so an exit exam doesn't apply." />
+              ) : (
+                <DataTable
+                  caption="Failed courses and their exit exam"
+                  columns={columns}
+                  rows={failedCourses}
+                  getRowKey={(course) => course.courseId}
+                  minWidthClass="min-w-[40rem]"
+                />
+              )}
+            </ListPanel>
+
+            {requestFor && askable.length > 0 && (
+              <RequestDialog
+                key={requestFor}
+                open
+                onOpenChange={(open) => {
+                  if (!open) setRequestFor(null);
+                }}
+                studentId={studentId}
+                courses={failedCourses}
+                initialCourseId={requestFor}
+                onRequested={() => {
+                  setRequestFor(null);
+                  resource.reload();
+                }}
               />
             )}
-          </ListPanel>
-        </div>
-      )}
+          </div>
+        );
+      }}
     </ResourceContent>
   );
 }

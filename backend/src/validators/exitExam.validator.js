@@ -21,7 +21,10 @@ const requestExitExamSchema = z.object({
   explanation: z
     .string()
     .trim()
-    .min(1, "Explain why the course can't be placed before graduation")
+    .min(
+      1,
+      "Explain why this is the only failed course that can't be placed before graduation",
+    )
     .max(1000, "The explanation can be at most 1000 characters"),
 });
 

@@ -15,10 +15,13 @@ export function useClientPagination<T>(
   const [pageSize, setPageSizeState] = React.useState(initialPageSize);
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const setPageSize = (nextPageSize: number) => {
+  // Stable functions, so a page can list them as effect dependencies without
+  // re-running the effect on every render (which looped the student directory).
+  const setPageSize = React.useCallback((nextPageSize: number) => {
     setPageSizeState(nextPageSize);
     setPage(1);
-  };
+  }, []);
+  const resetPage = React.useCallback(() => setPage(1), []);
 
   return {
     pageItems: items.slice(
@@ -29,6 +32,6 @@ export function useClientPagination<T>(
     meta: { page: currentPage, limit: pageSize, total: items.length },
     setPage,
     setPageSize,
-    resetPage: () => setPage(1),
+    resetPage,
   };
 }

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -214,8 +215,28 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
  * status, advisor and submission date. Drafts stay private to their advisor.
  */
 export function CoordinatorGraduationPlansPage() {
-  const [search, setSearch] = React.useState("");
-  const [values, setValues] = React.useState<PlanFilters>(NO_FILTERS);
+  // Search and filters live in the URL, so coming back from a plan keeps them.
+  const [params, setParams] = useSearchParams();
+  const list = (key: string) =>
+    params.get(key)?.split(",").filter(Boolean) ?? [];
+  const search = params.get("q") ?? "";
+  const values: PlanFilters = {
+    status: list("status"),
+    advisor: list("advisor"),
+    submittedFrom: params.get("submittedFrom") ?? "",
+    submittedTo: params.get("submittedTo") ?? "",
+  };
+  const save = (nextSearch: string, next: PlanFilters) => {
+    const query = new URLSearchParams();
+    if (nextSearch) query.set("q", nextSearch);
+    if (next.status.length > 0) query.set("status", next.status.join(","));
+    if (next.advisor.length > 0) query.set("advisor", next.advisor.join(","));
+    if (next.submittedFrom) query.set("submittedFrom", next.submittedFrom);
+    if (next.submittedTo) query.set("submittedTo", next.submittedTo);
+    setParams(query, { replace: true });
+  };
+  const setSearch = (value: string) => save(value, values);
+  const setValues = (next: PlanFilters) => save(search, next);
   const advisors = useApiResource(getAdvisorOptions);
   const isBadRange =
     values.submittedFrom !== "" &&
@@ -237,7 +258,7 @@ export function CoordinatorGraduationPlansPage() {
     (values.submittedTo ? 1 : 0);
 
   const change = <K extends keyof PlanFilters>(key: K, value: PlanFilters[K]) =>
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues({ ...values, [key]: value });
 
   return (
     <div className="flex flex-col gap-6">

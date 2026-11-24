@@ -7,21 +7,24 @@ interface BachelorProjectSectionProps {
   project: BachelorProject;
 }
 
-/** What is left first (crosses), then what is done (ticks). */
+/** What is left first (crosses), then what is done (ticks). Codes only, no course names. */
 function requirementItems(project: BachelorProject): RequirementItem[] {
   const english = project.english.map((course) => ({
     code: course.code,
-    name: course.isMissingFromCatalogue ? "not in the catalogue" : course.name,
+    name: null,
     isComplete: course.isComplete,
+    note: course.isMissingFromCatalogue ? "not in the catalogue" : undefined,
   }));
   return [
     ...project.failedCourses.map((course) => ({
-      ...course,
+      code: course.code,
+      name: null,
       isComplete: false,
       note: "failed",
     })),
     ...project.notCompletedCourses.map((course) => ({
-      ...course,
+      code: course.code,
+      name: null,
       isComplete: false,
     })),
     ...english.filter((course) => !course.isComplete),

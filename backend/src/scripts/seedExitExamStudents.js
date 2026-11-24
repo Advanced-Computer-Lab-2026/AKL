@@ -10,8 +10,8 @@
  * term's schedule, so no term before graduation offers them:
  * - Rana Khalil: one failed course (CSEN 701). The advisor can request an exit exam for it; once
  *   approved the plan can be submitted without placing it.
- * - Hazem Adel: two failed courses (CSEN 701, CSEN 702). An exit exam doesn't apply, so both need a
- *   term before the plan can be submitted.
+ * - Hazem Adel: two failed courses (CSEN 701, CSEN 702). The advisor can request an exit exam for
+ *   one of them; the other still needs a term before the plan can be submitted.
  *
  * Idempotent: removes the two students' earlier copies (and their plans and exit-exam requests)
  * first. Only adds new records; nothing of Ahmed's or anyone else's changes. Refuses to run unless

@@ -1217,23 +1217,42 @@ describe("exit exams (Reqs 108, 109, 115)", () => {
     expect(view.exitExam).toMatchObject({ status: "PENDING" });
   });
 
-  it("refuses with no failed course, more than one, another course or another advisor", async () => {
+  it("refuses a course that isn't failed, another advisor, and a student with no failed course", async () => {
     await expect(ask(f.springA)).rejects.toMatchObject({
-      code: "NOT_THE_FAILED_COURSE",
+      code: "NOT_A_FAILED_COURSE",
     });
     await expect(ask(f.winterOnly, f.otherAdvisor)).rejects.toMatchObject({
       code: "STUDENT_NOT_ASSIGNED",
-    });
-    await enroll(f.senior, f.springA, "FAILED");
-    await expect(ask()).rejects.toMatchObject({
-      code: "MORE_THAN_ONE_FAILED_COURSE",
-      statusCode: 400,
     });
     await M.CourseEnrollment.updateMany(
       { student: f.senior._id, status: "FAILED" },
       { status: "UNATTENDED" },
     );
     await expect(ask()).rejects.toMatchObject({ code: "NO_FAILED_COURSE" });
+  });
+
+  it("with several failed courses, covers the one asked for; the others still need a term", async () => {
+    await enroll(f.senior, f.springA, "FAILED");
+    const { request } = await ask(f.springA);
+    expect(request.course.courseCode).toBe("CSEN 901");
+    // Still one exit exam: no second request while this one is open.
+    await expect(ask(f.winterOnly)).rejects.toMatchObject({
+      code: "EXIT_EXAM_EXISTS",
+    });
+    await decide(request.id, "APPROVED");
+    await plan([at(f.springB, SP)]);
+    await expect(
+      submitPlan(f.advisor, String(f.senior._id), [at(f.springB, SP)]),
+    ).rejects.toMatchObject({
+      code: "PLAN_INCOMPLETE",
+      details: { failedUnassigned: ["CSEN 903"] },
+    });
+    const { plan: submitted } = await submitPlan(
+      f.advisor,
+      String(f.senior._id),
+      [at(f.springB, SP), at(f.winterOnly, WI2)],
+    );
+    expect(submitted.status).toBe("SUBMITTED");
   });
 
   it("won't submit with the failed course unplaced until the exit exam is approved", async () => {
@@ -1288,7 +1307,7 @@ describe("exit exams (Reqs 108, 109, 115)", () => {
     ).toBe(1);
   });
 
-  it("after a rejection the course needs a term, and the advisor may ask again", async () => {
+  it("after a rejection the course needs a term and can't be asked for again; another failed course can", async () => {
     const { request } = await ask();
     await decide(request.id, "REJECTED", "It is offered next Summer.");
     const view = await getStudentPlan(f.advisor, String(f.senior._id));
@@ -1297,7 +1316,19 @@ describe("exit exams (Reqs 108, 109, 115)", () => {
       status: "REJECTED",
       responseNote: "It is offered next Summer.",
     });
-    await expect(ask()).resolves.toBeTruthy();
+    await expect(ask()).rejects.toMatchObject({
+      code: "EXIT_EXAM_REJECTED_FOR_COURSE",
+      statusCode: 409,
+    });
+    const tab = await exitExams.getStudentExitExam(
+      f.advisor,
+      String(f.senior._id),
+    );
+    expect(tab.failedCourses).toMatchObject([
+      { courseCode: "CSEN 903", wasRejected: true },
+    ]);
+    await enroll(f.senior, f.springA, "FAILED");
+    await expect(ask(f.springA)).resolves.toBeTruthy();
   });
 
   it("tells the Details tab the failed courses, the latest request and who may ask", async () => {
@@ -1342,7 +1373,8 @@ describe("exit exams (Reqs 108, 109, 115)", () => {
   it("lists requests for the coordinator, pending first, and shows the student their own", async () => {
     const { request } = await ask();
     await decide(request.id, "REJECTED", "No.");
-    await ask();
+    await enroll(f.senior, f.springA, "FAILED");
+    await ask(f.springA);
     const { data, meta } = await exitExams.listExitExamRequests({});
     expect(meta.total).toBe(2);
     expect(data.map((r) => r.status)).toEqual(["PENDING", "REJECTED"]);
@@ -1351,6 +1383,9 @@ describe("exit exams (Reqs 108, 109, 115)", () => {
     ).toHaveLength(1);
     expect(
       (await exitExams.listExitExamRequests({ q: "CSEN 903" })).meta.total,
+    ).toBe(1);
+    expect(
+      (await exitExams.listExitExamRequests({ q: "CSEN 90" })).meta.total,
     ).toBe(2);
     expect(
       (await exitExams.listExitExamRequests({ q: "nobody" })).meta.total,

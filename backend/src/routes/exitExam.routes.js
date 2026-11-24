@@ -55,11 +55,12 @@ router.get(
 );
 
 /**
- * POST /api/exit-exams/students/:studentId (Req 108): requests an exit exam for the student's one
- * remaining failed course. Body: { courseId, reason: NOT_OFFERED | NO_VALID_PLACEMENT | OTHER,
+ * POST /api/exit-exams/students/:studentId (Req 108): requests an exit exam for the student's one failed
+ * course that can't be placed before graduation (other failed courses go in the plan). Body: { courseId, reason: NOT_OFFERED | NO_VALID_PLACEMENT | OTHER,
  * explanation }. Allowed: the student's active ADVISOR. Errors: 400 NO_FAILED_COURSE,
- * MORE_THAN_ONE_FAILED_COURSE, NOT_THE_FAILED_COURSE; 403 STUDENT_NOT_ASSIGNED; 409
- * EXIT_EXAM_EXISTS (one pending or approved already), PLAN_LOCKED (plan submitted or accepted).
+ * NOT_A_FAILED_COURSE; 403 STUDENT_NOT_ASSIGNED; 409
+ * EXIT_EXAM_EXISTS (one pending or approved already), EXIT_EXAM_REJECTED_FOR_COURSE (this
+ * course was rejected before), PLAN_LOCKED (plan submitted or accepted).
  */
 router.post(
   "/students/:studentId",

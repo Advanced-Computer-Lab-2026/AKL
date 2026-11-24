@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import { flattenNavItems, getNavItems, isHomeRoute } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { withRememberedQuery } from "@/lib/listMemory";
 
 interface MobileNavProps {
   role: Role;
@@ -23,7 +24,7 @@ export function MobileNav({ role, studentType }: MobileNavProps) {
         return (
           <NavLink
             key={item.label}
-            to={item.to!}
+            to={withRememberedQuery(item.to!)}
             end={isHomeRoute(item.to!)}
             className={({ isActive }) =>
               cn(

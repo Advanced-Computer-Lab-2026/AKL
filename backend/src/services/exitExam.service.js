@@ -1,9 +1,11 @@
 /**
  * @file exitExam.service.js
- * @description Exit-exam requests (Reqs 108, 109, 115). An advisor may request an exit exam for an
- * advising student with exactly one remaining failed course that can't be repeated before graduation;
- * the coordinator approves or rejects it with a note. One exit exam per student: at most one request
- * is pending or approved at a time, so a new request is possible only after a rejection. An approved
+ * @description Exit-exam requests (Reqs 108, 109, 115). An advisor may request an exit exam for the one
+ * remaining failed course of an advising student that can't be repeated before graduation; the student
+ * may have other failed courses, which must then be placed in the plan (Reqs 103, 107: "the only
+ * unassigned failed course"). The coordinator approves or rejects it with a note. One exit exam per student: at most one request
+ * is pending or approved at a time, so a new request is possible only after a rejection, and only
+ * for another failed course: a rejected course must be placed in a term (Req 109). An approved
  * exit exam covers that course in the graduation plan (it takes no term), and the course is removed
  * from the student's draft plan.
  */
@@ -65,6 +67,12 @@ const getStudentExitExam = async (actor, studentId) => {
       },
     }),
   ]);
+  // Req 109: a rejected course must be placed in a term, so it can't be asked for again.
+  const rejected = new Set(
+    requests
+      .filter((r) => r.status === RequestStatus.REJECTED)
+      .map((r) => String(r.course?._id ?? r.course)),
+  );
   return {
     failedCourses: view.courses
       .filter((course) => course.history === PREREQ_STATE.FAILED)
@@ -73,9 +81,10 @@ const getStudentExitExam = async (actor, studentId) => {
         courseCode,
         name,
         creditHours,
+        wasRejected: rejected.has(courseId),
       })),
     request: requests[0] ? toExitExam(requests[0]) : null,
-    // Every request, newest first: a rejected one can be followed by a new one.
+    // Every request, newest first.
     requests: requests.map(toExitExam),
     isMine: Boolean(advisorId) && String(advisorId) === String(actor._id),
     planLocked: Boolean(plan),
@@ -83,13 +92,14 @@ const getStudentExitExam = async (actor, studentId) => {
 };
 
 /**
- * Req 108: requests an exit exam for the student's one remaining failed course.
+ * Req 108: requests an exit exam for one of the student's remaining failed courses: the one that can't
+ * be repeated before graduation (any others need a term in the plan).
  *
  * @param {Object} actor - The signed-in, active advisor (the student's own).
  * @param {string} studentId
  * @param {{ courseId: string, reason: string, explanation: string }} body
  * @throws {AppError} 403 STUDENT_NOT_ASSIGNED / ADVISOR_NOT_ACTIVE; 400 NO_FAILED_COURSE,
- *   MORE_THAN_ONE_FAILED_COURSE, NOT_THE_FAILED_COURSE; 409 EXIT_EXAM_EXISTS, PLAN_LOCKED.
+ *   NOT_A_FAILED_COURSE; 409 EXIT_EXAM_EXISTS, PLAN_LOCKED.
  */
 const requestExitExam = async (
   actor,
@@ -137,22 +147,26 @@ const requestExitExam = async (
       "NO_FAILED_COURSE",
     );
   }
-  if (failed.length > 1) {
+  const course = failed.find((c) => c.courseId === String(courseId));
+  if (!course) {
     throw new AppError(
-      `An exit exam is only for a student with exactly one remaining failed course. This student has ${failed.length} (${failed
-        .map((c) => c.courseCode)
-        .join(", ")}), so each needs a term in the plan.`,
+      `An exit exam can only be for one of the student's failed courses: ${failed.map((c) => c.courseCode).join(", ")}.`,
       400,
-      "MORE_THAN_ONE_FAILED_COURSE",
-      { courseCodes: failed.map((c) => c.courseCode) },
+      "NOT_A_FAILED_COURSE",
     );
   }
-  const [course] = failed;
-  if (course.courseId !== String(courseId)) {
+  // Req 109: after a rejection the course has to be placed in a valid term instead.
+  if (
+    await ExitExamRequest.exists({
+      student: student._id,
+      course: course.courseId,
+      status: RequestStatus.REJECTED,
+    })
+  ) {
     throw new AppError(
-      `The exit exam can only be for ${course.courseCode}, the student's failed course.`,
-      400,
-      "NOT_THE_FAILED_COURSE",
+      `The exit exam for ${course.courseCode} was rejected, so it needs a term in the graduation plan instead.`,
+      409,
+      "EXIT_EXAM_REJECTED_FOR_COURSE",
     );
   }
 

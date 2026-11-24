@@ -6,6 +6,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth-types";
+import { rememberLocation } from "@/lib/listMemory";
 import { useSidebarMode } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { finishRouteTransition } from "@/lib/viewTransition";
@@ -13,8 +14,11 @@ import { finishRouteTransition } from "@/lib/viewTransition";
 /** Sidebar + header layout for every logged-in page. */
 export function AppShell() {
   const { user } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { mode } = useSidebarMode();
+
+  // Each list's filters are kept while you stay in its section (see listMemory).
+  React.useEffect(() => rememberLocation(pathname, search), [pathname, search]);
 
   // The new route is on the page: a view transition waiting for it can go on.
   React.useLayoutEffect(finishRouteTransition, [pathname]);
