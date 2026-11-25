@@ -45,6 +45,7 @@ const {
   AdvisingStatus,
   AdvisingWorkflowStatus,
   EnrollmentStatus,
+  ExtraHoursDecision,
   GraduationPlanStatus,
   GraduationPlanSubmissionStatus,
   PublicationStatus,
@@ -523,6 +524,7 @@ const loadActiveExtraHours = async (studentId, termId) => {
     student: studentId,
     term: termId,
     activatedAt: { $ne: null },
+    decision: ExtraHoursDecision.APPROVED,
   })
     .select("requestedHours")
     .lean();

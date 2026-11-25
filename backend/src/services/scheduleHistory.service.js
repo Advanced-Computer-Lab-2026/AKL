@@ -147,11 +147,16 @@ const list = async (
   const match = search
     ? new RegExp(escapeRegex(search), "i")
     : null;
+  const selectedActions = action
+    ? Array.isArray(action)
+      ? action
+      : [action]
+    : null;
   const start = from ? new Date(`${from}T00:00:00.000Z`) : null;
   const end = to ? new Date(`${to}T00:00:00.000Z`) : null;
   if (end) end.setUTCDate(end.getUTCDate() + 1);
   const filteredRows = rows.filter((row) => {
-    if (action && row.action !== action) return false;
+    if (selectedActions && !selectedActions.includes(row.action)) return false;
     if (start && row.createdAt < start) return false;
     if (end && row.createdAt >= end) return false;
     if (

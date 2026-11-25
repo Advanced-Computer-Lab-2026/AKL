@@ -16,7 +16,9 @@ const getRequest = async (actor, id, session) => {
       request.decision === E.ExtraHoursDecision.WITHDRAWN
     )
       fail("Request not found.", "NOT_FOUND", 404);
-  } else await R.assertStaff(actor, session);
+  } else if (actor.role !== E.Role.ADMINISTRATOR) {
+    await R.assertStaff(actor, session);
+  }
   return request;
 };
 const scheduleFor = async (request, session) => {
@@ -233,6 +235,7 @@ const activate = async (actor, request, method, session, gatewayReference) => {
   // held from the draft save); only the others are added.
   const inDraft = new Set(schedule.entries.map((e) => String(e.course)));
   const added = request.entries.filter((e) => !inDraft.has(String(e.course)));
+  request.activatedCourses = added.map((entry) => entry.course);
   // A submitted or accepted graduation plan fixes this term's courses.
   await assertCoursesUnchanged(schedule.student, schedule.entries, [...schedule.entries, ...added], session);
   schedule.entries.push(...added.map((e) => e.toObject()));
@@ -293,21 +296,18 @@ const cancel = (actor, id, note) =>
     const settlement = await M.ExtraHoursSettlement.findOne({
       request: request._id,
     }).session(session);
-    if (settlement?.status === E.SettlementStatus.PAID) {
-      await recordTransaction({
-        studentId: request.student,
-        type: E.WalletTxType.REFUND_CREDIT,
-        amount: (settlement.amountCents / 100).toFixed(2),
-        related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
-        session,
-      });
-      settlement.status = E.SettlementStatus.REFUNDED;
-    } else if (settlement) settlement.status = E.SettlementStatus.CANCELLED;
-    if (settlement) {
-      settlement.reversedAt = new Date();
+    if (settlement && ![
+      E.SettlementStatus.PAID,
+      E.SettlementStatus.DEFERRED,
+    ].includes(settlement.status)) {
+      settlement.status = E.SettlementStatus.CANCELLED;
       await settlement.save({ session });
     }
-    const removed = new Set(request.entries.map((e) => String(e.course)));
+    const removed = new Set(
+      (request.activatedCourses ??
+        request.entries.map((entry) => entry.course)
+      ).map(String),
+    );
     await R.releaseSeats(
       schedule,
       R.ids(schedule.entries.filter((e) => removed.has(String(e.course)))),
@@ -326,31 +326,109 @@ const cancel = (actor, id, note) =>
     await audit(actor, request, request.settlementStatus, note, session);
     await request.save({ session });
     await fence(schedule, actor, session);
+    const reversalPending =
+      settlement &&
+      [E.SettlementStatus.PAID, E.SettlementStatus.DEFERRED].includes(
+        settlement.status,
+      );
     await notifyStudent({
       studentId: request.student,
       studentType: E.StudentType.ADVISING,
       type: E.NotificationType.EXTRA_HOURS_DECIDED,
       title: "Extra-hours request cancelled",
-      message: `Your approved extra-hours request was cancelled${note ? `: ${note}` : "."}`,
+      message: `Your approved extra-hours request was cancelled and its extra courses were removed from the draft schedule${reversalPending ? ". Finance will reverse the associated charge." : ""}${note ? `: ${note}` : "."}`,
       related: { model: E.RelatedModel.EXTRA_HOURS_REQUEST, id: request._id },
       session,
     });
-    if (settlement?.status === E.SettlementStatus.REFUNDED) {
+    return request;
+  });
+const reverseCancelled = (actor, id, note) =>
+  transaction(async (session) => {
+    if (![E.Role.COORDINATOR, E.Role.ADMINISTRATOR].includes(actor.role))
+      fail("Coordinator or administrator access required.", "FORBIDDEN", 403);
+    const request = await M.ExtraHoursRequest.findById(id).session(session);
+    if (!request) fail("Request not found.", "NOT_FOUND", 404);
+    const settlement = await M.ExtraHoursSettlement.findOne({
+      request: request._id,
+    }).session(session);
+    if (request.decision !== E.ExtraHoursDecision.CANCELLED || !settlement)
+      fail("Only cancelled requests with a settled charge can be reversed.");
+    if (
+      settlement.status === E.SettlementStatus.REFUNDED ||
+      settlement.status === E.SettlementStatus.CANCELLED
+    )
+      return settlement;
+
+    if (
+      settlement.status === E.SettlementStatus.PAID &&
+      [E.SettlementOption.WALLET, E.SettlementOption.GATEWAY].includes(
+        settlement.method,
+      )
+    ) {
+      await recordTransaction({
+        studentId: request.student,
+        type: E.WalletTxType.REFUND_CREDIT,
+        amount: (settlement.amountCents / 100).toFixed(2),
+        related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
+        session,
+      });
+      settlement.status = E.SettlementStatus.REFUNDED;
+    } else if (
+      settlement.status === E.SettlementStatus.DEFERRED &&
+      settlement.method === E.SettlementOption.INSTALLMENT
+    ) {
+      settlement.status = E.SettlementStatus.CANCELLED;
+    } else {
+      fail("This cancelled request has no reversible charge.");
+    }
+
+    settlement.reversedAt = new Date();
+    request.settlementStatus = settlement.status;
+    await audit(
+      actor,
+      request,
+      settlement.status === E.SettlementStatus.REFUNDED
+        ? "REFUNDED"
+        : "DEFERRED_CHARGE_CANCELLED",
+      note,
+      session,
+    );
+    await settlement.save({ session });
+    await request.save({ session });
+
+    if (settlement.status === E.SettlementStatus.REFUNDED) {
       const formattedRefund = (settlement.amountCents / 100).toFixed(2);
       await notifyStudent({
         studentId: request.student,
         studentType: E.StudentType.ADVISING,
         type: E.NotificationType.REFUND_ISSUED,
         title: "Refund credited to wallet",
-        message: `A refund of ${formattedRefund} EGP has been credited to your student wallet following the cancellation of your extra-hours request.`,
+        message: `A refund of ${formattedRefund} EGP has been credited to your student wallet.`,
         related: { model: E.RelatedModel.PAYMENT, id: settlement._id },
         session,
       });
+    } else {
+      await notifyStudent({
+        studentId: request.student,
+        studentType: E.StudentType.ADVISING,
+        type: E.NotificationType.EXTRA_HOURS_DECIDED,
+        title: "Deferred charge cancelled",
+        message: `The deferred extra-hours charge of ${(settlement.amountCents / 100).toFixed(2)} EGP has been removed from your next installment. No wallet credit was made.`,
+        related: {
+          model: E.RelatedModel.EXTRA_HOURS_REQUEST,
+          id: request._id,
+        },
+        session,
+      });
     }
-    return request;
+    return settlement;
   });
 const list = async (actor, query) => {
-  if (actor.role !== E.Role.STUDENT) await R.assertStaff(actor);
+  if (
+    actor.role !== E.Role.STUDENT &&
+    actor.role !== E.Role.ADMINISTRATOR
+  )
+    await R.assertStaff(actor);
   const filter = {};
   if (actor.role === E.Role.STUDENT) {
     filter.student = actor._id;
@@ -440,6 +518,7 @@ module.exports = {
   withdraw,
   settle,
   cancel,
+  reverseCancelled,
   list,
   detail,
   getRequest,

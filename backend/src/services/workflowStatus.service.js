@@ -6,7 +6,11 @@
  */
 
 const { ExtraHoursRequest } = require("../models");
-const { ScheduleType, SettlementStatus } = require("../models/enums");
+const {
+  ExtraHoursDecision,
+  ScheduleType,
+  SettlementStatus,
+} = require("../models/enums");
 const { REFINABLE_STATUSES, calculateWorkflowStatus } = require("../utils/workflowStatus");
 
 /**
@@ -31,7 +35,13 @@ const calculateWorkflowStatuses = async (schedules) => {
 
   const requests = await ExtraHoursRequest.find({
     schedule: { $in: refinable.map((schedule) => schedule._id) },
-    $or: [{ open: true }, { settlementStatus: SettlementStatus.DEFERRED }],
+    $or: [
+      { open: true },
+      {
+        decision: ExtraHoursDecision.APPROVED,
+        settlementStatus: SettlementStatus.DEFERRED,
+      },
+    ],
   })
     .select("schedule decision settlementStatus open updatedAt")
     .lean();

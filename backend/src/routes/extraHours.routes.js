@@ -7,7 +7,14 @@ const E = require("../models/enums");
 const V = require("../validators/extraHours.validator");
 const C = require("../controllers/extraHours.controller");
 router.use(wrap(auth));
-router.use(role(E.Role.STUDENT, E.Role.ADVISOR, E.Role.COORDINATOR));
+router.use(
+  role(
+    E.Role.STUDENT,
+    E.Role.ADVISOR,
+    E.Role.COORDINATOR,
+    E.Role.ADMINISTRATOR,
+  ),
+);
 const route = (method, path, handler, schema) =>
   router[method](
     path,
@@ -37,6 +44,7 @@ route("post", "/:requestId/decision", C.decide, V.decision);
 route("post", "/:requestId/withdraw", C.withdraw);
 route("post", "/:requestId/settle", C.settle, V.settle);
 route("post", "/:requestId/cancel", C.cancel, V.reason);
+route("post", "/:requestId/reversal", C.reverseCancelled, V.reason);
 route("post", "/:requestId/checkout", C.checkout);
 route("get", "/:requestId/receipt", C.receipt);
 module.exports = router;

@@ -39,6 +39,7 @@ export const HISTORY_ACTION_LABEL: Record<string, string> = {
   GATEWAY_CANCELLED: "Card payment cancelled",
   CANCELLED: "Cancelled",
   REFUNDED: "Refunded to the wallet",
+  DEFERRED_CHARGE_CANCELLED: "Deferred charge removed from installment",
 };
 
 export const SETTLEMENT_OPTION_LABEL: Record<SettlementOption, string> = {

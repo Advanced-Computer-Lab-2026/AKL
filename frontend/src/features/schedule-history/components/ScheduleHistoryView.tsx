@@ -178,7 +178,11 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
         debounceMs={300}
         maxLength={100}
         searchLabel="Search schedule history"
-        placeholder="Student ID, staff name or GUC email"
+        placeholder={
+          studentId
+            ? "Staff name or staff email"
+            : "Student ID, staff name or staff email"
+        }
         filters={{
           activeCount: activeFilterCount,
           onClear: clearFilters,
@@ -233,7 +237,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
                   render={
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="default"
                       disabled={isExporting}
                       aria-busy={isExporting}
                     />

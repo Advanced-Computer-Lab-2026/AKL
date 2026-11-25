@@ -19,6 +19,9 @@ module.exports = {
   cancel: send((req) =>
     service.cancel(req.user, req.params.requestId, req.body.note),
   ),
+  reverseCancelled: send((req) =>
+    service.reverseCancelled(req.user, req.params.requestId, req.body.note),
+  ),
   checkout: send((req) => gateway.start(req.user, req.params.requestId)),
   reconcile: send((req) => gateway.reconcile(req.user, req.params.attemptId)),
   cancelCheckout: send((req) =>
