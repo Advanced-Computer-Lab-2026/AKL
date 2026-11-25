@@ -60,7 +60,7 @@ export function NotificationRow({
           )}
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground/65">
           {new Date(n.createdAt).toLocaleString()}
         </p>
       </div>

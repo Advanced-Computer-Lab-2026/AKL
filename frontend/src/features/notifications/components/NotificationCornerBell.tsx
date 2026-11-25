@@ -83,49 +83,30 @@ export function NotificationCornerBell() {
           return true;
         });
 
-        setUnreadNotifications(sorted);
+        // Trigger toast for up to 3 offline high-importance notifications
+        offlineHighImportance.slice(0, 3).forEach((n) => {
+          markAsToastedInSession(user.id, n._id);
+          const targetHref = getNotificationTargetHref(n, user.role);
 
-        // Requirement 3: Check for high-importance notifications received while logged out
-        if (user?.id && getNotificationPopupsEnabled()) {
-          const lastLogout = getLastLogout(user.id);
-          const offlineHighImportance = sorted.filter((n) => {
-            if (getNotificationImportance(n.type) !== "HIGH") return false;
-            if (n.isRead) return false;
-            if (hasBeenToastedInSession(user.id, n._id)) return false;
-
-            // Received while user was offline (after last logout, or unread high importance)
-            if (lastLogout) {
-              return new Date(n.createdAt) >= lastLogout;
-            }
-            return true;
+          toast.warning(n.title, {
+            description: n.message,
+            duration: 8000,
+            action: targetHref
+              ? {
+                  label: "View",
+                  onClick: () => {
+                    navigate(targetHref);
+                  },
+                }
+              : undefined,
           });
-
-          // Trigger toast for up to 3 offline high-importance notifications
-          offlineHighImportance.slice(0, 3).forEach((n) => {
-            markAsToastedInSession(user.id, n._id);
-            const targetHref = getNotificationTargetHref(n, user.role);
-
-            toast.warning(n.title, {
-              description: n.message,
-              duration: 8000,
-              action: targetHref
-                ? {
-                    label: "View",
-                    onClick: () => {
-                      navigate(targetHref);
-                    },
-                  }
-                : undefined,
-            });
-          });
-        }
-      })
-      .catch(() => {
-        // Background poll failure is non-blocking
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+        });
+      }
+    } catch {
+      // Background poll failure is non-blocking
+    } finally {
+      setIsLoading(false);
+    }
   }, [token, user, navigate]);
 
   React.useEffect(() => {
@@ -213,7 +194,7 @@ export function NotificationCornerBell() {
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className={cn(
-          "relative flex size-10 items-center justify-center rounded-xl border border-border/80 bg-card/90 shadow-sm backdrop-blur-md transition-colors outline-none",
+          "relative flex size-10 cursor-pointer items-center justify-center rounded-xl border border-border/80 bg-card/90 shadow-sm backdrop-blur-md transition-colors outline-none",
           "hover:bg-muted text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
           isOpen && "bg-muted ring-2 ring-primary/40",
         )}

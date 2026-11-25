@@ -32,7 +32,7 @@ export function LogoutButton({
         aria-label="Log out"
         title="Log out"
         className={cn(
-          "relative shrink-0 text-sidebar-foreground transition-colors hover:text-failed",
+          "relative shrink-0 cursor-pointer text-sidebar-foreground transition-colors hover:text-failed",
           className,
         )}
       >
@@ -49,7 +49,7 @@ export function LogoutButton({
       aria-label="Log out"
       title="Log out"
       className={cn(
-        "h-11 gap-2.5 rounded-lg bg-failed px-6 text-base font-semibold text-failed-foreground shadow-xs hover:bg-failed/90 focus-visible:ring-failed/40",
+        "h-11 cursor-pointer gap-2.5 rounded-lg bg-failed px-6 text-base font-semibold text-failed-foreground shadow-xs hover:bg-failed/90 focus-visible:ring-failed/40",
         className,
       )}
     >

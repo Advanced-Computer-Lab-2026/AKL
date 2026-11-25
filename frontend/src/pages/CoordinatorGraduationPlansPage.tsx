@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -220,8 +221,17 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
  * status, advisor and submission date. Drafts stay private to their advisor.
  */
 export function CoordinatorGraduationPlansPage() {
-  const [search, setSearch] = React.useState("");
-  const [values, setValues] = React.useState<PlanFilters>(NO_FILTERS);
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = React.useState(() =>
+    (searchParams.get("q") ?? "").trim(),
+  );
+  const [values, setValues] = React.useState<PlanFilters>(() => ({
+    ...NO_FILTERS,
+    status: (searchParams.get("status") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  }));
   const advisors = useApiResource(getAdvisorOptions);
   const isBadRange =
     values.submittedFrom !== "" &&

@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { AlertTriangle, ArrowRight, Bell, Check, ExternalLink } from "lucide-react";
+import { AlertTriangle, Bell, Check, ExternalLink } from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -79,45 +79,43 @@ export function NotificationMenu({
       const sorted = sortNotificationsUnreadFirst(items);
       setUnreadNotifications(sorted);
 
-        // Offline high-importance notifications toast
-        if (user?.id && getNotificationPopupsEnabled()) {
-          const lastLogout = getLastLogout(user.id);
-          const offlineHighImportance = sorted.filter((n) => {
-            if (getNotificationImportance(n.type) !== "HIGH") return false;
-            if (n.isRead) return false;
-            if (hasBeenToastedInSession(user.id, n._id)) return false;
+      // Offline high-importance notifications toast
+      if (user?.id && getNotificationPopupsEnabled()) {
+        const lastLogout = getLastLogout(user.id);
+        const offlineHighImportance = sorted.filter((n) => {
+          if (getNotificationImportance(n.type) !== "HIGH") return false;
+          if (n.isRead) return false;
+          if (hasBeenToastedInSession(user.id, n._id)) return false;
 
-            if (lastLogout) {
-              return new Date(n.createdAt) >= lastLogout;
-            }
-            return true;
+          if (lastLogout) {
+            return new Date(n.createdAt) >= lastLogout;
+          }
+          return true;
+        });
+
+        offlineHighImportance.slice(0, 3).forEach((n) => {
+          markAsToastedInSession(user.id, n._id);
+          const targetHref = getNotificationTargetHref(n, user.role);
+
+          toast.warning(n.title, {
+            description: n.message,
+            duration: 8000,
+            action: targetHref
+              ? {
+                  label: "View",
+                  onClick: () => {
+                    navigate(targetHref);
+                  },
+                }
+              : undefined,
           });
-
-          offlineHighImportance.slice(0, 3).forEach((n) => {
-            markAsToastedInSession(user.id, n._id);
-            const targetHref = getNotificationTargetHref(n, user.role);
-
-            toast.warning(n.title, {
-              description: n.message,
-              duration: 8000,
-              action: targetHref
-                ? {
-                    label: "View",
-                    onClick: () => {
-                      navigate(targetHref);
-                    },
-                  }
-                : undefined,
-            });
-          });
-        }
-      })
-      .catch(() => {
-        // Non-blocking
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
+        });
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setIsLoading(false);
+    }
   }, [token, user, navigate]);
 
   React.useEffect(() => {
@@ -194,7 +192,7 @@ export function NotificationMenu({
             variant="outline"
             size="icon"
             aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
-            className={cn("relative", className)}
+            className={cn("relative cursor-pointer", className)}
           />
         }
       >
@@ -260,7 +258,6 @@ export function NotificationMenu({
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
                   {topFourUnread.map((n) => {
                     const importance = getNotificationImportance(n.type);
-                    const targetHref = getNotificationTargetHref(n, user?.role);
                     const isBusy = busyItem === n._id;
 
                     return (
@@ -293,7 +290,7 @@ export function NotificationMenu({
                               />
                             )}
                           </div>
-                          <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
+                          <span className="text-[10px] text-muted-foreground/65 whitespace-nowrap shrink-0 mt-0.5">
                             {new Date(n.createdAt).toLocaleDateString("en-GB", {
                               day: "numeric",
                               month: "short",
@@ -305,11 +302,7 @@ export function NotificationMenu({
                           {n.message}
                         </p>
 
-                        <div className="mt-0.5 flex items-center justify-between">
-                          <span className="text-[11px] font-medium text-primary inline-flex items-center gap-1 group-hover:underline">
-                            {targetHref ? "View details" : "Open"}
-                            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                          </span>
+                        <div className="mt-0.5 flex items-center justify-end">
                           <Button
                             type="button"
                             variant="ghost"

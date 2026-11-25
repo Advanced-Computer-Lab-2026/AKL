@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AlertTriangle, ArrowRight, Check, ExternalLink } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,6 @@ export function NotificationOverlay({
           <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
             {topFourUnread.map((n) => {
               const importance = getNotificationImportance(n.type);
-              const targetHref = getNotificationTargetHref(n, user?.role);
               const isBusy = busyItem === n._id;
 
               return (
@@ -140,7 +139,7 @@ export function NotificationOverlay({
                         />
                       )}
                     </div>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-0.5">
+                    <span className="text-[10px] text-muted-foreground/65 whitespace-nowrap shrink-0 mt-0.5">
                       {new Date(n.createdAt).toLocaleDateString("en-GB", {
                         day: "numeric",
                         month: "short",
@@ -152,11 +151,7 @@ export function NotificationOverlay({
                     {n.message}
                   </p>
 
-                  <div className="mt-0.5 flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-primary inline-flex items-center gap-1 group-hover:underline">
-                      {targetHref ? "View details" : "Open"}
-                      <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
-                    </span>
+                  <div className="mt-0.5 flex items-center justify-end">
                     <Button
                       type="button"
                       variant="ghost"

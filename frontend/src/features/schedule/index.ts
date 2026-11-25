@@ -32,6 +32,7 @@ export {
   fetchCalendarOAuthUrl,
   fetchCourseEligibility,
   fetchCreditHours,
+  fetchMySchedule,
   fetchScheduleValidation,
   fetchGroup,
   fetchGroups,
@@ -39,6 +40,7 @@ export {
   fetchOfferingOptions,
   fetchScheduleOptions,
   fetchStudentSchedule,
+  fetchSwapOptions,
   fetchTemplate,
   fetchTemplates,
   fetchTemplatesPage,
@@ -64,7 +66,9 @@ export type {
   ScheduleTemplate,
   ScheduleValidation,
   ScheduleView,
+  SlotChangeRequestList,
 } from "./types";
+export type { WholeScheduleSwapRequest } from "./swapRequestTypes";
 export {
   countActiveTemplateFilters,
   EMPTY_TEMPLATE_FILTERS,
