@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
@@ -16,15 +16,25 @@ import {
   TermFilterFields,
   TermTable,
   type TermFilters,
+  type TermStatus,
 } from "@/features/academic-terms";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import { ADMIN_TERMS_ROUTE } from "@/lib/navigation";
 
 export function AcademicTermsPage() {
+  const [searchParams] = useSearchParams();
   const { state, reload } = useApiResource(fetchTerms);
-  const [searchTerm, setSearchTerm] = React.useState("");
-  const [filters, setFilters] = React.useState<TermFilters>(EMPTY_TERM_FILTERS);
+  const [searchTerm, setSearchTerm] = React.useState(() =>
+    (searchParams.get("q") ?? "").trim(),
+  );
+  const [filters, setFilters] = React.useState<TermFilters>(() => ({
+    ...EMPTY_TERM_FILTERS,
+    status: (searchParams.get("status") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean) as TermStatus[],
+  }));
 
   const terms = state.status === "ready" ? state.data : [];
   const filteredTerms = filterTerms(terms, searchTerm, filters);

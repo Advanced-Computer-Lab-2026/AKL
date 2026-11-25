@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Popover } from "@base-ui/react/popover";
 import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -156,15 +157,16 @@ const createColumns = (
 
 export function ExtraHoursFinancialRecordsList() {
   const { token } = useAuth();
+  const [searchParams] = useSearchParams();
   const [selectedRecord, setSelectedRecord] =
     React.useState<ExtraHoursFinancialRecord | null>(null);
-  const [filters, setFilters] = React.useState({
-    q: "",
-    settlementOption: "",
-    status: "",
-    from: "",
-    to: "",
-  });
+  const [filters, setFilters] = React.useState(() => ({
+    q: (searchParams.get("q") ?? "").trim(),
+    settlementOption: (searchParams.get("settlementOption") ?? "").trim(),
+    status: (searchParams.get("status") ?? "").trim(),
+    from: (searchParams.get("from") ?? "").trim(),
+    to: (searchParams.get("to") ?? "").trim(),
+  }));
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const [exportFormat, setExportFormat] = React.useState<"csv" | "pdf" | null>(

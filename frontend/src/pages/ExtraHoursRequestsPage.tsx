@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router";
 
 import { PageHeader } from "@/components/PageHeader";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
@@ -13,9 +14,17 @@ import { useApiResource } from "@/hooks/useApiResource";
 
 /** #84–87: the coordinator's extra-hours requests, searchable by student ID and filterable. */
 export function ExtraHoursRequestsPage() {
-  const [studentId, setStudentId] = React.useState("");
-  const [values, setValues] =
-    React.useState<ExtraHoursRequestFilters>(NO_REQUEST_FILTERS);
+  const [searchParams] = useSearchParams();
+  const [studentId, setStudentId] = React.useState(() =>
+    (searchParams.get("studentId") ?? searchParams.get("q") ?? "").trim(),
+  );
+  const [values, setValues] = React.useState<ExtraHoursRequestFilters>(() => ({
+    ...NO_REQUEST_FILTERS,
+    decision: (searchParams.get("decision") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  }));
   const advisors = useApiResource(getAdvisorOptions);
 
   // Only the filters in use go to the server.

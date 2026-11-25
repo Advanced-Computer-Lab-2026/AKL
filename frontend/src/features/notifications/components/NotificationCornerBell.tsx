@@ -79,6 +79,7 @@ export function NotificationCornerBell() {
           }
           return true;
         });
+
         // Trigger toast for up to 3 offline high-importance notifications
         offlineHighImportance.slice(0, 3).forEach((n) => {
           markAsToastedInSession(user.id, n._id);
@@ -190,7 +191,7 @@ export function NotificationCornerBell() {
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className={cn(
-          "relative flex size-10 items-center justify-center rounded-xl border border-border/80 bg-card/90 shadow-sm backdrop-blur-md transition-colors outline-none",
+          "relative flex size-10 cursor-pointer items-center justify-center rounded-xl border border-border/80 bg-card/90 shadow-sm backdrop-blur-md transition-colors outline-none",
           "hover:bg-muted text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
           isOpen && "bg-muted ring-2 ring-primary/40",
         )}

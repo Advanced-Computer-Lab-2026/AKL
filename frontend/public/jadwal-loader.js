@@ -101,15 +101,34 @@
   }
 
   function setMessage(text, instant) {
-    var old = statusEl.querySelector("span");
+    if (!statusEl) return;
+    var olds = statusEl.querySelectorAll("span");
     var next = document.createElement("span");
     next.textContent = text;
-    if (instant || !old) { statusEl.innerHTML = ""; statusEl.appendChild(next); return; }
+    if (instant || olds.length === 0) {
+      statusEl.innerHTML = "";
+      statusEl.appendChild(next);
+      return;
+    }
+    for (var k = 0; k < olds.length; k++) {
+      (function (oldSpan) {
+        if (oldSpan.className === "jl-leave" || oldSpan.className === "jl-enter") {
+          if (oldSpan.parentNode) oldSpan.parentNode.removeChild(oldSpan);
+          return;
+        }
+        oldSpan.className = "jl-leave";
+        setTimeout(function () {
+          if (oldSpan.parentNode) oldSpan.parentNode.removeChild(oldSpan);
+        }, 240);
+      })(olds[k]);
+    }
     next.className = "jl-enter";
     statusEl.appendChild(next);
-    old.className = "jl-leave";
-    requestAnimationFrame(function () { requestAnimationFrame(function () { next.className = ""; }); });
-    setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 240);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (next.className === "jl-enter") next.className = "";
+      });
+    });
   }
 
   function start(userOpts) {
@@ -154,13 +173,17 @@
   function finish() {
     if (!el) return Promise.resolve();
     if (finishing) return finishing;
+    clearInterval(msgTimer);
+    msgTimer = null;
     var wait = Math.max(0, (opts.minDuration || 0) - (Date.now() - startedAt));
     finishing = new Promise(function (resolve) {
       setTimeout(function () {
         clearInterval(msgTimer);
+        if (!el) { resolve(); return; }
         el.classList.add("jl-finishing");
         setMessage(opts.doneText[el._lang] || DEFAULTS.doneText[el._lang]);
         setTimeout(function () {
+          if (!el) { resolve(); return; }
           el.classList.add("jl-out");
           el.setAttribute("aria-busy", "false");
           if (document.body) document.body.style.overflow = prevOverflow;

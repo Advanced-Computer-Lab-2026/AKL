@@ -5,5 +5,10 @@ export { MyStudentsButton } from "./components/MyStudentsButton";
 export { StudentList } from "./components/StudentList";
 export { useAdvisingStudent } from "./hooks/useAdvisingStudent";
 export { useAdvisingStudents } from "./hooks/useAdvisingStudents";
-export type { AdvisingFilterValues } from "./api";
+export {
+  fetchAdvisingStudents,
+  NO_FILTERS,
+  type AdvisingFilterValues,
+  type AdvisingStudent,
+} from "./api";
 export { formatTerm } from "./labels";

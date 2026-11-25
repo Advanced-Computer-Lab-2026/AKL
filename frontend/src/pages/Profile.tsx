@@ -3,7 +3,6 @@ import { Bell, BellOff, Check, Pin, PinOff } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
-import { LogoutButton } from "@/components/LogoutButton";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { usePalette } from "@/hooks/usePalette";
@@ -430,14 +429,12 @@ function ProfileError({ message, onRetry }: ProfileErrorProps) {
 }
 
 export function Profile() {
-  const { logout } = useAuth();
   const { state, retry } = useMyProfile();
 
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-heading text-2xl font-medium">My Profile</h1>
-        <LogoutButton onLogout={logout} />
       </div>
 
       {state.status === "loading" && (

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
@@ -24,12 +25,19 @@ import { formatDate } from "@/lib/dateTime";
 
 /** Coordinator: search, filter and decide this term's mandatory-course removal requests. */
 export function RemovalRequestsPage() {
-  const [filters, setFilters] = React.useState({
-    q: "",
-    advisor: [] as string[],
-    status: [] as string[],
-    date: "",
-  });
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = React.useState(() => ({
+    q: (searchParams.get("q") ?? "").trim(),
+    advisor: (searchParams.get("advisor") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    status: (searchParams.get("status") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    date: (searchParams.get("date") ?? "").trim(),
+  }));
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const { q, advisor, status, date } = filters;
