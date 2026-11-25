@@ -7,6 +7,7 @@ import type {
   SlotChangeRequest,
   SlotChangeStatus,
 } from "../types";
+import { formatClockRange, formatDateTime } from "@/lib/dateTime";
 
 const STATUSES = {
   PENDING: { label: "Pending", tone: "active" },
@@ -18,7 +19,7 @@ const STATUSES = {
 function slotLabel(slot: RequestSlot | null | undefined) {
   if (!slot) return "Slot no longer available";
   const day = slot.day.charAt(0) + slot.day.slice(1).toLowerCase();
-  return `Group ${slot.groupNumber} · ${day}, ${slot.startTime}–${slot.endTime} · ${slot.room}`;
+  return `Group ${slot.groupNumber} · ${day}, ${formatClockRange(slot.startTime, slot.endTime)} · ${slot.room}`;
 }
 
 interface SlotChangeRequestCardProps {
@@ -35,13 +36,7 @@ export function SlotChangeRequestCard({
   const component =
     request.componentType.charAt(0) +
     request.componentType.slice(1).toLowerCase();
-  const submitted = new Date(request.createdAt).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const submitted = formatDateTime(request.createdAt);
   return (
     <article className="min-w-0 rounded-xl border border-border p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">

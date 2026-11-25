@@ -9,6 +9,7 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { createSlotGroup, updateSlotGroup } from "../api";
 import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
 import type { SlotGroup, SlotGroupInput, SlotType, Day } from "../types";
+import { formatClockRange } from "@/lib/dateTime";
 
 interface SlotGroupFormProps {
   offeringId?: string;
@@ -21,16 +22,16 @@ interface SlotGroupFormProps {
 }
 
 const DEFAULT_SLOT_TIMES = [
-  { label: "1st Slot (08:15 - 09:45)", start: "08:15", end: "09:45" },
-  { label: "2nd Slot (10:00 - 11:30)", start: "10:00", end: "11:30" },
-  { label: "3rd Slot (11:45 - 13:15)", start: "11:45", end: "13:15" },
-  { label: "4th Slot (13:30 - 15:00)", start: "13:30", end: "15:00" },
-  { label: "4th Slot Alt (13:45 - 15:15)", start: "13:45", end: "15:15" },
-  { label: "5th Slot (15:15 - 16:45)", start: "15:15", end: "16:45" },
-  { label: "5th Slot Alt (15:45 - 17:15)", start: "15:45", end: "17:15" },
-  { label: "6th Slot (17:30 - 19:00)", start: "17:30", end: "19:00" },
-  { label: "7th Slot (19:15 - 20:45)", start: "19:15", end: "20:45" },
-  { label: "8th Slot (21:00 - 22:30)", start: "21:00", end: "22:30" },
+  { label: `1st Slot (${formatClockRange("08:15", "09:45")})`, start: "08:15", end: "09:45" },
+  { label: `2nd Slot (${formatClockRange("10:00", "11:30")})`, start: "10:00", end: "11:30" },
+  { label: `3rd Slot (${formatClockRange("11:45", "13:15")})`, start: "11:45", end: "13:15" },
+  { label: `4th Slot (${formatClockRange("13:30", "15:00")})`, start: "13:30", end: "15:00" },
+  { label: `4th Slot Alt (${formatClockRange("13:45", "15:15")})`, start: "13:45", end: "15:15" },
+  { label: `5th Slot (${formatClockRange("15:15", "16:45")})`, start: "15:15", end: "16:45" },
+  { label: `5th Slot Alt (${formatClockRange("15:45", "17:15")})`, start: "15:45", end: "17:15" },
+  { label: `6th Slot (${formatClockRange("17:30", "19:00")})`, start: "17:30", end: "19:00" },
+  { label: `7th Slot (${formatClockRange("19:15", "20:45")})`, start: "19:15", end: "20:45" },
+  { label: `8th Slot (${formatClockRange("21:00", "22:30")})`, start: "21:00", end: "22:30" },
 ];
 
 const DAYS: Day[] = [
@@ -68,7 +69,7 @@ export function SlotGroupForm({
     ) {
       return [
         {
-          label: `Current (${slot.startTime} - ${slot.endTime})`,
+          label: `Current (${formatClockRange(slot.startTime, slot.endTime)})`,
           start: slot.startTime,
           end: slot.endTime,
         },

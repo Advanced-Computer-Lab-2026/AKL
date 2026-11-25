@@ -9,6 +9,7 @@ import {
   CalendarRange,
   ClipboardList,
   ClockPlus,
+  FileCheck,
   FileMinus,
   FileText,
   GraduationCap,
@@ -25,9 +26,9 @@ import {
 
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
 import {
+  COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
-  COORDINATOR_FINANCE_PATH,
   ADMIN_FINANCE_PATH,
   ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
@@ -124,6 +125,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       icon: ClipboardList,
       children: [
         { label: "Course Removal", to: "/coordinator/removal-requests", icon: FileMinus },
+        { label: "Exit Exams", to: COORDINATOR_EXIT_EXAMS_PATH, icon: FileCheck },
         { label: "Extra Hours", to: COORDINATOR_EXTRA_HOURS_ROUTE, icon: ClockPlus },
         { label: "Slot Changes", to: slotChangesPath("COORDINATOR"), icon: Replace },
       ],

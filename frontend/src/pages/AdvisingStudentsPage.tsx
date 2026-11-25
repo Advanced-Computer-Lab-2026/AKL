@@ -32,10 +32,6 @@ const PARAM: Record<keyof AdvisingFilterValues, string> = {
 
 const FILTER_KEYS = Object.keys(PARAM) as Array<keyof AdvisingFilterValues>;
 
-interface ListChanges extends Partial<AdvisingFilterValues> {
-  page?: number;
-}
-
 /**
  * Filters, search and page live in the URL (?advisor=me&major=CS&q=ali&page=2).
  * Changing any filter or the search goes back to page 1.

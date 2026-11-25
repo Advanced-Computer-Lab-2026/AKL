@@ -173,6 +173,16 @@ function ScheduleBody({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
+      {/* Assigning is an action, so it sits above the schedule. */}
+      {canAssign && !isAdvising && state.status !== "loading" && (
+        <AssignTemplateForm
+          studentId={studentId}
+          major={major}
+          semester={semester}
+          isReassign={schedule !== null}
+          onAssigned={reload}
+        />
+      )}
       {/* No schedule yet, so there's no card to hold the button. */}
       {!schedule && editActions && (
         <div className="flex flex-wrap justify-end gap-2">{editActions}</div>
@@ -233,15 +243,6 @@ function ScheduleBody({
 
       {canReopen && (
         <ReopenScheduleForm studentId={studentId} onReopened={refresh} />
-      )}
-
-      {canAssign && !isAdvising && state.status !== "loading" && (
-        <AssignTemplateForm
-          studentId={studentId}
-          major={major}
-          semester={semester}
-          onAssigned={reload}
-        />
       )}
     </div>
   );

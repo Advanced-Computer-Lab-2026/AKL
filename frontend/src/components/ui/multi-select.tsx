@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,

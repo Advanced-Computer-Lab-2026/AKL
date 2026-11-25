@@ -2,16 +2,7 @@ import { DiamondMark } from "@/components/DiamondMark";
 
 import { HISTORY_ACTION_LABEL } from "../labels";
 import type { ExtraHoursRequestRow, HistoryEntry } from "../types";
-
-/** "16 Nov 2026, 15:02" */
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+import { formatDateTime } from "@/lib/dateTime";
 
 /** A readable name for an entry, e.g. "Paid from the wallet". */
 function entryLabel(entry: HistoryEntry, request: ExtraHoursRequestRow) {

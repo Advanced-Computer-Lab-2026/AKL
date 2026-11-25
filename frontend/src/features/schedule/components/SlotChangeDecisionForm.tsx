@@ -4,6 +4,7 @@ import { TextAreaField } from "@/components/TextAreaField";
 import { Button } from "@/components/ui/button";
 import type { OfferingOption, ScheduleView, SlotChangeRequest } from "../types";
 import { DAY_LABEL, slotsOverlap } from "../utils";
+import { formatClockRange } from "@/lib/dateTime";
 
 interface SlotChangeDecisionFormProps {
   request: SlotChangeRequest;
@@ -124,7 +125,7 @@ export function SlotChangeDecisionForm({
                 disabled={!!slot.unavailable}
               >
                 Group {slot.groupNumber} · {DAY_LABEL[slot.day]}{" "}
-                {slot.startTime}–{slot.endTime} · {slot.room} ·{" "}
+                {formatClockRange(slot.startTime, slot.endTime)} · {slot.room} ·{" "}
                 {slot.unavailable || `${slot.remaining} seats free`}
               </option>
             ))}
@@ -142,8 +143,9 @@ export function SlotChangeDecisionForm({
                 {proposed.groupNumber}
               </p>
               <p className="mt-1">
-                {DAY_LABEL[proposed.day]} {proposed.startTime}–
-                {proposed.endTime} · {proposed.room}
+                {DAY_LABEL[proposed.day]}{" "}
+                {formatClockRange(proposed.startTime, proposed.endTime)} ·{" "}
+                {proposed.room}
               </p>
               <p className="mt-2 text-muted-foreground">
                 Only this {request.componentType.toLowerCase()} changes. The

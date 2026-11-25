@@ -1,5 +1,3 @@
-import type * as React from "react";
-
 import { MultiSelect, type MultiSelectProps } from "@/components/ui/multi-select";
 import { cn } from "@/lib/utils";
 

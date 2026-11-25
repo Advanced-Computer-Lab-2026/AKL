@@ -21,6 +21,7 @@ const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
   "academic-history": "Academic history",
   transcript: "Transcript",
   "mandatory-courses": "Mandatory courses",
+  "exit-exam": "Exit exam",
   preferences: "Preferences",
   "extra-hours": "Extra hours",
 };
@@ -38,7 +39,7 @@ interface StudentTabsProps {
 
 /**
  * Details and Schedule for every student; for advising students, one tab each
- * for Academic history, Transcript, Mandatory courses and Preferences, and only
+ * for Academic history, Transcript, Mandatory courses, Exit exam, Preferences and Extra hours, and only
  * for the roles allowed to read them (not the administrator).
  */
 function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {

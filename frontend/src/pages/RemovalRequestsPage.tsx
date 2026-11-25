@@ -21,6 +21,7 @@ import {
 import type { RemovalRequestRow } from "@/features/academic-history";
 import { getAdvisorOptions } from "@/features/advisor-management";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
+import { formatDate } from "@/lib/dateTime";
 
 /** Coordinator: search, filter and decide this term's mandatory-course removal requests. */
 export function RemovalRequestsPage() {
@@ -125,7 +126,7 @@ export function RemovalRequestsPage() {
     {
       key: "submitted",
       header: "Submitted",
-      cell: (request) => new Date(request.createdAt).toLocaleDateString(),
+      cell: (request) => formatDate(request.createdAt),
     },
     {
       key: "actions",

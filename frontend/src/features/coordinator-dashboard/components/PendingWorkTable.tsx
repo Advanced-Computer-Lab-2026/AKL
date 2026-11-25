@@ -9,6 +9,7 @@ import {
   WORKFLOW_STATUS_META,
 } from "../labels";
 import type { PendingWorkStudentRow } from "../types";
+import { formatShortDate } from "@/lib/dateTime";
 
 interface PendingWorkTableProps {
   students: readonly PendingWorkStudentRow[];
@@ -175,10 +176,7 @@ export function PendingWorkTable({
       className: "text-right tabular-nums text-xs text-muted-foreground",
       cell: (row) =>
         row.statusUpdatedAt
-          ? new Date(row.statusUpdatedAt).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-            })
+          ? formatShortDate(row.statusUpdatedAt)
           : "—",
     },
     {

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 import type { ScheduleView } from "../types";
 import { courseSlot, SLOT_BAR_CLASS, todayKey } from "../utils";
+import { formatClockRange } from "@/lib/dateTime";
 
 interface TodayCardProps {
   schedule: ScheduleView;
@@ -35,7 +36,8 @@ export function TodayCard({ schedule }: TodayCardProps) {
                   {session.courseCode} · {session.courseName}
                 </span>
                 <span className="text-[13px] text-muted-foreground">
-                  {session.startTime}–{session.endTime} · {session.room}
+                  {formatClockRange(session.startTime, session.endTime)} ·{" "}
+                  {session.room}
                 </span>
               </span>
             </li>

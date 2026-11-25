@@ -1,16 +1,15 @@
-import { cn } from "@/lib/utils";
 import { Pagination } from "@/components/Pagination";
 import { useClientPagination } from "@/hooks/useClientPagination";
 
 import {
   GRADE_LABEL,
-  STATUS_LABEL,
   formatTerm,
   sumCreditHours,
 } from "../labels";
 import type { CompletedCourse } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseTable, type CourseColumn } from "./CourseTable";
+import { CourseStatusPill } from "./CourseStatusPill";
 
 const COLUMNS: CourseColumn<CompletedCourse>[] = [
   { header: "Course", cell: (course) => <CourseName {...course} /> },
@@ -22,18 +21,7 @@ const COLUMNS: CourseColumn<CompletedCourse>[] = [
   },
   {
     header: "Status",
-    cell: ({ status }) => (
-      <span
-        className={cn(
-          "rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
-          status === "PASSED"
-            ? "bg-pill text-pill-foreground"
-            : "bg-pill-urgent text-pill-urgent-foreground",
-        )}
-      >
-        {STATUS_LABEL[status]}
-      </span>
-    ),
+    cell: ({ status }) => <CourseStatusPill status={status} />,
   },
   {
     header: "Credit hours",

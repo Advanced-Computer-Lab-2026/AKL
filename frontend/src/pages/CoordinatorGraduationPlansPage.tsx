@@ -24,15 +24,9 @@ import { PlanStatusPill } from "@/features/graduation-plans/components/PlanStatu
 import { useApiResource } from "@/hooks/useApiResource";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { graduationPlanReviewPath } from "@/lib/routes";
+import { formatDate as formatDay } from "@/lib/dateTime";
 
-const formatDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+const formatDate = (iso: string | null) => (iso ? formatDay(iso) : "—");
 
 /** The list's columns; what matched the search is highlighted, as in the other lists. */
 const columnsFor = (
@@ -221,17 +215,28 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
  * status, advisor and submission date. Drafts stay private to their advisor.
  */
 export function CoordinatorGraduationPlansPage() {
-  const [searchParams] = useSearchParams();
-  const [search, setSearch] = React.useState(() =>
-    (searchParams.get("q") ?? "").trim(),
-  );
-  const [values, setValues] = React.useState<PlanFilters>(() => ({
-    ...NO_FILTERS,
-    status: (searchParams.get("status") ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-  }));
+  // Search and filters live in the URL, so coming back from a plan keeps them.
+  const [params, setParams] = useSearchParams();
+  const list = (key: string) =>
+    params.get(key)?.split(",").filter(Boolean) ?? [];
+  const search = params.get("q") ?? "";
+  const values: PlanFilters = {
+    status: list("status"),
+    advisor: list("advisor"),
+    submittedFrom: params.get("submittedFrom") ?? "",
+    submittedTo: params.get("submittedTo") ?? "",
+  };
+  const save = (nextSearch: string, next: PlanFilters) => {
+    const query = new URLSearchParams();
+    if (nextSearch) query.set("q", nextSearch);
+    if (next.status.length > 0) query.set("status", next.status.join(","));
+    if (next.advisor.length > 0) query.set("advisor", next.advisor.join(","));
+    if (next.submittedFrom) query.set("submittedFrom", next.submittedFrom);
+    if (next.submittedTo) query.set("submittedTo", next.submittedTo);
+    setParams(query, { replace: true });
+  };
+  const setSearch = (value: string) => save(value, values);
+  const setValues = (next: PlanFilters) => save(search, next);
   const advisors = useApiResource(getAdvisorOptions);
   const isBadRange =
     values.submittedFrom !== "" &&
@@ -253,13 +258,13 @@ export function CoordinatorGraduationPlansPage() {
     (values.submittedTo ? 1 : 0);
 
   const change = <K extends keyof PlanFilters>(key: K, value: PlanFilters[K]) =>
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues({ ...values, [key]: value });
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Graduation Plans"
-        description="Plans advisors submitted for students finishing within one year."
+        description="Graduation plans advisors submitted for their advising students."
       />
       <SearchFilterBar
         searchValue={search}

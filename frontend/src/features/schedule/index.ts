@@ -75,3 +75,4 @@ export {
   filterTemplates,
   type TemplateFilters,
 } from "./templateFilters";
+export { ChangeTutorialButton } from "./components/ChangeTutorialButton";

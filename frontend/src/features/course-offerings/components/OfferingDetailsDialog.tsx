@@ -13,6 +13,7 @@ import { fetchCourseOffering } from "../api";
 import { getCourseHours } from "../curriculumHours";
 import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
 import type { CourseOffering, SlotGroup } from "../types";
+import { formatClockRange } from "@/lib/dateTime";
 
 interface OfferingDetailsDialogProps {
   offering: CourseOffering | null;
@@ -174,7 +175,7 @@ export function OfferingDetailsDialog({
                           {DAY_LABEL[s.day] || s.day}
                         </td>
                         <td className="p-2 font-mono">
-                          {s.startTime} - {s.endTime}
+                          {formatClockRange(s.startTime, s.endTime)}
                         </td>
                         <td className="p-2 font-mono">{s.room}</td>
                         <td className="p-2 text-right">

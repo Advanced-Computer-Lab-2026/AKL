@@ -55,7 +55,7 @@ export function RemovalCell({
 
   if (request?.status === "PENDING") {
     return (
-      <div className="flex flex-col items-start gap-2">
+      <div className="flex flex-col items-start gap-2 md:items-center">
         <span className="text-sm">
           Removal pending: {REMOVAL_REASON_LABEL[request.reason]}
         </span>
@@ -83,7 +83,7 @@ export function RemovalCell({
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 md:items-center">
       {request?.status === "REJECTED" && (
         <span className="text-sm text-muted-foreground">
           Last request rejected
@@ -91,10 +91,11 @@ export function RemovalCell({
       )}
       {user?.role === "ADVISOR" && canRequest && (
         <>
-          <Button size="sm" variant="outline" onClick={() => setIsOpen(true)}>
+          <Button size="lg" onClick={() => setIsOpen(true)}>
             {request?.status === "REJECTED"
               ? "Resubmit request"
               : "Request removal"}
+            <span className="sr-only"> for {course.courseCode}</span>
           </Button>
           <RemovalRequestDialog
             key={course.courseId}

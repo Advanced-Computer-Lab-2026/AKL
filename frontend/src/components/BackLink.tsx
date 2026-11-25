@@ -2,6 +2,7 @@ import type * as React from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { TransitionLink } from "@/components/TransitionLink";
+import { withRememberedQuery } from "@/lib/listMemory";
 
 const CLASS =
   "inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground";
@@ -21,7 +22,8 @@ export function BackLink({ to, onClick, children = "Back" }: BackLinkProps) {
     </>
   );
   return to ? (
-    <TransitionLink to={to} className={CLASS}>
+    // Back to a list returns to it as it was left: same search and filters.
+    <TransitionLink to={withRememberedQuery(to)} className={CLASS}>
       {content}
     </TransitionLink>
   ) : (

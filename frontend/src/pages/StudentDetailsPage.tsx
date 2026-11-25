@@ -19,6 +19,7 @@ import {
 } from "@/features/student-directory/labels";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
+import { formatDateTime } from "@/lib/dateTime";
 
 type State =
   | { status: "loading" }
@@ -186,9 +187,7 @@ export function StudentDetailsPage() {
               </DetailTile>
               <DetailTile label="Last updated">
                 {state.student.studentProfile.lastUpdatedAt
-                  ? new Date(
-                      state.student.studentProfile.lastUpdatedAt,
-                    ).toLocaleString()
+                  ? formatDateTime(state.student.studentProfile.lastUpdatedAt)
                   : "Not updated"}
               </DetailTile>
             </dl>

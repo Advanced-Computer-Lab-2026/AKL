@@ -138,11 +138,6 @@ export function CourseOfferingsPage() {
   const { pageItems, meta, setPage, setPageSize, resetPage } =
     useClientPagination(filteredOfferings);
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
-    resetPage();
-  };
-
   const selectedTerm = terms.find((t) => t.id === selectedTermId);
 
   return (

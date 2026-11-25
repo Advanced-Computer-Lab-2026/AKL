@@ -15,16 +15,10 @@ import { downloadSettlementPdf, getDetail } from "../api";
 import { SETTLEMENT_OPTION_LABEL } from "../labels";
 import { formatEgp } from "../requestRules";
 import type { Settlement } from "../types";
+import { formatDate as formatDay } from "@/lib/dateTime";
 
-/** "16 Nov 2026" */
-const formatDate = (iso: string | undefined) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+/** "Today", "Yesterday" or "12 Nov 2026"; a dash when there is none. */
+const formatDate = (iso: string | undefined) => (iso ? formatDay(iso) : "—");
 
 function Field({
   label,

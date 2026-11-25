@@ -10,6 +10,7 @@ import {
   toHours,
 } from "../utils";
 import { resolvePdfColors, type PdfColors, type Rgb } from "./resolveColors";
+import { formatClockRange } from "@/lib/dateTime";
 
 // A4 landscape, in millimetres.
 const PAGE = { width: 297, height: 210, margin: 14 };
@@ -159,7 +160,7 @@ function drawTimetable(
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       const type = session.type[0] + session.type.slice(1).toLowerCase();
-      const time = `${session.startTime} – ${session.endTime}`;
+      const time = formatClockRange(session.startTime, session.endTime);
       const lines = [
         ...(height > 18 ? fitLines(doc, session.courseName, textWidth, 2) : []),
         `${type} · ${session.room}`,

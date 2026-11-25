@@ -14,6 +14,7 @@ import {
 } from "@/lib/navigation";
 import type { SidebarMode } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import { withRememberedQuery } from "@/lib/listMemory";
 
 export type { SidebarMode };
 
@@ -64,7 +65,8 @@ function NavEntry({
   );
   return item.to ? (
     <NavLink
-      to={item.to}
+      // Back to the section's list as it was left (search and filters), while still in it.
+      to={withRememberedQuery(item.to)}
       end={isHomeRoute(item.to)}
       title={item.label}
       className={({ isActive }) =>

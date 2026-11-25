@@ -14,6 +14,7 @@ export type StudentRecordPage =
   | "transcript"
   | "preferences"
   | "mandatory-courses"
+  | "exit-exam"
   | "extra-hours";
 
 /** Route pattern, for <Route path>. */
@@ -54,6 +55,8 @@ export function graduationPlanEditorPath(studentId: string) {
 
 /** The coordinator's submitted graduation plans (Reqs 110-112). */
 export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
+/** The coordinator's exit-exam requests (Req 109). */
+export const COORDINATOR_EXIT_EXAMS_PATH = `${ROLE_HOME.COORDINATOR}/exit-exams`;
 export const COORDINATOR_SCHEDULE_HISTORY_PATH = `${ROLE_HOME.COORDINATOR}/schedule-history`;
 export const COORDINATOR_FINANCE_PATH = `${ROLE_HOME.COORDINATOR}/finance`;
 export const COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH = `${COORDINATOR_FINANCE_PATH}/extra-hours-financial-records`;
@@ -141,6 +144,7 @@ export const STUDENT_RECORD_PAGES: readonly StudentRecordPage[] = [
   "academic-history",
   "transcript",
   "mandatory-courses",
+  "exit-exam",
   "preferences",
   "extra-hours",
 ];

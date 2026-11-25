@@ -23,6 +23,8 @@
     --color-failed-foreground: var(--failed-foreground);
     --color-passed: var(--passed);
     --color-passed-foreground: var(--passed-foreground);
+    --color-unattended: var(--unattended);
+    --color-unattended-foreground: var(--unattended-foreground);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
     --font-heading: 'Fraunces Variable', Georgia, serif;
@@ -109,9 +111,11 @@
 
 /*
  * Jadwal extended colour tokens (--jd-*): the brand palette plus extended hues.
- * NOT USED ANYWHERE YET. They are defined here so they are ready when a page
- * needs one; nothing in the app, the theme mapping above or the palettes below
- * reads them, and the --brand-* colours above are unchanged.
+ * The MAIN palette is the --brand-* colours above (sage, tan, espresso, cream)
+ * and is unchanged. The extended hues are for what the main palette can't tell
+ * apart: the login schedule blocks and status colours (e.g. a plan's Published
+ * pill). They are kept earthy and muted so they sit with the main palette:
+ * eucalyptus (info), stone, clay, and an apricot that leans brown.
  * Tones per hue: wash=50 tint=100 block=200 mark=500 solid=600 deep=700.
  * Rules: Espresso text on tint/block; cream text on solid; mark is for icons,
  * borders, dots only.
@@ -152,17 +156,17 @@
     --jd-sage-900: #1C2304;
     --jd-sage-950: #0B0F01;
     /* apricot */
-    --jd-apricot-50: #FFEEE2;
-    --jd-apricot-100: #F3D0B5;
-    --jd-apricot-200: #EAB081;
-    --jd-apricot-300: #DA9254;
-    --jd-apricot-400: #C4772F;
-    --jd-apricot-500: #A95F0A;
-    --jd-apricot-600: #8A4B02;
-    --jd-apricot-700: #6B3900;
-    --jd-apricot-800: #4E2800;
-    --jd-apricot-900: #321800;
-    --jd-apricot-950: #190900;
+    --jd-apricot-50: #FBEFE5;
+    --jd-apricot-100: #ECD2BC;
+    --jd-apricot-200: #E0B48F;
+    --jd-apricot-300: #C48E5F;
+    --jd-apricot-400: #AE7540;
+    --jd-apricot-500: #945D27;
+    --jd-apricot-600: #805123;
+    --jd-apricot-700: #633E19;
+    --jd-apricot-800: #482C10;
+    --jd-apricot-900: #2E1A07;
+    --jd-apricot-950: #170A02;
     /* brick */
     --jd-brick-50: #FFEDEA;
     --jd-brick-100: #F9CBC3;
@@ -199,42 +203,42 @@
     --jd-teal-800: #083B39;
     --jd-teal-900: #042523;
     --jd-teal-950: #011110;
-    /* lake */
-    --jd-lake-50: #E7F4FF;
-    --jd-lake-100: #C2DBF0;
-    --jd-lake-200: #99C3E6;
-    --jd-lake-300: #75ABD6;
-    --jd-lake-400: #5893C0;
-    --jd-lake-500: #3F7AA6;
-    --jd-lake-600: #2D6389;
-    --jd-lake-700: #204C6B;
-    --jd-lake-800: #15364E;
-    --jd-lake-900: #0B2132;
-    --jd-lake-950: #030F19;
-    /* iris */
-    --jd-iris-50: #F2F0FF;
-    --jd-iris-100: #D7D3F1;
-    --jd-iris-200: #BEB6E8;
-    --jd-iris-300: #A59AD9;
-    --jd-iris-400: #8D81C3;
-    --jd-iris-500: #7669A9;
-    --jd-iris-600: #5F538C;
-    --jd-iris-700: #493F6D;
-    --jd-iris-800: #342D4F;
-    --jd-iris-900: #201B33;
-    --jd-iris-950: #0E0A1A;
-    /* plum */
-    --jd-plum-50: #FEECF4;
-    --jd-plum-100: #EECDDB;
-    --jd-plum-200: #E2ACC4;
-    --jd-plum-300: #D08DAD;
-    --jd-plum-400: #B97394;
-    --jd-plum-500: #9F5B7D;
-    --jd-plum-600: #834765;
-    --jd-plum-700: #66354D;
-    --jd-plum-800: #4A2537;
-    --jd-plum-900: #2F1622;
-    --jd-plum-950: #17070F;
+    /* eucalyptus */
+    --jd-eucalyptus-50: #EBF4F2;
+    --jd-eucalyptus-100: #CADCD7;
+    --jd-eucalyptus-200: #A7C5BD;
+    --jd-eucalyptus-300: #87AEA4;
+    --jd-eucalyptus-400: #6D968C;
+    --jd-eucalyptus-500: #557E74;
+    --jd-eucalyptus-600: #42665E;
+    --jd-eucalyptus-700: #314F48;
+    --jd-eucalyptus-800: #223833;
+    --jd-eucalyptus-900: #13231F;
+    --jd-eucalyptus-950: #07100E;
+    /* stone */
+    --jd-stone-50: #EFF2F5;
+    --jd-stone-100: #D2D8DC;
+    --jd-stone-200: #B5BFC6;
+    --jd-stone-300: #9BA6AF;
+    --jd-stone-400: #828E98;
+    --jd-stone-500: #6A767F;
+    --jd-stone-600: #555F67;
+    --jd-stone-700: #414950;
+    --jd-stone-800: #2D3439;
+    --jd-stone-900: #1B2023;
+    --jd-stone-950: #0B0E10;
+    /* clay */
+    --jd-clay-50: #FAEFEC;
+    --jd-clay-100: #E6D2CC;
+    --jd-clay-200: #D6B5AB;
+    --jd-clay-300: #C29A8E;
+    --jd-clay-400: #AB8174;
+    --jd-clay-500: #92695C;
+    --jd-clay-600: #775449;
+    --jd-clay-700: #5D4037;
+    --jd-clay-800: #432D26;
+    --jd-clay-900: #2A1B16;
+    --jd-clay-950: #140B08;
     /* tan & bark */
     --jd-bark-50: #F0EAD2;
     --jd-bark-100: #E1D7BC;
@@ -279,24 +283,24 @@
     --jd-teal-mark: var(--jd-teal-500);
     --jd-teal-solid: var(--jd-teal-600);
     --jd-teal-deep: var(--jd-teal-700);
-    --jd-lake-wash: var(--jd-lake-50);
-    --jd-lake-tint: var(--jd-lake-100);
-    --jd-lake-block: var(--jd-lake-200);
-    --jd-lake-mark: var(--jd-lake-500);
-    --jd-lake-solid: var(--jd-lake-600);
-    --jd-lake-deep: var(--jd-lake-700);
-    --jd-iris-wash: var(--jd-iris-50);
-    --jd-iris-tint: var(--jd-iris-100);
-    --jd-iris-block: var(--jd-iris-200);
-    --jd-iris-mark: var(--jd-iris-500);
-    --jd-iris-solid: var(--jd-iris-600);
-    --jd-iris-deep: var(--jd-iris-700);
-    --jd-plum-wash: var(--jd-plum-50);
-    --jd-plum-tint: var(--jd-plum-100);
-    --jd-plum-block: var(--jd-plum-200);
-    --jd-plum-mark: var(--jd-plum-500);
-    --jd-plum-solid: var(--jd-plum-600);
-    --jd-plum-deep: var(--jd-plum-700);
+    --jd-eucalyptus-wash: var(--jd-eucalyptus-50);
+    --jd-eucalyptus-tint: var(--jd-eucalyptus-100);
+    --jd-eucalyptus-block: var(--jd-eucalyptus-200);
+    --jd-eucalyptus-mark: var(--jd-eucalyptus-500);
+    --jd-eucalyptus-solid: var(--jd-eucalyptus-600);
+    --jd-eucalyptus-deep: var(--jd-eucalyptus-700);
+    --jd-stone-wash: var(--jd-stone-50);
+    --jd-stone-tint: var(--jd-stone-100);
+    --jd-stone-block: var(--jd-stone-200);
+    --jd-stone-mark: var(--jd-stone-500);
+    --jd-stone-solid: var(--jd-stone-600);
+    --jd-stone-deep: var(--jd-stone-700);
+    --jd-clay-wash: var(--jd-clay-50);
+    --jd-clay-tint: var(--jd-clay-100);
+    --jd-clay-block: var(--jd-clay-200);
+    --jd-clay-mark: var(--jd-clay-500);
+    --jd-clay-solid: var(--jd-clay-600);
+    --jd-clay-deep: var(--jd-clay-700);
 
     /* semantic roles */
     --jd-success-wash: var(--jd-sage-wash);
@@ -323,12 +327,12 @@
     --jd-pending-mark: var(--jd-brick-mark);
     --jd-pending-solid: var(--jd-brick-solid);
     --jd-pending-deep: var(--jd-brick-deep);
-    --jd-info-wash: var(--jd-lake-wash);
-    --jd-info-tint: var(--jd-lake-tint);
-    --jd-info-block: var(--jd-lake-block);
-    --jd-info-mark: var(--jd-lake-mark);
-    --jd-info-solid: var(--jd-lake-solid);
-    --jd-info-deep: var(--jd-lake-deep);
+    --jd-info-wash: var(--jd-eucalyptus-wash);
+    --jd-info-tint: var(--jd-eucalyptus-tint);
+    --jd-info-block: var(--jd-eucalyptus-block);
+    --jd-info-mark: var(--jd-eucalyptus-mark);
+    --jd-info-solid: var(--jd-eucalyptus-solid);
+    --jd-info-deep: var(--jd-eucalyptus-deep);
     --jd-draft-wash: var(--jd-honey-wash);
     --jd-draft-tint: var(--jd-honey-tint);
     --jd-draft-block: var(--jd-honey-block);
@@ -394,6 +398,9 @@
     /* Passed results: soft green here, the brand sage in dark mode. */
     --passed: var(--brand-pale-sage);
     --passed-foreground: var(--brand-espresso);
+    /* An unattended course (dropped for attendance): orange, apart from failed (red). */
+    --unattended: var(--jd-apricot-100);
+    --unattended-foreground: var(--jd-apricot-900);
     /* Success actions, e.g. "Pay now": the brand's sage in every palette. */
     --success: var(--brand-sage);
     --success-foreground: var(--brand-espresso);
@@ -451,6 +458,8 @@
     --failed-foreground: var(--brand-espresso);
     --passed: var(--brand-sage);
     --passed-foreground: var(--brand-espresso);
+    --unattended: var(--jd-apricot-300);
+    --unattended-foreground: var(--jd-apricot-900);
     --logo-dot: var(--brand-sage);
     --sidebar-logo-dot: var(--brand-sage);
     --background: var(--brand-espresso);
@@ -744,5 +753,19 @@
   [data-slot="card"] {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+}
+
+/* The sleeping cat's one moment: a slow breath. Still for those who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .cat-breathe {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: cat-breathe 4.5s ease-in-out infinite;
+  }
+}
+@keyframes cat-breathe {
+  50% {
+    transform: scaleY(1.05);
   }
 }

@@ -17,16 +17,9 @@ import { fetchMandatoryCourses, mandatoryCoursesPath } from "../api";
 import { GRADE_LABEL, SEASON_LABEL, STATUS_LABEL, formatTerm } from "../labels";
 import type { CourseAttempt, MandatoryCourse } from "../types";
 import { CourseName } from "./CourseName";
+import { CourseStatusPill } from "./CourseStatusPill";
 import { PrerequisiteList } from "./PrerequisiteList";
 import { RemovalCell } from "./RemovalCell";
-
-function StatusTag({ status }: { status: MandatoryCourse["latestStatus"] }) {
-  return (
-    <span className="inline-flex rounded-full bg-pill-urgent px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-pill-urgent-foreground">
-      {STATUS_LABEL[status]}
-    </span>
-  );
-}
 
 /** "Winter 2025–2026: Failed (F)" for each attempt, oldest first. */
 function AttemptList({ attempts }: { attempts: CourseAttempt[] }) {
@@ -54,13 +47,14 @@ const BASE_COLUMNS: readonly DataTableColumn<MandatoryCourse>[] = [
     key: "course",
     header: "Course",
     isRowHeader: true,
+    className: "min-w-52",
     cell: (course) => <CourseName {...course} />,
   },
   {
     key: "status",
     header: "Latest result",
     isCardAside: true,
-    cell: (course) => <StatusTag status={course.latestStatus} />,
+    cell: (course) => <CourseStatusPill status={course.latestStatus} />,
   },
   {
     key: "credits",
@@ -132,7 +126,10 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
     ...BASE_COLUMNS,
     {
       key: "removal",
+      // Announced to screen readers; the row action needs no visible heading, as in the other tables.
       header: "Removal",
+      isHeaderHidden: true,
+      className: "w-56 text-center",
       cell: (course: MandatoryCourse) => (
         <RemovalCell
           studentId={studentId}

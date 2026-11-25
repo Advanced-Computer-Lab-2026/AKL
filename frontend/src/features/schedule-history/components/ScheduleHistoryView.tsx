@@ -12,7 +12,6 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { MultiSelectField } from "@/components/MultiSelectField";
-import { SelectField } from "@/components/SelectField";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -56,7 +55,8 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
       to: filters.to,
       page: String(page),
       limit: String(pageSize),
-    }).filter(([, value]) => value),
+    }).filter(([, value]) => value)
+    .map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : value]),
   );
   if (studentId) params.set("studentId", studentId);
   const resource = useApiResource(fetchScheduleHistory, `?${params}`);
@@ -66,7 +66,8 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
       action: filters.action,
       from: filters.from,
       to: filters.to,
-    }).filter(([, value]) => value),
+    }).filter(([, value]) => value)
+    .map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : value]),
   );
   if (studentId) exportParams.set("studentId", studentId);
   const exportQueryString = exportParams.toString();

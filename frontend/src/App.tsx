@@ -23,6 +23,7 @@ import {
   ADVISING_STUDENT_DETAILS_ROUTE,
   COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH,
   COORDINATOR_FINANCE_PATH,
+  COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
   EXTRA_HOURS_REQUEST_ROUTE,
@@ -52,6 +53,7 @@ import { CourseOfferingsPage } from "@/pages/CourseOfferingsPage";
 import { CourseOfferingEditorPage } from "@/pages/CourseOfferingEditorPage";
 import { CoordinatorDashboardPage } from "@/pages/CoordinatorDashboardPage";
 import { CoordinatorGraduationPlansPage } from "@/pages/CoordinatorGraduationPlansPage";
+import { ExitExamRequestsPage } from "@/pages/ExitExamRequestsPage";
 import { ExtraHoursRequestsPage } from "@/pages/ExtraHoursRequestsPage";
 import { ExtraHoursFinancialRecordsPage } from "@/pages/ExtraHoursFinancialRecordsPage";
 import { FinancePage } from "@/pages/FinancePage";
@@ -429,6 +431,10 @@ export function App() {
                 <Route
                   path={GRADUATION_PLAN_REVIEW_ROUTE}
                   element={<GraduationPlanReviewPage />}
+                />
+                <Route
+                  path={COORDINATOR_EXIT_EXAMS_PATH}
+                  element={<ExitExamRequestsPage />}
                 />
                 <Route
                   path="/coordinator/advisors"

@@ -15,6 +15,7 @@ import type {
   TemplateEntry,
 } from "../types";
 import { DAY_LABEL } from "../utils";
+import { formatClockRange } from "@/lib/dateTime";
 
 const PATH = "/schedules/me/change-requests";
 const FIELDS: [keyof TemplateEntry, SlotType, string][] = [
@@ -177,8 +178,8 @@ export function SlotChangeRequestForm({
             </option>
             {targets.map((s) => (
               <option key={String(s.id)} value={String(s.id)}>
-                Group {s.groupNumber} · {DAY_LABEL[s.day]} {s.startTime}–
-                {s.endTime} · {s.room}
+                Group {s.groupNumber} · {DAY_LABEL[s.day]}{" "}
+                {formatClockRange(s.startTime, s.endTime)} · {s.room}
                 {s.remaining <= 0 ? " · Full" : ""}
               </option>
             ))}

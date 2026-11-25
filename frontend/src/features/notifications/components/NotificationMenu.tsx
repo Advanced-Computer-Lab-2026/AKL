@@ -1,5 +1,11 @@
 import { Popover } from "@base-ui/react/popover";
-import { AlertTriangle, Bell, Check, ExternalLink } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  Check,
+  ExternalLink,
+} from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -21,15 +27,13 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "../api";
-import {
-  getNotificationImportance,
-  getNotificationImportanceWeight,
-} from "../labels";
+import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import {
   getNotificationTargetHref,
   sortNotificationsUnreadFirst,
 } from "../utils";
+import { formatShortDate } from "@/lib/dateTime";
 
 export { NOTIFICATIONS_CHANGED };
 const POLL_MS = 60_000;
@@ -266,7 +270,9 @@ export function NotificationMenu({
                         className={cn(
                           "group relative flex flex-col gap-1 py-2.5 hover:bg-muted/40 transition-colors cursor-pointer",
                           "border-l-4 pl-2.5 pr-3 rounded-r-xl",
-                          !n.isRead ? "border-l-primary" : "border-l-transparent",
+                          !n.isRead
+                            ? "border-l-primary"
+                            : "border-l-transparent",
                         )}
                         onClick={() => void handleOpenItem(n)}
                       >
@@ -279,15 +285,17 @@ export function NotificationMenu({
                               <AlertTriangle
                                 className="size-3.5 shrink-0 text-destructive dark:text-red-400"
                                 aria-label="High importance"
-                                title="High importance"
-                              />
+                              >
+                                <title>High importance</title>
+                              </AlertTriangle>
                             )}
                             {importance === "MEDIUM" && (
                               <AlertTriangle
                                 className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
                                 aria-label="Medium importance"
-                                title="Medium importance"
-                              />
+                              >
+                                <title>Medium importance</title>
+                              </AlertTriangle>
                             )}
                           </div>
                           <span className="text-[10px] text-muted-foreground/65 whitespace-nowrap shrink-0 mt-0.5">

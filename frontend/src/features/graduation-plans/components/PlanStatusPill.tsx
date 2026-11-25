@@ -43,8 +43,8 @@ export function PlanStatusPill({
 }) {
   if (state === "SUBMITTED") {
     return (
-      // Published: the palette's lake (info blue), apart from green Accepted and red Rejected.
-      <StatusPill className="bg-[var(--jd-lake-100)] text-[var(--jd-lake-800)] dark:bg-[var(--jd-lake-700)] dark:text-[var(--jd-lake-50)]">
+      // Published: the palette's eucalyptus (info), apart from green Accepted and red Rejected.
+      <StatusPill className="bg-[var(--jd-eucalyptus-100)] text-[var(--jd-eucalyptus-800)] dark:bg-[var(--jd-eucalyptus-700)] dark:text-[var(--jd-eucalyptus-50)]">
         {label ?? LABELS[state]}
       </StatusPill>
     );

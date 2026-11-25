@@ -3,16 +3,10 @@ import type * as React from "react";
 import { SETTLEMENT_OPTION_LABEL } from "../labels";
 import type { Settlement } from "../types";
 import { SettlementDocumentButton } from "./SettlementDocumentButton";
+import { formatDate as formatDay } from "@/lib/dateTime";
 
-/** "16 Nov 2026" */
-const formatDate = (iso: string | undefined) =>
-  iso
-    ? new Date(iso).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+/** "Today", "Yesterday" or "12 Nov 2026"; a dash when there is none. */
+const formatDate = (iso: string | undefined) => (iso ? formatDay(iso) : "—");
 
 /** The end of a long reference is enough here; the receipt has it in full. */
 function ShortReference({ value }: { value: string | undefined }) {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { act, downloadReceipt, getDetail } from "../api";
 import { money, type Detail } from "../types";
+import { formatDateTime } from "@/lib/dateTime";
 interface Props {
   detail: Detail;
   role?: string;
@@ -175,7 +176,7 @@ export function RequestDetails({
       <ol>
         {r.history.map((event, index) => (
           <li key={`${event.at}-${index}`}>
-            {new Date(event.at).toLocaleString()} — {event.action}
+            {formatDateTime(event.at)} — {event.action}
             {event.note ? `: ${event.note}` : ""}
           </li>
         ))}

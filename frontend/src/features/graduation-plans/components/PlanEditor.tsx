@@ -3,27 +3,31 @@ import { Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
-import { Pagination } from "@/components/Pagination";
 import { Button } from "@/components/ui/button";
-import { CourseViewSwitcher } from "@/features/academic-history/components/CourseViewSwitcher";
-import { useClientPagination } from "@/hooks/useClientPagination";
-import { cn } from "@/lib/utils";
 
-import type { PlanAssignment, PlanTerm, StudentGraduationPlan } from "../api";
+import type {
+  PlanDraft,
+  PlanStructure,
+  PlanTermRef,
+  StudentGraduationPlan,
+} from "../api";
 import {
   dropBrokenAssignments,
-  missingPrerequisites,
-  rankInTerm,
+  includedTerms,
+  lastPlannedIndex,
   termHours,
   termKey,
+  termLimits,
   termName,
   toAssignmentMap,
   toAssignments,
-  type AssignmentMap,
 } from "../planRules";
 import { PlanNote } from "./PlanNote";
 import { PlanStatusPill, planStateOf } from "./PlanStatusPill";
-import { TermCourses, type TermRow } from "./TermCourses";
+import { TermHoursBar } from "./TermHoursBar";
+import { TermPanel, rowsFor } from "./TermPanel";
+import { TermTimeline, type TimelineTerm } from "./TermTimeline";
+import { formatDate as formatDay, formatTime } from "@/lib/dateTime";
 
 interface PlanEditorProps {
   data: StudentGraduationPlan;
@@ -31,10 +35,10 @@ interface PlanEditorProps {
   errorMessage: string | null;
   /** When the plan was last saved in this visit (ms). */
   savedAt: number | null;
-  /** Called with every assigned course and its term. */
-  onSave?: (assignments: PlanAssignment[]) => void;
-  /** Asks to submit the plan with these assignments (the page confirms first). */
-  onSubmit?: (assignments: PlanAssignment[]) => void;
+  /** Called with every assigned course and the plan's optional terms. */
+  onSave?: (draft: PlanDraft) => void;
+  /** Asks to submit the plan as it is (the page confirms first). */
+  onSubmit?: (draft: PlanDraft) => void;
   /** Asks to delete the draft (the page confirms first). */
   onDelete?: () => void;
   /**
@@ -42,12 +46,12 @@ interface PlanEditorProps {
    * buttons (Accept, Reject) take the header's action spot.
    */
   reviewActions?: React.ReactNode;
-  /** The term tab shown, kept by the page so a save doesn't jump back to the first term. */
+  /** The term shown, kept by the page so a save doesn't jump back to the first term. */
   selectedTermKey: string | null;
   onSelectTerm: (key: string) => void;
   /**
-   * Draws the page header, with the plan's year in the middle, level with the
-   * student's name, and the draft's actions at the right.
+   * Draws the page header, with the estimated graduation in the middle, level
+   * with the student's name, and the draft's actions at the right.
    */
   renderHeader: (
     center: React.ReactNode,
@@ -56,126 +60,23 @@ interface PlanEditorProps {
 }
 
 const formatDate = (iso: string | null | undefined) =>
-  iso
-    ? new Date(iso).toLocaleDateString([], {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : null;
+  iso ? formatDay(iso) : null;
 
-/** "Allowed: 24 h (standard for semester 9)", with approved extra hours when there are any. */
-function allowedText(term: PlanTerm) {
-  if (term.allowedHours === null) return "No standard allowance defined";
-  return term.extraHours > 0
-    ? `Allowed: ${term.allowedHours} h (${term.standardHours} standard + ${term.extraHours} approved extra)`
-    : `Allowed: ${term.allowedHours} h (standard for semester ${term.semester})`;
-}
+/** "DMET 1001 is" or "5 courses are": a long list of codes would be unreadable in a popup. */
+const unassignedPhrase = (codes: readonly string[]) =>
+  codes.length === 1 ? `${codes[0]} is` : `${codes.length} courses are`;
 
-/** The rows of one term, in order, with what locks each course and its notes. */
-function rowsFor(
-  data: StudentGraduationPlan,
-  index: number,
-  map: AssignmentMap,
-): TermRow[] {
-  const term = data.terms[index];
-  const key = termKey(term);
-  const registered: TermRow[] = term.registered.map((c) => ({
-    kind: "registered",
-    ...c,
-  }));
-  // Summer lists every remaining course not planned in another term; Winter and
-  // Spring keep a course planned elsewhere, locked with where it went.
-  const isSummer = term.season === "SUMMER";
-  const planned = data.courses
-    .filter((course) => course.offeredIn.includes(key))
-    .filter((course) => {
-      const assignedTo = map.get(course.courseId);
-      return !isSummer || assignedTo === undefined || assignedTo === key;
-    })
-    .sort(
-      (a, b) =>
-        rankInTerm(a, term) - rankInTerm(b, term) ||
-        a.courseCode.localeCompare(b.courseCode),
-    )
-    .map((course): TermRow => {
-      const assignedTo = map.get(course.courseId);
-      const elsewhere =
-        assignedTo !== undefined && assignedTo !== key
-          ? data.terms.find((t) => termKey(t) === assignedTo)
-          : undefined;
-      const missing = missingPrerequisites(course, index, map, data.terms);
-      const notes: string[] = [];
-      if (course.history === "FAILED") notes.push("Failed before");
-      if (course.history === "UNATTENDED") {
-        notes.push("Dropped for attendance before");
-      }
-      if (course.isMandatory) notes.push("Mandatory");
-      if (!course.history && course.recommendedSemester === term.semester) {
-        notes.push(`Usually taken in semester ${term.semester}`);
-      }
-      for (const p of course.prerequisites) {
-        if (p.state === "FAILED") {
-          notes.push(`Prerequisite ${p.courseCode} was failed`);
-        }
-        if (p.state === "IN_PROGRESS" && index > 0) {
-          notes.push(`Prerequisite ${p.courseCode} is being taken now`);
-        }
-      }
-      return {
-        kind: "course",
-        course,
-        isChecked: assignedTo === key,
-        lockedBecause: elsewhere
-          ? `Planned in ${termName(elsewhere)}`
-          : missing.length > 0
-            ? `Take ${missing.map((p) => p.courseCode).join(", ")} first`
-            : null,
-        notes,
-      };
-    });
-  return [...registered, ...planned];
-}
-
-interface TermPanelProps {
-  rows: TermRow[];
-  name: string;
-  canEdit: boolean;
-  onToggle: (courseId: string) => void;
-}
-
-/** One term's courses with their own pagination (reset when the term changes). */
-function TermPanel({ rows, name, canEdit, onToggle }: TermPanelProps) {
-  const { pageItems, meta, setPage, setPageSize } = useClientPagination(rows);
-  if (rows.length === 0) {
-    return (
-      <p className="py-6 text-center text-sm text-muted-foreground">
-        None of the student's remaining courses is offered in {name}.
-      </p>
-    );
-  }
-  return (
-    <>
-      <TermCourses
-        rows={pageItems}
-        termName={name}
-        canEdit={canEdit}
-        onToggle={onToggle}
-      />
-      <Pagination
-        meta={meta}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
-      />
-    </>
-  );
-}
+const sameStructure = (a: PlanStructure, b: PlanStructure) =>
+  a.extraTerms === b.extraTerms &&
+  a.summers.length === b.summers.length &&
+  a.summers.every((year) => b.summers.includes(year));
 
 /**
- * Shows the term in progress, fixed to its processed schedule, and assigns the
- * student's remaining courses to the three terms after it, one term at a time.
- * Saving is refused only when a term is above the 34-hour maximum; submitting
- * also needs every remaining course assigned.
+ * The student's graduation plan: the term in progress, fixed to its processed
+ * schedule, and every term after it up to semester 10, with Summers and later
+ * terms added as needed. Remaining courses are assigned one term at a time.
+ * Saving is refused only when a term is above its limit; submitting also needs
+ * the draft saved and every remaining course assigned.
  */
 export function PlanEditor({
   data,
@@ -191,15 +92,11 @@ export function PlanEditor({
   reviewActions,
 }: PlanEditorProps) {
   const isReview = reviewActions !== undefined;
-  const {
-    plan,
-    terms,
-    courses,
-    maxTermHours,
-    scheduleProcessed,
-    scheduleReopened,
-  } = data;
-  const idPrefix = React.useId();
+  const { plan, terms, courses, scheduleProcessed, scheduleReopened } = data;
+  const savedStructure: PlanStructure = {
+    summers: plan?.summers ?? [],
+    extraTerms: plan?.extraTerms ?? 0,
+  };
   const plannedKeys = new Set(terms.filter((t) => !t.isCurrent).map(termKey));
   const courseIds = new Set(courses.map((c) => c.courseId));
   // Only what still fits the plan: a planned term and a remaining course.
@@ -209,18 +106,14 @@ export function PlanEditor({
   const [assignments, setAssignments] = React.useState(() =>
     toAssignmentMap(savedAssignments),
   );
-  const firstPlanned = terms.find((t) => !t.isCurrent) ?? terms[0];
-  const selectedKey =
-    selectedTermKey && terms.some((t) => termKey(t) === selectedTermKey)
-      ? selectedTermKey
-      : termKey(firstPlanned);
-  const [dropped, setDropped] = React.useState<string[]>([]);
+  const [structure, setStructure] = React.useState(savedStructure);
 
   const state = planStateOf(plan);
   const isDraft = plan === null || plan.status === "DRAFT";
   const canEdit = !isReview && scheduleProcessed && isDraft;
   const saved = toAssignmentMap(savedAssignments);
   const hasChanges =
+    !sameStructure(structure, savedStructure) ||
     saved.size !== assignments.size ||
     [...assignments].some(([id, key]) => saved.get(id) !== key);
 
@@ -232,57 +125,129 @@ export function PlanEditor({
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasChanges]);
 
+  const included = includedTerms(terms, structure);
   const hours = terms.map((term) => termHours(term, courses, assignments));
-  const index = Math.max(
-    0,
-    terms.findIndex((term) => termKey(term) === selectedKey),
+  const limits = termLimits(data, hours, included);
+  const last = lastPlannedIndex(hours, included);
+  const firstPlanned = terms.findIndex((_, i) => i > 0 && included[i]);
+  const selectedIndex = terms.findIndex(
+    (t, i) => included[i] && termKey(t) === selectedTermKey,
   );
+  const index =
+    selectedIndex !== -1 ? selectedIndex : Math.max(0, firstPlanned);
   const term = terms[index];
-  const isFixedTerm = term.isCurrent;
-  const selectedHours = hours[index];
-  const limit = term.allowedHours;
-  const isOverMax = selectedHours > maxTermHours;
-  const isOverAllowed = limit !== null && selectedHours > limit;
+  const selectedKey = termKey(term);
 
   const toggle = (courseId: string) => {
     const next = new Map(assignments);
     if (next.get(courseId) === selectedKey) next.delete(courseId);
     else next.set(courseId, selectedKey);
-    setDropped(dropBrokenAssignments(next, courses, terms));
+    const dropped = dropBrokenAssignments(next, courses, terms);
+    if (dropped.length > 0) {
+      toast.warning(
+        `${unassignedPhrase(dropped)} unassigned again, because a prerequisite is no longer in an earlier term.`,
+      );
+    }
     setAssignments(next);
   };
 
-  /** Drops the unsaved changes and goes back to what was last saved. */
+  /** Applies new optional terms, unassigning the courses of any term that left the plan. */
+  const applyStructure = (next: PlanStructure, removed?: PlanTermRef) => {
+    const nowIncluded = includedTerms(terms, next);
+    const keep = new Set(
+      terms.filter((_, i) => nowIncluded[i]).map((t) => termKey(t)),
+    );
+    const map = new Map(assignments);
+    const unassigned: string[] = [];
+    for (const [courseId, key] of map) {
+      if (!keep.has(key)) {
+        map.delete(courseId);
+        const code = courses.find((c) => c.courseId === courseId)?.courseCode;
+        if (code) unassigned.push(code);
+      }
+    }
+    unassigned.push(...dropBrokenAssignments(map, courses, terms));
+    if (removed && unassigned.length > 0) {
+      toast.warning(
+        `${termName(removed)} was removed, so ${unassignedPhrase(unassigned)} unassigned again.`,
+      );
+    }
+    setStructure(next);
+    setAssignments(map);
+  };
+
+  const addSummer = (year: string) => {
+    applyStructure({ ...structure, summers: [...structure.summers, year] });
+    onSelectTerm(`SUMMER ${year}`);
+  };
+
+  const remove = (removed: PlanTermRef) =>
+    applyStructure(
+      removed.season === "SUMMER"
+        ? {
+            ...structure,
+            summers: structure.summers.filter(
+              (y) => y !== removed.academicYear,
+            ),
+          }
+        : { ...structure, extraTerms: structure.extraTerms - 1 },
+      removed,
+    );
+
+  // The next term after semester 10 that can be added, and the last one added.
+  const nextTerm =
+    terms.filter((t) => t.kind === "EXTRA")[structure.extraTerms] ?? null;
+  const addTerm = () => {
+    if (!nextTerm) return;
+    applyStructure({ ...structure, extraTerms: structure.extraTerms + 1 });
+    onSelectTerm(termKey(nextTerm));
+  };
+  const lastExtraIndex = terms.findLastIndex(
+    (t, i) => t.kind === "EXTRA" && included[i],
+  );
+
   const cancel = () => {
     setAssignments(toAssignmentMap(savedAssignments));
-    setDropped([]);
+    setStructure(savedStructure);
   };
 
-  /** The first planned term above 34 hours, which blocks saving and submitting. */
-  const overMaxTerm = () => {
-    const over = terms.findIndex(
-      (t, i) => !t.isCurrent && hours[i] > maxTermHours,
-    );
-    return over === -1 ? null : terms[over];
+  /** The first planned term above its limit, which blocks saving and submitting. */
+  const overLimit = () => {
+    const over = terms.findIndex((_, i) => {
+      const limit = limits[i];
+      return i > 0 && limit !== null && hours[i] > limit;
+    });
+    return over === -1 ? null : over;
   };
+  const draft = (): PlanDraft => ({
+    assignments: toAssignments(assignments, terms),
+    ...structure,
+  });
 
   const save = () => {
-    const over = overMaxTerm();
-    if (over) {
+    const over = overLimit();
+    if (over !== null) {
       toast.error(
-        `Can't save the draft: ${termName(over)} is over the ${maxTermHours}-hour limit.`,
+        `Can't save the draft: ${termName(terms[over])} is over the ${limits[over]}-hour limit.`,
       );
       return;
     }
-    onSave?.(toAssignments(assignments, terms));
+    onSave?.(draft());
   };
 
-  const unassigned = courses.length - assignments.size;
+  // A course an approved exit exam covers needs no term (Reqs 103, 107).
+  const covered = courses.filter((c) => c.hasExitExam).length;
+  const unassigned = courses.length - covered - assignments.size;
   const submit = () => {
-    const over = overMaxTerm();
-    if (over) {
+    // Only the saved draft goes to the coordinator, so changes must be saved first.
+    if (hasChanges) {
+      toast.error("You have unsaved changes. Save the draft, then submit it.");
+      return;
+    }
+    const over = overLimit();
+    if (over !== null) {
       toast.error(
-        `Can't submit: ${termName(over)} is over the ${maxTermHours}-hour limit.`,
+        `Can't submit: ${termName(terms[over])} is over the ${limits[over]}-hour limit.`,
       );
       return;
     }
@@ -292,22 +257,12 @@ export function PlanEditor({
       );
       return;
     }
-    onSubmit?.(toAssignments(assignments, terms));
+    onSubmit?.(draft());
   };
 
-  const savedTime =
-    savedAt === null
-      ? null
-      : new Date(savedAt).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+  const savedTime = savedAt === null ? null : formatTime(savedAt);
   const statusLine = (() => {
-    if (isReview) {
-      const by = plan?.submittedBy ? ` by ${plan.submittedBy.fullName}` : "";
-      return `Submitted ${formatDate(plan?.submittedAt) ?? ""}${by}`.trim();
-    }
-    if (state === "SUBMITTED") {
+    if (isReview || state === "SUBMITTED") {
       const by =
         isReview && plan?.submittedBy ? ` by ${plan.submittedBy.fullName}` : "";
       return `Submitted ${formatDate(plan?.submittedAt) ?? ""}${by}`.trim();
@@ -322,24 +277,42 @@ export function PlanEditor({
       : "Private draft · only you can see it";
   })();
 
-  const views = terms.map((t) => ({
-    id: termKey(t),
-    label: t.isCurrent ? `${termName(t)} (current)` : termName(t),
-    count:
+  // Semester 10, and the Summer right after it, are on time; anything after is a delay.
+  const lastSemester = terms.findLastIndex(
+    (t) => t.kind === "BASE" || t.kind === "CURRENT",
+  );
+  const lastOnTime =
+    terms[lastSemester + 1]?.season === "SUMMER"
+      ? lastSemester + 1
+      : lastSemester;
+  const timeline: TimelineTerm[] = terms.map((t, i) => {
+    const count =
       t.registered.length +
-      [...assignments.values()].filter((key) => key === termKey(t)).length,
-  }));
-  const planned = terms.filter((t) => !t.isCurrent);
-  const share = Math.min(100, (selectedHours / maxTermHours) * 100);
-  const limitMark =
-    limit === null ? null : Math.min(100, (limit / maxTermHours) * 100);
+      [...assignments.values()].filter((key) => key === termKey(t)).length;
+    const limit = limits[i];
+    const overMax = i > 0 && limit !== null && hours[i] > limit;
+    const overAllowed =
+      i > 0 && t.allowedHours !== null && hours[i] > t.allowedHours;
+    return {
+      term: t,
+      isIncluded: included[i],
+      hours: hours[i],
+      count,
+      state: overMax ? "overMax" : overAllowed ? "overAllowed" : "ok",
+      canAddSummer: t.kind === "SUMMER" && included[i - 1] === true,
+      isRemovable: (t.kind === "SUMMER" && included[i]) || i === lastExtraIndex,
+      isDelay: i > lastOnTime,
+    };
+  });
 
   return (
     <div className="flex flex-col gap-5">
       {renderHeader(
         <div className="flex flex-col gap-1.5 xl:items-center">
           <h2 className="font-heading text-xl font-semibold">
-            {termName(planned[0])} – {termName(planned[planned.length - 1])}
+            {last > 0
+              ? `Estimated graduation: ${termName(terms[last])}`
+              : "No courses planned yet"}
           </h2>
           <div className="flex flex-wrap items-center gap-2 xl:justify-center">
             <PlanStatusPill
@@ -426,82 +399,55 @@ export function PlanEditor({
 
       <section
         aria-label="Graduation plan terms"
-        className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+        className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <CourseViewSwitcher
-            label="Terms"
-            views={views}
-            selected={selectedKey}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <TermTimeline
+            items={timeline}
+            selectedKey={selectedKey}
             onSelect={onSelectTerm}
-            idPrefix={idPrefix}
+            canEdit={canEdit}
+            onAddSummer={addSummer}
+            onRemove={remove}
+            nextTerm={nextTerm}
+            onAddTerm={addTerm}
           />
           <p className="text-sm text-muted-foreground tabular-nums">
-            {assignments.size} of {courses.length} remaining courses assigned
+            {assignments.size + covered} of {courses.length} remaining courses
+            assigned
+            {covered > 0 && (
+              <span className="block text-right">
+                including 1 by an approved exit exam
+              </span>
+            )}
           </p>
         </div>
 
         <div
-          id={`${idPrefix}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${idPrefix}-tab-${selectedKey}`}
-          className="flex flex-col gap-4"
+          role="region"
+          aria-label={termName(term)}
+          className="flex flex-col gap-4 border-t border-border pt-5"
         >
-          <div
-            className="flex flex-wrap items-center gap-x-4 gap-y-2"
-            aria-live="polite"
-          >
-            <span className="relative block h-2 w-full max-w-72 min-w-40 flex-1 overflow-hidden rounded-full bg-border">
-              <span
-                className={cn(
-                  "block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none",
-                  isOverAllowed && "bg-[var(--jd-apricot-300)]",
-                  isOverMax && "bg-destructive",
-                )}
-                style={{ width: `${share}%` }}
-              />
-              {limitMark !== null && limitMark < 100 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-0 w-px bg-foreground/40"
-                  style={{ left: `${limitMark}%` }}
-                />
-              )}
-            </span>
-            <span
-              className={cn(
-                "text-sm font-semibold tabular-nums",
-                isOverAllowed && "text-[var(--jd-apricot-500)]",
-                isOverMax && "text-destructive",
-              )}
-            >
-              {selectedHours} of {maxTermHours} h max
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {isFixedTerm
-                ? `${allowedText(term)} · from this term's finalized schedule`
-                : allowedText(term)}
-            </span>
-            {isOverMax && (
-              <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive">
-                Over the {maxTermHours}-hour maximum. The draft can't be saved.
+          <h3 className="font-heading text-lg font-semibold">
+            {termName(term)}
+            {term.isCurrent && (
+              <span className="ml-2 align-middle font-sans text-sm font-normal text-muted-foreground">
+                in progress
               </span>
             )}
-          </div>
-
-          {dropped.length > 0 && (
-            <Alert variant="info">
-              {dropped.join(", ")} {dropped.length === 1 ? "was" : "were"}{" "}
-              unassigned, because a prerequisite is no longer in an earlier
-              term.
-            </Alert>
-          )}
+          </h3>
+          <TermHoursBar
+            term={term}
+            isProbation={data.isProbation}
+            hours={hours[index]}
+            limit={limits[index]}
+          />
 
           <TermPanel
             key={selectedKey}
             rows={rowsFor(data, index, assignments)}
             name={termName(term)}
-            canEdit={canEdit && !isFixedTerm}
+            canEdit={canEdit && !term.isCurrent}
             onToggle={toggle}
           />
         </div>

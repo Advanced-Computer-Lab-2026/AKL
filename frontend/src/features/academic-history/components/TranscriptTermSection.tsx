@@ -1,5 +1,4 @@
 import { SectionCard } from "@/components/SectionCard";
-import { cn } from "@/lib/utils";
 
 import {
   GRADE_LABEL,
@@ -10,6 +9,7 @@ import {
 import type { TranscriptCourse, TranscriptTerm } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseTable, type CourseColumn } from "./CourseTable";
+import { CourseStatusPill } from "./CourseStatusPill";
 
 // Fixed widths so the sittings' separate tables line up.
 const COLUMNS: CourseColumn<TranscriptCourse>[] = [
@@ -36,16 +36,7 @@ const COLUMNS: CourseColumn<TranscriptCourse>[] = [
   {
     header: "Result",
     cell: ({ passed }) => (
-      <span
-        className={cn(
-          "rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
-          passed
-            ? "bg-passed text-passed-foreground"
-            : "bg-failed text-failed-foreground",
-        )}
-      >
-        {passed ? "Passed" : "Failed"}
-      </span>
+      <CourseStatusPill status={passed ? "PASSED" : "FAILED"} />
     ),
     isNumeric: true,
     width: "w-24",

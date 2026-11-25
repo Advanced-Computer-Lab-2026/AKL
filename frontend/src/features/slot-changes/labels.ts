@@ -1,4 +1,5 @@
 import type { Day, SlotChangeStatus, SlotType } from "./types";
+import { formatClockRange } from "@/lib/dateTime";
 
 export const STATUS_LABEL: Record<SlotChangeStatus, string> = {
   PENDING: "Pending",
@@ -43,7 +44,7 @@ export function formatSlotTime(slot: {
   startTime: string;
   endTime: string;
 }) {
-  return `${DAY_LABEL[slot.day]} ${slot.startTime}–${slot.endTime}`;
+  return `${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)}`;
 }
 
 /** "28 of 30" */
@@ -51,11 +52,5 @@ export function formatSeats(seatsLeft: number, maxCapacity: number) {
   return `${seatsLeft} of ${maxCapacity}`;
 }
 
-/** "18 Nov 2026" */
-export function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+/** "Today", "Yesterday" or "18 Nov 2026" */
+export { formatDate } from "@/lib/dateTime";

@@ -19,10 +19,7 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "../api";
-import {
-  getNotificationImportance,
-  getNotificationImportanceWeight,
-} from "../labels";
+import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import {
   getNotificationTargetHref,

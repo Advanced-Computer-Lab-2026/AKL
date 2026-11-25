@@ -14,14 +14,7 @@ import { RequestHistoryButton } from "./RequestHistoryButton";
 import { GatewayActions } from "./GatewayActions";
 import { SettlementActions } from "./SettlementActions";
 import { SettlementSummary } from "./SettlementSummary";
-
-/** "15 Nov 2026" */
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+import { formatDate } from "@/lib/dateTime";
 
 interface ApprovedRequestCardProps {
   request: ExtraHoursRequestRow;
