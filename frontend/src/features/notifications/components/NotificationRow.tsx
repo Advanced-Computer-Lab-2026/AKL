@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
-import { formatDateTime } from "@/lib/dateTime";
 
 interface NotificationRowProps {
   notification: Notification;

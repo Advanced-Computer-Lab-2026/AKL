@@ -1,7 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import {
   AlertTriangle,
-  ArrowRight,
   Bell,
   Check,
   ExternalLink,
@@ -33,7 +32,6 @@ import {
   getNotificationTargetHref,
   sortNotificationsUnreadFirst,
 } from "../utils";
-import { formatShortDate } from "@/lib/dateTime";
 
 export { NOTIFICATIONS_CHANGED };
 const POLL_MS = 60_000;

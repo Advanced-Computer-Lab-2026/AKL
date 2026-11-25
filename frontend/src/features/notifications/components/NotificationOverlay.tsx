@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { getNotificationImportance } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
-import { formatShortDate } from "@/lib/dateTime";
 
 interface NotificationOverlayProps {
   isOpen: boolean;
