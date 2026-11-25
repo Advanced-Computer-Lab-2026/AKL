@@ -245,7 +245,9 @@ All colors are controlled via CSS variables in `src/index.css` and mapped to Tai
 | `bg-pill-urgent` | Tan (`#A98467`) / High-contrast text | Urgent deadlines, blocking steps, and time-sensitive reminders. |
 
 ### The Extended Status Scales (`--jd-*`)
-The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, lake, iris, plum, bark) provide accessible shades for calendar slot visualization and complex workflow states:
+The main palette is the green, brown and beige brand set (sage, tan, espresso, cream). The extended scales below are a separate, supporting palette for status colours and schedule blocks. Keep them earthy and muted (low saturation, like the browns and greens) so a new hue never looks louder than the main palette.
+
+The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucalyptus, stone, clay, bark) provide accessible shades for calendar slot visualization and complex workflow states:
 - **Tints (100, 200, 300):** Background chips and schedule blocks with espresso text.
 - **Solids (600, 700, 800):** Foreground icons, accents, and high-emphasis indicators.
 

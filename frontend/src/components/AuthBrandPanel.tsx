@@ -4,7 +4,7 @@ import { ArabicLogo } from "@/components/ArabicLogo";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
-type Hue = "sage" | "lake" | "apricot" | "iris" | "plum" | "honey";
+type Hue = "sage" | "eucalyptus" | "apricot" | "stone" | "clay" | "honey";
 type Slot = readonly [column: number, row: number];
 
 interface Block {
@@ -19,10 +19,10 @@ const DAY_LABELS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"] as const;
 const SLOT_TIMES = ["8:15", "10:00", "11:45", "1:45", "3:45"] as const;
 const HUES: readonly Hue[] = [
   "sage",
-  "lake",
+  "eucalyptus",
   "apricot",
-  "iris",
-  "plum",
+  "stone",
+  "clay",
   "honey",
 ];
 
@@ -101,10 +101,10 @@ function generateRandomSchedule(excludePoolIndex?: number): {
 /** Block colours from the extended palette; the sage sidebar swaps the two hues that would vanish on it. */
 const HUE_CLASSES: Record<Hue, string> = {
   sage: "bg-[var(--jd-sage-300)] text-[var(--jd-sage-900)] [[data-palette=sage]_&]:bg-[var(--jd-sage-700)] [[data-palette=sage]_&]:text-[var(--jd-sage-50)]",
-  lake: "bg-[var(--jd-lake-300)] text-[var(--jd-lake-900)]",
+  eucalyptus: "bg-[var(--jd-eucalyptus-300)] text-[var(--jd-eucalyptus-900)]",
   apricot: "bg-[var(--jd-apricot-300)] text-[var(--jd-apricot-900)]",
-  iris: "bg-[var(--jd-iris-300)] text-[var(--jd-iris-900)]",
-  plum: "bg-[var(--jd-plum-300)] text-[var(--jd-plum-900)]",
+  stone: "bg-[var(--jd-stone-300)] text-[var(--jd-stone-900)]",
+  clay: "bg-[var(--jd-clay-300)] text-[var(--jd-clay-900)]",
   honey:
     "bg-[var(--jd-honey-300)] text-[var(--jd-honey-900)] [[data-palette=sage]_&]:bg-[var(--jd-honey-100)]",
 };
