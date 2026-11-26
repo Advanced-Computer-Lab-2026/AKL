@@ -143,8 +143,12 @@ vite.config.ts.timestamp-*
 .vite/
 
 .vscode/
+.impeccable/
+
 # Claude Code
 CLAUDE.md
 .claude
 
 .VSCodeCounter/
+
+docs-requirements.xlsx
