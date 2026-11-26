@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   UserRound,
   ArrowLeftRight,
-  Award,
   BookOpen,
   Calendar,
   CalendarClock,
@@ -30,6 +29,7 @@ import {
   COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
+  COORDINATOR_FINANCE_PATH,
   ADMIN_FINANCE_PATH,
   ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
@@ -82,7 +82,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Dashboard", to: ROLE_HOME.STUDENT, icon: LayoutDashboard },
     { label: "Courses", to: "/student/courses", icon: BookOpen },
     {
-      label: "Academic history",
+      label: "Academic History",
       to: MY_ACADEMIC_HISTORY_PATH,
       icon: History,
       advisingOnly: true,
@@ -118,7 +118,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       icon: ArrowLeftRight,
       normalOnly: true,
     },
-    { label: "Grades", icon: Award },
     { label: "Messages", icon: MessageSquare },
     { label: "Profile", to: "/profile", icon: UserRound },
   ],
@@ -189,7 +188,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       icon: GraduationCap,
     },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
-    { label: "Courses", icon: BookOpen },
+    { label: "Finance", to: COORDINATOR_FINANCE_PATH, icon: Wallet },
     { label: "Messages", icon: MessageSquare },
   ],
   ADMINISTRATOR: [

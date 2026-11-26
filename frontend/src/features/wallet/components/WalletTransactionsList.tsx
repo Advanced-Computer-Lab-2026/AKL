@@ -1,5 +1,7 @@
+import { ReceiptText } from "lucide-react";
 import * as React from "react";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
@@ -112,9 +114,10 @@ export function WalletTransactionsList({
           }
         >
           {items.length === 0 ? (
-            <p className="px-5 pb-5 text-muted-foreground">
-              No transactions yet. Refunds and payments will appear here.
-            </p>
+            <ListEmptyState
+              icon={ReceiptText}
+              message="No transactions yet. Refunds and payments will appear here."
+            />
           ) : (
             <DataTable
               caption="Wallet transactions, newest first"

@@ -1,3 +1,5 @@
+import { CalendarOff } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
@@ -96,12 +98,12 @@ export function MySchedulePage() {
       )}
 
       {state.status === "empty" && (
-        <SectionCard title="No schedule yet">
-          <p className="text-base text-muted-foreground">
-            No schedule has been assigned to you yet. It will appear here as
-            soon as one is.
-          </p>
-        </SectionCard>
+        <ListEmptyState
+          icon={CalendarOff}
+          title="No schedule yet"
+          message="No schedule has been assigned to you yet. It will appear here as soon as one is."
+          className="m-0"
+        />
       )}
 
       {schedule && <WeekScheduleCard schedule={schedule} />}

@@ -17,6 +17,7 @@ const E = require("../src/models/enums");
 const app = require("../src/app");
 const seed = require("../src/scripts/seedExtraHoursData");
 const service = require("../src/services/extraHours.service");
+const creditHours = require("../src/services/creditHours.service");
 const scheduleHistory = require("../src/services/scheduleHistory.service");
 const lifecycle = require("../src/services/advisingLifecycle.service");
 let repl, f;
@@ -78,9 +79,7 @@ test("request, approval, wallet payment, idempotent retries, receipt, process an
   expect(pdf.headers["content-type"]).toMatch(/pdf/);
   await lifecycle.change(f.users.advisor, f.users.student._id, "ready");
   await lifecycle.change(f.users.advisor, f.users.student._id, "process");
-  expect(
-    (await M.Schedule.findById(f.schedule._id)).processingVersion,
-  ).toBe(1);
+  expect((await M.Schedule.findById(f.schedule._id)).processingVersion).toBe(1);
   expect(
     await M.CourseEnrollment.countDocuments({
       student: f.users.student._id,
@@ -358,14 +357,18 @@ test("a course already ticked in the draft past the allowance can be requested; 
 
   const r = await approved();
   expect(r.requestedHours).toBe(3);
-  expect(r.items.map((i) => i.code)).toEqual([expect.stringMatching(/^DEMO-HOURS-/)]);
+  expect(r.items.map((i) => i.code)).toEqual([
+    expect.stringMatching(/^DEMO-HOURS-/),
+  ]);
   await service.settle(f.users.student, r._id, "WALLET");
 
   const schedule = await M.Schedule.findById(f.schedule._id);
   // Not added a second time, and its slot keeps the one seat it already had.
   expect(schedule.entries).toHaveLength(5);
   expect(
-    schedule.entries.filter((e) => String(e.offering) === String(f.extra.offering)),
+    schedule.entries.filter(
+      (e) => String(e.offering) === String(f.extra.offering),
+    ),
   ).toHaveLength(1);
   expect(await seats(f.extra.lectureSlot)).toBe(1);
   // The paid hours now count, so the draft can be released.
@@ -398,7 +401,7 @@ test("staff search advising students by name, email or student ID; students cann
   expect((await search(f.users.student, "hours")).status).toBe(403);
 });
 
-test("defer activates immediately, never debits wallet, and cancellation never credits it", async () => {
+test("deferred cancellation removes courses, then reverses the installment without wallet credit", async () => {
   const r = await approved();
   const s = await service.settle(f.users.student, r._id, "INSTALLMENT");
   expect(s.status).toBe("DEFERRED");
@@ -416,6 +419,25 @@ test("defer activates immediately, never debits wallet, and cancellation never c
   expect(await M.WalletTransaction.countDocuments()).toBe(1);
   await service.cancel(f.users.coordinator, r._id, "Cancelled course");
   await service.cancel(f.users.coordinator, r._id, "Retry");
+  const cancelledRequest = await M.ExtraHoursRequest.findById(r._id);
+  expect(cancelledRequest).toMatchObject({
+    decision: "CANCELLED",
+    settlementStatus: "DEFERRED",
+  });
+  expect(
+    (await creditHours.getCreditHours(
+      f.users.advisor,
+      String(f.users.student._id),
+    )).extra,
+  ).toBe(0);
+  expect(await M.WalletTransaction.countDocuments()).toBe(1);
+  expect((await M.Schedule.findById(f.schedule._id)).entries).toHaveLength(4);
+  await service.reverseCancelled(
+    f.users.coordinator,
+    r._id,
+    "Remove the deferred charge",
+  );
+  await service.reverseCancelled(f.users.coordinator, r._id, "Retry");
   const cancelledFinancialRecords = await request(app)
     .get("/api/extra-hours/financial-records")
     .set(auth(f.users.coordinator));
@@ -426,13 +448,22 @@ test("defer activates immediately, never debits wallet, and cancellation never c
   });
   expect(await M.WalletTransaction.countDocuments()).toBe(1);
   expect((await M.Schedule.findById(f.schedule._id)).entries).toHaveLength(4);
+  expect(
+    (await M.ExtraHoursRequest.findById(r._id)).history.map(
+      ({ action }) => action,
+    ),
+  ).toContain("DEFERRED_CHARGE_CANCELLED");
 });
-test("paid cancellation refunds exactly once under concurrent retries", async () => {
+test("paid cancellation waits for a one-time wallet refund, including concurrent retries", async () => {
   const r = await approved();
   await service.settle(f.users.student, r._id, "WALLET");
+  await service.cancel(f.users.coordinator, r._id, "Cancelled");
+  expect(
+    String((await M.Wallet.findOne({ student: f.users.student._id })).balance),
+  ).toBe("7600.00");
   await Promise.all([
-    service.cancel(f.users.coordinator, r._id, "Cancelled"),
-    service.cancel(f.users.coordinator, r._id, "Cancelled"),
+    service.reverseCancelled(f.users.coordinator, r._id, "Refund cancelled course"),
+    service.reverseCancelled(f.users.coordinator, r._id, "Refund cancelled course"),
   ]);
   expect(
     String((await M.Wallet.findOne({ student: f.users.student._id })).balance),
@@ -440,6 +471,79 @@ test("paid cancellation refunds exactly once under concurrent retries", async ()
   expect(
     await M.WalletTransaction.countDocuments({ type: "REFUND_CREDIT" }),
   ).toBe(2);
+  const requestAfterReversal = await M.ExtraHoursRequest.findById(r._id);
+  expect(requestAfterReversal.settlementStatus).toBe("REFUNDED");
+  expect(
+    requestAfterReversal.history.map(({ action }) => action),
+  ).toContain("REFUNDED");
+});
+test("administrators can reverse paid cancelled charges but not active requests", async () => {
+  const r = await approved();
+  await service.settle(f.users.student, r._id, "WALLET");
+  const administrator = await M.User.create({
+    email: "extra-hours-reversal.admin@guc.edu.eg",
+    fullName: "Extra-hours Reversal Admin",
+    role: E.Role.ADMINISTRATOR,
+    passwordHash: "integration-test",
+  });
+  const adminCancel = await request(app)
+    .post(`/api/extra-hours/${r._id}/cancel`)
+    .set(auth(administrator))
+    .send({ note: "Admin cannot cancel the request" });
+  expect(adminCancel.status).toBe(403);
+
+  const activeReversal = await request(app)
+    .post(`/api/extra-hours/${r._id}/reversal`)
+    .set(auth(administrator))
+    .send({ note: "Not cancelled yet" });
+  expect(activeReversal.status).toBe(409);
+
+  await service.cancel(f.users.coordinator, r._id, "Cancelled");
+  const reversed = await request(app)
+    .post(`/api/extra-hours/${r._id}/reversal`)
+    .set(auth(administrator))
+    .send({ note: "Approved finance reversal" });
+  expect(reversed.status).toBe(200);
+  expect(reversed.body.data.status).toBe("REFUNDED");
+
+  const listed = await request(app)
+    .get("/api/extra-hours?decision=CANCELLED&limit=10")
+    .set(auth(administrator));
+  expect(listed.status).toBe(200);
+  expect(listed.body.data[0]).toMatchObject({
+    _id: String(r._id),
+    decision: "CANCELLED",
+    settlementStatus: "REFUNDED",
+  });
+
+  const forbidden = await request(app)
+    .post(`/api/extra-hours/${r._id}/reversal`)
+    .set(auth(f.users.advisor))
+    .send({ note: "Unauthorized reversal" });
+  expect(forbidden.status).toBe(403);
+  expect(
+    await M.WalletTransaction.countDocuments({
+      type: "REFUND_CREDIT",
+      "related.id": String((await M.ExtraHoursSettlement.findOne({ request: r._id }))._id),
+    }),
+  ).toBe(1);
+});
+test("cancellation preserves courses that were already in the draft", async () => {
+  await lifecycle.saveDraft(f.users.advisor, f.users.student._id, [
+    ...f.entries.map((e) => draftEntry(e)),
+    draftEntry(f.extra),
+  ]);
+  const r = await approved();
+  await service.settle(f.users.student, r._id, "WALLET");
+  await service.cancel(f.users.coordinator, r._id, "Cancelled");
+  const schedule = await M.Schedule.findById(f.schedule._id);
+  expect(schedule.entries).toHaveLength(5);
+  expect(
+    schedule.entries.some(
+      (entry) => String(entry.course) === String(f.extra.course._id),
+    ),
+  ).toBe(true);
+  expect(await seats(f.extra.lectureSlot)).toBe(1);
 });
 test("insufficient balance rolls back all effects", async () => {
   const r = await approved();
@@ -595,9 +699,9 @@ test("saving a draft takes a seat for each assigned slot and frees dropped ones"
   );
 
   // Processing reuses the held seats instead of taking new ones.
-  await lifecycle.change(f.users.advisor, f.users.student._id, "process").catch(
-    () => {},
-  );
+  await lifecycle
+    .change(f.users.advisor, f.users.student._id, "process")
+    .catch(() => {});
   expect(await seats(a.lectureSlot)).toBe(1);
 });
 
@@ -971,9 +1075,9 @@ test("processing: only a ready, valid schedule with nothing unresolved; then fin
   // The validation view lists the same blocker.
   const issues = await lifecycle.issues(f.users.advisor, f.users.student._id);
   expect(issues.issues.map((i) => i.code)).toEqual(["PENDING_REQUEST"]);
-  expect(
-    (await M.Schedule.findById(f.schedule._id)).workflowStatus,
-  ).toBe("READY_FOR_STUDENT_REVIEW");
+  expect((await M.Schedule.findById(f.schedule._id)).workflowStatus).toBe(
+    "READY_FOR_STUDENT_REVIEW",
+  );
 
   // Resolved: processing finalizes the schedule.
   await M.ExtraHoursRequest.updateOne(
@@ -1189,7 +1293,11 @@ test("an offering only in drafts can be unpublished; the draft flags it and free
   );
   await lifecycle.change(f.users.advisor, f.users.other._id, "ready");
   await expect(
-    offerings.publishOffering(b.offering, "UNPUBLISHED", f.users.coordinator._id),
+    offerings.publishOffering(
+      b.offering,
+      "UNPUBLISHED",
+      f.users.coordinator._id,
+    ),
   ).rejects.toMatchObject({ code: "OFFERING_IN_USE" });
 });
 
@@ -1238,19 +1346,24 @@ test("a draft saves despite unpublished offerings and too many hours, but can't 
   ).rejects.toMatchObject({ code: "NOT_ELIGIBLE_MAJOR" });
 });
 
-test("a semester 1–2 student's draft (no defined allowance) saves but can't be marked ready", async () => {
+test("a semester 1-2 student's draft (no defined allowance) saves but can't be marked ready", async () => {
   const [a] = f.entries;
   await M.User.updateOne(
     { _id: f.users.other._id },
     { $set: { "studentProfile.currentSemester": 2 } },
   );
   // Make the course itself open to semester 2, so only the allowance is in question.
-  await M.Course.updateOne({ _id: a.course }, { $set: { recommendedSemester: 1 } });
+  await M.Course.updateOne(
+    { _id: a.course },
+    { $set: { recommendedSemester: 1 } },
+  );
   await M.CourseOffering.updateOne(
     { _id: a.offering },
     { $set: { eligibleGroups: [] } },
   );
-  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [draftEntry(a)]);
+  await lifecycle.saveDraft(f.users.advisor, f.users.other._id, [
+    draftEntry(a),
+  ]);
   expect(await seats(a.lectureSlot)).toBe(1);
   const { issues, hours } = await lifecycle.issues(
     f.users.advisor,
@@ -1269,7 +1382,10 @@ test("a valid draft has no validation issues", async () => {
     f.users.student._id,
     f.entries.map((e) => draftEntry(e)),
   );
-  const result = await lifecycle.issues(f.users.coordinator, f.users.student._id);
+  const result = await lifecycle.issues(
+    f.users.coordinator,
+    f.users.student._id,
+  );
   expect(result).toMatchObject({ valid: true, issues: [] });
   expect(result.hours).toEqual({ total: 24, allowed: 24, extra: 0, limit: 24 });
 });
@@ -1315,7 +1431,9 @@ test("sandbox checkout is verified, cancels safely, retries, and rejects forged 
       expect(successUrl.pathname).toBe("/student/financials/extra-hours");
       expect(successUrl.searchParams.get("request")).toBeTruthy();
       expect(cancelUrl.pathname).toBe(successUrl.pathname);
-      expect(cancelUrl.searchParams.get("request")).toBe(successUrl.searchParams.get("request"));
+      expect(cancelUrl.searchParams.get("request")).toBe(
+        successUrl.searchParams.get("request"),
+      );
       expect(cancelUrl.searchParams.get("cancelled")).toBe("1");
       expect(params.get("allowed_payment_method_types[0]")).toBe("card");
       const id = `cs_test_${++sequence}`;

@@ -1,55 +1,55 @@
+import { PalettePicker } from "@/components/PalettePicker";
 import { SectionCard } from "@/components/SectionCard";
-import { usePalette } from "@/hooks/usePalette";
-import { useNotificationPopups } from "@/lib/preferences";
+import { Button } from "@/components/ui/button";
+import {
+  useNotificationPopups,
+  useSidebarMode,
+  type SidebarMode,
+} from "@/lib/preferences";
 
-import { SegmentButton } from "./SegmentButton";
 import { SwitchRow } from "./SwitchRow";
 
-const SEGMENTS = "flex gap-1 rounded-large bg-muted p-1";
+const SIDEBAR_MODE_LABEL: Record<SidebarMode, string> = {
+  auto: "Automatic",
+  extended: "Extended",
+  minimized: "Collapsed",
+};
 
-/** The draft's preferences. Language and reminders have nothing behind them yet. */
-export function ProfilePreferencesCard() {
-  const { palette, setPalette } = usePalette();
+/** Theme, sidebar and popups work; reminders and the email have nothing behind them yet. */
+export function ProfilePreferencesCard({ isStudent }: { isStudent: boolean }) {
   const popups = useNotificationPopups();
+  const sidebar = useSidebarMode();
 
   return (
     <SectionCard title="Preferences">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <span className="text-xs text-muted-foreground">Theme</span>
-          <div role="group" aria-label="Theme" className={SEGMENTS}>
-            <SegmentButton
-              isSelected={palette !== "dark"}
-              onClick={() => setPalette("light")}
-            >
-              Light
-            </SegmentButton>
-            <SegmentButton
-              isSelected={palette === "dark"}
-              onClick={() => setPalette("dark")}
-            >
-              Dark
-            </SegmentButton>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-xs text-muted-foreground">Language</span>
-          <div role="group" aria-label="Language" className={SEGMENTS}>
-            <SegmentButton isSelected>English</SegmentButton>
-            <SegmentButton isSelected={false} isDisabled>
-              عربي
-            </SegmentButton>
-          </div>
+          <PalettePicker />
         </div>
         <hr className="border-border" />
+        <div className="flex items-center gap-3">
+          <span className="flex-1 text-sm">Sidebar size</span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={sidebar.cycleMode}
+            aria-label={`Sidebar size: ${SIDEBAR_MODE_LABEL[sidebar.mode]}. Change`}
+          >
+            {SIDEBAR_MODE_LABEL[sidebar.mode]}
+          </Button>
+        </div>
         <SwitchRow
           label="Popups"
           isOn={popups.enabled}
           onToggle={popups.toggle}
         />
-        <SwitchRow label="Class reminders" />
-        <SwitchRow label="Deadline alerts" />
-        <SwitchRow label="Weekly summary email" />
+        {isStudent && (
+          <>
+            <SwitchRow label="Class reminders" />
+            <SwitchRow label="Weekly summary email" />
+          </>
+        )}
       </div>
     </SectionCard>
   );

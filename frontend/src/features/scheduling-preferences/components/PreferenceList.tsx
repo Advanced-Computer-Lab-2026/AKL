@@ -1,3 +1,5 @@
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { SlidersHorizontal } from "lucide-react";
 import { KIND_LABEL, describePreference, formatDateTime } from "../labels";
 import type { SubmittedPreferences } from "../types";
 
@@ -17,9 +19,11 @@ export function PreferenceList({
   return (
     <div className="flex flex-col gap-5">
       {items.length === 0 ? (
-        <p className="text-muted-foreground">
-          Submitted with no preferences listed.
-        </p>
+        <ListEmptyState
+          icon={SlidersHorizontal}
+          message="Submitted with no preferences listed."
+          className="m-0"
+        />
       ) : (
         <ol
           className="grid gap-2 sm:grid-cols-2"

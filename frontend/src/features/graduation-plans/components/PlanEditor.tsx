@@ -405,7 +405,7 @@ export function PlanEditor({
         aria-label="Graduation plan terms"
         className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-3">
           <TermTimeline
             items={timeline}
             selectedKey={selectedKey}
@@ -420,7 +420,7 @@ export function PlanEditor({
             {assignments.size + covered} of {courses.length} remaining courses
             assigned
             {covered > 0 && (
-              <span className="block text-right">
+              <span className="block">
                 including 1 by an approved exit exam
               </span>
             )}

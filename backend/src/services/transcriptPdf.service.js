@@ -5,6 +5,7 @@
  * (SchemaPlan.md decision log row 42).
  */
 
+const termName = require("../utils/termName");
 const PDFDocument = require("pdfkit");
 const { ExamSitting, Grade, Major, Season } = require("../models/enums");
 
@@ -126,7 +127,7 @@ const buildTranscriptPdf = (transcript) =>
 
     terms.forEach((term) => {
       ensureSpace(doc, 80);
-      doc.moveDown().font("Helvetica-Bold").fontSize(14).text(SEASON_LABELS[term.season] ?? term.season);
+      doc.moveDown().font("Helvetica-Bold").fontSize(14).text(termName({ season: term.season, academicYear }));
       term.sittings.forEach((sitting) => drawSitting(doc, sitting));
     });
 

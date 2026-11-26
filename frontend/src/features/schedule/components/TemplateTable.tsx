@@ -7,10 +7,10 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { Link } from "react-router";
 
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
+import { TransitionLink } from "@/components/TransitionLink";
 import { Button } from "@/components/ui/button";
 import type { ListSort } from "@/hooks/useServerSortedPage";
 import { cn } from "@/lib/utils";
@@ -151,6 +151,7 @@ export function TemplateTable({
                       type="button"
                       onClick={() => onSelect(template._id)}
                       aria-pressed={isSelected}
+                      data-transition-source={template._id}
                       className="outline-none focus-visible:underline"
                     >
                       {template.group?.major ?? "Unknown"}
@@ -180,8 +181,9 @@ export function TemplateTable({
                         size="icon-sm"
                         title="Edit"
                         render={
-                          <Link
+                          <TransitionLink
                             to={getEditHref(template._id)}
+                            sourceId={template._id}
                             onClick={(event) => event.stopPropagation()}
                           />
                         }

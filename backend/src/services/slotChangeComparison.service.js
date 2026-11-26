@@ -41,12 +41,19 @@ const slotSummary = (slot) =>
 
 const seatsLeft = (slot) => Math.max(0, slot.maxCapacity - slot.assignedCount);
 
-const slotText = (slot) => `${slot.day.charAt(0)}${slot.day.slice(1, 3).toLowerCase()} ${slot.startTime}–${slot.endTime}`;
+const slotText = (slot) =>
+  `${slot.day.charAt(0)}${slot.day.slice(1, 3).toLowerCase()} ${slot.startTime}-${slot.endTime}`;
 
 /** The schedule entry of the request's course, and which of its slot fields holds the current slot. */
 const locateCurrentSlot = (schedule, request) => {
-  const entry = schedule?.entries.find((e) => idOf(e.offering) === idOf(request.offering));
-  const field = entry && SLOT_FIELD_NAMES.find((name) => entry[name] && idOf(entry[name]) === idOf(request.currentSlot));
+  const entry = schedule?.entries.find(
+    (e) => idOf(e.offering) === idOf(request.offering),
+  );
+  const field =
+    entry &&
+    SLOT_FIELD_NAMES.find(
+      (name) => entry[name] && idOf(entry[name]) === idOf(request.currentSlot),
+    );
   return { entry, field };
 };
 
@@ -56,7 +63,11 @@ const locateCurrentSlot = (schedule, request) => {
  */
 const approvalBlock = (schedule, located) => {
   if (!schedule || schedule.scheduleType !== E.ScheduleType.ADVISING) {
-    return { code: "SCHEDULE_NOT_FOUND", message: "The student's schedule no longer exists, so this request can only be rejected." };
+    return {
+      code: "SCHEDULE_NOT_FOUND",
+      message:
+        "The student's schedule no longer exists, so this request can only be rejected.",
+    };
   }
   if (!OPEN_SCHEDULE_STATUSES.includes(schedule.workflowStatus)) {
     return {
@@ -70,7 +81,8 @@ const approvalBlock = (schedule, located) => {
   if (!located.field) {
     return {
       code: "SLOT_NOT_IN_SCHEDULE",
-      message: "The student's schedule no longer holds this slot, so a replacement can't be applied. You can reject the request.",
+      message:
+        "The student's schedule no longer holds this slot, so a replacement can't be applied. You can reject the request.",
     };
   }
   return null;
@@ -80,16 +92,28 @@ const approvalBlock = (schedule, located) => {
 const loadOtherSlots = async (schedule, currentSlotId, session) => {
   const codeBySlot = new Map();
   const courseIds = schedule.entries.map((e) => e.course).filter(Boolean);
-  const courses = await M.Course.find({ _id: { $in: courseIds } }).select("code").session(session).lean();
+  const courses = await M.Course.find({ _id: { $in: courseIds } })
+    .select("code")
+    .session(session)
+    .lean();
   const codeByCourse = new Map(courses.map((c) => [idOf(c), c.code]));
   for (const entry of schedule.entries) {
     for (const name of SLOT_FIELD_NAMES) {
-      if (entry[name]) codeBySlot.set(idOf(entry[name]), codeByCourse.get(idOf(entry.course)) ?? "another course");
+      if (entry[name])
+        codeBySlot.set(
+          idOf(entry[name]),
+          codeByCourse.get(idOf(entry.course)) ?? "another course",
+        );
     }
   }
   const ids = [...codeBySlot.keys()].filter((id) => id !== idOf(currentSlotId));
-  const slots = await M.SlotGroup.find({ _id: { $in: ids } }).session(session).lean();
-  return slots.map((slot) => ({ slot, courseCode: codeBySlot.get(idOf(slot)) }));
+  const slots = await M.SlotGroup.find({ _id: { $in: ids } })
+    .session(session)
+    .lean();
+  return slots.map((slot) => ({
+    slot,
+    courseCode: codeBySlot.get(idOf(slot)),
+  }));
 };
 
 /**
@@ -113,13 +137,29 @@ const replacementProblem = (replacement, currentSlotId, entry, others) => {
       endTime: slot.endTime,
     }));
   if (idOf(replacement) === idOf(currentSlotId)) {
-    return { code: "SAME_SLOT", message: "This is the slot the student already has.", clashes };
+    return {
+      code: "SAME_SLOT",
+      message: "This is the slot the student already has.",
+      clashes,
+    };
   }
-  if (SLOT_FIELD_NAMES.some((name) => entry[name] && idOf(entry[name]) === idOf(replacement))) {
-    return { code: "ALREADY_HELD", message: "The student already attends this group for the same course.", clashes };
+  if (
+    SLOT_FIELD_NAMES.some(
+      (name) => entry[name] && idOf(entry[name]) === idOf(replacement),
+    )
+  ) {
+    return {
+      code: "ALREADY_HELD",
+      message: "The student already attends this group for the same course.",
+      clashes,
+    };
   }
   if (seatsLeft(replacement) < 1) {
-    return { code: "SLOT_FULL", message: "No seats are left in this group.", clashes };
+    return {
+      code: "SLOT_FULL",
+      message: "No seats are left in this group.",
+      clashes,
+    };
   }
   if (clashes.length) {
     const first = clashes[0];
@@ -151,14 +191,23 @@ const buildComparison = async (request, schedule) => {
   })
     .sort({ groupNumber: 1 })
     .lean();
-  const others = schedule && located.field ? await loadOtherSlots(schedule, request.currentSlot, undefined) : [];
+  const others =
+    schedule && located.field
+      ? await loadOtherSlots(schedule, request.currentSlot, undefined)
+      : [];
 
   return {
     canApprove: block === null,
     approveBlock: block,
-    current: current && { ...slotSummary(current), seatsLeft: seatsLeft(current), maxCapacity: current.maxCapacity },
+    current: current && {
+      ...slotSummary(current),
+      seatsLeft: seatsLeft(current),
+      maxCapacity: current.maxCapacity,
+    },
     alternatives: candidates.map((slot) => {
-      const problem = located.entry ? replacementProblem(slot, request.currentSlot, located.entry, others) : null;
+      const problem = located.entry
+        ? replacementProblem(slot, request.currentSlot, located.entry, others)
+        : null;
       return {
         ...slotSummary(slot),
         seatsLeft: seatsLeft(slot),

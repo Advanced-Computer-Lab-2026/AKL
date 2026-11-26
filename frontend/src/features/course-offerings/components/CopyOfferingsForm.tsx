@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { formatTerm } from "@/lib/terms";
 import { Link } from "react-router";
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
@@ -87,12 +88,9 @@ export function CopyOfferingsForm({
   return (
     <SectionCard title="Copy offerings from a previous term">
       <p className="mb-3 text-sm text-muted-foreground">
-        Copy into{" "}
-        {target
-          ? `${target.season} ${target.academicYear}`
-          : "the selected target term"}
-        . Existing courses are skipped. Copies are unpublished drafts; review
-        and publish each offering before scheduling.
+        Copy into {target ? formatTerm(target) : "the selected target term"}.
+        Existing courses are skipped. Copies are unpublished drafts; review and
+        publish each offering before scheduling.
       </p>
       <form
         className="flex flex-wrap items-end gap-3"

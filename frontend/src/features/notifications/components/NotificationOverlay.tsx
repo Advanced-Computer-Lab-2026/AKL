@@ -1,7 +1,8 @@
 import * as React from "react";
-import { AlertTriangle, Check, ExternalLink } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, BellOff } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
@@ -69,7 +70,9 @@ export function NotificationOverlay({
     >
       <div className="flex items-center justify-between border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-heading text-base font-semibold">Notifications</h2>
+          <h2 className="font-heading text-base font-semibold">
+            Notifications
+          </h2>
           {unreadCount > 0 && (
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
               {unreadCount} unread
@@ -97,12 +100,12 @@ export function NotificationOverlay({
             Loading unread notifications…
           </div>
         ) : topFourUnread.length === 0 ? (
-          <div className="min-h-[105px] flex flex-col items-center justify-center py-6 text-center">
-            <p className="text-sm font-medium text-foreground">You&apos;re all caught up!</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              No unread notifications at the moment.
-            </p>
-          </div>
+          <ListEmptyState
+            icon={BellOff}
+            title="You’re all caught up!"
+            message="No unread notifications at the moment."
+            className="m-0 py-5"
+          />
         ) : (
           <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
             {topFourUnread.map((n) => {

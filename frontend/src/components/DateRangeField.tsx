@@ -39,7 +39,7 @@ export function DateRangeField({
   };
   const labelText =
     selected.from && selected.to
-      ? `${format(selected.from, "d MMM yyyy", { locale: enGB })} – ${format(selected.to, "d MMM yyyy", { locale: enGB })}`
+      ? `${format(selected.from, "d MMM yyyy", { locale: enGB })} - ${format(selected.to, "d MMM yyyy", { locale: enGB })}`
       : selected.from
         ? `From ${format(selected.from, "d MMM yyyy", { locale: enGB })}`
         : selected.to
@@ -124,7 +124,8 @@ export function DateRangeField({
               onDayMouseEnter={(date, _modifiers, event) => {
                 if (!dragStart.current || event.buttons !== 1) return;
                 dragEnd.current = date;
-                didDrag.current ||= date.getTime() !== dragStart.current.getTime();
+                didDrag.current ||=
+                  date.getTime() !== dragStart.current.getTime();
                 if (didDrag.current) {
                   setDragRange({
                     from: dragStart.current < date ? dragStart.current : date,

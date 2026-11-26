@@ -19,9 +19,11 @@ import {
 import {
   ADMIN_SCHEDULES_PATH,
   ADMIN_EXTRA_HOURS_FINANCIAL_RECORDS_PATH,
+  ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   ADMIN_FINANCE_PATH,
   ADVISING_STUDENT_DETAILS_ROUTE,
   COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH,
+  COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   COORDINATOR_FINANCE_PATH,
   COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
@@ -254,6 +256,7 @@ export function App() {
                   element={
                     <FinancePage
                       recordsPath={COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH}
+                      chargesRequestsPath={COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH}
                     />
                   }
                 >
@@ -269,6 +272,10 @@ export function App() {
                   <Route
                     path="extra-hours-financial-records"
                     element={<ExtraHoursFinancialRecordsPage />}
+                  />
+                  <Route
+                    path="charges-requests"
+                    element={<ExtraHoursRequestsPage financeView />}
                   />
                 </Route>
                 <Route
@@ -325,6 +332,7 @@ export function App() {
                   element={
                     <FinancePage
                       recordsPath={ADMIN_EXTRA_HOURS_FINANCIAL_RECORDS_PATH}
+                      chargesRequestsPath={ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH}
                     />
                   }
                 >
@@ -340,6 +348,10 @@ export function App() {
                   <Route
                     path="extra-hours-financial-records"
                     element={<ExtraHoursFinancialRecordsPage />}
+                  />
+                  <Route
+                    path="charges-requests"
+                    element={<ExtraHoursRequestsPage financeView />}
                   />
                 </Route>
                 <Route

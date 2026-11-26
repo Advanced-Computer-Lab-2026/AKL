@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { slotChangesPath } from "@/lib/routes";
 
 /**
- * Reqs 46–48: one slot-change request: what the student asked for, the
+ * Reqs 46-48: one slot-change request: what the student asked for, the
  * comparison with the other groups, and the decision.
  */
 export function SlotChangeRequestPage() {

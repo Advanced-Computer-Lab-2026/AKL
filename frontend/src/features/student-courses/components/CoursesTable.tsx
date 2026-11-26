@@ -1,7 +1,7 @@
-import { ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 
 import type { RegisteredCourse } from "../api";
 import { CourseDetailsDialog } from "./CourseDetailsDialog";
@@ -39,14 +39,10 @@ export function CoursesTable({ courses }: CoursesTableProps) {
           aria-haspopup="dialog"
           data-row-action
           onClick={(event) => handleSelect(course, event.currentTarget)}
-          className="group/name -mx-1 inline-flex items-center gap-1 rounded-md px-1 text-left underline decoration-border decoration-2 underline-offset-4 transition-colors outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
+          className={ROW_ACTION_CLASS}
         >
-          {course.name}
+          <RowActionLabel>{course.name}</RowActionLabel>
           <span className="sr-only">, view lecture, tutorial and lab</span>
-          <ChevronRight
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-hover/name:translate-x-0.5 group-hover/name:text-foreground motion-reduce:transition-none"
-          />
         </button>
       ),
     },

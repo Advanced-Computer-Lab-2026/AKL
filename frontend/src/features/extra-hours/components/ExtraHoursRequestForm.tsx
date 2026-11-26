@@ -45,27 +45,41 @@ export function ExtraHoursRequestForm({
   const nothing = nothingToRequest(options, eligibleOfferings);
   if (nothing) return <Alert variant="info">{nothing}</Alert>;
 
+  const list = {
+    courses: request.courses,
+    selected: request.selected,
+    isDisabled: request.isSaving,
+    overAllowance: request.overAllowance,
+    draftPicked: request.draftPicked,
+    draftLeft: request.draftLeft,
+    draftMax: request.draftMax,
+    room: request.room,
+    fits: request.fits,
+    onToggle: request.toggle,
+  };
+  const hasDraftPart = request.overAllowance > 0;
+  const selectedCount = (
+    <span className="text-sm text-muted-foreground">
+      {request.chosen.length} selected
+    </span>
+  );
+
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <SectionCard
-        title="Courses"
-        aside={
-          <span className="text-sm text-muted-foreground">
-            {request.chosen.length} selected
-          </span>
-        }
-      >
-        <ExtraHoursCourseList
-          courses={request.courses}
-          selected={request.selected}
-          isDisabled={request.isSaving}
-          overAllowance={request.overAllowance}
-          draftLeft={request.draftLeft}
-          room={request.room}
-          fits={request.fits}
-          onToggle={request.toggle}
-        />
-      </SectionCard>
+      <div className="flex min-w-0 flex-col gap-6">
+        {/* The draft's courses only count when it's over the allowance. */}
+        {hasDraftPart && (
+          <SectionCard title="Courses" aside={selectedCount}>
+            <ExtraHoursCourseList part="draft" {...list} />
+          </SectionCard>
+        )}
+        <SectionCard
+          title="Add a course"
+          aside={hasDraftPart ? undefined : selectedCount}
+        >
+          <ExtraHoursCourseList part="add" {...list} />
+        </SectionCard>
+      </div>
       <SectionCard
         title={
           <span className="inline-flex items-center gap-2">

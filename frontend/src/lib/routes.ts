@@ -60,10 +60,12 @@ export const COORDINATOR_EXIT_EXAMS_PATH = `${ROLE_HOME.COORDINATOR}/exit-exams`
 export const COORDINATOR_SCHEDULE_HISTORY_PATH = `${ROLE_HOME.COORDINATOR}/schedule-history`;
 export const COORDINATOR_FINANCE_PATH = `${ROLE_HOME.COORDINATOR}/finance`;
 export const COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH = `${COORDINATOR_FINANCE_PATH}/extra-hours-financial-records`;
+export const COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH = `${COORDINATOR_FINANCE_PATH}/charges-requests`;
 export const ADMIN_SCHEDULES_PATH = `${ROLE_HOME.ADMINISTRATOR}/schedules`;
 export const ADMIN_SCHEDULE_HISTORY_PATH = `${ADMIN_SCHEDULES_PATH}/history`;
 export const ADMIN_FINANCE_PATH = `${ROLE_HOME.ADMINISTRATOR}/finance`;
 export const ADMIN_EXTRA_HOURS_FINANCIAL_RECORDS_PATH = `${ADMIN_FINANCE_PATH}/extra-hours-financial-records`;
+export const ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH = `${ADMIN_FINANCE_PATH}/charges-requests`;
 
 /** One submission of a plan, for the coordinator to review and decide (Req 113). */
 export const GRADUATION_PLAN_REVIEW_ROUTE = `${COORDINATOR_GRADUATION_PLANS_PATH}/:submissionId`;

@@ -116,6 +116,7 @@ src/
 ```
 
 ### Module Boundaries
+
 - **Group by feature, not by file type.** Keep feature logic encapsulated inside `src/features/<feature>/`.
 - **A feature must not import directly from another feature's internal folders.** If two features share code, promote that code to `components/`, `hooks/`, or `lib/`.
 - **Import feature code only through its `index.ts` barrel export.** Never deep-import into `src/features/<feature>/components/...` from outside the feature.
@@ -181,17 +182,17 @@ src/
 
 ## 7. Naming Conventions
 
-| Entity | Convention | Example |
-| :--- | :--- | :--- |
-| Component, Context, Type, Interface | `PascalCase` | `NotificationRow`, `AuthContext`, `StudentProfile` |
-| Component File | `PascalCase.tsx` | `NotificationRow.tsx`, `StudentDirectoryTable.tsx` |
-| shadcn Primitive File | `kebab-case.tsx` | `button.tsx`, `popover.tsx`, `sonner.tsx` |
-| Hook Function & File | `camelCase` (prefixed with `use`) | `useSidebarMode`, `useSidebarMode.ts` |
-| Utility Function, Variable, Helper | `camelCase` | `formatTerm`, `isSystemNotification`, `token` |
-| Constant & Frozen Enum Values | `UPPER_SNAKE_CASE` | `DEFAULT_LIST_PAGE_SIZE`, `NOTIFICATION_POPUPS_STORAGE_KEY` |
-| Event Handler Prop | `on<Event>` | `onMarkRead`, `onPageChange`, `onToggle` |
-| Internal Event Handler Function | `handle<Event>` | `handleOpenTarget`, `handleSubmit`, `handleSearch` |
-| Boolean Flag / Variable | `is<Adj>`, `has<Noun>`, `should<Verb>` | `isOpen`, `hasLoaded`, `isRead`, `canEdit` |
+| Entity                              | Convention                             | Example                                                     |
+| :---------------------------------- | :------------------------------------- | :---------------------------------------------------------- |
+| Component, Context, Type, Interface | `PascalCase`                           | `NotificationRow`, `AuthContext`, `StudentProfile`          |
+| Component File                      | `PascalCase.tsx`                       | `NotificationRow.tsx`, `StudentDirectoryTable.tsx`          |
+| shadcn Primitive File               | `kebab-case.tsx`                       | `button.tsx`, `popover.tsx`, `sonner.tsx`                   |
+| Hook Function & File                | `camelCase` (prefixed with `use`)      | `useSidebarMode`, `useSidebarMode.ts`                       |
+| Utility Function, Variable, Helper  | `camelCase`                            | `formatTerm`, `isSystemNotification`, `token`               |
+| Constant & Frozen Enum Values       | `UPPER_SNAKE_CASE`                     | `DEFAULT_LIST_PAGE_SIZE`, `NOTIFICATION_POPUPS_STORAGE_KEY` |
+| Event Handler Prop                  | `on<Event>`                            | `onMarkRead`, `onPageChange`, `onToggle`                    |
+| Internal Event Handler Function     | `handle<Event>`                        | `handleOpenTarget`, `handleSubmit`, `handleSearch`          |
+| Boolean Flag / Variable             | `is<Adj>`, `has<Noun>`, `should<Verb>` | `isOpen`, `hasLoaded`, `isRead`, `canEdit`                  |
 
 ---
 
@@ -232,33 +233,36 @@ All colors are controlled via CSS variables in `src/index.css` and mapped to Tai
 
 ### Core Semantic Roles
 
-| Token | Theme Default | Usage |
-| :--- | :--- | :--- |
-| `bg-background` / `text-foreground` | Cream (`#F0EAD2`) / Espresso (`#45362D`) | Main screen background and primary high-contrast text (contrast ratio > 9.5:1). |
-| `bg-card` / `text-card-foreground` | Light Cream (`#F8F4E4`) / Espresso (`#45362D`) | Card panels, dropdown popovers, modals, and container surfaces. |
-| `border-border` | Warm Line (`#DDE5B6` / `#45362D24`) | Thin 1px structural dividing lines and container borders. |
-| `bg-primary` / `text-primary-foreground` | Espresso (`#45362D`) / Cream (`#F0EAD2`) | Primary actions, selected table pills, and left accent indicators. |
-| `bg-secondary` / `text-secondary-foreground` | Pale Sage (`#DDE5B6`) / Espresso (`#45362D`) | Secondary interactive surfaces and neutral status chips. |
-| `bg-muted` / `text-muted-foreground` | Muted Tint / Espresso 70% | Secondary metadata, timestamps, input placeholders, and inactive chips. |
-| `bg-failed` / `text-failed-foreground` | Brick Red (`#9E3B2A`) / Cream | Destructive actions (Log out), error alerts, and critical warnings. |
-| `bg-passed` / `text-passed-foreground` | Deep Sage (`#556618`) / Cream | Approved schedules, verified courses, and successful operations. |
-| `bg-pill-urgent` | Tan (`#A98467`) / High-contrast text | Urgent deadlines, blocking steps, and time-sensitive reminders. |
+| Token                                        | Theme Default                                  | Usage                                                                           |
+| :------------------------------------------- | :--------------------------------------------- | :------------------------------------------------------------------------------ |
+| `bg-background` / `text-foreground`          | Cream (`#F0EAD2`) / Espresso (`#45362D`)       | Main screen background and primary high-contrast text (contrast ratio > 9.5:1). |
+| `bg-card` / `text-card-foreground`           | Light Cream (`#F8F4E4`) / Espresso (`#45362D`) | Card panels, dropdown popovers, modals, and container surfaces.                 |
+| `border-border`                              | Warm Line (`#DDE5B6` / `#45362D24`)            | Thin 1px structural dividing lines and container borders.                       |
+| `bg-primary` / `text-primary-foreground`     | Espresso (`#45362D`) / Cream (`#F0EAD2`)       | Primary actions, selected table pills, and left accent indicators.              |
+| `bg-secondary` / `text-secondary-foreground` | Pale Sage (`#DDE5B6`) / Espresso (`#45362D`)   | Secondary interactive surfaces and neutral status chips.                        |
+| `bg-muted` / `text-muted-foreground`         | Muted Tint / Espresso 70%                      | Secondary metadata, timestamps, input placeholders, and inactive chips.         |
+| `bg-failed` / `text-failed-foreground`       | Brick Red (`#9E3B2A`) / Cream                  | Destructive actions (Log out), error alerts, and critical warnings.             |
+| `bg-passed` / `text-passed-foreground`       | Deep Sage (`#556618`) / Cream                  | Approved schedules, verified courses, and successful operations.                |
+| `bg-pill-urgent`                             | Tan (`#A98467`) / High-contrast text           | Urgent deadlines, blocking steps, and time-sensitive reminders.                 |
 
 ### The Extended Status Scales (`--jd-*`)
+
 The main palette is the green, brown and beige brand set (sage, tan, espresso, cream). The extended scales below are a separate, supporting palette for status colours and schedule blocks. Keep them earthy and muted (low saturation, like the browns and greens) so a new hue never looks louder than the main palette.
 
 The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucalyptus, stone, clay, bark) provide accessible shades for calendar slot visualization and complex workflow states:
+
 - **Tints (100, 200, 300):** Background chips and schedule blocks with espresso text.
 - **Solids (600, 700, 800):** Foreground icons, accents, and high-emphasis indicators.
 
 ### Named Color Rules
+
 1. **The Token Rule:** Components read semantic classes (`bg-card`, `text-primary`, `border-border`). Raw hex values belong exclusively in `index.css`.
 2. **The Four Palettes Rule:** Four distinct user-selectable palettes are supported via `data-palette`:
    - `espresso` (Default warm paper)
    - `light` (Crisp clean day)
    - `sage` (Soft botanical earth)
    - `dark` (Deep espresso & card-brown night)
-   Every screen and component must look sharp and maintain accessible contrast in all four palettes. The Tailwind `dark:` variant targets the dark palette.
+     Every screen and component must look sharp and maintain accessible contrast in all four palettes. The Tailwind `dark:` variant targets the dark palette.
 3. **The Tan Rule:** Tan (`#A98467`) is an accent token (the logo dot, timetable "now" line, urgent badge). It must never fill large background areas and must never carry small body text.
 
 ---
@@ -266,21 +270,23 @@ The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucal
 ## 12. Typography & Hierarchy
 
 ### Font Families
+
 - **Display Serif:** `Fraunces Variable` (fallback: `Georgia, serif`) — used for page titles, modal headings, and card titles.
 - **Body & Operable Sans:** `Source Sans 3 Variable` (fallback: `system-ui, sans-serif`) — used for body text, tables, buttons, inputs, labels, and metadata.
 - **Arabic Display:** `Noto Naskh Arabic` — used for brand logo and localized typography.
 
 ### Type Hierarchy
 
-| Level | Font & Weight | Size / Line-Height | Component Context |
-| :--- | :--- | :--- | :--- |
-| **Headline** | Fraunces 600 | `1.875rem` (`text-3xl`) / `1.2` | Top-level page titles (`PageHeader`, `h1`). |
-| **Title** | Fraunces 600 | `1.25rem–1.5rem` (`text-xl–2xl`) / `1.4` | Card titles (`SectionCard`, `ListPanel`, dialogs). |
-| **Body** | Source Sans 3 400 | `1rem` (`text-base`) / `1.5` | Paragraphs, descriptions, table cell text. |
-| **Label / Subheading** | Source Sans 3 600 | `0.875rem` (`text-sm`) / `1.43` | Form labels, table headers, button labels. |
-| **Small / Metadata** | Source Sans 3 500/600 | `0.75rem` (`text-xs`) / `1.4` | Timestamps, status pills, table metadata. |
+| Level                  | Font & Weight         | Size / Line-Height                       | Component Context                                  |
+| :--------------------- | :-------------------- | :--------------------------------------- | :------------------------------------------------- |
+| **Headline**           | Fraunces 600          | `1.875rem` (`text-3xl`) / `1.2`          | Top-level page titles (`PageHeader`, `h1`).        |
+| **Title**              | Fraunces 600          | `1.25rem-1.5rem` (`text-xl-2xl`) / `1.4` | Card titles (`SectionCard`, `ListPanel`, dialogs). |
+| **Body**               | Source Sans 3 400     | `1rem` (`text-base`) / `1.5`             | Paragraphs, descriptions, table cell text.         |
+| **Label / Subheading** | Source Sans 3 600     | `0.875rem` (`text-sm`) / `1.43`          | Form labels, table headers, button labels.         |
+| **Small / Metadata**   | Source Sans 3 500/600 | `0.75rem` (`text-xs`) / `1.4`            | Timestamps, status pills, table metadata.          |
 
 ### Named Typography Rules
+
 1. **The Serif-For-Names Rule:** Fraunces is strictly for headings and titles. Form fields, buttons, navigation items, tables, and controls always use Source Sans 3.
 2. **The Tabular Rule:** Any numeric column or aligned data (student IDs, hours, GPAs, dates, room numbers) must use `tabular-nums` to ensure vertical alignment.
 
@@ -289,6 +295,7 @@ The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucal
 ## 13. Layout, Elevation & Shapes
 
 ### Layout Architecture
+
 - **Desktop Sidebar:** Fixed `w-64` (extended) or `w-16` (minimized / auto) on `md` screens and wider, with page content beside it.
 - **Mobile Navigation:** On screens smaller than `md`, the sidebar is replaced by a horizontal scrollable `<MobileNav>` bar beneath `<AppHeader>`.
 - **Vertical Rhythm:** Page layouts are structured as vertical stacks with consistent gaps (`gap-5` to `gap-6`):
@@ -299,11 +306,13 @@ The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucal
 - **Auth Layout:** Authentication screens (`LoginPage`, `ForgotPasswordPage`) use a focused two-column split (`AuthPageLayout`) featuring the animated timetable brand panel beside the form card.
 
 ### Elevation & Flat Depth
+
 - **Depth from Surface Tones:** Contrast is created by tone differences (e.g., `bg-card` over `bg-background`) and 1px borders (`border-border`), not heavy drop shadows.
 - **Floating Elements:** Soft shadows (`shadow-xl`) and border rings are permitted only for elements that float above the page: dropdown menus, popovers, and dialog modals.
 - **Modals & Dialogs:** Centered card with a 16px radius, thin border, and 40% espresso backdrop overlay. No glassmorphism.
 
 ### Radius Scale
+
 - `rounded-control` (`6px`): Buttons, form inputs, segmented tabs.
 - `rounded-container` (`8px`): Popovers, floating dropdown menus, inline alerts.
 - `rounded-large` (`12px`): Dialog modals, preview windows, schedule blocks.
@@ -315,12 +324,14 @@ The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucal
 ## 14. Key UI Patterns & Component Guidelines
 
 ### Buttons
+
 - **Primary Button:** Espresso background with cream text (`bg-primary text-primary-foreground hover:bg-primary/90`). Exactly one primary action per view.
 - **Outline Button:** Border with transparent/card background (`variant="outline"`), used for secondary or auxiliary actions.
 - **Destructive Button:** Red prominent button (`bg-failed text-failed-foreground hover:bg-failed/90`). In the profile, the Logout button is prominent red with a confirmation popover.
 - **Height & Padding:** Standard height is 36px (`h-9 px-4 text-sm`), large action height is 44px (`h-11 px-6 text-base`).
 
 ### Notifications System Standards
+
 1. **Unread Indicator Bar:**
    - Unread notifications are marked by a vertical accent bar on the left edge (`border-l-4 border-l-primary`), matching the visual accent bar used for advising students in the student list (`DataTable`).
    - Read notifications transition smoothly to `border-l-transparent` with identical left padding (`pl-4` / `pl-2.5`) to prevent layout shifts.
@@ -336,20 +347,24 @@ The `--jd-*` scales in `src/index.css` (sage, apricot, brick, honey, teal, eucal
    - No user-specific or account-specific notifications are displayed before sign-in. Only system-level outage or maintenance notices may appear to unauthenticated users.
 
 ### Feedback: Toasts vs. Inline Alerts
+
 - **Toasts (`sonner`):** Every mutation result, successful action, and network request error triggers a toast notification.
 - **Inline Alerts (`<Alert>`):** Used for persistent informational notices, blocking reminders, and static form guidance. When popups are disabled via user preferences, alert messages render inline rather than popping up.
 
 ### Motion & Animations
+
 - **Standard Speeds:**
   - Fast feedback: `150ms` (`--motion-fast`)
   - State changes & collapses: `250ms` (`--motion-medium`)
-  - Page entrances & arrivals: `350ms–400ms` (`--motion-slow`)
+  - Page entrances & arrivals: `350ms-400ms` (`--motion-slow`)
 - **Page Entrance:** Content areas enter with a gentle fade-in and subtle slide (`motion-safe:animate-page-in`).
 - **Table Rows:** Rows enter with a 30ms stagger capped at the first eight items (`motion-safe:animate-row-in`).
 - **Reduced Motion:** All decorative animations must be wrapped in `motion-safe:`. When `prefers-reduced-motion: reduce` is active, animations immediately switch to simple instant cuts or static displays.
 
 ### The Jeem Diamond Motif
+
 The Jadwal jeem diamond (`DiamondMark`) serves as the recurring brand icon:
+
 - Featured as the dot above the logo.
 - Featured on empty states and the initial page loader (`jadwal-loader.js`).
 - Styled in tan on light palettes and sage on dark palettes.
@@ -359,6 +374,7 @@ The Jadwal jeem diamond (`DiamondMark`) serves as the recurring brand icon:
 ## 15. The Golden Do's & Don'ts
 
 ### Do
+
 - **Do** use semantic tokens (`bg-card`, `text-primary`, `border-border`) and verify interfaces across all four palettes.
 - **Do** keep surfaces flat: tone contrast and a 1px warm border, per The Paper Rule.
 - **Do** reserve Fraunces for titles and headings; use Source Sans 3 for everything interactive and operable.
@@ -368,6 +384,7 @@ The Jadwal jeem diamond (`DiamondMark`) serves as the recurring brand icon:
 - **Do** keep files under ~300 lines and component bodies under ~50 lines.
 
 ### Don't
+
 - **Don't** use gradients, glassmorphism, background blurs, or heavy floating drop shadows ("Paper, not glass").
 - **Don't** hard-code hex color values or arbitrary pixel sizes in component files.
 - **Don't** place small body text over Tan (`#A98467`).

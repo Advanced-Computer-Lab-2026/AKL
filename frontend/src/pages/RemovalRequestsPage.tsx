@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
@@ -216,7 +217,10 @@ export function RemovalRequestsPage() {
             }
           >
             {requests.length === 0 ? (
-              <ListEmptyState message="No removal requests match." />
+              <ListEmptyState
+                icon={Inbox}
+                message="No removal requests match."
+              />
             ) : (
               <DataTable
                 caption="Mandatory-course removal requests"

@@ -1,3 +1,5 @@
+import { BookOpen } from "lucide-react";
+import { formatTerm } from "@/lib/terms";
 import { CopyOfferingsForm } from "@/features/course-offerings/components/CopyOfferingsForm";
 import * as React from "react";
 import { Link, useSearchParams } from "react-router";
@@ -189,7 +191,7 @@ export function CourseOfferingsPage() {
             >
               {terms.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.season} {t.academicYear}
+                  {formatTerm(t)}
                 </option>
               ))}
             </Select>
@@ -202,7 +204,12 @@ export function CourseOfferingsPage() {
         }
       />
 
-      <CopyOfferingsForm key={selectedTermId} terms={terms} targetTermId={selectedTermId} onCopied={() => setOfferingsRevision(n => n + 1)} />
+      <CopyOfferingsForm
+        key={selectedTermId}
+        terms={terms}
+        targetTermId={selectedTermId}
+        onCopied={() => setOfferingsRevision((n) => n + 1)}
+      />
 
       {/* Main List Panel */}
       <ListPanel
@@ -228,6 +235,7 @@ export function CourseOfferingsPage() {
           <IconLoader label="Loading course offerings" />
         ) : filteredOfferings.length === 0 ? (
           <ListEmptyState
+            icon={BookOpen}
             message={
               searchQuery
                 ? `No offerings matched "${searchQuery}". Try clearing your search.`

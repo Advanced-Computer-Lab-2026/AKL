@@ -1,5 +1,7 @@
+import { SearchX } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Button } from "@/components/ui/button";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { ROLE_HOME } from "@/lib/auth-types";
@@ -179,7 +181,13 @@ export function ExtraHoursWorkspace() {
           </tbody>
         </table>
       </div>
-      {!state.rows.length && <p>No requests match these filters.</p>}
+      {!state.rows.length && (
+        <ListEmptyState
+          icon={SearchX}
+          message="No requests match these filters."
+          className="m-0"
+        />
+      )}
       <div className="flex gap-3">
         <Button
           disabled={page === 1 || state.busy}

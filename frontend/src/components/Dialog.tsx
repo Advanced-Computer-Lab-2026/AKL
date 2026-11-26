@@ -19,6 +19,8 @@ interface DialogProps {
   wide?: boolean;
   /** Room for two columns of details side by side. */
   medium?: boolean;
+  /** Less space above, below and between the lines, for short dialogs. */
+  compact?: boolean;
   children: React.ReactNode;
 }
 
@@ -35,9 +37,10 @@ export function Dialog({
   returnFocusTo,
   wide,
   medium,
+  compact,
   children,
 }: DialogProps) {
-  const maxWidth = wide ? "max-w-6xl" : medium ? "max-w-4xl" : "max-w-md";
+  const maxWidth = wide ? "max-w-6xl" : medium ? "max-w-[58rem]" : "max-w-md";
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal>
@@ -46,7 +49,9 @@ export function Dialog({
           finalFocus={returnFocusTo}
           className={`fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] ${maxWidth} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none`}
         >
-          <header className="border-b border-border py-5 pr-14 pl-6">
+          <header
+            className={`border-b border-border pr-14 pl-6 ${compact ? "py-3" : "py-5"}`}
+          >
             {overline && (
               <p className="text-sm font-semibold tracking-wide text-muted-foreground">
                 {overline}
@@ -56,13 +61,17 @@ export function Dialog({
               {title}
             </BaseDialog.Title>
             {subtitle && (
-              <BaseDialog.Description className="mt-1 text-sm text-muted-foreground">
+              <BaseDialog.Description
+                className={`text-sm text-muted-foreground ${compact ? "" : "mt-1"}`}
+              >
                 {subtitle}
               </BaseDialog.Description>
             )}
           </header>
 
-          <div className="overflow-y-auto px-6 py-5">{children}</div>
+          <div className={`overflow-y-auto px-6 ${compact ? "py-3" : "py-5"}`}>
+            {children}
+          </div>
 
           <BaseDialog.Close
             render={

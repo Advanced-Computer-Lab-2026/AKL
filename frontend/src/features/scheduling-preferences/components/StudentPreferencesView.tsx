@@ -1,4 +1,5 @@
-import { Alert } from "@/components/Alert";
+import { CalendarOff, SlidersHorizontal } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
 
@@ -31,9 +32,11 @@ export function StudentPreferencesView({
       {({ student, term, preferences }) => {
         if (!term) {
           return (
-            <Alert variant="info">
-              No term is in progress, so there are no preferences to show.
-            </Alert>
+            <ListEmptyState
+              icon={CalendarOff}
+              message="No term is in progress, so there are no preferences to show."
+              className="m-0"
+            />
           );
         }
 
@@ -43,10 +46,11 @@ export function StudentPreferencesView({
             noteLabel="Student's note"
           />
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {student.fullName} hasn't submitted preferences for this term. They
-            can still receive a schedule.
-          </p>
+          <ListEmptyState
+            icon={SlidersHorizontal}
+            message={`${student.fullName} hasn't submitted preferences for this term. They can still receive a schedule.`}
+            className="m-0"
+          />
         );
       }}
     </ResourceContent>

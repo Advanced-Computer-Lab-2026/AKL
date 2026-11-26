@@ -1,3 +1,4 @@
+import { formatTerm } from "@/lib/terms";
 import type {
   Day,
   PreferenceItem,
@@ -31,9 +32,7 @@ export const KIND_LABEL: Record<PreferenceKind, string> = {
   PREFERRED_GROUP: "Preferred group",
 };
 
-const SEASON_LABEL = { WINTER: "Winter", SPRING: "Spring", SUMMER: "Summer" };
-
-/** The value part of a preference, e.g. "Sunday" or "8:30–11:45 on Monday". */
+/** The value part of a preference, e.g. "Sunday" or "8:30-11:45 on Monday". */
 export function describePreference(item: PreferenceItem) {
   switch (item.kind) {
     case "PREFERRED_DAY":
@@ -56,7 +55,7 @@ export function describePreference(item: PreferenceItem) {
 
 export function formatPreferenceTerm(term: StudentPreferences["term"]) {
   if (!term) return null;
-  return `${SEASON_LABEL[term.season]} ${term.academicYear.replace("-", "–")}`;
+  return formatTerm(term);
 }
 
 /** "Today, 2:05 pm", "Yesterday, 9:00 am" or "9 Oct 2026, 2:05 pm" */

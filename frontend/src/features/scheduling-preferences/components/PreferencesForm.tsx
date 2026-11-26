@@ -1,6 +1,7 @@
-import { Info, Plus } from "lucide-react";
+import { Info, Plus, SlidersHorizontal } from "lucide-react";
 import type * as React from "react";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
@@ -40,9 +41,11 @@ export function PreferencesForm({
       </p>
 
       {form.drafts.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-4 text-muted-foreground">
-          No preferences yet. Add one, or save with none to clear them.
-        </p>
+        <ListEmptyState
+          icon={SlidersHorizontal}
+          message="No preferences yet. Add one, or save with none to clear them."
+          className="m-0"
+        />
       ) : (
         <ol
           className="flex flex-col gap-3"

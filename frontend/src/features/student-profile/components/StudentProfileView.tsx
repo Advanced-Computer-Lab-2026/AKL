@@ -5,12 +5,13 @@ import type { AuthUser, StudentProfile } from "@/lib/auth-types";
 import { formatMajor } from "../labels";
 import { CreditsValue } from "./CreditsValue";
 import { IdentityCard } from "./IdentityCard";
-import { MyCoursesCard } from "./MyCoursesCard";
 import { ProfileCard } from "./ProfileCard";
-import { ProfilePreferencesCard } from "./ProfilePreferencesCard";
+import { NotStored } from "./NotStored";
+import { ProfileLayout } from "./ProfileLayout";
+import { StandingBadge } from "./StandingBadge";
 
-/** The draft's rows that Jadwal stores nothing for. */
-const NOT_STORED = <span className="text-muted-foreground">Not on record</span>;
+const CHIP =
+  "rounded-full bg-pill px-3 py-1 text-xs font-semibold text-pill-foreground tabular-nums";
 
 interface StudentProfileViewProps {
   user: AuthUser;
@@ -30,64 +31,52 @@ export function StudentProfileView({
       : "—";
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Profile"
-        description="Your details, academic record and preferences"
-        onBack={onBack}
-        backLabel="Back"
-        action={
-          /* Profiles are read-only: there is no edit endpoint. */
-          <button
-            type="button"
-            disabled
-            title="Editing your profile isn't available yet"
-            className="h-11 cursor-not-allowed rounded-container border border-foreground px-5 text-sm font-semibold"
-          >
-            Edit profile
-          </button>
-        }
+    <ProfileLayout
+      isStudent
+      description="Your details, academic record and preferences"
+      identity={
+        <IdentityCard
+          name={user.fullName}
+          subtitle={`${formatMajor(profile.major)} · Year ${Math.ceil(profile.currentSemester / 2)}`}
+        >
+          <span className={CHIP}>Student ID {profile.studentId}</span>
+          <span className={CHIP}>Faculty of {profile.faculty}</span>
+          <StandingBadge standing={profile.academicStanding} />
+        </IdentityCard>
+      }
+    >
+      <ProfileCard
+        title="Personal details"
+        rows={[
+          { label: "University email", value: user.email },
+          { label: "Phone", value: <NotStored /> },
+          { label: "Emergency contact", value: <NotStored /> },
+        ]}
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-6">
-          <IdentityCard user={user} profile={profile} />
-          <div className="grid flex-1 gap-6 md:grid-cols-2">
-            <ProfileCard
-              title="Personal details"
-              rows={[
-                { label: "University email", value: user.email },
-                { label: "Phone", value: NOT_STORED },
-                { label: "Campus", value: NOT_STORED },
-                { label: "Emergency contact", value: NOT_STORED },
-              ]}
-            />
-            <ProfileCard
-              title="Academic"
-              rows={[
-                { label: "Major", value: formatMajor(profile.major) },
+      <ProfileCard
+        title="Academic"
+        rows={[
+          { label: "Major", value: formatMajor(profile.major) },
+          ...(profile.studentType === "ADVISING"
+            ? [
                 {
                   label: "Academic advisor",
                   value: profile.assignedAdvisor?.fullName ?? "Not assigned",
                 },
-                {
-                  label: "Credits completed",
-                  value:
-                    profile.studentType === "ADVISING" ? (
-                      <CreditsValue />
-                    ) : (
-                      NOT_STORED
-                    ),
-                },
-                { label: "This term", value: thisTerm },
-              ]}
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-6">
-          <ProfilePreferencesCard />
-          <MyCoursesCard courses={courses} />
-        </div>
-      </div>
-    </div>
+              ]
+            : []),
+          {
+            label: "Credits completed",
+            value:
+              profile.studentType === "ADVISING" ? (
+                <CreditsValue />
+              ) : (
+                <NotStored />
+              ),
+          },
+          { label: "This term", value: thisTerm },
+        ]}
+      />
+    </ProfileLayout>
   );
 }

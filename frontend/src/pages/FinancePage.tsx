@@ -8,6 +8,7 @@ import { ROLE_HOME } from "@/lib/auth-types";
 
 interface FinancePageProps {
   recordsPath: string;
+  chargesRequestsPath: string;
 }
 
 export function FinancePage({ recordsPath }: FinancePageProps) {
@@ -25,7 +26,10 @@ export function FinancePage({ recordsPath }: FinancePageProps) {
       />
       <RecordTabs
         label="Finance"
-        tabs={[{ label: "Extra-hours Financial Records", to: recordsPath }]}
+        tabs={[
+          { label: "Extra-hours Financial Records", to: recordsPath },
+          { label: "Charges & Requests", to: chargesRequestsPath },
+        ]}
       />
       <Outlet />
     </div>

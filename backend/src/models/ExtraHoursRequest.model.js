@@ -34,6 +34,10 @@ const schema = new mongoose.Schema(
     graduatingWithinYear: Boolean,
     totalHours: Number,
     amountCents: { type: Number, min: 1, required: true },
+    activatedCourses: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Course" }],
+      default: undefined,
+    },
     decision: {
       type: String,
       enum: values("ExtraHoursDecision"),

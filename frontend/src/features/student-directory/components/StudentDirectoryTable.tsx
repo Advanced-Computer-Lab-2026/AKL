@@ -1,9 +1,9 @@
-import { Link } from "react-router";
-
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
+import { TransitionLink } from "@/components/TransitionLink";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { LastUpdated } from "@/components/LastUpdated";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
 import type { DirectoryStudent } from "../api";
@@ -29,13 +29,18 @@ export function StudentDirectoryTable({
       isRowHeader: true,
       cell: (student) => (
         <div className="min-w-0">
-          <Link
+          <TransitionLink
             to={getDetailsHref(student.id)}
+            state={{ title: student.fullName }}
+            sourceId={student.id}
+            data-transition-source={student.id}
             data-row-action
-            className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className={`${ROW_ACTION_CLASS} font-semibold text-primary`}
           >
-            <Highlight text={student.fullName} search={search} />
-          </Link>
+            <RowActionLabel>
+              <Highlight text={student.fullName} search={search} />
+            </RowActionLabel>
+          </TransitionLink>
           <div className="text-sm text-muted-foreground">
             <span className="tabular-nums">
               <Highlight

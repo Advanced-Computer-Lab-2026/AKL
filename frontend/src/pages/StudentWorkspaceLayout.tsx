@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Outlet, useParams } from "react-router";
+import { Outlet, useLocation, useParams } from "react-router";
 
 import { BackLink } from "@/components/BackLink";
 import { RecordTabs } from "@/components/RecordTabs";
@@ -10,7 +10,6 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import type { WorkspaceStudent } from "@/hooks/useWorkspaceStudent";
 import type { Role } from "@/lib/auth-types";
-import { initials } from "@/lib/initials";
 import {
   isStudentViewerRole,
   STUDENT_RECORD_PAGES,
@@ -21,12 +20,12 @@ import {
 } from "@/lib/routes";
 
 const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
-  "academic-history": "Academic history",
+  "academic-history": "Academic History",
   transcript: "Transcript",
-  "mandatory-courses": "Mandatory courses",
-  "exit-exam": "Exit exam",
+  "mandatory-courses": "Mandatory Courses",
+  "exit-exam": "Exit Exam",
   preferences: "Preferences",
-  "extra-hours": "Extra hours",
+  "extra-hours": "Extra Hours",
 };
 
 function BackToStudents({ role }: { role: Role }) {
@@ -126,11 +125,25 @@ function StudentFrame({
   student,
   children,
 }: StudentFrameProps) {
+  // The name the list passed along, shown until the student loads.
+  const pendingName = (useLocation().state as { title?: string } | null)?.title;
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <BackToStudents role={role} />
 
-      {student && <StudentHeader student={student} />}
+      {student ? (
+        <StudentHeader student={student} />
+      ) : (
+        pendingName && (
+          <h1
+            data-page-title
+            className="w-fit font-heading text-3xl font-semibold"
+          >
+            {pendingName}
+          </h1>
+        )
+      )}
 
       <StudentTabs role={role} studentId={studentId} isAdvising={isAdvising} />
 

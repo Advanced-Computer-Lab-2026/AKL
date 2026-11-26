@@ -45,6 +45,26 @@ export const decideExtraHoursRequest = (
     `/extra-hours/${encodeURIComponent(requestId)}/decision`,
     { token, method: "POST", body: { decision, note } },
   );
+/** POST /extra-hours/:id/reversal: refunds or cancels an eligible cancelled charge. */
+export const reverseCancelledExtraHoursRequest = (
+  token: string,
+  requestId: string,
+  note: string,
+) =>
+  apiRequest<Settlement>(
+    `/extra-hours/${encodeURIComponent(requestId)}/reversal`,
+    { token, method: "POST", body: { note } },
+  );
+/** POST /extra-hours/:id/cancel: coordinator cancels an approved request. */
+export const cancelExtraHoursRequest = (
+  token: string,
+  requestId: string,
+  note: string,
+) =>
+  apiRequest<HoursRequest>(
+    `/extra-hours/${encodeURIComponent(requestId)}/cancel`,
+    { token, method: "POST", body: { note } },
+  );
 /**
  * POST /extra-hours/:id/settle: the student pays from the wallet or defers to
  * the next installment (#91, #92). Either one activates the hours and courses.

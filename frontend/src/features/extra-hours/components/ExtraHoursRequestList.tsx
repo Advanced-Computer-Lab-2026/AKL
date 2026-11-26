@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react";
 import * as React from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -8,6 +9,7 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { StatusPill } from "@/components/StatusPill";
 import { useApiResource } from "@/hooks/useApiResource";
+import { formatDate } from "@/lib/dateTime";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 import { fetchExtraHoursRequests } from "../api";
@@ -19,11 +21,11 @@ import {
 import { formatEgp } from "../requestRules";
 import type { ExtraHoursRequestRow, Item } from "../types";
 import { ExtraHoursRequestDialog } from "./ExtraHoursRequestDialog";
-import { formatDate } from "@/lib/dateTime";
 
 interface ColumnOptions {
   showStudent: boolean;
   canDecide: boolean;
+  canReverse: boolean;
   onDecided: () => void;
   /** The course search, highlighted in the courses. */
   search: string;
@@ -59,6 +61,7 @@ const studentColumn: DataTableColumn<ExtraHoursRequestRow> = {
 function requestColumns({
   showStudent,
   canDecide,
+  canReverse,
   onDecided,
   search,
 }: ColumnOptions): readonly DataTableColumn<ExtraHoursRequestRow>[] {
@@ -75,6 +78,7 @@ function requestColumns({
           <ExtraHoursRequestDialog
             request={request}
             canDecide={canDecide}
+            canReverse={canReverse}
             onDecided={onDecided}
           >
             <span className={showStudent ? undefined : "font-semibold"}>
@@ -130,7 +134,6 @@ function requestColumns({
     {
       key: "submitted",
       header: "Submitted",
-      className: "whitespace-nowrap",
       cell: ({ createdAt }) => formatDate(createdAt),
     },
   ];
@@ -145,20 +148,23 @@ interface ExtraHoursRequestListProps {
   showStudent?: boolean;
   /** Only the coordinator approves or rejects. */
   canDecide: boolean;
+  /** Finance roles can reverse charges on already-cancelled requests. */
+  canReverse?: boolean;
   /** A course search to highlight in the courses. */
   search?: string;
 }
 
 /**
  * One page of extra-hours requests for the given filters, newest first; a
- * request's courses open its details (#84). Give it a `key` that changes
- * with the filters so a new filter starts at page 1.
+ * request's courses open its details (#84). Give it a `key` that
+ * changes with the filters so a new filter starts at page 1.
  */
 export function ExtraHoursRequestList({
   filters,
   emptyMessage,
   showStudent = true,
   canDecide,
+  canReverse = false,
   search = "",
 }: ExtraHoursRequestListProps) {
   const [page, setPage] = React.useState(1);
@@ -195,13 +201,14 @@ export function ExtraHoursRequestList({
           }
         >
           {requests.length === 0 ? (
-            <ListEmptyState message={emptyMessage} />
+            <ListEmptyState icon={Inbox} message={emptyMessage} />
           ) : (
             <DataTable
               caption="Extra-hours requests"
               columns={requestColumns({
                 showStudent,
                 canDecide,
+                canReverse,
                 onDecided: resource.reload,
                 search,
               })}

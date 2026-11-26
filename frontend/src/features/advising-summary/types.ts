@@ -2,7 +2,7 @@
 
 export interface CreditHours {
   semester: number;
-  /** The standard hours for the semester; null for semesters 1–2, where none is defined. */
+  /** The standard hours for the semester; null for semesters 1-2, where none is defined. */
   standard: number | null;
   /** What the student may take: the standard, or 25% fewer on probation. null with no standard. */
   allowed: number | null;
@@ -36,9 +36,9 @@ export interface BachelorProject {
     isComplete: boolean;
     isMissingFromCatalogue?: boolean;
   }[];
-  /** Failed courses of semesters 1–6 still to pass. */
+  /** Failed courses of semesters 1-6 still to pass. */
   failedCourses: CourseSummary[];
-  /** Semester 1–6 courses never taken, unattended or in progress. */
+  /** Semester 1-6 courses never taken, unattended or in progress. */
   notCompletedCourses: CourseSummary[];
   completedCount: number;
   totalCount: number;

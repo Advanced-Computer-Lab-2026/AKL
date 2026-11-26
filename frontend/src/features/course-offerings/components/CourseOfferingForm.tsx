@@ -1,3 +1,6 @@
+import { Users } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { formatTerm } from "@/lib/terms";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -60,18 +63,20 @@ export function CourseOfferingForm({
 
   // Safely extract initial IDs
   const initialCourseId = offering?.course
-    ? offering.course.id || (offering.course as unknown as Record<string, string>)._id
+    ? offering.course.id ||
+      (offering.course as unknown as Record<string, string>)._id
     : "";
   const initialTermId = offering?.term
-    ? offering.term.id || (offering.term as unknown as Record<string, string>)._id
+    ? offering.term.id ||
+      (offering.term as unknown as Record<string, string>)._id
     : defaultTermId || (availableTerms[0]?.id ?? "");
 
   const [course, setCourse] = useState(initialCourseId);
   const [courseCodeSearch, setCourseCodeSearch] = useState(
-    offering?.course?.code || ""
+    offering?.course?.code || "",
   );
   const [courseNameSearch, setCourseNameSearch] = useState(
-    offering?.course?.name || ""
+    offering?.course?.name || "",
   );
   const [isCodeDropdownOpen, setIsCodeDropdownOpen] = useState(false);
   const [isNameDropdownOpen, setIsNameDropdownOpen] = useState(false);
@@ -82,7 +87,8 @@ export function CourseOfferingForm({
 
   // Instructor search state
   const [instructorSearch, setInstructorSearch] = useState("");
-  const [isInstructorDropdownOpen, setIsInstructorDropdownOpen] = useState(false);
+  const [isInstructorDropdownOpen, setIsInstructorDropdownOpen] =
+    useState(false);
   const instructorContainerRef = useRef<HTMLDivElement>(null);
   const instructorInputRef = useRef<HTMLInputElement>(null);
 
@@ -98,11 +104,12 @@ export function CourseOfferingForm({
         return idx === arr.findIndex((x) => x.semester === g.semester);
       }
       return true;
-    }
+    },
   );
 
-  const [eligibleGroups, setEligibleGroups] =
-    useState<EligibleGroup[]>(initialEligibleGroups);
+  const [eligibleGroups, setEligibleGroups] = useState<EligibleGroup[]>(
+    initialEligibleGroups,
+  );
 
   const { isSaving, submit, reset } = useFormSubmit();
 
@@ -148,8 +155,7 @@ export function CourseOfferingForm({
     const q = courseCodeSearch.toLowerCase().trim();
     return availableCourses.filter(
       (c) =>
-        c.code.toLowerCase().includes(q) ||
-        c.name.toLowerCase().includes(q)
+        c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q),
     );
   }, [availableCourses, courseCodeSearch]);
 
@@ -159,8 +165,7 @@ export function CourseOfferingForm({
     const q = courseNameSearch.toLowerCase().trim();
     return availableCourses.filter(
       (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.code.toLowerCase().includes(q)
+        c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q),
     );
   }, [availableCourses, courseNameSearch]);
 
@@ -184,14 +189,14 @@ export function CourseOfferingForm({
   // Filter instructors (only unselected ones)
   const filteredInstructors = useMemo(() => {
     const unselected = availableInstructors.filter(
-      (inst) => !selectedInstructorIds.includes(inst.id || inst._id || "")
+      (inst) => !selectedInstructorIds.includes(inst.id || inst._id || ""),
     );
     if (!instructorSearch.trim()) return unselected;
     const q = instructorSearch.toLowerCase().trim();
     return unselected.filter(
       (inst) =>
         inst.fullName.toLowerCase().includes(q) ||
-        (inst.email && inst.email.toLowerCase().includes(q))
+        (inst.email && inst.email.toLowerCase().includes(q)),
     );
   }, [availableInstructors, selectedInstructorIds, instructorSearch]);
 
@@ -219,7 +224,7 @@ export function CourseOfferingForm({
   const handleGroupChange = (
     index: number,
     field: keyof EligibleGroup,
-    value: string | number
+    value: string | number,
   ) => {
     reset();
     const newGroups = [...eligibleGroups];
@@ -261,7 +266,7 @@ export function CourseOfferingForm({
     const uniqueGroups = expandedGroups.filter(
       (g, index, self) =>
         index ===
-        self.findIndex((t) => t.major === g.major && t.semester === g.semester)
+        self.findIndex((t) => t.major === g.major && t.semester === g.semester),
     );
 
     const input: CourseOfferingInput = {
@@ -297,7 +302,8 @@ export function CourseOfferingForm({
           navigate(`${ADMIN_OFFERINGS_ROUTE}/${newId}?term=${term}`);
         }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Failed to save offering.";
+        const msg =
+          err instanceof Error ? err.message : "Failed to save offering.";
         toast.error(msg);
       }
     });
@@ -309,7 +315,12 @@ export function CourseOfferingForm({
       onSubmit={handleSubmit}
       className="flex flex-col gap-6 w-full"
     >
-      <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
+      <button
+        type="submit"
+        className="hidden"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
       {/* Unified SectionCard: Course & Term Selection (side-by-side and horizontally aligned) */}
       <SectionCard
         title="Course & Academic Term"
@@ -346,7 +357,10 @@ export function CourseOfferingForm({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Course Code Input with dropdown suggestions */}
-              <div className="relative flex flex-col gap-1" ref={codeDropdownRef}>
+              <div
+                className="relative flex flex-col gap-1"
+                ref={codeDropdownRef}
+              >
                 <span className="text-xs text-muted-foreground font-medium">
                   Course Code
                 </span>
@@ -372,7 +386,8 @@ export function CourseOfferingForm({
                       <ul className="divide-y divide-border/60">
                         {filteredCoursesByCode.map((c) => {
                           const cId =
-                            c.id || (c as unknown as Record<string, string>)._id;
+                            c.id ||
+                            (c as unknown as Record<string, string>)._id;
                           return (
                             <li
                               key={cId}
@@ -394,7 +409,8 @@ export function CourseOfferingForm({
                       </ul>
                     ) : (
                       <div className="p-3 text-xs text-muted-foreground">
-                        No courses found matching &ldquo;{courseCodeSearch}&rdquo;
+                        No courses found matching &ldquo;{courseCodeSearch}
+                        &rdquo;
                       </div>
                     )}
                   </div>
@@ -402,7 +418,10 @@ export function CourseOfferingForm({
               </div>
 
               {/* Course Title Input with dropdown suggestions */}
-              <div className="relative flex flex-col gap-1" ref={nameDropdownRef}>
+              <div
+                className="relative flex flex-col gap-1"
+                ref={nameDropdownRef}
+              >
                 <span className="text-xs text-muted-foreground font-medium">
                   Course Title
                 </span>
@@ -428,7 +447,8 @@ export function CourseOfferingForm({
                       <ul className="divide-y divide-border/60">
                         {filteredCoursesByName.map((c) => {
                           const cId =
-                            c.id || (c as unknown as Record<string, string>)._id;
+                            c.id ||
+                            (c as unknown as Record<string, string>)._id;
                           return (
                             <li
                               key={cId}
@@ -450,7 +470,8 @@ export function CourseOfferingForm({
                       </ul>
                     ) : (
                       <div className="p-3 text-xs text-muted-foreground">
-                        No courses found matching &ldquo;{courseNameSearch}&rdquo;
+                        No courses found matching &ldquo;{courseNameSearch}
+                        &rdquo;
                       </div>
                     )}
                   </div>
@@ -489,7 +510,7 @@ export function CourseOfferingForm({
                     key={t.id || (t as unknown as Record<string, string>)._id}
                     value={t.id || (t as unknown as Record<string, string>)._id}
                   >
-                    {t.season} {t.academicYear}
+                    {formatTerm(t)}
                   </option>
                 ))}
               </Select>
@@ -518,13 +539,16 @@ export function CourseOfferingForm({
           <div className="flex flex-col justify-between h-full space-y-4">
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
-                Define student semesters and majors permitted to enroll in this offering.
+                Define student semesters and majors permitted to enroll in this
+                offering.
               </p>
 
               {eligibleGroups.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                  No eligible cohorts added yet. Click &ldquo;+ Add Cohort&rdquo; to add one.
-                </div>
+                <ListEmptyState
+                  icon={Users}
+                  message="No eligible cohorts added yet. Click “+ Add Cohort” to add one."
+                  className="m-0"
+                />
               ) : (
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                   {eligibleGroups.map((g, i) => (
@@ -559,7 +583,7 @@ export function CourseOfferingForm({
                           handleGroupChange(
                             i,
                             "semester",
-                            parseInt(e.target.value, 10)
+                            parseInt(e.target.value, 10),
                           )
                         }
                         required
@@ -618,7 +642,7 @@ export function CourseOfferingForm({
                   <div className="flex flex-wrap gap-1.5 pb-1">
                     {selectedInstructorIds.map((id) => {
                       const inst = availableInstructors.find(
-                        (i) => (i.id || i._id) === id
+                        (i) => (i.id || i._id) === id,
                       );
                       return (
                         <span
@@ -712,7 +736,8 @@ export function CourseOfferingForm({
                         <div className="p-3 text-xs text-muted-foreground">
                           {availableInstructors.length === 0
                             ? "Loading instructors..."
-                            : selectedInstructorIds.length === availableInstructors.length
+                            : selectedInstructorIds.length ===
+                                availableInstructors.length
                               ? "All available instructors have been assigned."
                               : `No matching instructors found for "${instructorSearch}"`}
                         </div>

@@ -221,6 +221,11 @@ const context = async (actor) => {
     const term = await currentTerm(session),
       schedule = await ownSchedule(actor, term, session);
     const { codes } = await processed(schedule, session);
+    const template = schedule.template
+      ? await M.ScheduleTemplate.findById(schedule.template)
+          .session(session)
+          .lean()
+      : null;
     return {
       term: {
         id: term._id,
@@ -229,7 +234,10 @@ const context = async (actor) => {
       },
       swapDeadline: term.swapDeadline,
       canSubmit: new Date() < term.swapDeadline,
-      current: await view(schedule, session),
+      current: {
+        ...(await view(schedule, session)),
+        tutorial: template?.templateIdentifier ?? null,
+      },
       eligibleGroups: await eligibleGroups(
         actor,
         term,

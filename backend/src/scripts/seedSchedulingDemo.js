@@ -1,4 +1,4 @@
-/** Ready-to-test scenarios for requirements 24 and 35–42. Test databases only. */
+/** Ready-to-test scenarios for requirements 24 and 35-42. Test databases only. */
 const fs = require("node:fs");
 const path = require("node:path");
 const mongoose = require("mongoose");

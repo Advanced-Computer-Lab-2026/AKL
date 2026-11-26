@@ -1,3 +1,4 @@
+import { formatTerm } from "@/lib/terms";
 import { LockKeyhole } from "lucide-react";
 
 import { SectionCard } from "@/components/SectionCard";
@@ -31,7 +32,7 @@ export function TermIdentitySection({
             Academic term
           </p>
           <h2 className="font-heading text-2xl font-semibold">
-            {SEASON_LABEL[season as Season]} {academicYear}
+            {formatTerm({ season, academicYear })}
           </h2>
         </div>
         <p className="flex max-w-sm items-start gap-2 text-sm text-muted-foreground">

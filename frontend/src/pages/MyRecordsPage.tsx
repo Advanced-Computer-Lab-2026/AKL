@@ -7,7 +7,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 
 const TITLES = {
-  "academic-history": "Academic history",
+  "academic-history": "Academic History",
   transcript: "Transcript",
 } as const;
 

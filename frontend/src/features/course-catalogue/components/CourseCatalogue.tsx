@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -66,7 +67,7 @@ export function CourseCatalogue({
         {({ items, meta }) =>
           items.length > 0 ? (
             <ListPanel
-              title="Courses"
+              title=""
               isTitleVisible={false}
               description={`${meta.total} ${meta.total === 1 ? "course" : "courses"}`}
               footer={
@@ -92,6 +93,7 @@ export function CourseCatalogue({
           ) : (
             <ListPanel title="Courses" isTitleVisible={false}>
               <ListEmptyState
+                icon={BookOpen}
                 message={
                   hasActiveFilters(list.filters)
                     ? "No courses match these filters."

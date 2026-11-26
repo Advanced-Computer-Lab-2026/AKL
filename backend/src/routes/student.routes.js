@@ -8,14 +8,23 @@ const { Role } = require("../models/enums");
 const authenticate = require("../middleware/auth.middleware");
 const requireRole = require("../middleware/role.middleware");
 const validate = require("../middleware/validate.middleware");
-const { accountStatusSchema, assignAdvisorSchema } = require("../validators/student.validator");
-const { schedulingPreferencesSchema } = require("../validators/schedulingPreference.validator");
+const {
+  accountStatusSchema,
+  assignAdvisorSchema,
+} = require("../validators/student.validator");
+const {
+  schedulingPreferencesSchema,
+} = require("../validators/schedulingPreference.validator");
 const {
   createRemovalRequestSchema,
   decideRemovalRequestSchema,
 } = require("../validators/mandatoryRemoval.validator");
-const { runProbationWarningsSchema } = require("../validators/probationWarning.validator");
-const { coordinatorDashboardQuerySchema } = require("../validators/coordinatorDashboard.validator");
+const {
+  runProbationWarningsSchema,
+} = require("../validators/probationWarning.validator");
+const {
+  coordinatorDashboardQuerySchema,
+} = require("../validators/coordinatorDashboard.validator");
 const studentController = require("../controllers/student.controller");
 const studentCoursesController = require("../controllers/studentCourses.controller");
 const academicHistoryController = require("../controllers/academicHistory.controller");
@@ -25,7 +34,9 @@ const mandatoryCoursesController = require("../controllers/mandatoryCourses.cont
 const creditHoursController = require("../controllers/creditHours.controller");
 const advisingSummaryController = require("../controllers/advisingSummary.controller");
 const bachelorProjectController = require("../controllers/bachelorProject.controller");
-const { setBachelorProjectSchema } = require("../validators/bachelorProject.validator");
+const {
+  setBachelorProjectSchema,
+} = require("../validators/bachelorProject.validator");
 const walletController = require("../controllers/wallet.controller");
 const probationWarningController = require("../controllers/probationWarning.controller");
 const coordinatorDashboardController = require("../controllers/coordinatorDashboard.controller");
@@ -254,7 +265,7 @@ router.delete(
  * GET /api/students/:studentId/credit-hours: an advising student's allowed
  * and extra credit hours for the current term, shown while building their
  * draft schedule. Response: { success, data: { allowed (null for semesters
- * 1–2), extra, pendingExtra, maxHours, probation } }. Allowed: active ADVISOR,
+ * 1-2), extra, pendingExtra, maxHours, probation } }. Allowed: active ADVISOR,
  * COORDINATOR. Errors: 400 INVALID_STUDENT_ID, 403, 404 STUDENT_NOT_FOUND,
  * 404 NO_ACTIVE_TERM.
  */

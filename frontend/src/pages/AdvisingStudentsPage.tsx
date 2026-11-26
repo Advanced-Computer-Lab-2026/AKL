@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
@@ -69,7 +70,10 @@ function useListState() {
   const page = Number.isInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
 
   const update = React.useCallback(
-    (changes: Partial<AdvisingFilterValues> & { page?: number }, { replace = false } = {}) => {
+    (
+      changes: Partial<AdvisingFilterValues> & { page?: number },
+      { replace = false } = {},
+    ) => {
       setParams(
         (current) => {
           const next = new URLSearchParams();
@@ -78,7 +82,7 @@ function useListState() {
               key in changes
                 ? changes[key]
                 : key === "search"
-                  ? current.get("q") ?? ""
+                  ? (current.get("q") ?? "")
                   : (current.get(PARAM[key]) ?? "")
                       .split(",")
                       .map((s) => s.trim())
@@ -237,6 +241,7 @@ export function AdvisingStudentsPage() {
           meta &&
           (students.length === 0 ? (
             <ListEmptyState
+              icon={Users}
               message={
                 isFiltering
                   ? "No students match these filters."

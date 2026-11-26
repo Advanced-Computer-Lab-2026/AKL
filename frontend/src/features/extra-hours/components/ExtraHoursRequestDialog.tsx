@@ -8,12 +8,16 @@ import { DECISION_LABEL } from "../labels";
 import type { ExtraHoursRequestRow } from "../types";
 import { ExtraHoursDecisionForm } from "./ExtraHoursDecisionForm";
 import { ExtraHoursRequestDetails } from "./ExtraHoursRequestDetails";
+import { ExtraHoursCancelForm } from "./ExtraHoursCancelForm";
+import { ExtraHoursReversalForm } from "./ExtraHoursReversalForm";
 import { WithdrawRequestForm } from "./WithdrawRequestForm";
 
 interface ExtraHoursRequestDialogProps {
   request: ExtraHoursRequestRow;
   /** Only the coordinator approves or rejects; others see the details only. */
   canDecide: boolean;
+  /** Finance roles can reverse charges on already-cancelled requests. */
+  canReverse?: boolean;
   /** Reloads the list after a decision. */
   onDecided: () => void;
   /** The link's text, e.g. the request's course codes. */
@@ -28,6 +32,7 @@ interface ExtraHoursRequestDialogProps {
 export function ExtraHoursRequestDialog({
   request,
   canDecide,
+  canReverse = false,
   onDecided,
   children,
 }: ExtraHoursRequestDialogProps) {
@@ -37,6 +42,10 @@ export function ExtraHoursRequestDialog({
   const { student } = request;
   const studentId = student.studentProfile?.studentId;
   const isPending = request.decision === "PENDING";
+  const canReverseCharge =
+    canReverse &&
+    request.decision === "CANCELLED" &&
+    ["PAID", "DEFERRED"].includes(request.settlementStatus);
   // #96: only the advisor who submitted it, and only before a decision.
   const canWithdraw =
     !canDecide && isPending && request.requestedBy?._id === user?.id;
@@ -51,6 +60,7 @@ export function ExtraHoursRequestDialog({
       <button
         type="button"
         aria-haspopup="dialog"
+        data-row-action
         onClick={() => setIsOpen(true)}
         className="group/open -mx-1 inline rounded-md px-1 text-left underline decoration-border decoration-2 underline-offset-4 transition-colors outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
       >
@@ -90,6 +100,22 @@ export function ExtraHoursRequestDialog({
                 requestId={request._id}
                 onBusyChange={setIsDeciding}
                 onWithdrawn={finish}
+              />
+            ) : canDecide && request.decision === "APPROVED" ? (
+              <ExtraHoursCancelForm
+                requestId={request._id}
+                onBusyChange={setIsDeciding}
+                onCanceled={finish}
+              />
+            ) : canReverseCharge ? (
+              <ExtraHoursReversalForm
+                requestId={request._id}
+                amountCents={request.amountCents}
+                settlementStatus={
+                  request.settlementStatus === "PAID" ? "PAID" : "DEFERRED"
+                }
+                onBusyChange={setIsDeciding}
+                onReversed={finish}
               />
             ) : null
           }

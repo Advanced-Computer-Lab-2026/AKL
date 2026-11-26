@@ -1,3 +1,5 @@
+import { History } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { DiamondMark } from "@/components/DiamondMark";
 
 import { HISTORY_ACTION_LABEL } from "../labels";
@@ -35,7 +37,13 @@ export function RequestHistory({ request }: RequestHistoryProps) {
   }
 
   if (request.history.length === 0) {
-    return <p className="text-muted-foreground">No history yet.</p>;
+    return (
+      <ListEmptyState
+        icon={History}
+        message="No history yet."
+        className="m-0"
+      />
+    );
   }
 
   return (

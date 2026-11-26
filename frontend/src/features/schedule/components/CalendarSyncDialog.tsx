@@ -1,7 +1,6 @@
 import {
   CalendarCheck,
   CalendarPlus,
-  CheckCircle2,
   Loader2,
   RefreshCw,
   Unlink,
@@ -10,6 +9,7 @@ import * as React from "react";
 
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
+import { StatusPill } from "@/components/StatusPill";
 import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
 
@@ -21,7 +21,10 @@ import {
 } from "../api";
 import type { CalendarConnectionStatus, CalendarSyncResult } from "../types";
 import { DAY_LABEL } from "../utils";
-import { formatClockRange, formatDateTime as formatDateTimeShared } from "@/lib/dateTime";
+import {
+  formatClockRange,
+  formatDateTime as formatDateTimeShared,
+} from "@/lib/dateTime";
 
 export const CALENDAR_OAUTH_CHANNEL = "jadwal-calendar-oauth";
 
@@ -263,54 +266,47 @@ export function CalendarSyncDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      overline={`Third-Party Calendar (${timezone})`}
-      title="Synchronize Schedule"
+      title={isGoogleConnected ? "Sync calendar" : "Connect calendar"}
+      subtitle="Add your weekly classes to Google Calendar. You sign in with Google, so Jadwal never asks for or stores your password."
     >
       <div className="flex flex-col gap-4">
-        <Alert variant="info">
-          Jadwal connects using Google sign-in and never requests or stores your
-          calendar password.
-        </Alert>
-
-        {isGoogleConnected && googleConnection ? (
+        {googleConnection ? (
           <>
-            <div className="flex flex-col items-start gap-1 rounded-xl border border-primary bg-secondary/40 px-3.5 py-3 text-left">
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-foreground">
+            <div className="flex flex-col gap-1 rounded-xl bg-muted px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Google Calendar
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-passed px-2 py-0.5 text-xs font-medium text-passed-foreground">
-                  <CheckCircle2 className="size-3" />
-                  Verified
-                </span>
+                <StatusPill tone="on">Connected</StatusPill>
               </div>
-              <span className="text-sm font-medium text-foreground">
+              <p className="font-semibold break-all">
                 {googleConnection.connectedEmail}
-              </span>
+              </p>
               {googleConnection.lastSyncedAt && (
-                <span className="text-xs text-muted-foreground">
-                  Last synchronized:{" "}
-                  {formatDateTime(googleConnection.lastSyncedAt)} (
-                  {googleConnection.syncedEventsCount} recurring{" "}
+                <p className="text-sm text-muted-foreground">
+                  Last synced {formatDateTime(googleConnection.lastSyncedAt)} ·{" "}
+                  {googleConnection.syncedEventsCount} weekly{" "}
                   {googleConnection.syncedEventsCount === 1
                     ? "event"
                     : "events"}
-                  )
-                </span>
+                </p>
               )}
+              <p className="text-sm text-muted-foreground">
+                Times use the {timezone} time zone.
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-muted/40 p-4">
+            <div className="flex flex-wrap justify-end gap-3">
               <Button
+                variant="destructive"
                 size="lg"
                 disabled={busyAction !== null}
                 onClick={handleDisconnect}
-                className="bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600/40"
               >
                 {busyAction === "disconnect" ? (
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2 className="animate-spin" />
                 ) : (
-                  <Unlink className="size-4" />
+                  <Unlink />
                 )}
                 Disconnect
               </Button>
@@ -331,35 +327,42 @@ export function CalendarSyncDialog({
                       void handleSync();
                     }
                   }}
-                  className="bg-green-600 text-white hover:bg-green-700 focus-visible:ring-green-600/40 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
                 >
                   {busyAction === "sync" ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader2 className="animate-spin" />
                   ) : googleConnection.lastSyncedAt ? (
-                    <RefreshCw className="size-4" />
+                    <RefreshCw />
                   ) : (
-                    <CalendarCheck className="size-4" />
+                    <CalendarCheck />
                   )}
                   {busyAction === "sync"
-                    ? "Synchronizing…"
+                    ? "Syncing…"
                     : googleConnection.lastSyncedAt
-                      ? "Re-synchronize"
-                      : "Sync Schedule"}
+                      ? "Sync again"
+                      : "Sync schedule"}
                 </Button>
               </Tooltip>
             </div>
           </>
         ) : (
-          <div className="flex justify-end rounded-xl border border-border bg-muted/40 p-4">
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
             <Button
               size="lg"
               disabled={busyAction !== null}
               onClick={handleConnect}
             >
               {busyAction === "connect" ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="animate-spin" />
               ) : (
-                <CalendarPlus className="size-4" />
+                <CalendarPlus />
               )}
               {busyAction === "connect"
                 ? "Connecting in Google…"
@@ -369,31 +372,31 @@ export function CalendarSyncDialog({
         )}
 
         {syncResult && (
-          <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5">
-            <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-foreground">
                 Synchronized {syncResult.syncedEventsCount} recurring{" "}
                 {syncResult.syncedEventsCount === 1 ? "event" : "events"}
               </p>
               <span className="text-xs text-muted-foreground">
-                {syncResult.teachingStart} – {syncResult.teachingEnd} (
+                {syncResult.teachingStart} - {syncResult.teachingEnd} (
                 {syncResult.timeZone})
               </span>
             </div>
             {syncResult.events.length > 0 && (
-              <ul className="flex max-h-44 flex-col gap-1.5 overflow-y-auto pt-1 text-xs">
+              <ul className="max-h-44 divide-y divide-border overflow-y-auto text-xs">
                 {syncResult.events.map((event) => (
                   <li
                     key={event.slotGroupId}
-                    className="flex flex-col gap-0.5 rounded-lg border border-border bg-muted/30 px-2.5 py-2"
+                    className="flex flex-col gap-0.5 py-2"
                   >
                     <span className="font-semibold text-foreground">
                       {event.courseCode} — {event.courseName} ({event.slotType})
                     </span>
                     <span className="text-muted-foreground">
                       {DAY_LABEL[event.day]}{" "}
-                      {formatClockRange(event.startTime, event.endTime)} ·
-                      Room {event.room}
+                      {formatClockRange(event.startTime, event.endTime)} · Room{" "}
+                      {event.room}
                       {event.instructors.length > 0
                         ? ` · ${event.instructors.join(", ")}`
                         : ""}

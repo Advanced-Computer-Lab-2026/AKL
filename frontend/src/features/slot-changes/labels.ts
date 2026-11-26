@@ -38,7 +38,7 @@ const DAY_LABEL: Record<Day, string> = {
   FRIDAY: "Fri",
 };
 
-/** "Sat 08:15–09:45" */
+/** "Sat 08:15-09:45" */
 export function formatSlotTime(slot: {
   day: Day;
   startTime: string;

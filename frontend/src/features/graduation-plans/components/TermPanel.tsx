@@ -1,5 +1,7 @@
+import { BookOpen, SearchX } from "lucide-react";
 import * as React from "react";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { useClientPagination } from "@/hooks/useClientPagination";
@@ -140,9 +142,11 @@ export function TermPanel({ rows, name, canEdit, onToggle }: TermPanelProps) {
 
   if (rows.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-muted-foreground">
-        None of the student&apos;s remaining courses is offered in {name}.
-      </p>
+      <ListEmptyState
+        icon={BookOpen}
+        message={`None of the student's remaining courses is offered in ${name}.`}
+        className="m-0"
+      />
     );
   }
   return (
@@ -158,9 +162,11 @@ export function TermPanel({ rows, name, canEdit, onToggle }: TermPanelProps) {
         placeholder="Course code or name"
       />
       {shown.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          No course in {name} matches &ldquo;{search.trim()}&rdquo;.
-        </p>
+        <ListEmptyState
+          icon={SearchX}
+          message={`No course in ${name} matches “${search.trim()}”.`}
+          className="m-0"
+        />
       ) : (
         <>
           <TermCourses

@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
+import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
 
 import type { HistoryTarget } from "../api";
@@ -22,33 +23,24 @@ function CoursesCard({ history }: { history: AcademicHistory }) {
   const idPrefix = React.useId();
 
   const views = [
-    {
-      id: "completed",
-      label: "Completed",
-      count: history.completedCourses.length,
-    },
-    { id: "current", label: "Current", count: history.currentCourses.length },
-    {
-      id: "remaining",
-      label: "Remaining",
-      count: history.remainingCourses.length,
-    },
+    { id: "completed", label: "Completed" },
+    { id: "current", label: "Current" },
+    { id: "remaining", label: "Remaining" },
   ] as const;
 
   return (
-    <section
-      aria-labelledby={`${idPrefix}-heading`}
-      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
+    <SectionCard
+      title="Courses"
+      aside={
+        <CourseViewSwitcher
+          views={views}
+          selected={view}
+          onSelect={setView}
+          idPrefix={idPrefix}
+          label="Show"
+        />
+      }
     >
-      <h2 id={`${idPrefix}-heading`} className="sr-only">
-        Courses
-      </h2>
-      <CourseViewSwitcher
-        views={views}
-        selected={view}
-        onSelect={setView}
-        idPrefix={idPrefix}
-      />
       <div
         id={`${idPrefix}-panel`}
         role="tabpanel"
@@ -64,7 +56,7 @@ function CoursesCard({ history }: { history: AcademicHistory }) {
           <RemainingCoursesList courses={history.remainingCourses} />
         )}
       </div>
-    </section>
+    </SectionCard>
   );
 }
 

@@ -21,7 +21,7 @@ import { CourseStatusPill } from "./CourseStatusPill";
 import { PrerequisiteList } from "./PrerequisiteList";
 import { RemovalCell } from "./RemovalCell";
 
-/** "Winter 2025–2026: Failed (F)" for each attempt, oldest first. */
+/** "Winter 2025-2026: Failed (F)" for each attempt, oldest first. */
 function AttemptList({ attempts }: { attempts: CourseAttempt[] }) {
   return (
     <ul className="flex flex-col gap-0.5 text-sm">

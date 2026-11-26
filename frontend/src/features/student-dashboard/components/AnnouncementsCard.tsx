@@ -1,5 +1,7 @@
+import { BellOff } from "lucide-react";
 import { Link } from "react-router";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { fetchNotifications } from "@/features/notifications";
 import { useApiResource } from "@/hooks/useApiResource";
 import { formatShortDate } from "@/lib/dateTime";
@@ -18,9 +20,11 @@ export function AnnouncementsCard() {
       {({ items }) => (
         <>
           {items.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No announcements yet.
-            </p>
+            <ListEmptyState
+              icon={BellOff}
+              message="No announcements yet."
+              className="m-0"
+            />
           )}
           <ul className="flex flex-col gap-4">
             {items.map((notification) => (

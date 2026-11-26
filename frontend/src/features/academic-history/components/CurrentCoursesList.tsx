@@ -1,3 +1,5 @@
+import { BookOpen } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Pagination } from "@/components/Pagination";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import type { CurrentCourse } from "../types";
@@ -26,9 +28,11 @@ export function CurrentCoursesList({ courses }: CurrentCoursesListProps) {
     <div className="flex flex-col gap-3">
       <CourseCount courses={courses} />
       {courses.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Not registered in any courses this term.
-        </p>
+        <ListEmptyState
+          icon={BookOpen}
+          message="Not registered in any courses this term."
+          className="m-0"
+        />
       ) : (
         <>
           <CourseTable

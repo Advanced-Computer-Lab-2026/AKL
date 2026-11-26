@@ -2,6 +2,7 @@ import * as React from "react";
 import { ArrowRight, CheckCircle2, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { IconLoader } from "@/components/IconLoader";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +76,10 @@ export function WorkActionCard({
             {count > 0 ? (
               <Icon className="size-4.5" aria-hidden="true" />
             ) : (
-              <CheckCircle2 className="size-4.5 text-primary" aria-hidden="true" />
+              <CheckCircle2
+                className="size-4.5 text-primary"
+                aria-hidden="true"
+              />
             )}
           </div>
           <h2 className="min-w-0 truncate font-heading text-base font-semibold text-foreground">
@@ -102,11 +106,11 @@ export function WorkActionCard({
             <IconLoader label={`Loading ${title.toLowerCase()}`} size="sm" />
           </div>
         ) : previewItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-3 py-3.5 text-center">
-            <p className="text-xs text-muted-foreground">
-              {emptyMessage}
-            </p>
-          </div>
+          <ListEmptyState
+            icon={CheckCircle2}
+            message={emptyMessage}
+            className="m-0 py-4"
+          />
         ) : (
           <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-background/40">
             {previewItems.map((item) => (

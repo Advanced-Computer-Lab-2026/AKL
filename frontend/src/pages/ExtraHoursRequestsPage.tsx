@@ -3,7 +3,10 @@ import { useSearchParams } from "react-router";
 
 import { PageHeader } from "@/components/PageHeader";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { getAdvisorOptions } from "@/features/advisor-management";
+import {
+  getAdvisorOptions,
+  type AdvisorOption,
+} from "@/features/advisor-management";
 import {
   ExtraHoursRequestFilterFields,
   ExtraHoursRequestList,
@@ -12,28 +15,39 @@ import {
 } from "@/features/extra-hours";
 import { useApiResource } from "@/hooks/useApiResource";
 
+const noAdvisorOptions = async (): Promise<AdvisorOption[]> => [];
+
 /** #84–87: the coordinator's extra-hours requests, searchable by student ID and filterable. */
-export function ExtraHoursRequestsPage() {
+export function ExtraHoursRequestsPage({
+  financeView = false,
+}: {
+  financeView?: boolean;
+}) {
   const [searchParams] = useSearchParams();
   const [studentId, setStudentId] = React.useState(() =>
     (searchParams.get("studentId") ?? searchParams.get("q") ?? "").trim(),
   );
   const [values, setValues] = React.useState<ExtraHoursRequestFilters>(() => ({
     ...NO_REQUEST_FILTERS,
-    decision: (searchParams.get("decision") ?? "")
+    decision: (searchParams.get("decision") ?? (financeView ? "CANCELLED" : ""))
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
   }));
-  const advisors = useApiResource(getAdvisorOptions);
+  const advisors = useApiResource<AdvisorOption[]>(
+    financeView ? noAdvisorOptions : getAdvisorOptions,
+  );
 
   // Only the filters in use go to the server.
   const filters: Record<string, string> = {};
   if (studentId) filters.studentId = studentId;
-  if (values.requestedBy.length > 0) filters.requestedBy = values.requestedBy.join(",");
+  if (values.requestedBy.length > 0)
+    filters.requestedBy = values.requestedBy.join(",");
   if (values.decision.length > 0) filters.decision = values.decision.join(",");
-  if (values.settlementOption.length > 0) filters.settlementOption = values.settlementOption.join(",");
-  if (values.settlementStatus.length > 0) filters.settlementStatus = values.settlementStatus.join(",");
+  if (values.settlementOption.length > 0)
+    filters.settlementOption = values.settlementOption.join(",");
+  if (values.settlementStatus.length > 0)
+    filters.settlementStatus = values.settlementStatus.join(",");
 
   const activeCount =
     values.requestedBy.length +
@@ -68,7 +82,11 @@ export function ExtraHoursRequestsPage() {
               onChange={(key, value) =>
                 setValues((current) => ({ ...current, [key]: value }))
               }
-              advisors={{ state: advisors.state, onRetry: advisors.reload }}
+              advisors={
+                financeView
+                  ? undefined
+                  : { state: advisors.state, onRetry: advisors.reload }
+              }
             />
           ),
         }}
@@ -77,7 +95,9 @@ export function ExtraHoursRequestsPage() {
         // New filters start again at the first page.
         key={JSON.stringify(filters)}
         filters={filters}
-        canDecide
+        search={filters.course}
+        canDecide={!financeView}
+        canReverse={financeView}
         emptyMessage={
           activeCount > 0
             ? "No requests match these filters."

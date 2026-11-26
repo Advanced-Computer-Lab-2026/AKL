@@ -1,5 +1,7 @@
+import { ArrowLeftRight, History } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { IconLoader } from "@/components/IconLoader";
@@ -13,6 +15,7 @@ import type {
   SwapRequestContext,
   WholeScheduleSwapRequest,
 } from "../swapRequestTypes";
+import { scheduleGroupLabel } from "../utils";
 import { SwapRequestForm } from "./SwapRequestForm";
 import { WeekGrid } from "./WeekGrid";
 import { formatDate } from "@/lib/dateTime";
@@ -115,15 +118,12 @@ export function SwapRequestsPanel({
               Your current schedule
             </p>
             <p className="font-heading text-2xl font-semibold">
-              Group {c.current.groupNumber}
+              {scheduleGroupLabel(c.current)}
             </p>
           </div>
           <div className="text-sm text-muted-foreground">
             <p>Your registered courses stay the same in a swap.</p>
-            <p className="mt-1">
-              Swap deadline:{" "}
-              {formatDate(c.swapDeadline)}
-            </p>
+            <p className="mt-1">Swap deadline: {formatDate(c.swapDeadline)}</p>
           </div>
         </SectionCard>
       )}
@@ -183,15 +183,16 @@ export function SwapRequestsPanel({
             submit your own request first.
           </p>
           {!open.length && (
-            <div className="rounded-lg bg-muted p-5">
-              <p className="font-semibold">No matching swaps right now</p>
-              <p className="mt-1 mb-4 text-sm text-muted-foreground">
-                Send your own request and wait for another student to accept it.
-              </p>
+            <ListEmptyState
+              icon={ArrowLeftRight}
+              title="No matching swaps right now"
+              message="Send your own request and wait for another student to accept it."
+              className="m-0"
+            >
               <Button onClick={() => setChosenView("request")}>
                 Choose desired groups
               </Button>
-            </div>
+            </ListEmptyState>
           )}
           <div className="flex flex-col gap-4">
             {open.map((request) => (
@@ -232,10 +233,11 @@ export function SwapRequestsPanel({
       {view === "history" && (
         <SectionCard title="My swap history">
           {!past.length && (
-            <p className="text-muted-foreground">
-              No completed, withdrawn, or expired requests yet. Your open
-              request appears under My request.
-            </p>
+            <ListEmptyState
+              icon={History}
+              message="No completed, withdrawn, or expired requests yet. Your open request appears under My request."
+              className="m-0"
+            />
           )}
           <div className="flex flex-col gap-4">
             {past.map((request) => (

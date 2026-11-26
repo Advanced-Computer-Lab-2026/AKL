@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from "lucide-react";
 import * as React from "react";
 
 import { Alert } from "@/components/Alert";
@@ -24,7 +25,7 @@ interface SlotChangeRequestsViewProps {
 }
 
 /**
- * Reqs 43–46: the slot-change requests the signed-in Advisor or Coordinator may
+ * Reqs 43-46: the slot-change requests the signed-in Advisor or Coordinator may
  * see, searchable by student ID, name or course code and filterable by status,
  * advisor, course and submission date. Opening one is a link in the list.
  */
@@ -127,6 +128,7 @@ export function SlotChangeRequestsView({
         {hasResult &&
           (requests.length === 0 ? (
             <ListEmptyState
+              icon={ArrowLeftRight}
               message={
                 isFiltering
                   ? "No requests match these filters."

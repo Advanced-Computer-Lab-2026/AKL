@@ -1,6 +1,12 @@
 import * as React from "react";
 import { Popover } from "@base-ui/react/popover";
-import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  History,
+} from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -55,8 +61,12 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
       to: filters.to,
       page: String(page),
       limit: String(pageSize),
-    }).filter(([, value]) => value)
-    .map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : value]),
+    })
+      .filter(([, value]) => value)
+      .map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.join(",") : value,
+      ]),
   );
   if (studentId) params.set("studentId", studentId);
   const resource = useApiResource(fetchScheduleHistory, `?${params}`);
@@ -66,8 +76,12 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
       action: filters.action,
       from: filters.from,
       to: filters.to,
-    }).filter(([, value]) => value)
-    .map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : value]),
+    })
+      .filter(([, value]) => value)
+      .map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.join(",") : value,
+      ]),
   );
   if (studentId) exportParams.set("studentId", studentId);
   const exportQueryString = exportParams.toString();
@@ -178,7 +192,11 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
         debounceMs={300}
         maxLength={100}
         searchLabel="Search schedule history"
-        placeholder="Student ID, staff name or GUC email"
+        placeholder={
+          studentId
+            ? "Staff name or staff email"
+            : "Student ID, staff name or staff email"
+        }
         filters={{
           activeCount: activeFilterCount,
           onClear: clearFilters,
@@ -233,7 +251,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
                   render={
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="default"
                       disabled={isExporting}
                       aria-busy={isExporting}
                     />
@@ -294,7 +312,10 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
               </div>
             )}
             {items.length === 0 ? (
-              <ListEmptyState message="No schedule processing or reopening history yet." />
+              <ListEmptyState
+                icon={History}
+                message="No schedule processing or reopening history yet."
+              />
             ) : (
               <DataTable
                 caption="Schedule processing and reopening history"

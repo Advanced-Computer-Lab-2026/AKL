@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { TransitionLink } from "@/components/TransitionLink";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { cn } from "@/lib/utils";
@@ -29,13 +29,16 @@ export function PendingWorkTable({
       isRowHeader: true,
       cell: (row) => (
         <div className="min-w-0">
-          <Link
+          <TransitionLink
             to={getStudentHref(row.studentId)}
+            state={{ title: row.fullName }}
+            sourceId={row.studentId}
+            data-transition-source={row.studentId}
             data-row-action
             className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
           >
             <Highlight text={row.fullName} search={search} />
-          </Link>
+          </TransitionLink>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <span className="tabular-nums font-mono font-medium">
               <Highlight text={row.gucId} search={search} />
