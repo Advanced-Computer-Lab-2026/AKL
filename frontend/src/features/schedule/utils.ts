@@ -258,7 +258,7 @@ export function searchOfferings(
   ];
 }
 
-/** "CSEN 501 lecture (Sun 8:30 am – 10:00 am)". */
+/** "CSEN 501 lecture (Sun 8:30 am - 10:00 am)". */
 export function describeSlot(option: OfferingOption, slot: SlotOption) {
   return `${option.courseCode} ${slot.type.toLowerCase()} (${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)})`;
 }

@@ -34,9 +34,9 @@ export const SITTING_LABEL: Record<ExamSitting, string> = {
   SECOND_MAKEUP: "Second makeup",
 };
 
-/** "2025-2026" -> "2025–2026" */
+/** "2025-2026" -> "2025-2026" */
 export function formatAcademicYear(academicYear: string) {
-  return academicYear.replace("-", "–");
+  return academicYear.replace("-", "-");
 }
 
 export const STATUS_LABEL: Record<CompletedCourse["status"], string> = {
@@ -50,7 +50,7 @@ const MAJOR_LABEL: Record<string, string> = {
   DMET: "Digital Media Engineering and Technology (DMET)",
 };
 
-/** "2025-2026" + WINTER -> "Winter 2025–2026" */
+/** "2025-2026" + WINTER -> "Winter 2025-2026" */
 export function formatTerm(term: AcademicTerm | null) {
   if (!term) return "Not recorded";
   return `${SEASON_LABEL[term.season]} ${formatAcademicYear(term.academicYear)}`;

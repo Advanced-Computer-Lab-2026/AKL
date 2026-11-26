@@ -133,7 +133,10 @@ const firstOccurrenceDate = (teachingStart, slotDay, timeZone) => {
  * @returns {string}
  */
 const formatUntilUtc = (teachingEnd, timeZone) => {
-  const endYmd = formatDateInTimeZone(teachingEnd, timeZone).replaceAll("-", "");
+  const endYmd = formatDateInTimeZone(teachingEnd, timeZone).replaceAll(
+    "-",
+    "",
+  );
   return `${endYmd}T235959Z`;
 };
 
@@ -170,13 +173,17 @@ const getConnectionStatus = async (student) => {
     connectedEmail: active?.connectedEmail ?? null,
     calendarId: active?.calendarId ?? null,
     lastSyncedAt: active?.lastSyncedAt ?? null,
-    lastSyncedTermId: active?.lastSyncedTerm ? String(active.lastSyncedTerm) : null,
+    lastSyncedTermId: active?.lastSyncedTerm
+      ? String(active.lastSyncedTerm)
+      : null,
     syncedEventsCount: active?.syncedEvents?.length ?? 0,
     connections: connections.map((conn) => ({
       provider: conn.provider,
       connectedEmail: conn.connectedEmail ?? null,
       lastSyncedAt: conn.lastSyncedAt ?? null,
-      lastSyncedTermId: conn.lastSyncedTerm ? String(conn.lastSyncedTerm) : null,
+      lastSyncedTermId: conn.lastSyncedTerm
+        ? String(conn.lastSyncedTerm)
+        : null,
       syncedEventsCount: conn.syncedEvents?.length ?? 0,
     })),
     supportedProviders: Object.values(CalendarProvider),
@@ -192,7 +199,10 @@ const getConnectionStatus = async (student) => {
  * @param {{ provider?: string, redirectUri?: string }} options
  * @returns {Promise<{ provider: string, authorizationUrl: string, state: string, mode: string }>}
  */
-const getAuthorizationUrl = async (student, { provider = CalendarProvider.GOOGLE, redirectUri } = {}) => {
+const getAuthorizationUrl = async (
+  student,
+  { provider = CalendarProvider.GOOGLE, redirectUri } = {},
+) => {
   const resolvedUri = resolveRedirectUri(provider, redirectUri);
   const state = jwt.sign(
     {
@@ -242,10 +252,20 @@ const getAuthorizationUrl = async (student, { provider = CalendarProvider.GOOGLE
  * @param {{ provider: string, code: string, redirectUri: string, studentEmail: string }} params
  * @returns {Promise<{ accessToken: string, refreshToken: string | null, tokenExpiresAt: Date, scopes: string[], connectedEmail: string }>}
  */
-const exchangeCodeForTokens = async ({ provider, code, redirectUri, studentEmail }) => {
+const exchangeCodeForTokens = async ({
+  provider,
+  code,
+  redirectUri,
+  studentEmail,
+}) => {
   const isSandboxCode = code.startsWith("sandbox_oauth_");
 
-  if (!isSandboxCode && provider === CalendarProvider.GOOGLE && env.googleCalendarClientId && env.googleCalendarClientSecret) {
+  if (
+    !isSandboxCode &&
+    provider === CalendarProvider.GOOGLE &&
+    env.googleCalendarClientId &&
+    env.googleCalendarClientSecret
+  ) {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -278,12 +298,16 @@ const exchangeCodeForTokens = async ({ provider, code, redirectUri, studentEmail
 
     if (!connectedEmail) {
       try {
-        const userRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` },
-        });
+        const userRes = await fetch(
+          "https://openidconnect.googleapis.com/v1/userinfo",
+          {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` },
+          },
+        );
         if (userRes.ok) {
           const profile = await userRes.json();
-          if (profile.email) connectedEmail = String(profile.email).toLowerCase();
+          if (profile.email)
+            connectedEmail = String(profile.email).toLowerCase();
         }
       } catch {
         // Fallback below if userinfo endpoint is unreachable
@@ -293,8 +317,12 @@ const exchangeCodeForTokens = async ({ provider, code, redirectUri, studentEmail
     return {
       accessToken: tokenData.access_token,
       refreshToken: tokenData.refresh_token ?? null,
-      tokenExpiresAt: new Date(Date.now() + Number(tokenData.expires_in || 3600) * 1000),
-      scopes: tokenData.scope ? String(tokenData.scope).split(" ") : OAUTH_SCOPES[CalendarProvider.GOOGLE],
+      tokenExpiresAt: new Date(
+        Date.now() + Number(tokenData.expires_in || 3600) * 1000,
+      ),
+      scopes: tokenData.scope
+        ? String(tokenData.scope).split(" ")
+        : OAUTH_SCOPES[CalendarProvider.GOOGLE],
       connectedEmail: connectedEmail || studentEmail,
     };
   }
@@ -321,7 +349,11 @@ const handleOAuthCallback = async (student, { code, state, redirectUri }) => {
   try {
     decoded = jwt.verify(state, env.jwtSecret);
   } catch {
-    throw new AppError("Invalid or expired OAuth state token. Please try connecting again.", 400, "INVALID_OAUTH_STATE");
+    throw new AppError(
+      "Invalid or expired OAuth state token. Please try connecting again.",
+      400,
+      "INVALID_OAUTH_STATE",
+    );
   }
 
   if (
@@ -330,11 +362,16 @@ const handleOAuthCallback = async (student, { code, state, redirectUri }) => {
     String(decoded.sub) !== String(student._id) ||
     !Object.values(CalendarProvider).includes(decoded.provider)
   ) {
-    throw new AppError("OAuth state does not match the signed-in student.", 403, "OAUTH_STATE_MISMATCH");
+    throw new AppError(
+      "OAuth state does not match the signed-in student.",
+      403,
+      "OAUTH_STATE_MISMATCH",
+    );
   }
 
   const provider = decoded.provider;
-  const resolvedUri = redirectUri || decoded.redirectUri || resolveRedirectUri(provider);
+  const resolvedUri =
+    redirectUri || decoded.redirectUri || resolveRedirectUri(provider);
   const tokens = await exchangeCodeForTokens({
     provider,
     code,
@@ -388,18 +425,24 @@ const buildRecurringEventsForSchedule = async (schedule, term) => {
   if (entries.length === 0) return [];
 
   const slotIds = entries.flatMap((entry) =>
-    SLOT_FIELDS.map((field) => entry[field]).filter(Boolean).map(String),
+    SLOT_FIELDS.map((field) => entry[field])
+      .filter(Boolean)
+      .map(String),
   );
   const courseIds = entries.map((entry) => entry.course).filter(Boolean);
   const offeringIds = entries.map((entry) => entry.offering).filter(Boolean);
 
   const [slots, courses, offerings] = await Promise.all([
     SlotGroup.find({ _id: { $in: slotIds } }).lean(),
-    Course.find({ _id: { $in: courseIds } }).select("code name").lean(),
+    Course.find({ _id: { $in: courseIds } })
+      .select("code name")
+      .lean(),
     CourseOffering.find({
       $or: [
         ...(offeringIds.length > 0 ? [{ _id: { $in: offeringIds } }] : []),
-        ...(courseIds.length > 0 ? [{ course: { $in: courseIds }, term: term._id }] : []),
+        ...(courseIds.length > 0
+          ? [{ course: { $in: courseIds }, term: term._id }]
+          : []),
       ],
     })
       .select("course instructors")
@@ -413,7 +456,10 @@ const buildRecurringEventsForSchedule = async (schedule, term) => {
   ];
   const instructors =
     instructorIds.length > 0
-      ? await Instructor.find({ _id: { $in: instructorIds }, isActive: { $ne: false } })
+      ? await Instructor.find({
+          _id: { $in: instructorIds },
+          isActive: { $ne: false },
+        })
           .select("fullName email")
           .lean()
       : [];
@@ -423,7 +469,9 @@ const buildRecurringEventsForSchedule = async (schedule, term) => {
   const instructorById = new Map(instructors.map((i) => [String(i._id), i]));
 
   const offeringById = new Map(offerings.map((o) => [String(o._id), o]));
-  const offeringByCourseId = new Map(offerings.map((o) => [String(o.course), o]));
+  const offeringByCourseId = new Map(
+    offerings.map((o) => [String(o.course), o]),
+  );
 
   const timeZone = env.universityTimezone;
   const untilUtc = formatUntilUtc(term.teachingEnd, timeZone);
@@ -451,14 +499,18 @@ const buildRecurringEventsForSchedule = async (schedule, term) => {
       const slot = slotById.get(String(slotId));
       if (!slot) continue;
 
-      const firstDate = firstOccurrenceDate(term.teachingStart, slot.day, timeZone);
+      const firstDate = firstOccurrenceDate(
+        term.teachingStart,
+        slot.day,
+        timeZone,
+      );
       const dayMeta = DAY_META[slot.day] ?? DAY_META[Day.SUNDAY];
       const rrule = `RRULE:FREQ=WEEKLY;BYDAY=${dayMeta.byDay};UNTIL=${untilUtc}`;
 
       const descriptionLines = [
         `Course: ${course.code} — ${course.name}`,
         `Slot Type: ${slot.type} (Group ${slot.groupNumber})`,
-        `Time: ${slot.day} ${slot.startTime}–${slot.endTime} (${timeZone})`,
+        `Time: ${slot.day} ${slot.startTime}-${slot.endTime} (${timeZone})`,
         `Room: ${slot.room}`,
       ];
       if (instructorNames.length > 0) {
@@ -553,7 +605,8 @@ const refreshGoogleAccessToken = async (connection) => {
 const readGoogleApiError = async (res) => {
   try {
     const body = await res.json();
-    const message = body?.error?.message || body?.error_description || body?.error;
+    const message =
+      body?.error?.message || body?.error_description || body?.error;
     if (message) return `HTTP ${res.status}: ${message}`;
   } catch {
     // Fallback to HTTP status
@@ -571,7 +624,9 @@ const readGoogleApiError = async (res) => {
  * @returns {Promise<Array<{ slotGroup: string, externalEventId: string }>>}
  */
 const pushEventsToProvider = async (connection, events, term) => {
-  const isSandboxToken = String(connection.accessToken || "").startsWith("sandbox_access_");
+  const isSandboxToken = String(connection.accessToken || "").startsWith(
+    "sandbox_access_",
+  );
 
   if (!isSandboxToken && connection.provider === CalendarProvider.GOOGLE) {
     if (
@@ -611,21 +666,24 @@ const pushEventsToProvider = async (connection, events, term) => {
     }
 
     const createGoogleEvent = (event) =>
-      fetch(`https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${connection.accessToken}`,
-          "Content-Type": "application/json",
+      fetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${connection.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            summary: event.summary,
+            location: event.location,
+            description: event.description,
+            start: event.start,
+            end: event.end,
+            recurrence: event.recurrence,
+          }),
         },
-        body: JSON.stringify({
-          summary: event.summary,
-          location: event.location,
-          description: event.description,
-          start: event.start,
-          end: event.end,
-          recurrence: event.recurrence,
-        }),
-      });
+      );
 
     const synced = [];
     for (const event of events) {
@@ -691,9 +749,16 @@ const syncMyProcessedSchedule = async (student, { provider } = {}) => {
   }
 
   const term = await getCurrentTerm();
-  const schedule = await Schedule.findOne({ student: student._id, term: term._id });
+  const schedule = await Schedule.findOne({
+    student: student._id,
+    term: term._id,
+  });
   if (!schedule || HIDDEN_FROM_STUDENT.has(schedule.workflowStatus)) {
-    throw new AppError("No schedule is available for this student yet.", 404, "SCHEDULE_NOT_FOUND");
+    throw new AppError(
+      "No schedule is available for this student yet.",
+      404,
+      "SCHEDULE_NOT_FOUND",
+    );
   }
 
   if (!isScheduleProcessed(schedule)) {
@@ -747,7 +812,10 @@ const syncMyProcessedSchedule = async (student, { provider } = {}) => {
     connectedEmail: connection.connectedEmail ?? null,
     syncedEventsCount: syncedEvents.length,
     timeZone: env.universityTimezone,
-    teachingStart: formatDateInTimeZone(term.teachingStart, env.universityTimezone),
+    teachingStart: formatDateInTimeZone(
+      term.teachingStart,
+      env.universityTimezone,
+    ),
     teachingEnd: formatDateInTimeZone(term.teachingEnd, env.universityTimezone),
     lastSyncedAt: now,
     events,

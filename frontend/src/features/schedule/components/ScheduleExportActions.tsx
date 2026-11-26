@@ -68,7 +68,7 @@ function ActionButton({
         onClick={() => {
           if (!isDisabled && !isBusy) onClick();
         }}
-        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        className="bg-card aria-disabled:pointer-events-none aria-disabled:opacity-50"
       >
         {isBusy ? <Loader2 className="animate-spin" /> : <Icon />}
         {isBusy ? "Preparing…" : label}

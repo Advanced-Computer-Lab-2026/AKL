@@ -76,7 +76,7 @@ const allowance = (profile) => {
   const standard = standardAllowanceFor(profile.currentSemester);
   if (standard === null)
     fail(
-      "The requirements do not define an allowance for semesters 1–2.",
+      "The requirements do not define an allowance for semesters 1-2.",
       "ALLOWANCE_UNDEFINED",
     );
   const probation = isOnProbation(profile);
@@ -86,7 +86,8 @@ const allowance = (profile) => {
   };
 };
 /** Whether the schedule has a bachelor project (Req 60). */
-const hasBachelorProject = (schedule) => Boolean(schedule?.bachelorProject?.season);
+const hasBachelorProject = (schedule) =>
+  Boolean(schedule?.bachelorProject?.season);
 /**
  * The hours a student may take beyond the project: none. The project takes the whole allowance, so
  * every other course is extra hours and goes through the extra-hours approval and payment flow.
@@ -287,8 +288,7 @@ const eligibilityReasons = (
     );
   return reasons;
 };
-const slotText = (slot) =>
-  `${slot.day} ${slot.startTime}–${slot.endTime}`;
+const slotText = (slot) => `${slot.day} ${slot.startTime}-${slot.endTime}`;
 /**
  * Course ids of the student's mandatory courses this term: failed or
  * unattended, not since passed or being retaken, and with no approved removal
@@ -361,7 +361,12 @@ const inspectEntries = async (
       .filter((e) => e.status === E.EnrollmentStatus.PASSED)
       .map((e) => String(e.course)),
   );
-  const mandatory = await mandatoryCourseIds(student, term, enrollments, session);
+  const mandatory = await mandatoryCourseIds(
+    student,
+    term,
+    enrollments,
+    session,
+  );
   // This term's offerings, published or not: a draft may keep an unpublished one.
   const termOfferings = allOfferings.filter(
     (o) => String(o.term) === String(term._id),
@@ -408,7 +413,12 @@ const inspectEntries = async (
       );
     const offering = anyOffering;
     if (seen.has(String(course._id))) {
-      add(C.OFFERINGS, "DUPLICATE_COURSE", `${course.code} is in the schedule twice.`, course.code);
+      add(
+        C.OFFERINGS,
+        "DUPLICATE_COURSE",
+        `${course.code} is in the schedule twice.`,
+        course.code,
+      );
       continue;
     }
     seen.add(String(course._id));
@@ -425,12 +435,12 @@ const inspectEntries = async (
         passed,
         prereqCodes,
       ))
-      add(
-        reason.category,
-        reason.code,
-        `${course.code}: ${reason.reason}.`,
-        course.code,
-      );
+        add(
+          reason.category,
+          reason.code,
+          `${course.code}: ${reason.reason}.`,
+          course.code,
+        );
     const out = { offering: offering._id, course: course._id };
     for (const [field, type] of SLOT_FIELDS) {
       if (!entry[field]) continue;
@@ -537,7 +547,7 @@ const DRAFT_SAVE_ALLOWED = Object.freeze(
     "BACHELOR_TOO_MANY_CORE",
     "BACHELOR_TOO_MANY_HUMANITIES",
     "BACHELOR_NOT_ELIGIBLE",
-    // Semesters 1–2 have no defined allowance: their drafts can still be
+    // Semesters 1-2 have no defined allowance: their drafts can still be
     // built and saved; the missing allowance blocks marking them ready.
     "ALLOWANCE_UNDEFINED",
   ]),
@@ -571,7 +581,9 @@ const validateEntries = async (
   return checked;
 };
 const quote = async (student, term, schedule, entries, session) => {
-  const { standard: profileStandard, probation } = allowance(student.studentProfile);
+  const { standard: profileStandard, probation } = allowance(
+    student.studentProfile,
+  );
   if (probation)
     fail(
       "Probation students cannot receive extra hours.",

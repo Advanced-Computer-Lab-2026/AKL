@@ -1,4 +1,4 @@
-# Ready-to-test scheduling demo (requirements 24 and 35–42)
+# Ready-to-test scheduling demo (requirements 24 and 35-42)
 
 The local `jadwal-test` database has been prepared. The existing MongoDB 8.2
 Windows service now runs the single-node replica set `rs0`, enabling the
@@ -9,17 +9,17 @@ databases were retained. See MongoDB's [conversion guide](https://www.mongodb.co
 Open `http://localhost:5173`. Existing account passwords were not changed; the
 development seed default is `Jadwal-Dev-2026!`.
 
-| Requirement | Ready-to-use scenario |
-| --- | --- |
-| 24 | Administrator `karim.adel@guc.edu.eg`: target **SPRING 2026–2027**, source **WINTER 2026–2027**. One target offering exists to demonstrate skipping; other courses copy as unpublished drafts. **SUMMER 2026–2027** already contains 13 unpublished offerings created during live verification. |
-| 35 | `ziad.hossam@student.guc.edu.eg`: complete group 2 schedule; can submit a new request for group 1. |
-| 36 | `adam.mostafa@student.guc.edu.eg`: eligible to see Omar's anonymous open request. |
-| 37 | Adam or Ziad can complete Omar's open request. |
-| 38 | `omar.khaled@student.guc.edu.eg`: Open, Completed, Withdrawn, and Expired swap history. |
-| 39 | Omar's Open request can be withdrawn with confirmation. |
-| 40 | `yara.magdy@student.guc.edu.eg`: complete schedule Ready for Student Review; can submit a new slot-change request. |
-| 41 | `tamer.wael@student.guc.edu.eg`: Pending, Approved, Rejected, and Withdrawn requests, staff responses and an approved replacement. |
-| 42 | Tamer's Pending request can be withdrawn with confirmation. |
+| Requirement | Ready-to-use scenario                                                                                                                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 24          | Administrator `karim.adel@guc.edu.eg`: target **SPRING 2026-2027**, source **WINTER 2026-2027**. One target offering exists to demonstrate skipping; other courses copy as unpublished drafts. **SUMMER 2026-2027** already contains 13 unpublished offerings created during live verification. |
+| 35          | `ziad.hossam@student.guc.edu.eg`: complete group 2 schedule; can submit a new request for group 1.                                                                                                                                                                                              |
+| 36          | `adam.mostafa@student.guc.edu.eg`: eligible to see Omar's anonymous open request.                                                                                                                                                                                                               |
+| 37          | Adam or Ziad can complete Omar's open request.                                                                                                                                                                                                                                                  |
+| 38          | `omar.khaled@student.guc.edu.eg`: Open, Completed, Withdrawn, and Expired swap history.                                                                                                                                                                                                         |
+| 39          | Omar's Open request can be withdrawn with confirmation.                                                                                                                                                                                                                                         |
+| 40          | `yara.magdy@student.guc.edu.eg`: complete schedule Ready for Student Review; can submit a new slot-change request.                                                                                                                                                                              |
+| 41          | `tamer.wael@student.guc.edu.eg`: Pending, Approved, Rejected, and Withdrawn requests, staff responses and an approved replacement.                                                                                                                                                              |
+| 42          | Tamer's Pending request can be withdrawn with confirmation.                                                                                                                                                                                                                                     |
 
 Advisor `nada.fawzy@guc.edu.eg` or Coordinator `mona.hassan@guc.edu.eg` can review
 Tamer's pending request from the student's Schedule screen. A Friday afternoon

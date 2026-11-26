@@ -198,7 +198,7 @@ export interface OfferingOption {
 
 /** GET /students/:studentId/credit-hours: an advising student's hour limits. */
 export interface CreditHours {
-  /** The standard allowance; null for semesters 1–2, where none is defined. */
+  /** The standard allowance; null for semesters 1-2, where none is defined. */
   allowed: number | null;
   /** Hours granted by approved and settled extra-hours requests. */
   extra: number;
@@ -257,7 +257,7 @@ export interface ScheduleValidation {
   issues: ValidationIssue[];
   hours: {
     total: number;
-    /** null for semesters 1–2, where no allowance is defined. */
+    /** null for semesters 1-2, where no allowance is defined. */
     allowed: number | null;
     extra: number;
     limit: number | null;

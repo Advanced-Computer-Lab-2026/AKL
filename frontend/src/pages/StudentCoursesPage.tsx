@@ -62,12 +62,12 @@ export function StudentCoursesPage() {
       )}
 
       <ListPanel
-        title="Registered courses"
+        title="Registered Courses"
         isBusy={state.status === "loading"}
         aside={
           state.status === "ready" && courses.length > 0 ? (
             <p className="font-heading text-xl font-semibold">
-              Total: {formatCreditHours(state.data.totalCreditHours)}
+              {formatCreditHours(state.data.totalCreditHours)}
             </p>
           ) : undefined
         }

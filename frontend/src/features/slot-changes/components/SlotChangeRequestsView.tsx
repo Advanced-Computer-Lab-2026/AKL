@@ -24,7 +24,7 @@ interface SlotChangeRequestsViewProps {
 }
 
 /**
- * Reqs 43–46: the slot-change requests the signed-in Advisor or Coordinator may
+ * Reqs 43-46: the slot-change requests the signed-in Advisor or Coordinator may
  * see, searchable by student ID, name or course code and filterable by status,
  * advisor, course and submission date. Opening one is a link in the list.
  */

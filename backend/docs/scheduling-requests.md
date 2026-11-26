@@ -1,6 +1,6 @@
 ﻿# Offering copies and schedule requests
 
-REQ 24, 35–38 and 40 are available through the existing Course Offerings,
+REQ 24, 35-38 and 40 are available through the existing Course Offerings,
 Switch Groups and My Schedule screens. Advisors and Coordinators respond to
 slot changes from the student's schedule screen.
 
@@ -31,21 +31,21 @@ returns to READY_FOR_STUDENT_REVIEW after the request is resolved.
 All paths are relative to `/api`; authentication is required. IDs in mutation
 paths and request bodies are validated. Bodies with defined fields reject extra fields.
 
-| Method and path | Role | Body / behavior |
-| --- | --- | --- |
-| POST `/course-offerings/duplicate` | Administrator | `sourceAcademicYear`, `sourceSeason`, `targetTermId`; returns copied offerings, skipped offerings and conflict flags. Source must precede target. |
-| GET `/course-offerings/:id/conflicts` | Administrator | Live room and instructor conflicts, including unpublished drafts. |
-| GET `/schedules/me/swap-requests/context` | Normal student | Read-only current schedule, eligible desired group numbers, deadline. |
-| POST `/schedules/me/swap-requests` | Normal student | `desiredGroups`: one or more eligible group numbers. Current assignments come from the database. |
-| GET `/schedules/me/swap-requests/open` | Normal student | Anonymous eligible requests, complete requester schedules and desired group options. |
-| POST `/schedules/me/swap-requests/:requestId/complete` | Normal student | Revalidates eligibility and deadline; atomically exchanges both schedules. |
-| POST `/schedules/me/swap-requests/:requestId/withdraw` | Requesting normal student | Withdraws an open request. |
-| GET `/schedules/me/swap-requests` | Normal student | Own submitted requests and swaps completed by the viewer, with group schedules and statuses. |
-| POST `/schedules/me/change-requests` | Advising student | `courseId`, `componentType`, `currentSlotId`, optional `preferenceNote` (up to 2,000 characters). |
-| GET `/schedules/me/change-requests` | Advising student | Own requests, response/replacement details, deadline and availability. |
-| POST `/schedules/me/change-requests/:requestId/withdraw` | Requesting advising student | Withdraws a pending request. |
-| GET `/students/:studentId/schedule/change-requests` | Advisor or Coordinator | Student request history and pending requests. |
-| POST `/schedule-change-requests/:requestId/decision` | Active Advisor or Coordinator | `status` (APPROVED or REJECTED), optional `response`, and `replacementSlotId` required for approval. |
+| Method and path                                          | Role                          | Body / behavior                                                                                                                                   |
+| -------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST `/course-offerings/duplicate`                       | Administrator                 | `sourceAcademicYear`, `sourceSeason`, `targetTermId`; returns copied offerings, skipped offerings and conflict flags. Source must precede target. |
+| GET `/course-offerings/:id/conflicts`                    | Administrator                 | Live room and instructor conflicts, including unpublished drafts.                                                                                 |
+| GET `/schedules/me/swap-requests/context`                | Normal student                | Read-only current schedule, eligible desired group numbers, deadline.                                                                             |
+| POST `/schedules/me/swap-requests`                       | Normal student                | `desiredGroups`: one or more eligible group numbers. Current assignments come from the database.                                                  |
+| GET `/schedules/me/swap-requests/open`                   | Normal student                | Anonymous eligible requests, complete requester schedules and desired group options.                                                              |
+| POST `/schedules/me/swap-requests/:requestId/complete`   | Normal student                | Revalidates eligibility and deadline; atomically exchanges both schedules.                                                                        |
+| POST `/schedules/me/swap-requests/:requestId/withdraw`   | Requesting normal student     | Withdraws an open request.                                                                                                                        |
+| GET `/schedules/me/swap-requests`                        | Normal student                | Own submitted requests and swaps completed by the viewer, with group schedules and statuses.                                                      |
+| POST `/schedules/me/change-requests`                     | Advising student              | `courseId`, `componentType`, `currentSlotId`, optional `preferenceNote` (up to 2,000 characters).                                                 |
+| GET `/schedules/me/change-requests`                      | Advising student              | Own requests, response/replacement details, deadline and availability.                                                                            |
+| POST `/schedules/me/change-requests/:requestId/withdraw` | Requesting advising student   | Withdraws a pending request.                                                                                                                      |
+| GET `/students/:studentId/schedule/change-requests`      | Advisor or Coordinator        | Student request history and pending requests.                                                                                                     |
+| POST `/schedule-change-requests/:requestId/decision`     | Active Advisor or Coordinator | `status` (APPROVED or REJECTED), optional `response`, and `replacementSlotId` required for approval.                                              |
 
 Swap statuses are OPEN, COMPLETED, WITHDRAWN and EXPIRED. There can be only one
 OPEN request per student across terms, enforced by a partial unique index.

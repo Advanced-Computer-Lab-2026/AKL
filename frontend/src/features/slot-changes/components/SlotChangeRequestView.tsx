@@ -13,7 +13,7 @@ interface SlotChangeRequestViewProps {
 }
 
 /**
- * Reqs 46–48: one request. A pending one shows the comparison and the decision
+ * Reqs 46-48: one request. A pending one shows the comparison and the decision
  * form; a decided one shows how it ended. Give it a `key` of the request's id
  * so a reload starts without a chosen group.
  */

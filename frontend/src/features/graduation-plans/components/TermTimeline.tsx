@@ -185,7 +185,7 @@ export function TermTimeline({
             className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4"
           >
             <span className="w-24 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">
-              {row.year.replace("-", "–")}
+              {row.year.replace("-", "-")}
             </span>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(3,9.5rem)]">
               {row.items.map((item) => {

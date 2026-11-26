@@ -1,6 +1,6 @@
 # Shams and Omar: extra-hours handoff
 
-Implemented from `requirements.xlsx`, Functional Requirements rows 85–99 (requirement IDs 82–88 and 90–97). The workbook itself is unchanged. Code follows the existing Express controller/service/validator structure and schema-first convention.
+Implemented from `requirements.xlsx`, Functional Requirements rows 85-99 (requirement IDs 82-88 and 90-97). The workbook itself is unchanged. Code follows the existing Express controller/service/validator structure and schema-first convention.
 
 ## What happens now
 
@@ -10,16 +10,16 @@ Wallet ledger, settlement, course activation, request history and audit entries 
 
 ## Coverage
 
-| Requirement | Implementation |
-| --- | --- |
-| 82 | Reasoned reopening, DRAFT visibility, seat/enrollment reconciliation, audit |
-| 83 | Advisor submission, course/hour matching, probation, +3/34 caps, repeated/new pricing |
-| 84–87 | Coordinator list/detail/search, four filters, approve/reject with note |
-| 88 | Student-owned approved quote with hours/rates/subtotals/total |
-| 90–92 | Awaiting choice, wallet debit, hosted sandbox checkout, next-installment confirmation |
-| 93 | Retry rejected/expired checkout; recover ambiguous creation with the same idempotency key |
-| 94 | PDF paid receipt versus clearly labeled deferred confirmation |
-| 95–97 | Decision/payment/attempt history, requester-only withdrawal before decision, student history |
+| Requirement | Implementation                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| 82          | Reasoned reopening, DRAFT visibility, seat/enrollment reconciliation, audit                  |
+| 83          | Advisor submission, course/hour matching, probation, +3/34 caps, repeated/new pricing        |
+| 84-87       | Coordinator list/detail/search, four filters, approve/reject with note                       |
+| 88          | Student-owned approved quote with hours/rates/subtotals/total                                |
+| 90-92       | Awaiting choice, wallet debit, hosted sandbox checkout, next-installment confirmation        |
+| 93          | Retry rejected/expired checkout; recover ambiguous creation with the same idempotency key    |
+| 94          | PDF paid receipt versus clearly labeled deferred confirmation                                |
+| 95-97       | Decision/payment/attempt history, requester-only withdrawal before decision, student history |
 
 Necessary supporting work: additive models/indexes and seed, coordinator graduation evidence and installment records, advising draft validation and processing, cancellation/refund support, and the advising-directory pending-request filter. Existing draft and mark-ready routes now use the transactional lifecycle service. Normal-student schedule assignment is unchanged.
 
@@ -72,25 +72,25 @@ Provider references: [Checkout Sessions](https://docs.stripe.com/api/checkout/se
 
 Authenticated base: `/api/extra-hours`. Standard `{success,data}` envelopes; lists also return `meta`.
 
-| Method/path | Purpose |
-| --- | --- |
-| GET / | Paginated list; student ownership enforced |
-| POST / | Advisor creates `{studentId,termId,entries,requestedHours,note?}` |
-| GET /:requestId | Request, settlement, gateway attempts, history |
-| POST /:requestId/decision | Coordinator `{decision: APPROVED or REJECTED,note}` |
-| POST /:requestId/withdraw | Requesting advisor withdraws pending request |
-| POST /:requestId/settle | Student `{method: WALLET or INSTALLMENT}` |
-| POST /:requestId/checkout | Create/resume hosted sandbox session |
-| POST /attempts/:attemptId/refresh | Verify actual gateway status |
-| POST /attempts/:attemptId/cancel | Expire unpaid hosted checkout |
-| GET /:requestId/receipt | Authenticated PDF download |
-| POST /:requestId/cancel | Coordinator cancellation/refund `{note}` |
-| GET /students/:studentId/options | Term, draft, allowance, offerings/slots, assessment, installments |
-| PUT /students/:studentId/assessment | Coordinator `{termId,expectedGraduationDate,evidence}` |
-| POST /students/:studentId/installments | Coordinator `{reference,dueDate}` |
-| POST /students/:studentId/process | Process a valid review-ready schedule |
-| POST /students/:studentId/reopen | Reopen processed schedule `{note}` |
-| GET /students/:studentId/validation | Current blocking validation issue, if any |
+| Method/path                            | Purpose                                                           |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| GET /                                  | Paginated list; student ownership enforced                        |
+| POST /                                 | Advisor creates `{studentId,termId,entries,requestedHours,note?}` |
+| GET /:requestId                        | Request, settlement, gateway attempts, history                    |
+| POST /:requestId/decision              | Coordinator `{decision: APPROVED or REJECTED,note}`               |
+| POST /:requestId/withdraw              | Requesting advisor withdraws pending request                      |
+| POST /:requestId/settle                | Student `{method: WALLET or INSTALLMENT}`                         |
+| POST /:requestId/checkout              | Create/resume hosted sandbox session                              |
+| POST /attempts/:attemptId/refresh      | Verify actual gateway status                                      |
+| POST /attempts/:attemptId/cancel       | Expire unpaid hosted checkout                                     |
+| GET /:requestId/receipt                | Authenticated PDF download                                        |
+| POST /:requestId/cancel                | Coordinator cancellation/refund `{note}`                          |
+| GET /students/:studentId/options       | Term, draft, allowance, offerings/slots, assessment, installments |
+| PUT /students/:studentId/assessment    | Coordinator `{termId,expectedGraduationDate,evidence}`            |
+| POST /students/:studentId/installments | Coordinator `{reference,dueDate}`                                 |
+| POST /students/:studentId/process      | Process a valid review-ready schedule                             |
+| POST /students/:studentId/reopen       | Reopen processed schedule `{note}`                                |
+| GET /students/:studentId/validation    | Current blocking validation issue, if any                         |
 
 List filters: `studentId` (university ID), `requestedBy` (advisor record ID), `term`, `decision`, `settlementOption`, `settlementStatus`, `page`, `limit`.
 
@@ -99,7 +99,7 @@ List filters: `studentId` (university ID), `requestedBy` (advisor record ID), `t
 - Catalogue hours are lecture + tutorial + lab, following milestone-one schema decisions; the obsolete catalogue `creditHours` field is not restored.
 - All hours of a requested additional course are priced at EGP 1,000/hour if failed/unattended previously, otherwise EGP 800/hour. Prices are snapshots, checked again at approval/payment.
 - The within-one-year exception requires coordinator-maintained graduation evidence. A future graduation-plan feature can populate this record after approval. Without evidence the ordinary +3 limit applies.
-- Semesters 1–2 have no allowance specified in the workbook. The API returns `ALLOWANCE_UNDEFINED` rather than inventing a number.
+- Semesters 1-2 have no allowance specified in the workbook. The API returns `ALLOWANCE_UNDEFINED` rather than inventing a number.
 - The next installment must exist as an actual future OPEN record. No date/reference is fabricated by the payment service.
 - Drafts do not reserve seats, preserving milestone-one behavior. Processing reserves seats transactionally; reopened schedules release them. Historic processed schedules use entry slots when the new reservation field is absent.
 - This change does not implement the other owners' full mandatory-removal, bachelor-project, graduation-planning or slot-change request systems. If those systems land later, integrate their approvals/pending checks into `advisingLifecycle.service.js`. Current validation rejects missing mandatory courses and unresolved extra-hours requests; the validation endpoint currently reports the first blocking issue.

@@ -195,7 +195,7 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
 }
 
 /**
- * Reqs 110–112: every submission of a graduation plan (awaiting, accepted or
+ * Reqs 110-112: every submission of a graduation plan (awaiting, accepted or
  * rejected), awaiting a decision first. A student can appear more than once.
  * Searchable by student ID or the advisor's name or GUC email, and filtered by
  * status, advisor and submission date. Drafts stay private to their advisor.

@@ -21,7 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 import { GRADUATION_PLANS_PATH } from "@/lib/routes";
 
-/** Reqs 103–107: create a student's graduation plan, edit, delete or submit the private draft. */
+/** Reqs 103-107: create a student's graduation plan, edit, delete or submit the private draft. */
 export function GraduationPlanEditorPage() {
   const { studentId = "" } = useParams();
   // The student's name from the list, shown while the plan loads.
