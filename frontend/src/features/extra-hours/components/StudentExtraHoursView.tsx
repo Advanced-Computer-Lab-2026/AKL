@@ -1,7 +1,9 @@
 import * as React from "react";
 
-import { FilterPopover } from "@/components/FilterPopover";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
+import { useApiResource } from "@/hooks/useApiResource";
 
+import { fetchExtraHoursRequests } from "../api";
 import {
   NO_REQUEST_FILTERS,
   type ExtraHoursRequestFilters,
@@ -28,40 +30,71 @@ export function StudentExtraHoursView({
   canDecide,
   action,
 }: StudentExtraHoursViewProps) {
+  const [course, setCourse] = React.useState("");
   const [values, setValues] =
     React.useState<ExtraHoursRequestFilters>(NO_REQUEST_FILTERS);
   const chosen: Record<string, string> = {};
-  if (values.requestedBy.length > 0) chosen.requestedBy = values.requestedBy.join(",");
+  if (values.requestedBy.length > 0)
+    chosen.requestedBy = values.requestedBy.join(",");
   if (values.decision.length > 0) chosen.decision = values.decision.join(",");
-  if (values.settlementOption.length > 0) chosen.settlementOption = values.settlementOption.join(",");
-  if (values.settlementStatus.length > 0) chosen.settlementStatus = values.settlementStatus.join(",");
+  if (values.settlementOption.length > 0)
+    chosen.settlementOption = values.settlementOption.join(",");
+  if (values.settlementStatus.length > 0)
+    chosen.settlementStatus = values.settlementStatus.join(",");
+
+  if (course) chosen.course = course;
 
   const activeCount =
     values.requestedBy.length +
     values.decision.length +
     values.settlementOption.length +
-    values.settlementStatus.length;
+    values.settlementStatus.length +
+    (course ? 1 : 0);
+
+  // Whether the student has any request at all, before any search or filter.
+  const all = useApiResource(
+    fetchExtraHoursRequests,
+    `student=${encodeURIComponent(studentId)}&limit=1`,
+  );
+  const hasRequests =
+    all.state.status === "ready" && all.state.data.meta.total > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {action}
-        <FilterPopover
-          activeCount={activeCount}
-          onClear={() => setValues(NO_REQUEST_FILTERS)}
-        >
-          <ExtraHoursRequestFilterFields
-            values={values}
-            onChange={(key, value) =>
-              setValues((current) => ({ ...current, [key]: value }))
-            }
-          />
-        </FilterPopover>
-      </div>
+      {/* Nothing to search or filter until the student has a request. */}
+      {hasRequests ? (
+        <SearchFilterBar
+          searchValue={course}
+          onSearch={setCourse}
+          debounceMs={300}
+          maxLength={100}
+          searchLabel="Search requests by course"
+          placeholder="Course code or name, e.g. CSEN 501 or Data Base"
+          actions={action}
+          filters={{
+            activeCount,
+            onClear: () => {
+              setCourse("");
+              setValues(NO_REQUEST_FILTERS);
+            },
+            panel: (
+              <ExtraHoursRequestFilterFields
+                values={values}
+                onChange={(key, value) =>
+                  setValues((current) => ({ ...current, [key]: value }))
+                }
+              />
+            ),
+          }}
+        />
+      ) : (
+        action && <div className="flex justify-end">{action}</div>
+      )}
       <ExtraHoursRequestList
         // New filters start again at the first page.
         key={JSON.stringify(chosen)}
         filters={{ ...chosen, student: studentId }}
+        search={course}
         showStudent={false}
         canDecide={canDecide}
         emptyMessage={
