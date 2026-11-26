@@ -17,3 +17,6 @@
 [ ] the study group of the student that appears on the dashboard is not synced correctly with the actual study group
 [ ] reassigning the tutorial group of a student as a coordinator should be done by pressing a button and then getting a popup, the current system is very unintuitive
 [ ] unify viewing the schedules for both normal and advising students, and also for coordinator and adivsors who view other student schedules
+[ ] change the x on the student dashboard page when searching for courses because it looks bad
+[ ] bachelor project completion should be slightly shorter (in the student's details section, viewed from coordinator)
+[ ] remove the vertical scroll bar from the mini tabs that appear in multiple windows (such as when selecting a student from a student list)
