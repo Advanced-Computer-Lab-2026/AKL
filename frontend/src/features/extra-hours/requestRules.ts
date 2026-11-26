@@ -76,7 +76,12 @@ export function nothingToRequest(
       draft + courseHours(offering) <= limit,
   );
   if (canAdd) return null;
-  return `${options.student.fullName}'s draft is ${draft} h, within the ${allowance} h allowance, and every course that could be added would take it past the ${limit} h limit. There's nothing to request.`;
+  const left = limit - draft;
+  return `${options.student.fullName} can't be given extra hours. The draft is ${draft} h, within the ${allowance} h allowance, and the most allowed is ${limit} h in total. ${
+    left > 0
+      ? `Every course that could be added is longer than the ${left} h left.`
+      : "No hours are left to add a course."
+  }`;
 }
 
 /** 240000 -> "EGP 2,400.00", the wallet's format. */

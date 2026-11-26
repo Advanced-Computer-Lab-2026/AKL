@@ -2,12 +2,12 @@ export const PALETTES = [
   {
     id: "espresso",
     label: "Espresso sidebar",
-    description: "Dark brown sidebar on cream.",
+    description: "Dark brown sidebar on cream. The default.",
   },
   {
     id: "light",
     label: "Light sidebar",
-    description: "Cream sidebar on a pale sage page. The default.",
+    description: "Cream sidebar on a pale sage page.",
   },
   {
     id: "sage",
@@ -23,7 +23,7 @@ export const PALETTES = [
 
 export type PaletteId = (typeof PALETTES)[number]["id"];
 
-export const DEFAULT_PALETTE: PaletteId = "light";
+export const DEFAULT_PALETTE: PaletteId = "espresso";
 export const PALETTE_STORAGE_KEY = "palette";
 
 export function isPaletteId(value: string | null): value is PaletteId {

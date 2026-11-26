@@ -95,7 +95,8 @@ function generateRandomSchedule(excludePoolIndex?: number): {
 const COURSE_SLOT_CLASSES: Record<CourseColorSlot, string> = {
   1: "bg-course-1 text-course-1-foreground",
   2: "bg-course-2 text-course-2-foreground",
-  3: "bg-course-3 text-course-3-foreground",
+  // Espresso would vanish on the espresso panel, so slot 3 is a muted earthy orange.
+  3: "bg-[var(--jd-apricot-300)] text-[var(--jd-apricot-900)]",
 };
 
 const SCHEDULE_CYCLE_MS = 5000;
@@ -148,8 +149,8 @@ function WeekBlocks() {
   const [today] = React.useState(todayColumn);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 rounded-xl border border-border bg-card p-1.5 text-card-foreground sm:p-2 lg:max-h-[30rem] lg:rounded-2xl lg:p-4">
-      <div className="hidden pl-14 text-xs text-muted-foreground tabular-nums lg:grid lg:grid-cols-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 lg:max-h-[30rem]">
+      <div className="hidden pl-14 text-xs tabular-nums opacity-80 lg:grid lg:grid-cols-5">
         {SLOT_TIMES.map((time) => (
           <span key={time} className="pl-1.5">
             {time}
@@ -157,13 +158,14 @@ function WeekBlocks() {
         ))}
       </div>
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-14 shrink-0 grid-rows-6 text-sm font-semibold text-card-foreground lg:grid">
+        <div className="hidden w-14 shrink-0 grid-rows-6 text-sm font-semibold lg:grid">
           {DAY_LABELS.map((day, row) => (
             <span key={day} className="flex items-center">
               <span
                 className={cn(
                   "rounded-lg px-2.5 py-1",
-                  row === today && "bg-primary text-primary-foreground",
+                  row === today &&
+                    "bg-sidebar-primary text-sidebar-primary-foreground",
                 )}
               >
                 {day}
@@ -171,14 +173,14 @@ function WeekBlocks() {
             </span>
           ))}
         </div>
-        <div className="relative grid min-w-0 flex-1 grid-cols-5 grid-rows-6 overflow-hidden rounded-container border border-border">
+        <div className="relative grid min-w-0 flex-1 grid-cols-5 grid-rows-6 overflow-hidden rounded-container border border-sidebar-foreground/15">
           {DAY_LABELS.flatMap((day, row) =>
             SLOT_TIMES.map((time, column) => (
               <span
                 key={`${day}-${time}`}
                 style={place([row, column])}
                 className={cn(
-                  "border-border/60",
+                  "border-sidebar-foreground/10",
                   column > 0 && "border-l",
                   row > 0 && "border-t",
                 )}

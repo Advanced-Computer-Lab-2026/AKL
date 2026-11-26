@@ -2,7 +2,11 @@ import { Info } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
-import { Tooltip } from "@/components/Tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 import { useExtraHoursRequest } from "../hooks/useExtraHoursRequest";
 import { limitExplanation, nothingToRequest } from "../requestRules";
@@ -84,8 +88,15 @@ export function ExtraHoursRequestForm({
         title={
           <span className="inline-flex items-center gap-2">
             Request
-            <Tooltip
-              content={
+            <Popover>
+              <PopoverTrigger
+                openOnHover
+                aria-label="About submitting this request"
+                className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <Info aria-hidden="true" className="size-4" />
+              </PopoverTrigger>
+              <PopoverContent align="start" className="font-normal">
                 <span className="flex flex-col gap-1 font-sans text-sm font-normal">
                   {/* Why it can't be submitted yet, when it can't. */}
                   {request.problem && <span>{request.problem}</span>}
@@ -97,16 +108,8 @@ export function ExtraHoursRequestForm({
                     submit.
                   </span>
                 </span>
-              }
-            >
-              <button
-                type="button"
-                aria-label="About submitting this request"
-                className="grid size-6 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <Info aria-hidden="true" className="size-4" />
-              </button>
-            </Tooltip>
+              </PopoverContent>
+            </Popover>
           </span>
         }
         className="lg:sticky lg:top-4"
