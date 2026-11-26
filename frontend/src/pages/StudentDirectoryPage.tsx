@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router";
-import { X } from "lucide-react";
+import { X, Users } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -86,10 +86,7 @@ export function StudentDirectoryPage() {
     resetPage();
   }, [parseParams, resetPage]);
 
-  const syncParamsToUrl = (
-    newFilters: DirectoryFilters,
-    newSearch: string,
-  ) => {
+  const syncParamsToUrl = (newFilters: DirectoryFilters, newSearch: string) => {
     const nextParams = new URLSearchParams();
     if (newSearch.trim()) nextParams.set("q", newSearch.trim());
     if (newFilters.onlyPendingWork) nextParams.set("onlyPendingWork", "true");
@@ -247,9 +244,7 @@ export function StudentDirectoryPage() {
               Status: <strong>{status}</strong>
               <button
                 type="button"
-                onClick={() =>
-                  removeArrayFilterItem("workflowStatus", status)
-                }
+                onClick={() => removeArrayFilterItem("workflowStatus", status)}
                 className="hover:text-destructive"
                 aria-label={`Remove workflow status ${status}`}
               >
@@ -375,6 +370,7 @@ export function StudentDirectoryPage() {
             />
           ) : (
             <ListEmptyState
+              icon={Users}
               message={
                 isFiltering
                   ? "No students match these filters."

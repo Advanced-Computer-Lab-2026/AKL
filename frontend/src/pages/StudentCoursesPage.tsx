@@ -1,3 +1,4 @@
+import { BookOpen, SearchX } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
@@ -16,6 +17,7 @@ import {
   type EmptyReason,
 } from "@/features/student-courses";
 import { useClientPagination } from "@/hooks/useClientPagination";
+import { formatTerm } from "@/lib/terms";
 
 const NOT_FINALIZED_MESSAGE = "Your schedule hasn't been finalized yet.";
 const NOT_ASSIGNED_MESSAGE = "Your schedule hasn't been assigned yet.";
@@ -27,12 +29,6 @@ const EMPTY_MESSAGES: Record<EmptyReason, string> = {
   NO_TERM: NO_COURSES_MESSAGE,
   EMPTY: NO_COURSES_MESSAGE,
 };
-
-function formatTerm(term: { academicYear: string; season: string } | null) {
-  if (!term) return null;
-  const season = term.season.charAt(0) + term.season.slice(1).toLowerCase();
-  return `${season} ${term.academicYear}`;
-}
 
 export function StudentCoursesPage() {
   const { state, retry } = useRegisteredCourses();
@@ -62,12 +58,12 @@ export function StudentCoursesPage() {
       )}
 
       <ListPanel
-        title="Registered courses"
+        title="Registered Courses"
         isBusy={state.status === "loading"}
         aside={
           state.status === "ready" && courses.length > 0 ? (
             <p className="font-heading text-xl font-semibold">
-              Total: {formatCreditHours(state.data.totalCreditHours)}
+              {formatCreditHours(state.data.totalCreditHours)}
             </p>
           ) : undefined
         }
@@ -101,6 +97,7 @@ export function StudentCoursesPage() {
 
         {state.status === "ready" && courses.length === 0 && (
           <ListEmptyState
+            icon={BookOpen}
             message={EMPTY_MESSAGES[state.data.emptyReason ?? "EMPTY"]}
           />
         )}
@@ -111,6 +108,7 @@ export function StudentCoursesPage() {
               <CoursesTable courses={pageItems} />
             ) : (
               <ListEmptyState
+                icon={SearchX}
                 message={
                   isSearching
                     ? "No courses match your search."

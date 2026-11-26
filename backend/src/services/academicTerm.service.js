@@ -7,6 +7,7 @@
  * cover the same day).
  */
 
+const termName = require("../utils/termName");
 const { mongoose } = require("../models/modelUtils");
 const { AcademicTerm } = require("../models");
 const AppError = require("../utils/AppError");
@@ -17,8 +18,6 @@ const {
   getTermStatus,
   toTermDates,
 } = require("../utils/termDates");
-
-const label = (term) => `${term.academicYear} ${term.season.toLowerCase()}`;
 
 /** The API shape of a term: dates as "YYYY-MM-DD" plus the derived status. */
 const toTermDto = (term) => ({
@@ -50,7 +49,7 @@ const assertDatesValid = (dates) => {
 
 const alreadyExists = ({ academicYear, season }) =>
   new AppError(
-    `A term for ${academicYear} ${season.toLowerCase()} already exists.`,
+    `A term for ${termName({ academicYear, season })} already exists.`,
     409,
     "TERM_ALREADY_EXISTS",
   );
@@ -65,7 +64,7 @@ const assertNoOverlap = async ({ termStart, termEnd }, excludeId) => {
     .lean();
   if (clash) {
     throw new AppError(
-      `These dates overlap the ${label(clash)} term. Terms can't cover the same days.`,
+      `These dates overlap the ${termName(clash)} term. Terms can't cover the same days.`,
       409,
       "TERM_OVERLAP",
     );

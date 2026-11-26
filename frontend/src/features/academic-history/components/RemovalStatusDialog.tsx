@@ -2,6 +2,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { Dialog } from "@/components/Dialog";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 import { StatusPill } from "@/components/StatusPill";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
@@ -77,9 +78,10 @@ export function RemovalStatusDialog({
         type="button"
         data-row-action
         onClick={() => setIsOpen(true)}
-        className="rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        aria-haspopup="dialog"
+        className={`${ROW_ACTION_CLASS} font-semibold`}
       >
-        {children}
+        <RowActionLabel>{children}</RowActionLabel>
         <span className="sr-only">, view removal request</span>
       </button>
       <Dialog open={isOpen} onOpenChange={setIsOpen} title="Removal request">

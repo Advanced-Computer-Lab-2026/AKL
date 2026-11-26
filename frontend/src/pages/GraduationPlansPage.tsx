@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
@@ -140,6 +141,7 @@ export function GraduationPlansPage() {
           meta &&
           (candidates.length === 0 ? (
             <ListEmptyState
+              icon={GraduationCap}
               message={
                 isSearching
                   ? "No students match this search."

@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Search, X } from "lucide-react";
+import { Search, X, BookOpen, SearchX } from "lucide-react";
 
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
@@ -104,15 +104,15 @@ export function CoursePicker({
   return (
     <SectionCard
       className={`pt-3 sm:pt-3 xl:min-h-0 ${
-        hasError
-          ? "border-2 border-destructive ring-4 ring-destructive/15"
-          : ""
+        hasError ? "border-2 border-destructive ring-4 ring-destructive/15" : ""
       }`}
     >
       {options.length === 0 ? (
-        <Alert variant="info">
-          No course offerings exist for the current term yet.
-        </Alert>
+        <ListEmptyState
+          icon={BookOpen}
+          message="No course offerings exist for the current term yet."
+          className="m-0"
+        />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           {canFilterSelected && (
@@ -207,15 +207,19 @@ export function CoursePicker({
             />
           )}
           {visibleOptions.length === 0 ? (
-            <Alert variant="info">
-              {isOnlySelected
-                ? search.trim()
-                  ? "No selected courses match your search."
-                  : "No courses selected yet. Pick some from All Courses."
-                : isFiltered && !search.trim()
-                  ? filterLabels.empty
-                  : "No courses match your search."}
-            </Alert>
+            <ListEmptyState
+              icon={SearchX}
+              message={
+                isOnlySelected
+                  ? search.trim()
+                    ? "No selected courses match your search."
+                    : "No courses selected yet. Pick some from All Courses."
+                  : isFiltered && !search.trim()
+                    ? filterLabels.empty
+                    : "No courses match your search."
+              }
+              className="m-0"
+            />
           ) : (
             <div className="xl:relative xl:min-h-72 xl:flex-1">
               <ul
@@ -241,7 +245,8 @@ export function CoursePicker({
                     isFixed={isFixed?.(option)}
                     showCapacity={showCapacity}
                     isHeld={isHeld}
-                    ineligibleReasons={getIneligibleReasons?.(option)}                    takenBy={
+                    ineligibleReasons={getIneligibleReasons?.(option)}
+                    takenBy={
                       showTakenSlots
                         ? undefined
                         : (index) =>

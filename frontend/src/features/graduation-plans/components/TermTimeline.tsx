@@ -6,12 +6,6 @@ import { cn } from "@/lib/utils";
 import type { PlanTermRef } from "../api";
 import { termKey, termName } from "../planRules";
 
-const SEASON_LABEL = {
-  WINTER: "Winter",
-  SPRING: "Spring",
-  SUMMER: "Summer",
-} as const;
-
 /** Where a term's hours stand against its limits. */
 type HoursState = "ok" | "overAllowed" | "overMax";
 
@@ -85,7 +79,7 @@ function TermChip({
       )}
     >
       <span className="flex flex-wrap items-center gap-x-1 text-sm font-semibold sm:flex-nowrap sm:whitespace-nowrap">
-        {SEASON_LABEL[term.season]}
+        {termName(term)}
         {term.isCurrent && (
           <span
             className={cn(
@@ -164,7 +158,7 @@ export function TermTimeline({
     row.items.filter((item) => item.isIncluded).every((item) => item.isDelay),
   );
   const delayNote = (
-    <p className="text-sm text-muted-foreground sm:pl-28">
+    <p className="text-sm text-muted-foreground">
       Terms marked{" "}
       <span className="rounded-full bg-[var(--jd-apricot-100)] px-1.5 text-[11px] leading-4 font-semibold text-[var(--jd-apricot-800)] dark:bg-[var(--jd-apricot-800)] dark:text-[var(--jd-apricot-100)]">
         delay
@@ -184,9 +178,6 @@ export function TermTimeline({
             aria-label={`Academic year ${row.year}`}
             className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4"
           >
-            <span className="w-24 shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">
-              {row.year.replace("-", "–")}
-            </span>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(3,9.5rem)]">
               {row.items.map((item) => {
                 const key = termKey(item.term);
@@ -200,8 +191,7 @@ export function TermTimeline({
                       className={cn(DASHED_BUTTON, column)}
                     >
                       <Plus aria-hidden="true" className="size-4" />
-                      Summer
-                      <span className="sr-only"> {item.term.academicYear}</span>
+                      {termName(item.term)}
                     </button>
                   );
                 }

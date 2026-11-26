@@ -61,11 +61,20 @@ const mona = student("64b0000000000000000000b2", "ADVISING", {
   academicStanding: "PROBATION",
 });
 // Semester 2: no allowance defined.
-const ali = student("64b0000000000000000000b3", "ADVISING", { currentSemester: 2 });
+const ali = student("64b0000000000000000000b3", "ADVISING", {
+  currentSemester: 2,
+});
 const sara = student("64b0000000000000000000b4", "NORMAL");
 
-const TERM = { _id: "64b0000000000000000000e1", termStart: new Date("2026-09-01") };
-const OMAR_DRAFT = { _id: "64b0000000000000000000f1", student: omar._id, entries: [] };
+const TERM = {
+  _id: "64b0000000000000000000e1",
+  termStart: new Date("2026-09-01"),
+};
+const OMAR_DRAFT = {
+  _id: "64b0000000000000000000f1",
+  student: omar._id,
+  entries: [],
+};
 
 let app;
 let models;
@@ -76,7 +85,16 @@ beforeEach(() => {
     app = require("../src/app");
   });
 
-  const users = [advisor, removedAdvisor, coordinator, admin, omar, mona, ali, sara];
+  const users = [
+    advisor,
+    removedAdvisor,
+    coordinator,
+    admin,
+    omar,
+    mona,
+    ali,
+    sara,
+  ];
   models.User.findById.mockImplementation((id) =>
     query(users.find((u) => u._id === String(id)) ?? null),
   );
@@ -85,7 +103,9 @@ beforeEach(() => {
     query(String(filter.student) === omar._id ? OMAR_DRAFT : null),
   );
   // Only approved, activated requests are counted as extra hours.
-  models.ExtraHoursRequest.find.mockImplementation(() => query([{ requestedHours: 3 }]));
+  models.ExtraHoursRequest.find.mockImplementation(() =>
+    query([{ requestedHours: 3 }]),
+  );
   models.ExtraHoursRequest.findOne.mockImplementation(() => query(null));
 });
 
@@ -140,13 +160,21 @@ describe("GET /api/students/:studentId/credit-hours: access", () => {
 
 describe("GET /api/students/:studentId/credit-hours: content", () => {
   test("returns the standard allowance and settled extra hours", async () => {
-    models.ExtraHoursRequest.findOne.mockImplementation(() => query({ requestedHours: 4 }));
+    models.ExtraHoursRequest.findOne.mockImplementation(() =>
+      query({ requestedHours: 4 }),
+    );
 
     const res = await as(advisor, path(omar));
 
     expect(res.body).toEqual({
       success: true,
-      data: { allowed: 30, extra: 3, pendingExtra: 4, maxHours: 34, probation: false },
+      data: {
+        allowed: 30,
+        extra: 3,
+        pendingExtra: 4,
+        maxHours: 34,
+        probation: false,
+      },
     });
     expect(models.ExtraHoursRequest.find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -170,7 +198,7 @@ describe("GET /api/students/:studentId/credit-hours: content", () => {
     expect(models.ExtraHoursRequest.find).not.toHaveBeenCalled();
   });
 
-  test("semesters 1–2 have no defined allowance", async () => {
+  test("semesters 1-2 have no defined allowance", async () => {
     const res = await as(advisor, path(ali));
 
     expect(res.status).toBe(200);

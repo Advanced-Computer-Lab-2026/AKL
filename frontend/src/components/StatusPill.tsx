@@ -2,12 +2,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-type StatusPillTone =
-  | "default"
-  | "active"
-  | "muted"
-  | "on"
-  | "off";
+type StatusPillTone = "default" | "active" | "muted" | "on" | "off";
 
 interface StatusPillProps {
   /** `active` stands out (current/live), `muted` recedes (past). `on`/`off` are for done/undone states
@@ -22,7 +17,7 @@ const TONE_CLASSES: Record<StatusPillTone, string> = {
   active: "bg-primary text-primary-foreground",
   muted: "bg-muted text-muted-foreground",
   on: "bg-course-1 text-course-1-foreground",
-  off: "bg-failed text-failed-foreground",
+  off: "bg-failed-soft text-failed-soft-foreground",
 };
 
 /** Small rounded label for a status, coloured from the palette tokens. */

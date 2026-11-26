@@ -94,7 +94,8 @@ export function PreferenceItemEditor({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* The fields share the whole row, however many this kind has. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:*:min-w-64 sm:*:flex-1">
         <SelectField
           id={id("kind")}
           label="Preference"

@@ -4,11 +4,13 @@ import {
   Bell,
   Check,
   ExternalLink,
+  BellOff,
 } from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { NOTIFICATIONS_CHANGED } from "@/components/UnreadBadge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -248,14 +250,12 @@ export function NotificationMenu({
                   Loading unread notifications…
                 </div>
               ) : topFourUnread.length === 0 ? (
-                <div className="min-h-[105px] flex flex-col items-center justify-center py-6 text-center">
-                  <p className="text-sm font-medium text-foreground">
-                    You&apos;re all caught up!
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    No unread notifications at the moment.
-                  </p>
-                </div>
+                <ListEmptyState
+                  icon={BellOff}
+                  title="You’re all caught up!"
+                  message="No unread notifications at the moment."
+                  className="m-0 py-5"
+                />
               ) : (
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
                   {topFourUnread.map((n) => {

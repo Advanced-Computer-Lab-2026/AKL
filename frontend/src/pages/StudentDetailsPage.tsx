@@ -3,13 +3,13 @@ import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { AssignedAdvisorCard } from "@/components/AssignedAdvisorCard";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import { AdvisingSummarySidebar } from "@/features/advising-summary";
 import {
   AcademicProfileSection,
-  AssignedAdvisorCard,
   fetchDirectoryStudent,
   SchedulingWorkflowSection,
   setDirectoryStudentAccountStatus,

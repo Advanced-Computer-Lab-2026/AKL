@@ -1,3 +1,5 @@
+import { CalendarOff } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +18,11 @@ export function TodayCard({ schedule }: TodayCardProps) {
   return (
     <SectionCard title="Today">
       {sessions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No classes today.</p>
+        <ListEmptyState
+          icon={CalendarOff}
+          message="No classes today."
+          className="m-0"
+        />
       ) : (
         <ul className="flex flex-col gap-3.5">
           {sessions.map((session) => (

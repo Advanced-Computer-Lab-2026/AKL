@@ -7,7 +7,6 @@ import {
   ACTION_BUTTON_IDLE_CLASS,
 } from "@/components/actionButtonStyles";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface FilterPopoverProps {
   /** Filters (and the search) currently set. */
@@ -36,21 +35,12 @@ export function FilterPopover({
           <button
             type="button"
             aria-label={`Filters: ${count}`}
-            className={cn(ACTION_BUTTON_CLASS, ACTION_BUTTON_IDLE_CLASS)}
+            className={`${ACTION_BUTTON_CLASS} ${ACTION_BUTTON_IDLE_CLASS}`}
           />
         }
       >
         <Filter aria-hidden="true" />
-        <span
-          className={cn(
-            "rounded-full px-2 py-0.5 text-sm font-semibold whitespace-nowrap",
-            activeCount > 0
-              ? "bg-primary text-primary-foreground"
-              : "bg-course-1-foreground/10",
-          )}
-        >
-          {count}
-        </span>
+        <span className="whitespace-nowrap">{count}</span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner

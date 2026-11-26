@@ -1,4 +1,5 @@
-import { SEASON_LABEL, type Season } from "@/lib/academic-enums";
+import { formatTerm } from "@/lib/terms";
+import { type Season } from "@/lib/academic-enums";
 
 import { TERM_STATUS_LABEL } from "./labels";
 import type { AcademicTerm, TermStatus } from "./types";
@@ -23,7 +24,7 @@ export function filterTerms(
 
   return terms.filter((term) => {
     const text =
-      `${term.academicYear} ${SEASON_LABEL[term.season]} ${TERM_STATUS_LABEL[term.status]}`.toLocaleLowerCase();
+      `${formatTerm(term)} ${term.academicYear} ${TERM_STATUS_LABEL[term.status]}`.toLocaleLowerCase();
     return (
       words.every((word) => text.includes(word)) &&
       (filters.season.length === 0 || filters.season.includes(term.season)) &&

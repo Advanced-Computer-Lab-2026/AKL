@@ -41,10 +41,13 @@ export function ExtraHoursRequestsPage({
   // Only the filters in use go to the server.
   const filters: Record<string, string> = {};
   if (studentId) filters.studentId = studentId;
-  if (values.requestedBy.length > 0) filters.requestedBy = values.requestedBy.join(",");
+  if (values.requestedBy.length > 0)
+    filters.requestedBy = values.requestedBy.join(",");
   if (values.decision.length > 0) filters.decision = values.decision.join(",");
-  if (values.settlementOption.length > 0) filters.settlementOption = values.settlementOption.join(",");
-  if (values.settlementStatus.length > 0) filters.settlementStatus = values.settlementStatus.join(",");
+  if (values.settlementOption.length > 0)
+    filters.settlementOption = values.settlementOption.join(",");
+  if (values.settlementStatus.length > 0)
+    filters.settlementStatus = values.settlementStatus.join(",");
 
   const activeCount =
     values.requestedBy.length +

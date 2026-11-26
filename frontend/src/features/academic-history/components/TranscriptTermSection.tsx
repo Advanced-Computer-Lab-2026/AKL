@@ -1,11 +1,8 @@
+import { formatTerm } from "@/lib/terms";
 import { SectionCard } from "@/components/SectionCard";
+import { cn } from "@/lib/utils";
 
-import {
-  GRADE_LABEL,
-  SEASON_LABEL,
-  SITTING_LABEL,
-  formatAcademicYear,
-} from "../labels";
+import { GRADE_LABEL, SITTING_LABEL } from "../labels";
 import type { TranscriptCourse, TranscriptTerm } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseTable, type CourseColumn } from "./CourseTable";
@@ -18,7 +15,7 @@ const COLUMNS: CourseColumn<TranscriptCourse>[] = [
     header: "Credit hours",
     cell: (course) => course.creditHours,
     isNumeric: true,
-    width: "w-32",
+    width: "w-20",
   },
   {
     header: "Grade",
@@ -31,7 +28,7 @@ const COLUMNS: CourseColumn<TranscriptCourse>[] = [
       </span>
     ),
     isNumeric: true,
-    width: "w-28",
+    width: "w-24",
   },
   {
     header: "Result",
@@ -53,10 +50,16 @@ export function TranscriptTermSection({
   term,
   academicYear,
 }: TranscriptTermSectionProps) {
-  const title = `${SEASON_LABEL[term.season]} ${formatAcademicYear(academicYear)}`;
+  const title = formatTerm({ season: term.season, academicYear });
 
   return (
-    <SectionCard title={title}>
+    <SectionCard
+      title={title}
+      className={cn(
+        "min-w-0 only:col-span-full",
+        term.season === "SUMMER" && "col-span-full",
+      )}
+    >
       <div className="flex flex-col gap-6">
         {term.sittings.map(({ sitting, courses }) => (
           <section key={sitting}>
@@ -67,6 +70,7 @@ export function TranscriptTermSection({
               caption={`${title}, ${SITTING_LABEL[sitting]}`}
               columns={COLUMNS}
               courses={courses}
+              minWidthClass="min-w-md"
               getKey={(course) => course.courseId}
             />
           </section>

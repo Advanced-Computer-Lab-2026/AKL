@@ -1,8 +1,8 @@
+import { RecordField } from "@/components/RecordField";
 import { SectionCard } from "@/components/SectionCard";
 
 import type { DirectoryStudent } from "../api";
 import { formatDirectoryLabel, formatDirectoryMajor } from "../labels";
-import { ProfileField } from "./ProfileField";
 
 const ROW =
   "grid gap-x-6 gap-y-5 border-b border-border py-5 first:pt-0 last:border-0 last:pb-0 sm:grid-cols-3";
@@ -21,36 +21,36 @@ export function AcademicProfileSection({
     <SectionCard title="Academic profile">
       <div>
         <dl className={ROW}>
-          <ProfileField label="Full name">{student.fullName}</ProfileField>
-          <ProfileField label="GUC email">{student.email}</ProfileField>
-          <ProfileField label="Student ID">
+          <RecordField label="Full name">{student.fullName}</RecordField>
+          <RecordField label="GUC email">{student.email}</RecordField>
+          <RecordField label="Student ID">
             <span className="tabular-nums">{profile.studentId}</span>
-          </ProfileField>
+          </RecordField>
         </dl>
         <dl className={ROW}>
-          <ProfileField label="Student type">
+          <RecordField label="Student type">
             {formatDirectoryLabel(profile.studentType)}
-          </ProfileField>
-          <ProfileField label="Faculty">
+          </RecordField>
+          <RecordField label="Faculty">
             {formatDirectoryLabel(profile.faculty)}
-          </ProfileField>
-          <ProfileField label="Major">
+          </RecordField>
+          <RecordField label="Major">
             {formatDirectoryMajor(profile.major)}
-          </ProfileField>
+          </RecordField>
         </dl>
         <dl className={ROW}>
-          <ProfileField label="Current semester">
+          <RecordField label="Current semester">
             Semester {profile.currentSemester}
-          </ProfileField>
-          <ProfileField label="Study group">{profile.studyGroup}</ProfileField>
-          <ProfileField label="GPA">
+          </RecordField>
+          <RecordField label="Study group">{profile.studyGroup}</RecordField>
+          <RecordField label="GPA">
             <span className="tabular-nums">
               {profile.gpa?.toFixed(2) ?? "Not available"}
             </span>
-          </ProfileField>
+          </RecordField>
         </dl>
         <dl className={ROW}>
-          <ProfileField label="Academic standing">
+          <RecordField label="Academic standing">
             <span
               className={
                 profile.academicStanding === "PROBATION"
@@ -60,12 +60,12 @@ export function AcademicProfileSection({
             >
               {formatDirectoryLabel(profile.academicStanding)}
             </span>
-          </ProfileField>
-          <ProfileField label="Advising reason">
+          </RecordField>
+          <RecordField label="Advising reason">
             {profile.advisingReason
               ? formatDirectoryLabel(profile.advisingReason)
               : "Not applicable"}
-          </ProfileField>
+          </RecordField>
         </dl>
       </div>
     </SectionCard>

@@ -4,6 +4,7 @@ import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { LastUpdated } from "@/components/LastUpdated";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
 import type { DirectoryStudent } from "../api";
@@ -32,9 +33,11 @@ export function StudentDirectoryTable({
           <Link
             to={getDetailsHref(student.id)}
             data-row-action
-            className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+            className={`${ROW_ACTION_CLASS} font-semibold text-primary`}
           >
-            <Highlight text={student.fullName} search={search} />
+            <RowActionLabel>
+              <Highlight text={student.fullName} search={search} />
+            </RowActionLabel>
           </Link>
           <div className="text-sm text-muted-foreground">
             <span className="tabular-nums">

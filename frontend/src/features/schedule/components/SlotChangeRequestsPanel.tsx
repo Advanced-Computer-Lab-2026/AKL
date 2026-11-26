@@ -1,4 +1,6 @@
+import { Inbox } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { toast } from "sonner";
 import { SectionCard } from "@/components/SectionCard";
@@ -85,54 +87,51 @@ export function SlotChangeRequestsPanel({
   // A plain function (not a component), so the form keeps its state across renders.
   const frame = (children: ReactNode) =>
     studentId ? (
-        <SectionCard
-          title="Review slot-change requests"
-          className="print:hidden"
-          aside={refreshButton}
-        >
-          {children}
-        </SectionCard>
-      ) : (
-        <details
-          open
-          className="group rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6 print:hidden"
-        >
-          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <h2 className="flex items-center gap-2 font-heading text-xl font-semibold">
-              <span
-                aria-hidden
-                className="inline-block transition-transform group-open:rotate-90"
-              >
-                ▸
+      <SectionCard
+        title="Review slot-change requests"
+        className="print:hidden"
+        aside={refreshButton}
+      >
+        {children}
+      </SectionCard>
+    ) : (
+      <details
+        open
+        className="group rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6 print:hidden"
+      >
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <h2 className="flex items-center gap-2 font-heading text-xl font-semibold">
+            <span
+              aria-hidden
+              className="inline-block transition-transform group-open:rotate-90"
+            >
+              ▸
+            </span>
+            Slot change requests
+            {pending.length > 0 && (
+              <span className="text-sm font-normal text-muted-foreground">
+                ({pending.length} pending)
               </span>
-              Slot change requests
-              {pending.length > 0 && (
-                <span className="text-sm font-normal text-muted-foreground">
-                  ({pending.length} pending)
-                </span>
-              )}
-            </h2>
-          </summary>
-          <div className="mt-4 flex flex-col">
-            <div className="mb-4 self-end">{refreshButton}</div>
-            {children}
-          </div>
-        </details>
-      );
+            )}
+          </h2>
+        </summary>
+        <div className="mt-4 flex flex-col">
+          <div className="mb-4 self-end">{refreshButton}</div>
+          {children}
+        </div>
+      </details>
+    );
   return frame(
     <>
       {error && <Alert>{error}</Alert>}
       {!studentId && schedule && (
         <>
           <p className="mb-3 text-sm text-muted-foreground">
-            Request changes to one or more assigned lectures, tutorials or
-            labs, and pick the slot you'd like instead. Your advisor or
-            coordinator makes the final choice.
+            Request changes to one or more assigned lectures, tutorials or labs,
+            and pick the slot you'd like instead. Your advisor or coordinator
+            makes the final choice.
             {data.advisingDeadline && (
-              <>
-                {" "}
-                Deadline: {formatDateTime(data.advisingDeadline)}.
-              </>
+              <> Deadline: {formatDateTime(data.advisingDeadline)}.</>
             )}
           </p>
           {data.canRequest ? (
@@ -161,9 +160,11 @@ export function SlotChangeRequestsPanel({
           : "Submitted slot-change requests, their latest status, and staff responses."}
       </p>
       {!studentId && !data.requests.length && (
-        <p className="py-5 text-sm text-muted-foreground">
-          You have no submitted slot-change requests yet.
-        </p>
+        <ListEmptyState
+          icon={Inbox}
+          message="You have no submitted slot-change requests yet."
+          className="m-0"
+        />
       )}
       <div className="flex flex-col gap-4">
         {(studentId ? pending : data.requests).map((r) => (

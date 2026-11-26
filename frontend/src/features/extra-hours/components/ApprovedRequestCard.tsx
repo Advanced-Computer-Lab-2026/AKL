@@ -30,7 +30,7 @@ interface ApprovedRequestCardProps {
 
 /**
  * One of the student's requests: its courses with credit hours, price per
- * hour and subtotals, and the total cost (#88); how to settle it (#90–92);
+ * hour and subtotals, and the total cost (#88); how to settle it (#90-92);
  * how it was settled, with its receipt (#94, #97); and its history (#95).
  */
 export function ApprovedRequestCard({

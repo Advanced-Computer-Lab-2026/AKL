@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   UserRound,
   ArrowLeftRight,
-  Award,
   BookOpen,
   Calendar,
   CalendarClock,
@@ -83,7 +82,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Dashboard", to: ROLE_HOME.STUDENT, icon: LayoutDashboard },
     { label: "Courses", to: "/student/courses", icon: BookOpen },
     {
-      label: "Academic history",
+      label: "Academic History",
       to: MY_ACADEMIC_HISTORY_PATH,
       icon: History,
       advisingOnly: true,
@@ -119,7 +118,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       icon: ArrowLeftRight,
       normalOnly: true,
     },
-    { label: "Grades", icon: Award },
     { label: "Messages", icon: MessageSquare },
     { label: "Profile", to: "/profile", icon: UserRound },
   ],

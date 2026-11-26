@@ -21,9 +21,4 @@ export function formatMajor(major: string) {
   return MAJOR_LABEL[major as Major] ?? major;
 }
 
-/** { "2026-2027", "WINTER" } -> "Winter 2026-2027" */
-export function formatTerm(term: { academicYear: string; season: string }) {
-  const season = term.season.charAt(0) + term.season.slice(1).toLowerCase();
-  return `${season} ${term.academicYear}`;
-}
-
+export { formatTerm } from "@/lib/terms";

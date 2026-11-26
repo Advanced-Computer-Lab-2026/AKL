@@ -1,25 +1,8 @@
-import type * as React from "react";
-
+import { RecordField } from "@/components/RecordField";
 import { SectionCard } from "@/components/SectionCard";
 
-import { formatGpa, formatMajor } from "../labels";
+import { formatGpa } from "../labels";
 import type { AcademicHistoryStudent } from "../types";
-
-interface SummaryFieldProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function SummaryField({ label, children }: SummaryFieldProps) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-xl bg-muted px-4 py-3">
-      <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </dt>
-      <dd className="text-base break-words">{children}</dd>
-    </div>
-  );
-}
 
 interface AcademicSummaryCardProps {
   student: AcademicHistoryStudent;
@@ -30,32 +13,29 @@ export function AcademicSummaryCard({ student }: AcademicSummaryCardProps) {
 
   return (
     <SectionCard>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <SummaryField label="Advisor">
+      <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:flex lg:justify-between">
+        <RecordField label="Advisor">
           {advisor ? (
             <>
               {advisor.fullName}
-              <span className="block text-sm break-all text-muted-foreground">
+              <span className="block text-sm font-normal break-all text-muted-foreground">
                 {advisor.email}
               </span>
             </>
           ) : (
             <span className="text-muted-foreground">Not assigned yet</span>
           )}
-        </SummaryField>
-        <SummaryField label="Major">{formatMajor(student.major)}</SummaryField>
-        <SummaryField label="GPA">
-          {formatGpa(student.gpa)}
-          <span className="block text-sm text-muted-foreground">
-            GUC scale, 0.7 is best
-          </span>
-        </SummaryField>
-        <SummaryField label="Completed hours">
-          {student.completedCreditHours}
-        </SummaryField>
-        <SummaryField label="Current semester">
-          {student.currentSemester}
-        </SummaryField>
+        </RecordField>
+        <RecordField label="Major">{student.major}</RecordField>
+        <RecordField label="Current semester">
+          Semester {student.currentSemester}
+        </RecordField>
+        <RecordField label="GPA">
+          <span className="tabular-nums">{formatGpa(student.gpa)}</span>
+        </RecordField>
+        <RecordField label="Completed credit hours">
+          <span className="tabular-nums">{student.completedCreditHours}</span>
+        </RecordField>
       </dl>
     </SectionCard>
   );

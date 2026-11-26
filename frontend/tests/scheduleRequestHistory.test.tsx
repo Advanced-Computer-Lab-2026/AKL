@@ -53,12 +53,12 @@ describe("REQ 41 / 42 slot-change history", () => {
     ).toHaveLength(4);
     expect(screen.getAllByText("Prefer Tuesday")).toHaveLength(4);
     expect(
-      screen.getAllByText("Group 1 · Monday, 09:00–10:00 · C1"),
+      screen.getAllByText("Group 1 · Monday, 09:00-10:00 · C1"),
     ).toHaveLength(4);
     expect(screen.getByText("Tuesday approved")).toBeTruthy();
     expect(screen.getByText("Keep the current lecture")).toBeTruthy();
     expect(
-      screen.getByText("Group 2 · Tuesday, 09:00–10:00 · C2"),
+      screen.getByText("Group 2 · Tuesday, 09:00-10:00 · C2"),
     ).toBeTruthy();
     expect(
       screen.getAllByRole("button", { name: "Withdraw request" }),

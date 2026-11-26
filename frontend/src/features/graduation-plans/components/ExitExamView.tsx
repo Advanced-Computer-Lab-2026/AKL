@@ -1,3 +1,4 @@
+import { CheckCircle2 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -262,7 +263,10 @@ export function ExitExamView({ studentId }: { studentId: string }) {
               }
             >
               {failedCourses.length === 0 ? (
-                <ListEmptyState message="No failed courses, so an exit exam doesn't apply." />
+                <ListEmptyState
+                  icon={CheckCircle2}
+                  message="No failed courses, so an exit exam doesn't apply."
+                />
               ) : (
                 <DataTable
                   caption="Failed courses and their exit exam"

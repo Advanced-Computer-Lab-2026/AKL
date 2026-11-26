@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Clock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -24,7 +24,10 @@ export function MyExtraHoursView() {
       {(records) =>
         records.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card">
-            <ListEmptyState message="You have no extra-hours requests yet." />
+            <ListEmptyState
+              icon={Clock}
+              message="You have no extra-hours requests yet."
+            />
           </div>
         ) : (
           <div className="flex flex-col gap-4">

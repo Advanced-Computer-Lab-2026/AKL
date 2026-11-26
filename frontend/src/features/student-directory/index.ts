@@ -1,5 +1,4 @@
 export { AcademicProfileSection } from "./components/AcademicProfileSection";
-export { AssignedAdvisorCard } from "./components/AssignedAdvisorCard";
 export { SchedulingWorkflowSection } from "./components/SchedulingWorkflowSection";
 export { StudentDirectoryTable } from "./components/StudentDirectoryTable";
 export { StudentDirectoryFilters } from "./components/StudentDirectoryFilters";

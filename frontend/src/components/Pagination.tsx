@@ -11,7 +11,7 @@ interface PaginationProps {
   onPageSizeChange: (pageSize: number) => void;
 }
 
-/** Previous/next controls with a "Showing x–y of z" summary. */
+/** Previous/next controls with a "Showing x-y of z" summary. */
 export function Pagination({
   meta,
   onPageChange,
@@ -28,7 +28,7 @@ export function Pagination({
       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-muted-foreground"
     >
       <p aria-live="polite" className="tabular-nums">
-        {first}–{last} of {total}
+        {first}-{last} of {total}
       </p>
       <div className="flex items-center gap-4">
         <label className="flex items-center gap-2">

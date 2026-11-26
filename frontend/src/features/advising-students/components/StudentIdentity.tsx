@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { Highlight } from "@/components/Highlight";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 import { cn } from "@/lib/utils";
 
 import type { AdvisingStudent } from "../api";
@@ -38,9 +39,9 @@ export function StudentIdentity({
             <Link
               to={detailsHref}
               data-row-action
-              className="rounded-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              className={`${ROW_ACTION_CLASS} text-primary`}
             >
-              {name}
+              <RowActionLabel>{name}</RowActionLabel>
             </Link>
           ) : (
             name

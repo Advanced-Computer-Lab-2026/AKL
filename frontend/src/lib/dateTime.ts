@@ -44,9 +44,9 @@ export function formatClock(time: string) {
   return clock(hours, minutes);
 }
 
-/** "08:15", "09:45" -> "8:15 am – 9:45 am" */
+/** "08:15", "09:45" -> "8:15 am - 9:45 am" */
 export function formatClockRange(start: string, end: string) {
-  return `${formatClock(start)} – ${formatClock(end)}`;
+  return `${formatClock(start)} - ${formatClock(end)}`;
 }
 
 /** The time of a moment: "3:15 pm". */

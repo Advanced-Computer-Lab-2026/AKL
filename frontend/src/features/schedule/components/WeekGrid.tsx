@@ -30,7 +30,7 @@ const PERIOD_HOURS = [
   [15.75, 17.25],
 ];
 
-/** Axis position in periods (0–5); breaks between periods collapse onto the next period's edge. */
+/** Axis position in periods (0-5); breaks between periods collapse onto the next period's edge. */
 function periodPosition(hours: number) {
   for (const [i, [s, e]] of PERIOD_HOURS.entries()) {
     if (hours < s) return i;
@@ -137,7 +137,8 @@ export function WeekGrid({
                 >
                   {schedule.week[day].map((session) => {
                     const from = periodPosition(toHours(session.startTime));
-                    const length = periodPosition(toHours(session.endTime)) - from;
+                    const length =
+                      periodPosition(toHours(session.endTime)) - from;
                     const { lane, count } = lanes.get(session)!;
                     const short = count > 1;
                     const isOverlap =

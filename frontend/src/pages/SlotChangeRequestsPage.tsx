@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { slotChangeRequestPath } from "@/lib/routes";
 
 /**
- * Reqs 43–46: the Advisor's slot-change requests from their assigned advising
+ * Reqs 43-46: the Advisor's slot-change requests from their assigned advising
  * students, or all of them for the Coordinator. Search, filter and open one.
  */
 export function SlotChangeRequestsPage() {

@@ -1,6 +1,8 @@
+import { CalendarOff } from "lucide-react";
 import * as React from "react";
 import { Link, useParams } from "react-router";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
 import { BachelorProjectCard } from "@/features/bachelor-project";
@@ -221,7 +223,11 @@ function ScheduleBody({
         ))}
       {state.status === "error" &&
         (state.code === "SCHEDULE_NOT_FOUND" ? (
-          <Alert variant="info">{state.message}</Alert>
+          <ListEmptyState
+            icon={CalendarOff}
+            message={state.message}
+            className="m-0"
+          />
         ) : (
           <Alert>{state.message}</Alert>
         ))}

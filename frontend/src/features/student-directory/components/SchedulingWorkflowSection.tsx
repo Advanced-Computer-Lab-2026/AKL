@@ -1,9 +1,9 @@
+import { RecordField } from "@/components/RecordField";
 import { SectionCard } from "@/components/SectionCard";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 import { formatDateTime } from "@/lib/dateTime";
 
 import type { DirectoryStudentProfile } from "../api";
-import { ProfileField } from "./ProfileField";
 
 interface SchedulingWorkflowSectionProps {
   profile: DirectoryStudentProfile;
@@ -16,17 +16,17 @@ export function SchedulingWorkflowSection({
   return (
     <SectionCard title="Scheduling workflow">
       <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
-        <ProfileField label="Workflow status">
+        <RecordField label="Workflow status">
           <WorkflowStatusBadge status={profile.workflowStatus} />
-        </ProfileField>
-        <ProfileField label="Blocking step">
+        </RecordField>
+        <RecordField label="Blocking step">
           {profile.blockingStep?.text ?? "None"}
-        </ProfileField>
-        <ProfileField label="Last updated">
+        </RecordField>
+        <RecordField label="Last updated">
           {profile.lastUpdatedAt
             ? formatDateTime(profile.lastUpdatedAt)
             : "Not updated"}
-        </ProfileField>
+        </RecordField>
       </dl>
     </SectionCard>
   );

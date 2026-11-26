@@ -10,7 +10,6 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import type { WorkspaceStudent } from "@/hooks/useWorkspaceStudent";
 import type { Role } from "@/lib/auth-types";
-import { initials } from "@/lib/initials";
 import {
   isStudentViewerRole,
   STUDENT_RECORD_PAGES,
@@ -21,12 +20,12 @@ import {
 } from "@/lib/routes";
 
 const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
-  "academic-history": "Academic history",
+  "academic-history": "Academic History",
   transcript: "Transcript",
-  "mandatory-courses": "Mandatory courses",
-  "exit-exam": "Exit exam",
+  "mandatory-courses": "Mandatory Courses",
+  "exit-exam": "Exit Exam",
   preferences: "Preferences",
-  "extra-hours": "Extra hours",
+  "extra-hours": "Extra Hours",
 };
 
 function BackToStudents({ role }: { role: Role }) {
@@ -36,29 +35,21 @@ function BackToStudents({ role }: { role: Role }) {
 function StudentHeader({ student }: { student: WorkspaceStudent }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-full border border-border bg-pill font-heading text-xl font-semibold text-pill-foreground"
-        >
-          {initials(student.fullName)}
-        </span>
-        <div className="min-w-0">
-          <h1 className="font-heading text-3xl font-semibold">
-            {student.fullName}
-          </h1>
-          <p className="mt-1 break-all text-muted-foreground">
-            {student.studentId && (
-              <span className="tabular-nums">{student.studentId} · </span>
-            )}
-            <a
-              href={`mailto:${student.email}`}
-              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {student.email}
-            </a>
-          </p>
-        </div>
+      <div className="min-w-0">
+        <h1 className="font-heading text-3xl font-semibold">
+          {student.fullName}
+        </h1>
+        <p className="mt-1 break-all text-muted-foreground">
+          {student.studentId && (
+            <span className="tabular-nums">{student.studentId} · </span>
+          )}
+          <a
+            href={`mailto:${student.email}`}
+            className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {student.email}
+          </a>
+        </p>
       </div>
       <StatusPill tone={student.isActive ? "on" : "off"}>
         {student.isActive ? "Active account" : "Inactive account"}
