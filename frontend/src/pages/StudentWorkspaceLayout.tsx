@@ -1,13 +1,16 @@
+import * as React from "react";
 import { Outlet, useParams } from "react-router";
 
 import { BackLink } from "@/components/BackLink";
 import { RecordTabs } from "@/components/RecordTabs";
+import { StatusPill } from "@/components/StatusPill";
 import { useAdvisingStudent } from "@/features/advising-students";
-import { fetchDirectoryStudent } from "@/features/student-directory/api";
+import { fetchDirectoryStudent } from "@/features/student-directory";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import type { WorkspaceStudent } from "@/hooks/useWorkspaceStudent";
 import type { Role } from "@/lib/auth-types";
+import { initials } from "@/lib/initials";
 import {
   isStudentViewerRole,
   STUDENT_RECORD_PAGES,
@@ -28,6 +31,40 @@ const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
 
 function BackToStudents({ role }: { role: Role }) {
   return <BackLink to={studentListPath(role)}>Back to students</BackLink>;
+}
+
+function StudentHeader({ student }: { student: WorkspaceStudent }) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-4">
+        <span
+          aria-hidden="true"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full border border-border bg-pill font-heading text-xl font-semibold text-pill-foreground"
+        >
+          {initials(student.fullName)}
+        </span>
+        <div className="min-w-0">
+          <h1 className="font-heading text-3xl font-semibold">
+            {student.fullName}
+          </h1>
+          <p className="mt-1 break-all text-muted-foreground">
+            {student.studentId && (
+              <span className="tabular-nums">{student.studentId} · </span>
+            )}
+            <a
+              href={`mailto:${student.email}`}
+              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {student.email}
+            </a>
+          </p>
+        </div>
+      </div>
+      <StatusPill tone={student.isActive ? "on" : "off"}>
+        {student.isActive ? "Active account" : "Inactive account"}
+      </StatusPill>
+    </header>
+  );
 }
 
 interface StudentTabsProps {
@@ -54,8 +91,7 @@ function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
           label: "Schedule",
           to: studentPagePath(role, studentId, "schedule"),
         },
-        ...((role === "COORDINATOR" || role === "ADMINISTRATOR") &&
-        isAdvising
+        ...((role === "COORDINATOR" || role === "ADMINISTRATOR") && isAdvising
           ? [
               {
                 label: "Schedule history",
@@ -79,7 +115,7 @@ interface StudentFrameProps {
   studentId: string;
   isAdvising: boolean;
   /** Known once the student has loaded. */
-  student: { fullName: string; studentId: string | null; email: string } | null;
+  student: WorkspaceStudent | null;
   children: React.ReactNode;
 }
 
@@ -94,24 +130,7 @@ function StudentFrame({
     <div className="flex h-full min-h-0 flex-col gap-4">
       <BackToStudents role={role} />
 
-      {student && (
-        <header className="min-w-0">
-          <h1 className="font-heading text-3xl font-semibold">
-            {student.fullName}
-          </h1>
-          <p className="mt-1 break-all text-muted-foreground">
-            {student.studentId && (
-              <span className="tabular-nums">{student.studentId} · </span>
-            )}
-            <a
-              href={`mailto:${student.email}`}
-              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {student.email}
-            </a>
-          </p>
-        </header>
-      )}
+      {student && <StudentHeader student={student} />}
 
       <StudentTabs role={role} studentId={studentId} isAdvising={isAdvising} />
 
@@ -147,10 +166,18 @@ function StaffStudentPages({
 }) {
   const { state } = useApiResource(fetchDirectoryStudent, studentId);
   const student = state.status === "ready" ? state.data : null;
+  // Set once the Details tab (de)activates the account; until then, as loaded.
+  const [changed, setChanged] = React.useState<{
+    studentId: string;
+    isActive: boolean;
+  } | null>(null);
   const summary: WorkspaceStudent | null = student && {
     fullName: student.fullName,
     studentId: student.studentProfile.studentId,
     email: student.email,
+    isActive:
+      changed?.studentId === studentId ? changed.isActive : student.isActive,
+    onAccountStatusChange: (isActive) => setChanged({ studentId, isActive }),
   };
 
   return (

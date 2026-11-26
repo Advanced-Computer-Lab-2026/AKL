@@ -37,6 +37,7 @@ export function CoursesTable({ courses }: CoursesTableProps) {
         <button
           type="button"
           aria-haspopup="dialog"
+          data-row-action
           onClick={(event) => handleSelect(course, event.currentTarget)}
           className="group/name -mx-1 inline-flex items-center gap-1 rounded-md px-1 text-left underline decoration-border decoration-2 underline-offset-4 transition-colors outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
         >
@@ -54,23 +55,6 @@ export function CoursesTable({ courses }: CoursesTableProps) {
       header: "Credit hours",
       className: "text-right tabular-nums",
       cell: (course) => course.creditHours,
-    },
-    {
-      key: "details",
-      header: "Details",
-      isHeaderHidden: true,
-      className: "text-right text-sm whitespace-nowrap",
-      cell: (course) => (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={(event) => handleSelect(course, event.currentTarget)}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          View details
-          <span className="sr-only"> for {course.name}</span>
-        </button>
-      ),
     },
   ];
 

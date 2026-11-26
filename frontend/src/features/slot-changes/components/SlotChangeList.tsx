@@ -23,8 +23,8 @@ const LINK_CLASS =
   "rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * One page of slot-change requests. The student's name and the "Review" or
- * "View" link open the request (Req 46); pending ones say "Review".
+ * One page of slot-change requests. Selecting a row, or the student's name,
+ * opens the request (Req 46).
  */
 export function SlotChangeList({
   requests,
@@ -46,6 +46,7 @@ export function SlotChangeList({
             state={{ title: request.student?.fullName, listQuery }}
             sourceId={request.id}
             data-transition-source={request.id}
+            data-row-action
             className={`inline-block ${LINK_CLASS}`}
           >
             <Highlight
@@ -109,26 +110,6 @@ export function SlotChangeList({
       header: "Submitted",
       className: "text-sm whitespace-nowrap tabular-nums",
       cell: (request) => formatDate(request.createdAt),
-    },
-    {
-      key: "details",
-      header: "Open",
-      isHeaderHidden: true,
-      className: "text-right text-sm whitespace-nowrap",
-      cell: (request) => (
-        <TransitionLink
-          to={getDetailsHref(request.id)}
-          state={{ title: request.student?.fullName, listQuery }}
-          sourceId={request.id}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          {request.status === "PENDING" ? "Review" : "View details"}
-          <span className="sr-only">
-            {" "}
-            {request.course?.code} request from {request.student?.fullName}
-          </span>
-        </TransitionLink>
-      ),
     },
   ];
 

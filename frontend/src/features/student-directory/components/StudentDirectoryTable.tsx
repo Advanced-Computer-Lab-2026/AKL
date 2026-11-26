@@ -16,9 +16,6 @@ interface StudentDirectoryTableProps {
   search: string;
 }
 
-const LINK_CLASS =
-  "font-semibold text-primary underline-offset-4 hover:underline";
-
 /** One page of students for the administrator and coordinator. */
 export function StudentDirectoryTable({
   students,
@@ -34,6 +31,7 @@ export function StudentDirectoryTable({
         <div className="min-w-0">
           <Link
             to={getDetailsHref(student.id)}
+            data-row-action
             className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
           >
             <Highlight text={student.fullName} search={search} />
@@ -126,18 +124,6 @@ export function StudentDirectoryTable({
       header: "Account",
       className: "text-sm",
       cell: (student) => <AccountStatusBadge isActive={student.isActive} />,
-    },
-    {
-      key: "details",
-      header: "Details",
-      isHeaderHidden: true,
-      className: "text-right text-sm",
-      cell: (student) => (
-        <Link to={getDetailsHref(student.id)} className={LINK_CLASS}>
-          View details
-          <span className="sr-only"> for {student.fullName}</span>
-        </Link>
-      ),
     },
   ];
 

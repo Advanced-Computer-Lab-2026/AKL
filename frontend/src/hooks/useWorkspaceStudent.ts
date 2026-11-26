@@ -6,6 +6,9 @@ export interface WorkspaceStudent {
   /** The GUC student ID, "64-12345"; null if the student has none. */
   studentId: string | null;
   email: string;
+  isActive: boolean;
+  /** Keeps the header's account badge current after a tab changes it. */
+  onAccountStatusChange?: (isActive: boolean) => void;
 }
 
 /**

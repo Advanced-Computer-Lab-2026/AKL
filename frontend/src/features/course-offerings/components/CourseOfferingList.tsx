@@ -37,6 +37,7 @@ export function CourseOfferingList({
         <button
           type="button"
           onClick={() => onView(o)}
+          data-row-action
           className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline block truncate max-w-full"
         >
           <span className="font-mono">{o.course.code}</span>
@@ -142,14 +143,6 @@ export function CourseOfferingList({
         const id = o.id || (o as unknown as Record<string, string>)._id;
         return (
           <div className="flex items-center justify-end gap-3 text-sm">
-            <button
-              type="button"
-              onClick={() => onView(o)}
-              className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
-            >
-              View details
-              <span className="sr-only"> for {o.course.code} offering</span>
-            </button>
             <Button
               variant="ghost"
               size="icon-sm"

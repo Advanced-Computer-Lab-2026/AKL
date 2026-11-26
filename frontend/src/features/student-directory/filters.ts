@@ -63,7 +63,8 @@ export function filterDirectoryStudents(
       (filters.blockingStep?.length ?? 0) === 0 ||
       filters.blockingStep.some((step) =>
         step === "__NONE__" || step === "NONE"
-          ? !profile?.blockingStep || (profile?.blockingStep?.by as string | undefined) === "NONE"
+          ? !profile?.blockingStep ||
+            (profile?.blockingStep?.by as string | undefined) === "NONE"
           : profile?.blockingStep?.text === step ||
             profile?.blockingStep?.by === step,
       );
@@ -132,13 +133,10 @@ export function countActiveDirectoryFilters(
   filters: DirectoryFilters,
 ) {
   if (!filters) return searchTerm.trim() ? 1 : 0;
-  const filterCount = Object.entries(filters).reduce(
-    (sum, [key, val]) => {
-      if (key === "onlyPendingWork") return sum + (val ? 1 : 0);
-      if (Array.isArray(val)) return sum + val.length;
-      return sum + (val ? 1 : 0);
-    },
-    0,
-  );
+  const filterCount = Object.entries(filters).reduce((sum, [key, val]) => {
+    if (key === "onlyPendingWork") return sum + (val ? 1 : 0);
+    if (Array.isArray(val)) return sum + val.length;
+    return sum + (val ? 1 : 0);
+  }, 0);
   return filterCount + (searchTerm.trim() ? 1 : 0);
 }
