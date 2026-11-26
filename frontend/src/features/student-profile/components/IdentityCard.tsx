@@ -1,5 +1,6 @@
 import { SectionCard } from "@/components/SectionCard";
 import type { AuthUser, StudentProfile } from "@/lib/auth-types";
+import { initials } from "@/lib/initials";
 
 import { formatMajor } from "../labels";
 import { StandingBadge } from "./StandingBadge";
@@ -10,12 +11,6 @@ const CHIP =
 interface IdentityCardProps {
   user: AuthUser;
   profile: StudentProfile;
-}
-
-function initials(fullName: string) {
-  const words = fullName.trim().split(/\s+/);
-  const last = words.length > 1 ? words[words.length - 1] : "";
-  return `${words[0]?.[0] ?? ""}${last[0] ?? ""}`.toUpperCase();
 }
 
 export function IdentityCard({ user, profile }: IdentityCardProps) {
