@@ -86,17 +86,8 @@ function NavEntry({
   );
 }
 
-/**
- * Collapsible group; starts open when one of its pages is the current route.
- * In the collapsed sidebar it is just its icon.
- */
-function NavGroup({
-  item,
-  isExtended,
-}: {
-  item: NavItem;
-  isExtended: boolean;
-}) {
+/** Collapsible group; starts open when one of its pages is the current route. */
+function NavGroup({ item }: { item: NavItem }) {
   const { pathname } = useLocation();
   const hasActive = item.children!.some(
     (c) => c.to && (pathname === c.to || pathname.startsWith(`${c.to}/`)),
@@ -107,34 +98,24 @@ function NavGroup({
     <div className="flex flex-col gap-1">
       <button
         type="button"
-        aria-expanded={isExtended && open}
-        title={item.label}
-        aria-label={item.label}
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "rounded-[10px] text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
-          isExtended
-            ? "flex items-center gap-3 px-3 py-2.5 text-left font-medium"
-            : "mx-auto flex size-10 shrink-0 items-center justify-center",
-          !isExtended && hasActive ? ACTIVE_CLASSES : IDLE_CLASSES,
+          "flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+          IDLE_CLASSES,
         )}
       >
         <Icon className="size-5 shrink-0" aria-hidden="true" />
-        {isExtended && (
-          <>
-            <span className="flex-1 truncate">{item.label}</span>
-            <ChevronDown
-              className={cn(
-                "size-4 shrink-0 transition-transform",
-                open && "rotate-180",
-              )}
-              aria-hidden="true"
-            />
-          </>
-        )}
+        <span className="flex-1 truncate">{item.label}</span>
+        <ChevronDown
+          className={cn(
+            "size-4 shrink-0 transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
       </button>
-      {isExtended &&
-        open &&
+      {open &&
         item.children!.map((child) => (
           <NavEntry key={child.label} item={child} isExtended nested />
         ))}
@@ -209,9 +190,9 @@ export function AppSidebar({
       >
         {getNavItems(role, studentType).map((item) =>
           item.children ? (
-            // The locked minimized sidebar never expands, so there groups show their links flat.
-            mode !== "minimized" ? (
-              <NavGroup key={item.label} item={item} isExtended={isExtended} />
+            // Minimized sidebar has no room for headers, so groups show their links flat.
+            isExtended ? (
+              <NavGroup key={item.label} item={item} />
             ) : (
               item.children.map((child) => (
                 <NavEntry key={child.label} item={child} isExtended={false} />
@@ -240,7 +221,7 @@ export function AppSidebar({
             }
           >
             <div
-              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-course-1 font-heading text-xs font-semibold text-course-1-foreground ring-1 ring-sidebar-border"
+              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border"
               aria-hidden="true"
             >
               {initials}
@@ -252,7 +233,10 @@ export function AppSidebar({
               >
                 {name}
               </span>
-              <span aria-hidden="true" className="block text-[11px] opacity-75">
+              <span
+                aria-hidden="true"
+                className="block truncate text-[11px] opacity-75"
+              >
                 {subtitle}
               </span>
             </div>
@@ -282,7 +266,7 @@ export function AppSidebar({
             }
           >
             <div
-              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-course-1 font-heading text-xs font-semibold text-course-1-foreground ring-1 ring-sidebar-border"
+              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border"
               aria-hidden="true"
             >
               {initials}

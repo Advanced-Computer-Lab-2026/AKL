@@ -16,7 +16,7 @@ export function getSidebarMode(): SidebarMode {
   } catch {
     // Ignore blocked storage
   }
-  return "extended";
+  return "auto";
 }
 
 export function setSidebarMode(next: SidebarMode): void {
@@ -31,7 +31,11 @@ export function setSidebarMode(next: SidebarMode): void {
 export function cycleSidebarMode(): SidebarMode {
   const prev = getSidebarMode();
   const next: SidebarMode =
-    prev === "auto" ? "extended" : prev === "extended" ? "minimized" : "auto";
+    prev === "auto"
+      ? "extended"
+      : prev === "extended"
+        ? "minimized"
+        : "auto";
   setSidebarMode(next);
   return next;
 }
