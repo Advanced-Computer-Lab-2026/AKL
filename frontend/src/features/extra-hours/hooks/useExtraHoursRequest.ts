@@ -111,6 +111,18 @@ export function useExtraHoursRequest({
     .reduce((sum, c) => sum + c.hours, 0);
   // Hours of draft courses still to tick to cover the overage.
   const draftLeft = Math.max(0, overAllowance - draftPicked);
+  // The longest draft course that can still be ticked: what's left of the
+  // overage or, when no unticked draft course is that short, the shortest of
+  // them (e.g. 4 h courses for 3 h over), so the overage can still be covered.
+  const draftUnticked = courses
+    .filter((c) => c.isInDraft && !selected.has(c.offering._id))
+    .map((c) => c.hours);
+  const draftMax =
+    draftLeft === 0 || draftUnticked.length === 0
+      ? 0
+      : draftUnticked.some((h) => h <= draftLeft)
+        ? draftLeft
+        : Math.min(...draftUnticked);
   // How many hours can still be added before the limit.
   const room = Math.max(0, limit - totalHours);
   /**
@@ -119,11 +131,13 @@ export function useExtraHoursRequest({
    */
   const fits = (course: RequestCourse) =>
     selected.has(course.offering._id) ||
-    course.hours <= (course.isInDraft ? draftLeft : room);
+    course.hours <= (course.isInDraft ? draftMax : room);
   const problem =
     selectionProblem(chosen.length, totalHours, allowance, limit) ??
     (draftLeft > 0
-      ? `Tick ${draftLeft} more ${draftLeft === 1 ? "hour" : "hours"} of draft courses to cover the ${overAllowance} h over the allowance.`
+      ? draftMax > draftLeft
+        ? `No draft course is ${draftLeft} h, so tick a ${draftMax} h one to cover the ${overAllowance} h over the allowance.`
+        : `Tick ${draftLeft} more ${draftLeft === 1 ? "hour" : "hours"} of draft courses to cover the ${overAllowance} h over the allowance.`
       : null);
 
   const toggle = (offeringId: string, isOn: boolean) =>
@@ -166,7 +180,9 @@ export function useExtraHoursRequest({
     amountCents,
     problem,
     overAllowance,
+    draftPicked,
     draftLeft,
+    draftMax,
     room,
     fits,
     isSaving,
