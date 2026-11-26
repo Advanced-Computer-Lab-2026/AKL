@@ -10,6 +10,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import type { WorkspaceStudent } from "@/hooks/useWorkspaceStudent";
 import type { Role } from "@/lib/auth-types";
+import { initials } from "@/lib/initials";
 import {
   isStudentViewerRole,
   STUDENT_RECORD_PAGES,

@@ -11,7 +11,10 @@ interface FinancePageProps {
   chargesRequestsPath: string;
 }
 
-export function FinancePage({ recordsPath }: FinancePageProps) {
+export function FinancePage({
+  recordsPath,
+  chargesRequestsPath,
+}: FinancePageProps) {
   const { user } = useAuth();
   const isCoordinator = user?.role === "COORDINATOR";
   const goBack = useBackNavigation(ROLE_HOME.COORDINATOR);
