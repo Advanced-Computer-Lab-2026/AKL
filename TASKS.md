@@ -16,3 +16,4 @@
 [ ] the printing of the schedule produces a giant amount of white space in the first page
 [ ] the study group of the student that appears on the dashboard is not synced correctly with the actual study group
 [ ] reassigning the tutorial group of a student as a coordinator should be done by pressing a button and then getting a popup, the current system is very unintuitive
+[ ] unify viewing the schedules for both normal and advising students, and also for coordinator and adivsors who view other student schedules
