@@ -155,7 +155,7 @@ export function SlotComparison({
         <div
           role="radiogroup"
           aria-label="The group to move the student to"
-          className="overflow-hidden rounded-large border border-border"
+          className="-mx-5 -mb-5 sm:-mx-6 sm:-mb-6"
         >
           <DataTable
             caption="The current slot and the groups the student could move to"

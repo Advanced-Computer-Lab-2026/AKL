@@ -1,4 +1,4 @@
-import { DetailTile } from "@/components/DetailTile";
+import { RecordField } from "@/components/RecordField";
 import { SectionCard } from "@/components/SectionCard";
 
 import { formatDate, SLOT_TYPE_LABEL } from "../labels";
@@ -21,38 +21,36 @@ export function SlotChangeRequestSummary({
       title="Request"
       aside={<SlotChangeStatusPill status={request.status} />}
     >
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailTile label="Student">
+      <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+        <RecordField label="Student">
           <span className="block font-semibold">{student?.fullName}</span>
           <span className="text-sm text-muted-foreground tabular-nums">
             {student?.studentId}
           </span>
-        </DetailTile>
-        <DetailTile label="Course">
+        </RecordField>
+        <RecordField label="Course">
           <span className="block font-semibold">{course?.code}</span>
           <span className="text-sm text-muted-foreground">{course?.name}</span>
-        </DetailTile>
-        <DetailTile label="Component">
+        </RecordField>
+        <RecordField label="Component">
           {SLOT_TYPE_LABEL[request.slotType]}
-        </DetailTile>
-        <DetailTile label="Slot to change">
+        </RecordField>
+        <RecordField label="Slot to change">
           <SlotDescription slot={request.currentSlot} />
-        </DetailTile>
-        <DetailTile label="Submitted">
+        </RecordField>
+        <RecordField label="Submitted">
           <span className="tabular-nums">{formatDate(request.createdAt)}</span>
-        </DetailTile>
-        <DetailTile label="Advisor">
+        </RecordField>
+        <RecordField label="Advisor">
           {advisor?.fullName ?? (
             <span className="text-muted-foreground">Not assigned</span>
           )}
-        </DetailTile>
-      </dl>
-      <dl className="mt-3">
-        <DetailTile label="Student's note">
-          {request.note ?? (
-            <span className="text-muted-foreground">No note.</span>
+        </RecordField>
+        <RecordField label="Student's note">
+          {request.note || (
+            <span className="font-normal text-muted-foreground/80">No note.</span>
           )}
-        </DetailTile>
+        </RecordField>
       </dl>
     </SectionCard>
   );

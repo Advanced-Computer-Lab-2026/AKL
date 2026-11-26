@@ -1,4 +1,3 @@
-import * as React from "react";
 import { CircleAlert, Plus, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -38,15 +37,11 @@ interface TermTimelineProps {
   onAddTerm: () => void;
 }
 
-/** Each season keeps its own column, so every year's Winter, Spring and Summer line up. */
-const SEASON_COLUMN = {
-  WINTER: "col-start-1",
-  SPRING: "col-start-2",
-  SUMMER: "col-start-3",
-} as const;
+/** Equal columns across the full width, as many as fit; both lines share them. */
+const LINE = "grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-2";
 
 const DASHED_BUTTON =
-  "inline-flex min-h-12 items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-primary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
+  "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-primary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** One term: its season, hours and course count; pressed when it's the term shown below. */
 function TermChip({
@@ -127,9 +122,10 @@ function TermChip({
 }
 
 /**
- * The plan's terms, one row per academic year. Every Winter and Spring up to
- * semester 10 is always there; a Summer is added or removed per year; more
- * terms can be added after the last one. Choosing a term shows its courses.
+ * The plan's terms in order, all the same width; delay terms start a new line. Every Winter and
+ * Spring up to semester 10 is always there; a Summer is added or removed per
+ * year; more terms can be added after the last one. Choosing a term shows its
+ * courses.
  */
 export function TermTimeline({
   items,
@@ -141,94 +137,82 @@ export function TermTimeline({
   nextTerm,
   onAddTerm,
 }: TermTimelineProps) {
-  const years = [...new Set(items.map((item) => item.term.academicYear))];
-  const rows = years
-    .map((year) => ({
-      year,
-      items: items.filter(
-        (item) =>
-          item.term.academicYear === year &&
-          (item.isIncluded || (canEdit && item.canAddSummer)),
-      ),
-    }))
-    .filter((row) => row.items.some((item) => item.isIncluded));
-  // Once a delay term is added, the note goes right above the first year that
-  // is all a delay (after semester 10 and its Summer).
-  const firstDelayRow = rows.findIndex((row) =>
-    row.items.filter((item) => item.isIncluded).every((item) => item.isDelay),
+  const shown = items.filter(
+    (item) => item.isIncluded || (canEdit && item.canAddSummer),
   );
-  const delayNote = (
-    <p className="text-sm text-muted-foreground">
-      Terms marked{" "}
-      <span className="rounded-full bg-[var(--jd-apricot-100)] px-1.5 text-[11px] leading-4 font-semibold text-[var(--jd-apricot-800)] dark:bg-[var(--jd-apricot-800)] dark:text-[var(--jd-apricot-100)]">
-        delay
-      </span>{" "}
-      come after semester 10 and its Summer, so courses there push graduation
-      later.
-    </p>
+
+  const onTime = shown.filter((item) => !item.isDelay);
+  const delayed = shown.filter((item) => item.isDelay);
+
+  const renderTerm = (item: TimelineTerm) => {
+    const key = termKey(item.term);
+    if (!item.isIncluded) {
+      return (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onAddSummer(item.term.academicYear)}
+          className={DASHED_BUTTON}
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          {termName(item.term)}
+        </button>
+      );
+    }
+    const hasRemove = canEdit && item.isRemovable;
+    return (
+      <div key={key} className="flex">
+        <TermChip
+          item={item}
+          isSelected={key === selectedKey}
+          onSelect={() => onSelect(key)}
+          hasRemove={hasRemove}
+        />
+        {hasRemove && (
+          <button
+            type="button"
+            onClick={() => onRemove(item.term)}
+            aria-label={`Remove ${termName(item.term)} from the plan`}
+            title={`Remove ${termName(item.term)}`}
+            className="grid w-7 shrink-0 place-items-center rounded-r-lg sm:w-8 border border-l-0 border-border bg-card text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const addTermButton = canEdit && nextTerm && (
+    <button type="button" onClick={onAddTerm} className={DASHED_BUTTON}>
+      <Plus aria-hidden="true" className="size-4" />
+      Add {termName(nextTerm)}
+    </button>
   );
 
   return (
-    <div className="flex flex-col gap-2.5">
-      {rows.map((row, rowIndex) => (
-        <React.Fragment key={row.year}>
-          {rowIndex === firstDelayRow && delayNote}
-          <div
-            role="group"
-            aria-label={`Academic year ${row.year}`}
-            className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4"
-          >
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(3,9.5rem)]">
-              {row.items.map((item) => {
-                const key = termKey(item.term);
-                const column = SEASON_COLUMN[item.term.season];
-                if (!item.isIncluded) {
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => onAddSummer(item.term.academicYear)}
-                      className={cn(DASHED_BUTTON, column)}
-                    >
-                      <Plus aria-hidden="true" className="size-4" />
-                      {termName(item.term)}
-                    </button>
-                  );
-                }
-                const hasRemove = canEdit && item.isRemovable;
-                return (
-                  <div key={key} className={cn("flex", column)}>
-                    <TermChip
-                      item={item}
-                      isSelected={key === selectedKey}
-                      onSelect={() => onSelect(key)}
-                      hasRemove={hasRemove}
-                    />
-                    {hasRemove && (
-                      <button
-                        type="button"
-                        onClick={() => onRemove(item.term)}
-                        aria-label={`Remove ${termName(item.term)} from the plan`}
-                        title={`Remove ${termName(item.term)}`}
-                        className="grid w-7 shrink-0 place-items-center rounded-r-lg sm:w-8 border border-l-0 border-border bg-card text-muted-foreground transition-colors outline-none hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        <X aria-hidden="true" className="size-4" />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </React.Fragment>
-      ))}
-      {canEdit && nextTerm && (
-        <div className="sm:pl-28">
-          <button type="button" onClick={onAddTerm} className={DASHED_BUTTON}>
-            <Plus aria-hidden="true" className="size-4" />
-            Add {termName(nextTerm)}
-          </button>
+    <div className="flex w-full flex-col gap-2.5">
+      <div role="group" aria-label="Terms" className="flex flex-col gap-2">
+        <div className={LINE}>
+          {onTime.map(renderTerm)}
+          {delayed.length === 0 && addTermButton}
         </div>
+        {delayed.length > 0 && (
+          <div className={LINE}>
+            {delayed.map(renderTerm)}
+            {addTermButton}
+          </div>
+        )}
+      </div>
+      {items.some((item) => item.isIncluded && item.isDelay) && (
+        <p className="text-sm text-muted-foreground">
+          Terms marked{" "}
+          <span className="rounded-full bg-[var(--jd-apricot-100)] px-1.5 text-[11px] leading-4 font-semibold text-[var(--jd-apricot-800)] dark:bg-[var(--jd-apricot-800)] dark:text-[var(--jd-apricot-100)]">
+            delay
+          </span>{" "}
+          come after semester 10 and its Summer, so courses there push
+          graduation later.
+        </p>
       )}
     </div>
   );

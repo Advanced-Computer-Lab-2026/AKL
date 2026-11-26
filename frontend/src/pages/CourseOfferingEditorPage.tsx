@@ -1,5 +1,10 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router";
+import {
+  useParams,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from "react-router";
 import { toast } from "sonner";
 
 import { IconLoader } from "@/components/IconLoader";
@@ -36,6 +41,9 @@ import { useClientPagination } from "@/hooks/useClientPagination";
 import { ADMIN_OFFERINGS_ROUTE } from "@/lib/navigation";
 
 export function CourseOfferingEditorPage() {
+  // The title the list passed along, shown until the offering loads.
+  const pendingTitle = (useLocation().state as { title?: string } | null)
+    ?.title;
   const { offeringId } = useParams<{ offeringId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -231,7 +239,12 @@ export function CourseOfferingEditorPage() {
   } = useClientPagination(displaySlots, 5);
 
   if (loading) {
-    return <IconLoader label="Loading offering details" />;
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={pendingTitle ?? "Course offering"} />
+        <IconLoader label="Loading offering details" />
+      </div>
+    );
   }
 
   const formKey = offering

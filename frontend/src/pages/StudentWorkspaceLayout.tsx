@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Outlet, useParams } from "react-router";
+import { Outlet, useLocation, useParams } from "react-router";
 
 import { BackLink } from "@/components/BackLink";
 import { RecordTabs } from "@/components/RecordTabs";
@@ -36,7 +36,10 @@ function StudentHeader({ student }: { student: WorkspaceStudent }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="font-heading text-3xl font-semibold">
+        <h1
+          data-page-title
+          className="w-fit max-w-full font-heading text-3xl font-semibold"
+        >
           {student.fullName}
         </h1>
         <p className="mt-1 break-all text-muted-foreground">
@@ -117,11 +120,25 @@ function StudentFrame({
   student,
   children,
 }: StudentFrameProps) {
+  // The name the list passed along, shown until the student loads.
+  const pendingName = (useLocation().state as { title?: string } | null)?.title;
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <BackToStudents role={role} />
 
-      {student && <StudentHeader student={student} />}
+      {student ? (
+        <StudentHeader student={student} />
+      ) : (
+        pendingName && (
+          <h1
+            data-page-title
+            className="w-fit font-heading text-3xl font-semibold"
+          >
+            {pendingName}
+          </h1>
+        )
+      )}
 
       <StudentTabs role={role} studentId={studentId} isAdvising={isAdvising} />
 

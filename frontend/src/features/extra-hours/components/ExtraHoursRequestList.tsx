@@ -78,6 +78,7 @@ function requestColumns({
           <ExtraHoursRequestDialog
             request={request}
             canDecide={canDecide}
+            canReverse={canReverse}
             onDecided={onDecided}
           >
             <span className={showStudent ? undefined : "font-semibold"}>
@@ -133,65 +134,7 @@ function requestColumns({
     {
       key: "submitted",
       header: "Submitted",
-      cell: ({ createdAt }) =>
-        formatDate(createdAt),
-    },
-    {
-      key: "details",
-      header: "Actions",
-      isHeaderHidden: true,
-      className: "text-right text-sm whitespace-nowrap",
-      cell: (request) => {
-        const actionLabel =
-          canReverse &&
-          request.decision === "CANCELLED" &&
-          request.settlementStatus === "PAID"
-            ? "Refund to wallet"
-            : canReverse &&
-                request.decision === "CANCELLED" &&
-                request.settlementStatus === "DEFERRED"
-              ? "Cancel deferred charge"
-              : canDecide && request.decision === "APPROVED"
-                ? "Cancel request"
-                : null;
-
-        return (
-          <div className="flex items-center justify-end gap-4">
-            <ExtraHoursRequestDialog
-              request={request}
-              canDecide={canDecide}
-              canReverse={canReverse}
-              onDecided={onDecided}
-              trigger={
-                <>
-                  View details
-                  <span className="sr-only">
-                    {" "}
-                    for {request.student.fullName}&apos;s request
-                  </span>
-                </>
-              }
-            />
-            {actionLabel && (
-              <ExtraHoursRequestDialog
-                request={request}
-                canDecide={canDecide}
-                canReverse={canReverse}
-                onDecided={onDecided}
-                trigger={
-                  <>
-                    {actionLabel}
-                    <span className="sr-only">
-                      {" "}
-                      for {request.student.fullName}&apos;s request
-                    </span>
-                  </>
-                }
-              />
-            )}
-          </div>
-        );
-      },
+      cell: ({ createdAt }) => formatDate(createdAt),
     },
   ];
 }
@@ -207,11 +150,13 @@ interface ExtraHoursRequestListProps {
   canDecide: boolean;
   /** Finance roles can reverse charges on already-cancelled requests. */
   canReverse?: boolean;
+  /** A course search to highlight in the courses. */
+  search?: string;
 }
 
 /**
  * One page of extra-hours requests for the given filters, newest first; a
- * request's details open from its action links (#84). Give it a `key` that
+ * request's courses open its details (#84). Give it a `key` that
  * changes with the filters so a new filter starts at page 1.
  */
 export function ExtraHoursRequestList({
@@ -220,6 +165,7 @@ export function ExtraHoursRequestList({
   showStudent = true,
   canDecide,
   canReverse = false,
+  search = "",
 }: ExtraHoursRequestListProps) {
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
@@ -268,7 +214,7 @@ export function ExtraHoursRequestList({
               })}
               rows={requests}
               getRowKey={(request) => request._id}
-              minWidthClass={showStudent ? "min-w-[60rem]" : "min-w-[48rem]"}
+              minWidthClass={showStudent ? "min-w-[56rem]" : "min-w-[44rem]"}
             />
           )}
         </ListPanel>

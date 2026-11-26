@@ -25,6 +25,7 @@ export function ExtraHoursCancelForm({
   const { token } = useAuth();
   const [note, setNote] = React.useState("");
   const [noteError, setNoteError] = React.useState<string>();
+  const [isAsking, setIsAsking] = React.useState(false);
   const { isSaving, error, fieldErrors, submit } = useFormSubmit();
 
   const cancel = () => {
@@ -49,6 +50,16 @@ export function ExtraHoursCancelForm({
     });
   };
 
+  if (!isAsking) {
+    return (
+      <div className="flex justify-end">
+        <Button variant="destructive" onClick={() => setIsAsking(true)}>
+          Cancel request
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <section aria-label="Cancel approved request" className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
@@ -60,6 +71,7 @@ export function ExtraHoursCancelForm({
         label="Cancellation reason"
         rows={2}
         required
+        autoFocus
         maxLength={MAX_NOTE_LENGTH}
         value={note}
         error={

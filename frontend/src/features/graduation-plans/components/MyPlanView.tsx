@@ -83,7 +83,7 @@ function AcceptedPlan({ plan }: { plan: MyAcceptedPlan }) {
         aria-label="Graduation plan terms"
         className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-3">
           <TermTimeline
             items={items}
             selectedKey={selectedKey}
