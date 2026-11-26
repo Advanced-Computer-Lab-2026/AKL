@@ -4,6 +4,7 @@
  * a warning email after remaining on probation for two consecutive semesters (Req 118).
  */
 
+const termName = require("../utils/termName");
 const { AcademicTerm, User } = require("../models");
 const {
   AcademicStanding,
@@ -62,7 +63,7 @@ const evaluateAndSendProbationWarnings = async ({
   }
   const students = await User.find(studentQuery);
 
-  const termLabel = `${term.season} ${term.academicYear}`;
+  const termLabel = termName(term);
   let evaluatedCount = 0;
   let warningsSentCount = 0;
   const warnedStudents = [];

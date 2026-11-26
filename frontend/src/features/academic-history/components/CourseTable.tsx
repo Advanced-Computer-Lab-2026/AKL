@@ -19,6 +19,8 @@ interface CourseTableProps<T> {
   columns: CourseColumn<T>[];
   courses: T[];
   getKey: (course: T) => string;
+  /** Below this the table scrolls; "min-w-lg" by default. */
+  minWidthClass?: string;
 }
 
 const cellClass = "px-3 py-2.5 align-top first:pl-0 last:pr-0";
@@ -29,12 +31,14 @@ export function CourseTable<T>({
   columns,
   courses,
   getKey,
+  minWidthClass = "min-w-lg",
 }: CourseTableProps<T>) {
   return (
     <div className="-mx-1 overflow-x-auto px-1">
       <table
         className={cn(
-          "w-full min-w-lg text-left text-sm",
+          "w-full text-left text-sm",
+          minWidthClass,
           columns.some((column) => column.width) && "table-fixed",
         )}
       >

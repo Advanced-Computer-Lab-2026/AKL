@@ -5,13 +5,13 @@ import type { CompletedCourse } from "../types";
 
 const TONE: Record<CompletedCourse["status"], string> = {
   PASSED: "bg-passed text-passed-foreground",
-  FAILED: "bg-failed text-failed-foreground",
+  FAILED: "bg-failed-soft text-failed-soft-foreground",
   UNATTENDED: "bg-unattended text-unattended-foreground",
 };
 
 /**
  * A course result, coloured the same on every page: Passed in sage, Failed in
- * brick red, Unattended (dropped for attendance) in orange.
+ * pastel red, Unattended (dropped for attendance) in orange.
  */
 export function CourseStatusPill({
   status,

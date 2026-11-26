@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import * as React from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -118,6 +119,7 @@ export function AcademicTermsPage() {
               />
             ) : (
               <ListEmptyState
+                icon={CalendarDays}
                 message={
                   isFiltering
                     ? "No terms match these filters."

@@ -1,3 +1,4 @@
+import { formatTerm } from "@/lib/terms";
 import * as React from "react";
 import {
   CalendarClock,
@@ -331,7 +332,7 @@ function AdminDashboard({ token }: { token: string }) {
       return {
         id: offeringId,
         title: `${o.course?.code ?? "Course"} — ${o.course?.name ?? ""}`,
-        subtitle: `${o.term?.season ?? ""} ${o.term?.academicYear ?? ""}`.trim(),
+        subtitle: o.term ? formatTerm(o.term) : "",
         badge: "Unpublished",
         badgeTone: "urgent",
         href: `${ADMIN_OFFERINGS_ROUTE}/${encodeURIComponent(offeringId)}?term=${encodeURIComponent(activeTermId)}`,
@@ -368,7 +369,7 @@ function AdminDashboard({ token }: { token: string }) {
 
   const termItems: WorkActionItem[] = actionableTerms.slice(0, 4).map((t) => ({
     id: t.id,
-    title: `${t.season} ${t.academicYear}`,
+    title: formatTerm(t),
     subtitle: `Advising deadline: ${t.advisingDeadline}`,
     badge: t.status,
     badgeTone: t.status === "CURRENT" ? "urgent" : "default",

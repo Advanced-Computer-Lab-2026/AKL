@@ -1,9 +1,6 @@
-import {
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { cn } from "@/lib/utils";
 import type {
   PendingWorkDashboardSummary,
@@ -139,17 +136,16 @@ export function PendingWorkSummaryCard({
 
       {/* Content Area */}
       {pendingCount === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-8 text-center">
-          <CheckCircle2 className="mb-2 size-8 text-primary" />
-          <p className="font-heading text-sm font-semibold text-foreground">
-            No Pending Student Work
-          </p>
-          <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-            {isFiltered
+        <ListEmptyState
+          icon={CheckCircle2}
+          title="No pending student work"
+          message={
+            isFiltered
               ? "No pending student work matches your current filters or search query."
-              : "All student schedules are processed and there are no requests awaiting action."}
-          </p>
-        </div>
+              : "All student schedules are processed and there are no requests awaiting action."
+          }
+          className="m-0"
+        />
       ) : (
         <div className="flex flex-col gap-4">
           {/* Quick Metrics Breakdown */}
@@ -213,12 +209,11 @@ export function PendingWorkSummaryCard({
                       <span className="rounded-md bg-pill px-2 py-0.5 text-[11px] font-medium text-foreground">
                         {st.studentType}
                       </span>
-                      {st.blockingStep?.by &&
-                        st.blockingStep.by !== "NONE" && (
-                          <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                            Blocked: {st.blockingStep.by}
-                          </span>
-                        )}
+                      {st.blockingStep?.by && st.blockingStep.by !== "NONE" && (
+                        <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                          Blocked: {st.blockingStep.by}
+                        </span>
+                      )}
                       {(st.pendingRequests?.length ?? 0) > 0 && (
                         <span className="rounded-md bg-pill-urgent px-2 py-0.5 text-[11px] font-medium text-pill-urgent-foreground">
                           {st.pendingRequests?.length} req

@@ -1,11 +1,9 @@
+import { BookOpen } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Pagination } from "@/components/Pagination";
 import { useClientPagination } from "@/hooks/useClientPagination";
 
-import {
-  GRADE_LABEL,
-  formatTerm,
-  sumCreditHours,
-} from "../labels";
+import { GRADE_LABEL, formatTerm, sumCreditHours } from "../labels";
 import type { CompletedCourse } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseTable, type CourseColumn } from "./CourseTable";
@@ -61,9 +59,11 @@ export function CompletedCoursesList({ courses }: CompletedCoursesListProps) {
         {passed.length} passed · {sumCreditHours(passed)} credit hours
       </p>
       {courses.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No completed courses yet.
-        </p>
+        <ListEmptyState
+          icon={BookOpen}
+          message="No completed courses yet."
+          className="m-0"
+        />
       ) : (
         <>
           <CourseTable

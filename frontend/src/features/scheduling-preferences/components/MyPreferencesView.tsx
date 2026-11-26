@@ -1,6 +1,7 @@
+import { CalendarOff, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SectionCard } from "@/components/SectionCard";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -57,9 +58,11 @@ export function MyPreferencesView() {
       {({ term, isOpen, preferences }) => {
         if (!term) {
           return (
-            <Alert variant="info">
-              No term is in progress, so there are no preferences to submit yet.
-            </Alert>
+            <ListEmptyState
+              icon={CalendarOff}
+              message="No term is in progress, so there are no preferences to submit yet."
+              className="m-0"
+            />
           );
         }
 
@@ -90,10 +93,11 @@ export function MyPreferencesView() {
             ) : preferences ? (
               <PreferenceList preferences={preferences} noteLabel="Your note" />
             ) : (
-              <p className="text-muted-foreground">
-                You didn't submit preferences before the deadline. You'll still
-                receive a schedule.
-              </p>
+              <ListEmptyState
+                icon={SlidersHorizontal}
+                message="You didn't submit preferences before the deadline. You'll still receive a schedule."
+                className="m-0"
+              />
             )}
           </SectionCard>
         );

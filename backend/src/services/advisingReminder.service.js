@@ -4,6 +4,7 @@
  * deduplicated reminder notifications to assigned Advisors and Coordinators (Req 121).
  */
 
+const termName = require("../utils/termName");
 const env = require("../config/env");
 const { AcademicTerm, Schedule, User } = require("../models");
 const {
@@ -156,7 +157,7 @@ const sendOpenScheduleDeadlineReminders = async ({
 
   const ymd = now.toISOString().slice(0, 10);
   const deadlineLabel = deadline.toISOString().slice(0, 10);
-  const termLabel = `${term.season} ${term.academicYear}`;
+  const termLabel = termName(term);
 
   let sentAdvisors = 0;
   for (const [advisorId, assignedOpenStudents] of openByAdvisor.entries()) {

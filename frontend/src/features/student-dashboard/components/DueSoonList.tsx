@@ -1,5 +1,7 @@
+import { CheckCircle2 } from "lucide-react";
 import { Link } from "react-router";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { formatShortDate } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +15,11 @@ interface DueSoonListProps {
 export function DueSoonList({ items }: DueSoonListProps) {
   if (items.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">Nothing is due right now.</p>
+      <ListEmptyState
+        icon={CheckCircle2}
+        message="Nothing is due right now."
+        className="m-0"
+      />
     );
   }
   return (

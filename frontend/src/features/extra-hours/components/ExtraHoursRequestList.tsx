@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react";
 import * as React from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -195,7 +196,7 @@ export function ExtraHoursRequestList({
           }
         >
           {requests.length === 0 ? (
-            <ListEmptyState message={emptyMessage} />
+            <ListEmptyState icon={Inbox} message={emptyMessage} />
           ) : (
             <DataTable
               caption="Extra-hours requests"

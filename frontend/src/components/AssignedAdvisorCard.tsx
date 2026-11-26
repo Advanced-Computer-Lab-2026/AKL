@@ -3,10 +3,8 @@ import { Mail } from "lucide-react";
 import { SectionCard } from "@/components/SectionCard";
 import { initials } from "@/lib/initials";
 
-import type { DirectoryStudentProfile } from "../api";
-
 interface AssignedAdvisorCardProps {
-  advisor: DirectoryStudentProfile["assignedAdvisor"];
+  advisor: { fullName: string; email: string } | null;
 }
 
 export function AssignedAdvisorCard({ advisor }: AssignedAdvisorCardProps) {

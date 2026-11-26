@@ -21,6 +21,8 @@
     --color-pill-urgent-foreground: var(--pill-urgent-foreground);
     --color-failed: var(--failed);
     --color-failed-foreground: var(--failed-foreground);
+    --color-failed-soft: var(--failed-soft);
+    --color-failed-soft-foreground: var(--failed-soft-foreground);
     --color-passed: var(--passed);
     --color-passed-foreground: var(--passed-foreground);
     --color-unattended: var(--unattended);
@@ -395,6 +397,9 @@
     --destructive: var(--brand-red);
     --failed: var(--brand-red);
     --failed-foreground: var(--brand-cream);
+    /* Failed and "off" badges: pastel red in every palette. */
+    --failed-soft: var(--jd-brick-100);
+    --failed-soft-foreground: var(--jd-brick-900);
     /* Passed results: soft green here, the brand sage in dark mode. */
     --passed: var(--brand-pale-sage);
     --passed-foreground: var(--brand-espresso);

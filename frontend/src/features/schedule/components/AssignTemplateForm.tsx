@@ -1,5 +1,7 @@
+import { CalendarOff } from "lucide-react";
 import * as React from "react";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
 import { SelectField } from "@/components/SelectField";
@@ -74,9 +76,11 @@ export function AssignTemplateForm({
         )}
         {state.status === "error" && <Alert>{state.message}</Alert>}
         {state.status === "ready" && published.length === 0 && (
-          <Alert variant="info">
-            No published tutorials for {major} semester {semester} yet.
-          </Alert>
+          <ListEmptyState
+            icon={CalendarOff}
+            message={`No published tutorials for ${major} semester ${semester} yet.`}
+            className="m-0"
+          />
         )}
         {state.status === "ready" && published.length > 0 && (
           <div className="max-w-md">

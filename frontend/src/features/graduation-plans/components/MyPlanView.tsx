@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import * as React from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -150,7 +151,10 @@ export function MyPlanView() {
       {({ plan }) =>
         plan === null ? (
           <ListPanel title="Your graduation plan">
-            <ListEmptyState message="You don't have an accepted graduation plan yet. Your advisor makes it, and it appears here once the coordinator accepts it." />
+            <ListEmptyState
+              icon={GraduationCap}
+              message="You don't have an accepted graduation plan yet. Your advisor makes it, and it appears here once the coordinator accepts it."
+            />
           </ListPanel>
         ) : (
           <AcceptedPlan plan={plan} />

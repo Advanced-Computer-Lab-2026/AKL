@@ -1,3 +1,4 @@
+import { formatTerm } from "@/lib/terms";
 import { Pencil } from "lucide-react";
 import { Link } from "react-router";
 
@@ -5,7 +6,6 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
-import { SEASON_LABEL } from "@/lib/academic-enums";
 
 import {
   formatTermDate,
@@ -34,12 +34,7 @@ export function TermTable({ terms, getEditHref, search }: TermTableProps) {
       key: "term",
       header: "Term",
       isRowHeader: true,
-      cell: (term) => (
-        <Highlight
-          text={`${term.academicYear} ${SEASON_LABEL[term.season]}`}
-          search={search}
-        />
-      ),
+      cell: (term) => <Highlight text={formatTerm(term)} search={search} />,
     },
     {
       key: "term-period",
@@ -88,7 +83,7 @@ export function TermTable({ terms, getEditHref, search }: TermTableProps) {
           render={<Link to={getEditHref(term.id)} />}
         >
           <Pencil />
-          <span className="sr-only">Edit {term.academicYear} {SEASON_LABEL[term.season]} term</span>
+          <span className="sr-only">Edit {formatTerm(term)} term</span>
         </Button>
       ),
     },

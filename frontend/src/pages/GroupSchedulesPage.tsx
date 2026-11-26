@@ -1,6 +1,8 @@
+import { CalendarDays } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
@@ -125,9 +127,11 @@ export function GroupSchedulesPage() {
             />
           </div>
         ) : (
-          <Alert variant="info">
-            No group schedules yet for the current term. Create the first one.
-          </Alert>
+          <ListEmptyState
+            icon={CalendarDays}
+            message="No group schedules yet for the current term. Create the first one."
+            className="m-0"
+          />
         ))}
       <ConfirmDialog
         open={pendingDelete !== null}

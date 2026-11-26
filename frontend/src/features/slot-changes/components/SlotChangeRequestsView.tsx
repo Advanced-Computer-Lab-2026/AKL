@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from "lucide-react";
 import * as React from "react";
 
 import { Alert } from "@/components/Alert";
@@ -127,6 +128,7 @@ export function SlotChangeRequestsView({
         {hasResult &&
           (requests.length === 0 ? (
             <ListEmptyState
+              icon={ArrowLeftRight}
               message={
                 isFiltering
                   ? "No requests match these filters."

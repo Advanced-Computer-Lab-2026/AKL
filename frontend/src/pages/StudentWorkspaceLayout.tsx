@@ -20,12 +20,12 @@ import {
 } from "@/lib/routes";
 
 const RECORD_TAB_LABEL: Record<StudentRecordPage, string> = {
-  "academic-history": "Academic history",
+  "academic-history": "Academic History",
   transcript: "Transcript",
-  "mandatory-courses": "Mandatory courses",
-  "exit-exam": "Exit exam",
+  "mandatory-courses": "Mandatory Courses",
+  "exit-exam": "Exit Exam",
   preferences: "Preferences",
-  "extra-hours": "Extra hours",
+  "extra-hours": "Extra Hours",
 };
 
 function BackToStudents({ role }: { role: Role }) {

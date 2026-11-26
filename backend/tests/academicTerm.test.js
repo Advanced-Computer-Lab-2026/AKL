@@ -185,7 +185,7 @@ describe("POST /api/academic-terms", () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("TERM_OVERLAP");
-    expect(res.body.error.message).toContain("2025-2026 summer");
+    expect(res.body.error.message).toContain("Summer 2026");
   });
 
   test("looks for overlap using the whole term range", async () => {

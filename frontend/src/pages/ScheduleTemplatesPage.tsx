@@ -1,6 +1,7 @@
+import { CalendarDays } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router";
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { PageHeader } from "@/components/PageHeader";
@@ -122,7 +123,9 @@ export function ScheduleTemplatesPage() {
                       onSortChange={setSort}
                       selectedId={selectedId}
                       onSelect={setSelectedId}
-                      getEditHref={(id) => `/coordinator/schedule-templates/${id}`}
+                      getEditHref={(id) =>
+                        `/coordinator/schedule-templates/${id}`
+                      }
                       onDelete={(template) => {
                         setDeleteError(null);
                         setPendingDelete(template);
@@ -147,10 +150,11 @@ export function ScheduleTemplatesPage() {
                   />
                 </div>
               ) : (
-                <Alert variant="info">
-                  No templates yet for the current term. Create a group schedule
-                  first, then add its templates.
-                </Alert>
+                <ListEmptyState
+                  icon={CalendarDays}
+                  message="No templates yet for the current term. Create a group schedule first, then add its templates."
+                  className="m-0"
+                />
               )}
             </div>
           );

@@ -1,5 +1,7 @@
+import { CalendarOff } from "lucide-react";
 import type * as React from "react";
 
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
 import { IconLoader } from "@/components/IconLoader";
@@ -29,9 +31,11 @@ function AssignedSlots({ data }: { data: CourseDetails }) {
 
   if (sections.length === 0) {
     return (
-      <p className="text-base text-muted-foreground">
-        No lecture, tutorial or lab is assigned for this course.
-      </p>
+      <ListEmptyState
+        icon={CalendarOff}
+        message="No lecture, tutorial or lab is assigned for this course."
+        className="m-0"
+      />
     );
   }
 

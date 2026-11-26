@@ -1,3 +1,5 @@
+import { CheckCircle2 } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Pagination } from "@/components/Pagination";
 import { useClientPagination } from "@/hooks/useClientPagination";
 
@@ -40,10 +42,11 @@ export function RemainingCoursesList({ courses }: RemainingCoursesListProps) {
     <div className="flex flex-col gap-3">
       <CourseCount courses={courses} />
       {courses.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No remaining courses. Every course in the plan is completed or in
-          progress.
-        </p>
+        <ListEmptyState
+          icon={CheckCircle2}
+          message="No remaining courses. Every course in the plan is completed or in progress."
+          className="m-0"
+        />
       ) : (
         <>
           <CourseTable

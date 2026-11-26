@@ -1,6 +1,12 @@
 import * as React from "react";
 import { Popover } from "@base-ui/react/popover";
-import { ChevronDown, Download, FileSpreadsheet, FileText } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  ReceiptText,
+} from "lucide-react";
 import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
@@ -363,6 +369,7 @@ export function ExtraHoursFinancialRecordsList() {
             {exportError && <Alert>{exportError}</Alert>}
             {items.length === 0 ? (
               <ListEmptyState
+                icon={ReceiptText}
                 message={
                   activeFilterCount > 0
                     ? "No financial records match these filters."

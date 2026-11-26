@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check } from "lucide-react";
+import { Check, BellOff } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
@@ -29,7 +29,9 @@ export function NotificationsPage() {
 
   const [items, setItems] = React.useState<Notification[]>([]);
   const [meta, setMeta] = React.useState<NotificationPageMeta | null>(null);
-  const [status, setStatus] = React.useState<"loading" | "error" | "ready">("loading");
+  const [status, setStatus] = React.useState<"loading" | "error" | "ready">(
+    "loading",
+  );
   const [errorMessage, setErrorMessage] = React.useState("");
 
   const loadNotifications = React.useCallback(
@@ -71,7 +73,9 @@ export function NotificationsPage() {
     // Optimistic in-place update with unread always sorted above read
     setItems((prev) =>
       sortNotificationsUnreadFirst(
-        prev.map((item) => (item._id === id ? { ...item, isRead: true } : item)),
+        prev.map((item) =>
+          item._id === id ? { ...item, isRead: true } : item,
+        ),
       ),
     );
     setBusyAction(id);
@@ -83,7 +87,9 @@ export function NotificationsPage() {
       // Revert on error
       setItems((prev) =>
         sortNotificationsUnreadFirst(
-          prev.map((item) => (item._id === id ? { ...item, isRead: false } : item)),
+          prev.map((item) =>
+            item._id === id ? { ...item, isRead: false } : item,
+          ),
         ),
       );
       setActionError(
@@ -101,7 +107,9 @@ export function NotificationsPage() {
     const previousItems = items;
     // Optimistic in-place update for all items
     setItems((prev) =>
-      sortNotificationsUnreadFirst(prev.map((item) => ({ ...item, isRead: true }))),
+      sortNotificationsUnreadFirst(
+        prev.map((item) => ({ ...item, isRead: true })),
+      ),
     );
     setBusyAction("all");
     setActionError("");
@@ -194,6 +202,7 @@ export function NotificationsPage() {
             >
               {items.length === 0 && !isCorrectingPage ? (
                 <ListEmptyState
+                  icon={BellOff}
                   message="You don't have any notifications yet."
                 />
               ) : (

@@ -1,3 +1,4 @@
+import { formatTerm } from "@/lib/terms";
 import type {
   PlanAssignment,
   PlanCourse,
@@ -11,8 +12,7 @@ import type {
 export const termKey = (term: PlanTermRef) =>
   `${term.season} ${term.academicYear}`;
 
-export const termName = (term: PlanTermRef) =>
-  `${term.season.charAt(0)}${term.season.slice(1).toLowerCase()} ${term.academicYear}`;
+export const termName = (term: PlanTermRef) => formatTerm(term);
 
 /** Course id -> the key of the term it is assigned to. */
 export type AssignmentMap = ReadonlyMap<string, string>;

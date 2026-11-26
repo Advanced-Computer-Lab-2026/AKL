@@ -27,6 +27,7 @@
  *   Submitting also needs every remaining course assigned (Req 107).
  */
 
+const termName = require("../utils/termName");
 const mongoose = require("mongoose");
 const {
   AcademicTerm,
@@ -143,9 +144,6 @@ const candidateTerms = (current, currentSemester) => {
 
 /** "SPRING 2026-2027": one key per plan term. */
 const termKey = (term) => `${term.season} ${term.academicYear}`;
-
-const termLabel = (term) =>
-  `${term.season.charAt(0)}${term.season.slice(1).toLowerCase()} ${term.academicYear}`;
 
 /**
  * The semester the student will be in during each plan term. Summer is not a
@@ -402,14 +400,14 @@ const validateAssignments = (view, assignments, structure = {}) => {
     const index = keys.indexOf(termKey(a));
     if (index === -1 || !included[index]) {
       throw new AppError(
-        `${termLabel(a)} is not one of the plan's terms.`,
+        `${termName(a)} is not one of the plan's terms.`,
         400,
         "TERM_NOT_IN_PLAN",
       );
     }
     if (index === 0) {
       throw new AppError(
-        `${termLabel(a)} is the term in progress; its courses come from the processed schedule.`,
+        `${termName(a)} is the term in progress; its courses come from the processed schedule.`,
         400,
         "CURRENT_TERM_FIXED",
       );
@@ -430,7 +428,7 @@ const validateAssignments = (view, assignments, structure = {}) => {
     const index = indexOf.get(a.courseId);
     if (!course.offeredIn.includes(keys[index])) {
       throw new AppError(
-        `${course.courseCode} is not offered in ${termLabel(a)}.`,
+        `${course.courseCode} is not offered in ${termName(a)}.`,
         400,
         "COURSE_NOT_OFFERED",
         {
@@ -463,7 +461,7 @@ const validateAssignments = (view, assignments, structure = {}) => {
   );
   if (over !== -1) {
     throw new AppError(
-      `Can't save the draft: ${termLabel(view.terms[over])} is over the ${limits[over]}-hour limit.`,
+      `Can't save the draft: ${termName(view.terms[over])} is over the ${limits[over]}-hour limit.`,
       400,
       "TERM_OVER_MAX_HOURS",
       { hours: hours[over] },

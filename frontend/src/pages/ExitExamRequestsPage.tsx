@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, X } from "lucide-react";
+import { Check, X, Inbox } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
@@ -342,6 +342,7 @@ export function ExitExamRequestsPage() {
           >
             {items.length === 0 ? (
               <ListEmptyState
+                icon={Inbox}
                 message={
                   search.trim() || status.length > 0
                     ? "No exit-exam request matches these filters."

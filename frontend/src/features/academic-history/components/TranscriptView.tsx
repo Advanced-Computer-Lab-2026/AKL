@@ -1,6 +1,7 @@
+import { FileText } from "lucide-react";
 import { useSearchParams } from "react-router";
 
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SelectField } from "@/components/SelectField";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -38,10 +39,11 @@ export function TranscriptView({ target }: TranscriptViewProps) {
       {({ academicYears }) => {
         if (academicYears.length === 0) {
           return (
-            <Alert variant="info">
-              There's no transcript yet. It appears once exam results are
-              recorded.
-            </Alert>
+            <ListEmptyState
+              icon={FileText}
+              message="There's no transcript yet. It appears once exam results are recorded."
+              className="m-0"
+            />
           );
         }
 

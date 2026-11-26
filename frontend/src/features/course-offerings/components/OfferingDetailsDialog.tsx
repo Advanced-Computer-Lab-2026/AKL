@@ -1,3 +1,6 @@
+import { CalendarOff } from "lucide-react";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { formatTerm } from "@/lib/terms";
 import { OfferingConflicts } from "./CopyOfferingsForm";
 import * as React from "react";
 import { Link } from "react-router";
@@ -27,7 +30,9 @@ export function OfferingDetailsDialog({
   editHref,
 }: OfferingDetailsDialogProps) {
   const { token } = useAuth();
-  const [fetchedSlots, setFetchedSlots] = React.useState<SlotGroup[] | null>(null);
+  const [fetchedSlots, setFetchedSlots] = React.useState<SlotGroup[] | null>(
+    null,
+  );
 
   const offeringId = offering
     ? offering.id || (offering as unknown as Record<string, string>)._id
@@ -84,11 +89,11 @@ export function OfferingDetailsDialog({
       ? offering.instructors.map((i) => i.fullName).join(", ")
       : "None assigned";
 
-  const termLabel = offering.term
-    ? `${offering.term.season} ${offering.term.academicYear}`
-    : "Academic Term";
+  const termLabel = offering.term ? formatTerm(offering.term) : "Academic Term";
 
-  const displaySlots = hasEmbeddedSlots ? (offering.slots ?? []) : (fetchedSlots ?? []);
+  const displaySlots = hasEmbeddedSlots
+    ? (offering.slots ?? [])
+    : (fetchedSlots ?? []);
   const isLoadingSlots = !hasEmbeddedSlots && fetchedSlots === null;
 
   return (
@@ -99,14 +104,12 @@ export function OfferingDetailsDialog({
       title={`${offering.course?.code || "Course"} - ${offering.course?.name || "Offering Details"}`}
     >
       <div className="flex flex-col gap-5 max-w-2xl">
-        {offeringId && <OfferingConflicts key={offeringId} offeringId={offeringId} />}
+        {offeringId && (
+          <OfferingConflicts key={offeringId} offeringId={offeringId} />
+        )}
         <div className="flex items-center justify-between border-b pb-3">
           <StatusPill
-            tone={
-              offering.publicationStatus === "PUBLISHED"
-                ? "on"
-                : "off"
-            }
+            tone={offering.publicationStatus === "PUBLISHED" ? "on" : "off"}
           >
             {offering.publicationStatus === "PUBLISHED"
               ? "Published"
@@ -119,11 +122,15 @@ export function OfferingDetailsDialog({
 
         <dl className="grid gap-2.5 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
           <div className="contents">
-            <dt className="font-semibold text-muted-foreground">Lecture Hours</dt>
+            <dt className="font-semibold text-muted-foreground">
+              Lecture Hours
+            </dt>
             <dd>{hours.lectureHours}h</dd>
           </div>
           <div className="contents">
-            <dt className="font-semibold text-muted-foreground">Tutorial Hours</dt>
+            <dt className="font-semibold text-muted-foreground">
+              Tutorial Hours
+            </dt>
             <dd>{hours.tutorialHours}h</dd>
           </div>
           <div className="contents">
@@ -131,7 +138,9 @@ export function OfferingDetailsDialog({
             <dd>{hours.labHours}h</dd>
           </div>
           <div className="contents">
-            <dt className="font-semibold text-muted-foreground">Eligible Cohorts</dt>
+            <dt className="font-semibold text-muted-foreground">
+              Eligible Cohorts
+            </dt>
             <dd>{cohortLabels}</dd>
           </div>
           <div className="contents">
@@ -145,9 +154,11 @@ export function OfferingDetailsDialog({
           {isLoadingSlots ? (
             <IconLoader label="Loading slots" size="sm" />
           ) : !displaySlots || displaySlots.length === 0 ? (
-            <p className="text-xs text-muted-foreground italic">
-              No slots scheduled for this offering yet.
-            </p>
+            <ListEmptyState
+              icon={CalendarOff}
+              message="No slots scheduled for this offering yet."
+              className="m-0"
+            />
           ) : (
             <div className="max-h-56 overflow-y-auto rounded-lg border">
               <table className="w-full text-left text-xs">
@@ -165,15 +176,16 @@ export function OfferingDetailsDialog({
                     const remaining =
                       s.remainingCapacity !== undefined
                         ? s.remainingCapacity
-                        : Math.max(0, (s.maxCapacity || 0) - (s.assignedCount || 0));
+                        : Math.max(
+                            0,
+                            (s.maxCapacity || 0) - (s.assignedCount || 0),
+                          );
                     return (
                       <tr key={s.id || idx} className="hover:bg-muted/20">
                         <td className="p-2 font-medium">
                           {SLOT_TYPE_LABEL[s.type] || s.type}
                         </td>
-                        <td className="p-2">
-                          {DAY_LABEL[s.day] || s.day}
-                        </td>
+                        <td className="p-2">{DAY_LABEL[s.day] || s.day}</td>
                         <td className="p-2 font-mono">
                           {formatClockRange(s.startTime, s.endTime)}
                         </td>

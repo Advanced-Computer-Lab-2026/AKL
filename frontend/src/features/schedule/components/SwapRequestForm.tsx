@@ -1,4 +1,6 @@
+import { Users } from "lucide-react";
 import type { ReactNode } from "react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
@@ -124,9 +126,11 @@ export function SwapRequestForm({
               ))}
             </div>
             {!context.eligibleGroups.length && (
-              <p className="text-sm text-muted-foreground">
-                No other eligible groups are available for your courses.
-              </p>
+              <ListEmptyState
+                icon={Users}
+                message="No other eligible groups are available for your courses."
+                className="m-0"
+              />
             )}
           </fieldset>
           <p className="text-sm text-muted-foreground">

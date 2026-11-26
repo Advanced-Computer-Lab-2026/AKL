@@ -1,3 +1,4 @@
+import { formatTerm as formatTermName } from "@/lib/terms";
 import type {
   AcademicTerm,
   CompletedCourse,
@@ -53,7 +54,7 @@ const MAJOR_LABEL: Record<string, string> = {
 /** "2025-2026" + WINTER -> "Winter 2025-2026" */
 export function formatTerm(term: AcademicTerm | null) {
   if (!term) return "Not recorded";
-  return `${SEASON_LABEL[term.season]} ${formatAcademicYear(term.academicYear)}`;
+  return formatTermName(term);
 }
 
 export function formatMajor(major: string) {

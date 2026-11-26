@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 export interface CourseView<Id extends string> {
   id: Id;
   label: string;
-  count: number;
 }
 
 interface CourseViewSwitcherProps<Id extends string> {
@@ -77,23 +76,13 @@ export function CourseViewSwitcher<Id extends string>({
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelect(view.id)}
               className={cn(
-                "inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "inline-flex h-10 items-center rounded-lg border px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                 isSelected
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card hover:bg-muted",
               )}
             >
               {view.label}
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                  isSelected
-                    ? "bg-primary-foreground/20"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {view.count}
-              </span>
             </button>
           );
         })}

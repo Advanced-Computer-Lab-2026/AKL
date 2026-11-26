@@ -1,3 +1,4 @@
+import { GraduationCap } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
@@ -178,7 +179,7 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
           }
         >
           {plans.length === 0 ? (
-            <ListEmptyState message={emptyMessage} />
+            <ListEmptyState icon={GraduationCap} message={emptyMessage} />
           ) : (
             <DataTable
               caption="Graduation plan submissions"

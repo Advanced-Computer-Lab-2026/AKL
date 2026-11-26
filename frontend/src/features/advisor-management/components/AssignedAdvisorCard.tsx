@@ -1,4 +1,6 @@
+import { UserX } from "lucide-react";
 import * as React from "react";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
 import { getMyAdvisor } from "../api";
@@ -42,16 +44,22 @@ export function AssignedAdvisorCard() {
 
   if (!state.advisor) {
     return (
-      <Alert variant="info">
-        No advisor has been assigned to you yet.
-      </Alert>
+      <ListEmptyState
+        icon={UserX}
+        message="No advisor has been assigned to you yet."
+        className="m-0"
+      />
     );
   }
 
   return (
     <div className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-5 text-card-foreground">
-      <p className="text-sm font-semibold text-muted-foreground">Assigned Advisor</p>
-      <p className="text-xl font-heading font-semibold">{state.advisor.fullName}</p>
+      <p className="text-sm font-semibold text-muted-foreground">
+        Assigned Advisor
+      </p>
+      <p className="text-xl font-heading font-semibold">
+        {state.advisor.fullName}
+      </p>
       <p className="text-sm opacity-75">{state.advisor.email}</p>
     </div>
   );

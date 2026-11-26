@@ -4,7 +4,6 @@ import type { AuthUser, StudentProfile } from "@/lib/auth-types";
 import { formatMajor } from "../labels";
 import { CreditsValue } from "./CreditsValue";
 import { IdentityCard } from "./IdentityCard";
-import { MyCoursesCard } from "./MyCoursesCard";
 import { ProfileCard } from "./ProfileCard";
 import { ProfilePreferencesCard } from "./ProfilePreferencesCard";
 
@@ -25,22 +24,11 @@ export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center gap-4">
-        <div className="flex-1">
-          <h1 className="font-heading text-3xl font-semibold">Profile</h1>
-          <p className="text-base text-muted-foreground">
-            Your details, academic record and preferences
-          </p>
-        </div>
-        {/* Profiles are read-only: there is no edit endpoint. */}
-        <button
-          type="button"
-          disabled
-          title="Editing your profile isn't available yet"
-          className="h-11 cursor-not-allowed rounded-container border border-foreground px-5 text-sm font-semibold"
-        >
-          Edit profile
-        </button>
+      <header>
+        <h1 className="font-heading text-3xl font-semibold">Profile</h1>
+        <p className="text-base text-muted-foreground">
+          Your details, academic record and preferences
+        </p>
       </header>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
@@ -51,7 +39,6 @@ export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
               rows={[
                 { label: "University email", value: user.email },
                 { label: "Phone", value: NOT_STORED },
-                { label: "Campus", value: NOT_STORED },
                 { label: "Emergency contact", value: NOT_STORED },
               ]}
             />
@@ -59,10 +46,15 @@ export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
               title="Academic"
               rows={[
                 { label: "Major", value: formatMajor(profile.major) },
-                {
-                  label: "Academic advisor",
-                  value: profile.assignedAdvisor?.fullName ?? "Not assigned",
-                },
+                ...(profile.studentType === "ADVISING"
+                  ? [
+                      {
+                        label: "Academic advisor",
+                        value:
+                          profile.assignedAdvisor?.fullName ?? "Not assigned",
+                      },
+                    ]
+                  : []),
                 {
                   label: "Credits completed",
                   value:
@@ -77,10 +69,7 @@ export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
             />
           </div>
         </div>
-        <div className="flex flex-col gap-6">
-          <ProfilePreferencesCard />
-          <MyCoursesCard courses={courses} />
-        </div>
+        <ProfilePreferencesCard />
       </div>
     </div>
   );
