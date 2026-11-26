@@ -18,7 +18,7 @@ import {
 } from "@/features/extra-hours";
 import { fetchCourseEligibility, fetchCreditHours } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
-import { studentPagePath } from "@/lib/routes";
+import { studentPagePath, studentRecordPath } from "@/lib/routes";
 
 const DRAFT_STATUSES = new Set(["DRAFT", "REOPENED"]);
 
@@ -37,6 +37,8 @@ export function RequestExtraHoursPage() {
   );
   const creditHours = useApiResource(fetchCreditHours, studentId);
   const schedulePath = studentPagePath("ADVISOR", studentId, "schedule");
+  // Back to (and, once sent, on to) the student's Extra hours tab.
+  const extraHoursPath = studentRecordPath("ADVISOR", "extra-hours", studentId);
   const student =
     options.state.status === "ready" ? options.state.data.student : null;
   // These only refine the list and prices; if one fails, the server still checks.
@@ -48,7 +50,7 @@ export function RequestExtraHoursPage() {
     toast.success(
       `Request sent to the coordinator: ${request.requestedHours} h, ${formatEgp(request.amountCents)}.`,
     );
-    void navigate(schedulePath);
+    void navigate(extraHoursPath);
   };
 
   return (
@@ -60,8 +62,8 @@ export function RequestExtraHoursPage() {
             ? `${student.fullName}${student.studentId ? ` · ${student.studentId}` : ""}`
             : "Ask the coordinator for hours above the student's allowance."
         }
-        backHref={schedulePath}
-        backLabel="Back to schedule"
+        backHref={extraHoursPath}
+        backLabel="Back to extra hours"
       />
       <ResourceContent
         state={options.state}
@@ -80,7 +82,11 @@ export function RequestExtraHoursPage() {
                   Extra hours are requested for a draft schedule. Create or
                   reopen this student&apos;s draft first.
                 </Alert>
-                <Button variant="outline" render={<Link to={schedulePath} />}>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link to={schedulePath} />}
+                >
                   Go to schedule
                 </Button>
               </div>

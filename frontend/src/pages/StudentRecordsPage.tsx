@@ -1,17 +1,18 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
-import { Button } from "@/components/ui/button";
 import {
   AcademicHistoryView,
   MandatoryCoursesView,
   TranscriptView,
 } from "@/features/academic-history";
-import { StudentExtraHoursView } from "@/features/extra-hours";
+import {
+  RequestExtraHoursButton,
+  StudentExtraHoursView,
+} from "@/features/extra-hours";
 import { ExitExamView } from "@/features/graduation-plans";
 import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  extraHoursRequestPath,
   isStudentViewerRole,
   type StudentRecordPage,
   type StudentViewerRole,
@@ -33,15 +34,7 @@ function ExtraHoursTab({
       studentId={studentId}
       canDecide={role === "COORDINATOR"}
       action={
-        role === "ADVISOR" && (
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link to={extraHoursRequestPath(studentId)} />}
-          >
-            Request extra hours
-          </Button>
-        )
+        role === "ADVISOR" && <RequestExtraHoursButton studentId={studentId} />
       }
     />
   );
