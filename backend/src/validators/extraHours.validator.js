@@ -57,6 +57,8 @@ module.exports = {
     studentId: z.string().trim().min(1).max(20).optional(),
     // One student's requests, by their record id.
     student: id.optional(),
+    // Part of a course's code or name, e.g. "csen 5" or "data".
+    course: z.string().trim().min(1).max(100).optional(),
     requestedBy: id.optional(),
     term: id.optional(),
     decision: z.preprocess(toArray, z.array(z.enum(Object.values(E.ExtraHoursDecision))).min(1).optional()),

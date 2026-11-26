@@ -50,7 +50,7 @@ export function GatewayActions({
     }
   };
   return (
-    <div className="space-y-3 border-t border-border px-5 py-4">
+    <div className="flex flex-col gap-3">
       <p className="text-sm">
         A card checkout is in progress. Check its status after returning from
         Stripe, or cancel it before choosing another payment method.

@@ -103,7 +103,28 @@ export function useExtraHoursRequest({
     options.assessment?.expectedGraduationDate,
   );
   const limit = hourLimit(allowance, graduatingWithinYear);
-  const problem = selectionProblem(chosen.length, totalHours, allowance, limit);
+  // How far the draft already is over the allowance: its courses can only be
+  // charged as extra hours when it is, and only up to that many hours.
+  const overAllowance = Math.max(0, draftHours - allowance);
+  const draftPicked = chosen
+    .filter((c) => c.isInDraft)
+    .reduce((sum, c) => sum + c.hours, 0);
+  // Hours of draft courses still to tick to cover the overage.
+  const draftLeft = Math.max(0, overAllowance - draftPicked);
+  // How many hours can still be added before the limit.
+  const room = Math.max(0, limit - totalHours);
+  /**
+   * A course can be ticked unless it's more than is left: of the overage for
+   * the draft's courses, or of the room under the limit for the others.
+   */
+  const fits = (course: RequestCourse) =>
+    selected.has(course.offering._id) ||
+    course.hours <= (course.isInDraft ? draftLeft : room);
+  const problem =
+    selectionProblem(chosen.length, totalHours, allowance, limit) ??
+    (draftLeft > 0
+      ? `Tick ${draftLeft} more ${draftLeft === 1 ? "hour" : "hours"} of draft courses to cover the ${overAllowance} h over the allowance.`
+      : null);
 
   const toggle = (offeringId: string, isOn: boolean) =>
     setSelected((current) => {
@@ -144,6 +165,10 @@ export function useExtraHoursRequest({
     },
     amountCents,
     problem,
+    overAllowance,
+    draftLeft,
+    room,
+    fits,
     isSaving,
     /** Why the server refused the request. */
     error,

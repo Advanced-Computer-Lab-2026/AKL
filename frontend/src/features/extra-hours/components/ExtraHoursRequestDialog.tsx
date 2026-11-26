@@ -1,11 +1,10 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { Dialog } from "@/components/Dialog";
-import { StatusPill } from "@/components/StatusPill";
 import { useAuth } from "@/hooks/useAuth";
 
-import { DECISION_LABEL, DECISION_TONE } from "../labels";
+import { DECISION_LABEL } from "../labels";
 import type { ExtraHoursRequestRow } from "../types";
 import { ExtraHoursDecisionForm } from "./ExtraHoursDecisionForm";
 import { ExtraHoursRequestDetails } from "./ExtraHoursRequestDetails";
@@ -17,10 +16,12 @@ interface ExtraHoursRequestDialogProps {
   canDecide: boolean;
   /** Reloads the list after a decision. */
   onDecided: () => void;
+  /** The link's text, e.g. the request's course codes. */
+  children: React.ReactNode;
 }
 
 /**
- * The request's decision; selecting it opens the request's details (#84) and,
+ * A link that opens the request's details (#84) and,
  * while it is pending, the coordinator's decision form (#87) or, for the
  * advisor who submitted it, the option to withdraw it (#96).
  */
@@ -28,6 +29,7 @@ export function ExtraHoursRequestDialog({
   request,
   canDecide,
   onDecided,
+  children,
 }: ExtraHoursRequestDialogProps) {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
@@ -45,19 +47,21 @@ export function ExtraHoursRequestDialog({
 
   return (
     <>
+      {/* Styled like the course names on Registered courses. */}
       <button
         type="button"
-        data-row-action
+        aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
-        aria-label={`${DECISION_LABEL[request.decision]}: open ${student.fullName}'s request`}
-        className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="group/open -mx-1 inline rounded-md px-1 text-left underline decoration-border decoration-2 underline-offset-4 transition-colors outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
       >
-        <StatusPill tone={DECISION_TONE[request.decision]}>
-          {DECISION_LABEL[request.decision]}
-        </StatusPill>
-        <ChevronDown
+        {children}
+        <span className="sr-only">
+          , open {student.fullName}&apos;s request
+        </span>
+        <ChevronRight
           aria-hidden="true"
-          className="size-4 text-muted-foreground"
+          // Inline, so it follows the last course when the codes wrap.
+          className="ms-1 inline size-4 align-[-0.2em] text-muted-foreground transition-transform group-hover/open:translate-x-0.5 group-hover/open:text-foreground motion-reduce:transition-none"
         />
       </button>
       <Dialog
