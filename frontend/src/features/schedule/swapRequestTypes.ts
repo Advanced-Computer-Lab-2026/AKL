@@ -14,6 +14,6 @@ export interface WholeScheduleSwapRequest {
 export interface SwapRequestContext {
   swapDeadline: string;
   canSubmit: boolean;
-  current: SwapSnapshot;
+  current: SwapSnapshot & Pick<ScheduleView, "tutorial">;
   eligibleGroups: number[];
 }

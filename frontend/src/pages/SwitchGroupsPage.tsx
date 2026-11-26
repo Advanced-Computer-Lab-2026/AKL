@@ -7,16 +7,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
-  scheduleGroupLabel,
   SwapCarousel,
   useSwapOptions,
   SwapRequestsPanel,
 } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
-
-function formatTerm(term: { academicYear: string; season: string }) {
-  return `${term.season.charAt(0)}${term.season.slice(1).toLowerCase()} ${term.academicYear}`;
-}
 
 /** Nothing to show, with the brand's diamond: what happened and what it means. */
 function EmptyState({ title, children }: { title: string; children: string }) {
@@ -64,8 +59,7 @@ function SwitchGroups() {
     );
   }
 
-  const { term, current, options } = state.data;
-  const currentLabel = scheduleGroupLabel(current);
+  const { options } = state.data;
   // The open card lives in the URL, so refresh and Back keep it.
   const requested = options.findIndex(
     (option) => option.templateId === params.get("option"),
@@ -74,20 +68,6 @@ function SwitchGroups() {
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
-      <p className="text-muted-foreground">
-        {currentLabel ? (
-          <>
-            You're in{" "}
-            <span className="font-semibold text-foreground">
-              {currentLabel}
-            </span>
-          </>
-        ) : (
-          "Your current group isn't recorded"
-        )}{" "}
-        for {formatTerm(term)}.
-      </p>
-
       {options.length === 0 ? (
         <EmptyState title="No groups match your courses">
           No other published schedule has exactly your courses, so there's no

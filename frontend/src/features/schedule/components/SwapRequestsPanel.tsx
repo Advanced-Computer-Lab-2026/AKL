@@ -13,6 +13,7 @@ import type {
   SwapRequestContext,
   WholeScheduleSwapRequest,
 } from "../swapRequestTypes";
+import { scheduleGroupLabel } from "../utils";
 import { SwapRequestForm } from "./SwapRequestForm";
 import { WeekGrid } from "./WeekGrid";
 import { formatDate } from "@/lib/dateTime";
@@ -115,7 +116,7 @@ export function SwapRequestsPanel({
               Your current schedule
             </p>
             <p className="font-heading text-2xl font-semibold">
-              Group {c.current.groupNumber}
+              {scheduleGroupLabel(c.current)}
             </p>
           </div>
           <div className="text-sm text-muted-foreground">

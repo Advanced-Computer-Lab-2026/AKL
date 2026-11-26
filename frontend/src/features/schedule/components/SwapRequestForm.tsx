@@ -35,9 +35,6 @@ export function SwapRequestForm({
       <summary className="cursor-pointer font-semibold">
         Preview group timetables
       </summary>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Previewing a timetable does not change your schedule or send a request.
-      </p>
       <div className="mt-4">{browse}</div>
     </details>
   );
