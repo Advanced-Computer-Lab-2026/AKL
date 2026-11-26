@@ -6,17 +6,31 @@ import { Spinner } from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { extraHoursRequestPath } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
-import { fetchExtraHoursRequests, getOptions } from "../api";
+import {
+  fetchEligibleOfferings,
+  fetchExtraHoursRequests,
+  getOptions,
+} from "../api";
+import { nothingToRequest } from "../requestRules";
 
 const DRAFT_STATUSES = new Set(["DRAFT", "REOPENED"]);
 
 /**
  * #83: opens the advisor's extra-hours request for a student, but first
- * checks the reasons it can't be made (no draft, on probation, a request
- * already open) and shows the reason as a toast instead of opening the page.
+ * checks the reasons it can't be made (no draft, on probation, nothing that
+ * fits the rules, a request already open) and shows the reason as a toast
+ * instead of opening the page.
  */
-export function RequestExtraHoursButton({ studentId }: { studentId: string }) {
+export function RequestExtraHoursButton({
+  studentId,
+  isLarge = false,
+}: {
+  studentId: string;
+  /** As big as the filter button beside a search box. */
+  isLarge?: boolean;
+}) {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [isChecking, setIsChecking] = React.useState(false);
@@ -25,13 +39,16 @@ export function RequestExtraHoursButton({ studentId }: { studentId: string }) {
     if (!token || isChecking) return;
     setIsChecking(true);
     try {
-      const [options, pending] = await Promise.all([
+      const [options, pending, eligible] = await Promise.all([
         getOptions(token, studentId),
         fetchExtraHoursRequests(
           token,
           `student=${encodeURIComponent(studentId)}&decision=PENDING&limit=1`,
         ),
+        // Like the page: without it, every offering counts.
+        fetchEligibleOfferings(token, studentId).catch(() => null),
       ]);
+      const nothing = nothingToRequest(options, eligible);
       const name = options.student.fullName;
       if (
         !options.schedule ||
@@ -44,6 +61,8 @@ export function RequestExtraHoursButton({ studentId }: { studentId: string }) {
         toast.warning(
           `${name} is on probation (or has a GPA of 3.7 or higher), so they can't receive extra hours.`,
         );
+      } else if (nothing) {
+        toast.warning(nothing);
       } else if (pending.meta.total > 0) {
         toast.warning(
           `${name} already has an open extra-hours request. Only one can be open at a time.`,
@@ -61,7 +80,14 @@ export function RequestExtraHoursButton({ studentId }: { studentId: string }) {
   };
 
   return (
-    <Button disabled={isChecking} onClick={() => void open()}>
+    <Button
+      disabled={isChecking}
+      onClick={() => void open()}
+      className={cn(
+        // rounded-2xl! wins over the button's own rounded-control, like the filter.
+        isLarge && "h-14 gap-2 rounded-2xl! px-4 text-base font-semibold",
+      )}
+    >
       {isChecking && <Spinner />}
       Request extra hours
     </Button>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { RequestCourse } from "../hooks/useExtraHoursRequest";
-import { formatEgp, MAX_EXTRA_HOURS, MAX_TOTAL_HOURS } from "../requestRules";
+import { formatEgp } from "../requestRules";
 
 /** The server's limit for the note. */
 const MAX_NOTE_LENGTH = 2000;
@@ -49,27 +49,18 @@ export function ExtraHoursRequestSummary({
       }}
     >
       {/* The schedule's hours with this request, as on the graduation plan. */}
-      <div className="flex flex-col gap-2">
-        <HoursBar
-          hours={hours.total}
-          max={hours.limit}
-          allowed={hours.allowance}
-          label={`${hours.total} of ${hours.limit} h max`}
-          detail={`${hours.allowance} h allowance · ${hours.draft} h in the draft now`}
-          overMessage={`Over the ${hours.limit}-hour limit. Choose fewer courses.`}
-        />
-        <p className="text-sm text-muted-foreground">
-          {hours.graduatingWithinYear
-            ? `Graduating within a year, so the limit is the ${MAX_TOTAL_HOURS} h maximum.`
-            : hours.allowance === 0
-              ? `The bachelor project uses the allowance, so every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
-              : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`}
-        </p>
-      </div>
+      <HoursBar
+        hours={hours.total}
+        max={hours.limit}
+        allowed={hours.allowance}
+        label={`${hours.total} of ${hours.limit} h max`}
+        detail={`${hours.allowance} h allowance · ${hours.draft} h in the draft now`}
+        overMessage={`Over the ${hours.limit}-hour limit. Choose fewer courses.`}
+      />
 
       <section aria-label="Cost" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">
-          {hours.requested} extra {hours.requested === 1 ? "hour" : "hours"}
+          {hours.requested} {hours.requested === 1 ? "hour" : "hours"}
         </h3>
         {chosen.length > 0 && (
           <ul className="flex flex-col gap-1 text-sm">
