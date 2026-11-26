@@ -2,6 +2,7 @@ import { Check, Lock } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
+import { StatusPill } from "@/components/StatusPill";
 import { cn } from "@/lib/utils";
 
 import type { PlanCourse } from "../api";
@@ -21,6 +22,9 @@ export type TermRow =
       isChecked: boolean;
       /** Why it can't be ticked here; null when it can. */
       lockedBecause: string | null;
+      /** Missing prerequisite course codes when locked due to prerequisites. */
+      missingPrerequisites: string[];
+      prerequisiteNotes: { code: string; state: "FAILED" | "IN_PROGRESS" }[];
       notes: string[];
     };
 
@@ -165,14 +169,48 @@ export function TermCourses({
       cell: (row) => {
         if (row.kind === "registered")
           return "In this term's finalized schedule";
-        if (row.notes.length === 0 && !row.lockedBecause) return "—";
+        if (
+          row.notes.length === 0 &&
+          row.prerequisiteNotes.length === 0 &&
+          !row.lockedBecause
+        ) {
+          return "—";
+        }
         return (
-          <ul className="flex flex-col gap-1">
-            {row.lockedBecause && (
-              <li className="font-medium text-foreground">
-                {row.lockedBecause}
+          <ul className="flex flex-col gap-1.5">
+            {row.missingPrerequisites.length > 0 ? (
+              <li className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+                <span>Take</span>
+                {row.missingPrerequisites.map((code) => (
+                  <StatusPill key={code} className="px-2 py-0.5 tabular-nums">
+                    {code}
+                  </StatusPill>
+                ))}
+                <span>first</span>
               </li>
+            ) : (
+              row.lockedBecause && (
+                <li className="font-medium text-foreground">
+                  {row.lockedBecause}
+                </li>
+              )
             )}
+            {row.prerequisiteNotes.map((item) => (
+              <li
+                key={`${item.code}-${item.state}`}
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <span>Prerequisite</span>
+                <StatusPill className="px-2 py-0.5 tabular-nums">
+                  {item.code}
+                </StatusPill>
+                <span>
+                  {item.state === "FAILED"
+                    ? "was failed"
+                    : "is being taken now"}
+                </span>
+              </li>
+            ))}
             {row.notes.map((note) => (
               <li key={note}>{note}</li>
             ))}

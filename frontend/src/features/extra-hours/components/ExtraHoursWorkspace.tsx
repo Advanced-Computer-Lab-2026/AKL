@@ -1,7 +1,10 @@
 import { SearchX } from "lucide-react";
 import { useState } from "react";
+import { BackLink } from "@/components/BackLink";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { Button } from "@/components/ui/button";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { ROLE_HOME } from "@/lib/auth-types";
 import { useExtraHours } from "../hooks/useExtraHours";
 import { RequestDetails } from "./RequestDetails";
 import { StudentActions } from "./StudentActions";
@@ -9,6 +12,9 @@ import { money } from "../types";
 import { formatDate } from "@/lib/dateTime";
 export function ExtraHoursWorkspace() {
   const state = useExtraHours();
+  const goBack = useBackNavigation(
+    state.user ? ROLE_HOME[state.user.role] : "/",
+  );
   const [studentId, setStudentId] = useState("");
   const [advisor, setAdvisor] = useState("");
   const [decision, setDecision] = useState("");
@@ -30,6 +36,7 @@ export function ExtraHoursWorkspace() {
   };
   return (
     <div className="space-y-6 p-6">
+      <BackLink onClick={goBack}>Back</BackLink>
       <h1 className="text-3xl font-semibold">Extra credit hours</h1>
       <p>
         Review requests, settle approved charges, and track decisions and

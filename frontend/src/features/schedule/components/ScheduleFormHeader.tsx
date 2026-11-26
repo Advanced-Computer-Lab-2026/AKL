@@ -15,6 +15,8 @@ interface ScheduleFormHeaderProps {
   saveLabel?: string;
   /** Replaces Cancel's default of opening `doneHref`. */
   onCancel?: () => void;
+  /** Shows a back link to this route above the title. */
+  backHref?: string;
   /** Shows a back button above the title that runs this. */
   onBack?: () => void;
   backLabel?: string;
@@ -29,6 +31,7 @@ export function ScheduleFormHeader({
   isSaving,
   saveLabel = "Save",
   onCancel,
+  backHref,
   onBack,
   backLabel,
 }: ScheduleFormHeaderProps) {
@@ -37,6 +40,7 @@ export function ScheduleFormHeader({
     <PageHeader
       title={title}
       description={description}
+      backHref={backHref}
       onBack={onBack}
       backLabel={backLabel}
       action={

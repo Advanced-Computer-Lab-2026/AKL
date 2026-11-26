@@ -240,8 +240,12 @@ export function CourseOfferingEditorPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageHeader title={pendingTitle ?? "Course offering"} />
+      <div className="flex min-h-0 flex-col gap-6">
+        <PageHeader
+          title={isEditing ? "Edit Course Offering" : "New Course Offering"}
+          backHref={backHref}
+          backLabel="Back to course offerings"
+        />
         <IconLoader label="Loading offering details" />
       </div>
     );
@@ -276,6 +280,7 @@ export function CourseOfferingEditorPage() {
           </>
         }
         backHref={backHref}
+        backLabel="Back to course offerings"
       />
 
       <CourseOfferingForm

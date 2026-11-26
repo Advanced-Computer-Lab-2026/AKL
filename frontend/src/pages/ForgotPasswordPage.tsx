@@ -51,9 +51,12 @@ export function ForgotPasswordPage() {
 
   if (step === "done") {
     return (
-      <AuthPageLayout title="Password updated" description="You can now sign in.">
-        {backToSignIn}
-      </AuthPageLayout>
+      <AuthPageLayout
+        title="Password updated"
+        description="You can now sign in."
+        backHref="/"
+        backLabel="Back to sign in"
+      />
     );
   }
 
@@ -65,6 +68,16 @@ export function ForgotPasswordPage() {
           ? "Enter your GUC email and we'll send you a one-time code."
           : "Enter the code we emailed you and choose a new password."
       }
+      backHref={step === "email" ? "/" : undefined}
+      onBack={
+        step === "reset"
+          ? () => {
+              setError(null);
+              setStep("email");
+            }
+          : undefined
+      }
+      backLabel={step === "email" ? "Back to sign in" : "Back to email"}
     >
       <form noValidate onSubmit={onSubmit} className="mb-6 flex flex-col gap-5">
         <div aria-live="assertive" aria-atomic="true">
@@ -107,7 +120,7 @@ export function ForgotPasswordPage() {
           {step === "email" ? "Send code" : "Reset password"}
         </Button>
       </form>
-      {backToSignIn}
+      {step === "reset" && backToSignIn}
     </AuthPageLayout>
   );
 }

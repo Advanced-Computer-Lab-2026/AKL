@@ -3,6 +3,7 @@ import { Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 
 import type {
@@ -237,7 +238,10 @@ export function PlanEditor({
 
   // A course an approved exit exam covers needs no term (Reqs 103, 107).
   const covered = courses.filter((c) => c.hasExitExam).length;
-  const unassigned = courses.length - covered - assignments.size;
+  const unassignedCourses = courses.filter(
+    (c) => !c.hasExitExam && !assignments.has(c.courseId),
+  );
+  const unassigned = unassignedCourses.length;
   const submit = () => {
     // Only the saved draft goes to the coordinator, so changes must be saved first.
     if (hasChanges) {
@@ -422,6 +426,26 @@ export function PlanEditor({
             )}
           </p>
         </div>
+
+        {unassignedCourses.length > 0 && (
+          <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Missing from plan ({unassignedCourses.length})
+            </p>
+            <ul
+              aria-label="Courses missing from the graduation plan"
+              className="flex flex-wrap gap-1.5"
+            >
+              {unassignedCourses.map((course) => (
+                <li key={course.courseId} title={course.name}>
+                  <StatusPill className="tabular-nums">
+                    {course.courseCode}
+                  </StatusPill>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div
           role="region"

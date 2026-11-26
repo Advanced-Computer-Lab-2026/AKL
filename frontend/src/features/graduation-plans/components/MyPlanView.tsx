@@ -5,6 +5,7 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { ResourceContent } from "@/components/ResourceContent";
+import { StatusPill } from "@/components/StatusPill";
 import { useApiResource } from "@/hooks/useApiResource";
 
 import { fetchMyPlan, type MyAcceptedPlan, type MyPlanTerm } from "../api";
@@ -71,11 +72,11 @@ function AcceptedPlan({ plan }: { plan: MyAcceptedPlan }) {
         </h2>
       )}
       {plan.exitExamCourse && (
-        <p className="text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">
+        <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+          <StatusPill className="tabular-nums">
             {plan.exitExamCourse.courseCode}
-          </span>{" "}
-          isn&apos;t in a term: your approved exit exam covers it.
+          </StatusPill>
+          <span>isn&apos;t in a term: your approved exit exam covers it.</span>
         </p>
       )}
 

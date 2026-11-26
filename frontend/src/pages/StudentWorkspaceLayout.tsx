@@ -34,25 +34,30 @@ function BackToStudents({ role }: { role: Role }) {
 
 function StudentHeader({ student }: { student: WorkspaceStudent }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <h1
-          data-page-title
-          className="w-fit max-w-full font-heading text-3xl font-semibold"
+    <header className="flex flex-wrap items-center justify-between gap-4 print:gap-2">
+      <div className="flex min-w-0 items-center gap-4 print:items-baseline print:gap-2.5">
+        <span
+          aria-hidden="true"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full border border-border bg-pill font-heading text-xl font-semibold text-pill-foreground print:hidden"
         >
-          {student.fullName}
-        </h1>
-        <p className="mt-1 break-all text-muted-foreground">
-          {student.studentId && (
-            <span className="tabular-nums">{student.studentId} · </span>
-          )}
-          <a
-            href={`mailto:${student.email}`}
-            className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {student.email}
-          </a>
-        </p>
+          {initials(student.fullName)}
+        </span>
+        <div className="min-w-0 print:flex print:flex-wrap print:items-baseline print:gap-x-2.5">
+          <h1 className="font-heading text-3xl font-semibold print:text-base print:leading-tight">
+            {student.fullName}
+          </h1>
+          <p className="mt-1 break-all text-muted-foreground print:mt-0 print:text-xs print:leading-tight">
+            {student.studentId && (
+              <span className="tabular-nums">{student.studentId} · </span>
+            )}
+            <a
+              href={`mailto:${student.email}`}
+              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {student.email}
+            </a>
+          </p>
+        </div>
       </div>
       <StatusPill tone={student.isActive ? "on" : "off"}>
         {student.isActive ? "Active account" : "Inactive account"}

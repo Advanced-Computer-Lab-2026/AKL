@@ -1,6 +1,7 @@
 import { Check, ChevronDown, X } from "lucide-react";
 import * as React from "react";
 
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -41,16 +42,18 @@ export function RequirementList({ items }: RequirementListProps) {
                 className="mt-0.5 size-4 shrink-0 text-destructive"
               />
             )}
-            <span>
+            <span className="inline-flex flex-wrap items-center gap-1.5">
               <span className="sr-only">
                 {item.isComplete ? "Complete: " : "Not complete: "}
               </span>
-              <span className="font-semibold tabular-nums">{item.code}</span>
+              <StatusPill className="px-2.5 py-0.5 tabular-nums">
+                {item.code}
+              </StatusPill>
               {item.name && (
-                <span className="text-muted-foreground"> {item.name}</span>
+                <span className="text-muted-foreground">{item.name}</span>
               )}
               {item.note && (
-                <span className="text-muted-foreground"> · {item.note}</span>
+                <span className="text-muted-foreground">· {item.note}</span>
               )}
             </span>
           </li>

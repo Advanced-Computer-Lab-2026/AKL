@@ -29,6 +29,8 @@ export function CourseEditorPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={courseId ? "Edit course" : "New course"}
+        backHref={ADMIN_COURSES_ROUTE}
+        backLabel="Back to courses"
         description={
           courseId
             ? "Change the course's details and prerequisites."

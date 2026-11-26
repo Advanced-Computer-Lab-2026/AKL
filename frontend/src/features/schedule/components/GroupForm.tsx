@@ -149,6 +149,8 @@ export function GroupForm({
         title={title}
         description={description}
         doneHref={doneHref}
+        backHref={doneHref}
+        backLabel="Back to group schedules"
         isSaveDisabled={isSaving}
         isSaving={isSaving}
       />

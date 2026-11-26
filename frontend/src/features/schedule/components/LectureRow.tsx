@@ -6,6 +6,7 @@ import { SelectField } from "@/components/SelectField";
 import type { OfferingOption, SlotOption } from "../types";
 import { DAY_LABEL, slotsOverlap } from "../utils";
 import { formatClockRange } from "@/lib/dateTime";
+import { IneligibleReasonText } from "./IneligibleReasonText";
 
 function lectureLabel(slot: SlotOption, showCapacity = false, isHeld = false) {
   const when = `${DAY_LABEL[slot.day]} ${formatClockRange(slot.startTime, slot.endTime)} · ${slot.room}`;
@@ -59,8 +60,6 @@ interface LectureRowProps {
    */
   ineligibleReasons?: string[];
 }
-
-const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 interface SlotButtonsProps {
   courseCode: string;
@@ -271,7 +270,9 @@ export function LectureRow({
             </li>
           )}
           {ineligibleReasons!.map((reason) => (
-            <li key={reason}>{sentence(reason)}</li>
+            <li key={reason} className="my-0.5">
+              <IneligibleReasonText reason={reason} capitalize />
+            </li>
           ))}
         </ul>
       )}

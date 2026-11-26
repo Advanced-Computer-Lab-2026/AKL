@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
@@ -25,6 +26,7 @@ import {
 import { CoursePicker } from "./CoursePicker";
 import { creditLimit, CreditHoursSummary } from "./CreditHoursSummary";
 import { type DraftNotice, DraftNotices } from "./DraftNotices";
+import { IneligibleReasonText } from "./IneligibleReasonText";
 import type { SlotPicks } from "./OfferingRow";
 import { ScheduleFormHeader } from "./ScheduleFormHeader";
 import { SchedulePreview } from "./SchedulePreview";
@@ -139,9 +141,8 @@ export function DraftScheduleForm({
       const course = scheduledCourses.find((c) => c.course.id === courseId);
       return {
         offering,
-        label: course
-          ? `${course.course.code} ${course.course.name}`
-          : "A course",
+        code: course?.course.code ?? null,
+        name: course?.course.name ?? null,
       };
     });
   // Ticked courses the student may not take: the server refuses to save them,
@@ -281,14 +282,25 @@ export function DraftScheduleForm({
     ? selectedHours - (creditLimit(creditHours) ?? Infinity)
     : 0;
   const notices: DraftNotice[] = [
-    ...unavailable.map(({ offering, label }) => ({
+    ...unavailable.map(({ offering, code, name }) => ({
       id: `unavailable-${offering}`,
       tone: "error" as const,
       text: (
-        <>
-          <b>{label}</b> is no longer offered. Remove it before marking the
-          draft ready.
-        </>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          {code ? (
+            <>
+              <StatusPill className="px-2 py-0.5 tabular-nums">
+                {code}
+              </StatusPill>
+              {name && <b>{name}</b>}
+            </>
+          ) : (
+            <b>A course</b>
+          )}
+          <span>
+            is no longer offered. Remove it before marking the draft ready.
+          </span>
+        </span>
       ),
       action: { label: "Remove", onClick: () => toggle(offering, false) },
     })),
@@ -296,12 +308,21 @@ export function DraftScheduleForm({
       id: `ineligible-${option.offering}`,
       tone: "error" as const,
       text: (
-        <>
-          <b>
-            {option.courseCode} {option.courseName}
-          </b>
-          : the student can't take it ({reasons.join("; ")}).
-        </>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <StatusPill className="px-2 py-0.5 tabular-nums">
+            {option.courseCode}
+          </StatusPill>
+          <span>
+            <b>{option.courseName}</b>: the student can&apos;t take it (
+          </span>
+          {reasons.map((reason, index) => (
+            <React.Fragment key={reason}>
+              {index > 0 && <span>; </span>}
+              <IneligibleReasonText reason={reason} />
+            </React.Fragment>
+          ))}
+          <span>).</span>
+        </span>
       ),
       action: {
         label: "Untick",

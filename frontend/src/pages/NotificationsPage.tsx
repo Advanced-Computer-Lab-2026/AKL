@@ -2,6 +2,7 @@ import * as React from "react";
 import { Check, BellOff } from "lucide-react";
 
 import { Alert } from "@/components/Alert";
+import { BackLink } from "@/components/BackLink";
 import { IconLoader } from "@/components/IconLoader";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
@@ -18,10 +19,13 @@ import {
   type NotificationPageMeta,
 } from "@/features/notifications";
 import { useAuth } from "@/hooks/useAuth";
+import { useBackNavigation } from "@/hooks/useBackNavigation";
+import { ROLE_HOME } from "@/lib/auth-types";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 export function NotificationsPage() {
   const { token, user } = useAuth();
+  const goBack = useBackNavigation(user ? ROLE_HOME[user.role] : "/");
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const [busyAction, setBusyAction] = React.useState<string | null>(null);
@@ -132,8 +136,11 @@ export function NotificationsPage() {
 
   return (
     <div className="flex min-h-0 flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
+          <div className="mb-2">
+            <BackLink onClick={goBack}>Back</BackLink>
+          </div>
           <h1 className="font-heading text-3xl font-semibold">Notifications</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Stay updated on schedule changes, requests, payments, and advising

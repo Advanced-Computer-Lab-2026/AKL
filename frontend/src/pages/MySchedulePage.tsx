@@ -48,22 +48,26 @@ export function MySchedulePage() {
       : "Your weekly timetable.";
 
   return (
-    <div className="flex flex-col gap-6 print:gap-3">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-2xl font-semibold">My Schedule</h2>
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-          {schedule && (
-            <p className="hidden text-sm text-muted-foreground print:block">
-              {schedule.student.fullName} · Printed{" "}
-              {new Date().toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </p>
-          )}
+    <div className="flex flex-col gap-6 print:gap-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-4 print:items-baseline print:gap-2">
+        <div className="print:flex print:flex-wrap print:items-baseline print:gap-x-2.5 print:gap-y-0">
+          <h2 className="font-heading text-2xl font-semibold print:text-sm print:leading-tight">
+            My Schedule
+          </h2>
+          <p className="text-sm text-muted-foreground print:text-xs print:leading-tight">
+            {subtitle}
+          </p>
         </div>
+        {schedule && (
+          <p className="hidden text-xs leading-tight text-muted-foreground print:block">
+            {schedule.student.fullName} · Printed{" "}
+            {new Date().toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </p>
+        )}
         <ScheduleExportActions
           schedule={schedule}
           disabledReason={disabledReason}
@@ -104,10 +108,12 @@ export function MySchedulePage() {
 
       {schedule && <WeekScheduleCard schedule={schedule} />}
       {user?.studentProfile?.studentType === "ADVISING" && (
-        <SlotChangeRequestsPanel
-          schedule={schedule ?? undefined}
-          onChanged={reload}
-        />
+        <div className="print:hidden">
+          <SlotChangeRequestsPanel
+            schedule={schedule ?? undefined}
+            onChanged={reload}
+          />
+        </div>
       )}
     </div>
   );
