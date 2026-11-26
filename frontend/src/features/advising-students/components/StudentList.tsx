@@ -1,5 +1,3 @@
-import { Link } from "react-router";
-
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { LastUpdated } from "@/components/LastUpdated";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
@@ -16,14 +14,14 @@ interface StudentListProps {
   caption: string;
   /** Current search, to highlight what matched. */
   search: string;
-  /** When set, each student's name and a "View details" link open their advising details (Req 39). */
+  /** When set, each row opens that student's advising details (Req 39). */
   getDetailsHref?: (studentId: string) => string;
 }
 
 /**
  * One page of advising students. The logged-in advisor's own students get an
- * accent bar on the left (and "You" in the advisor column). A student's name
- * and "View details" open their advising details (Req 39).
+ * accent bar on the left (and "You" in the advisor column). Selecting a row
+ * opens the student's advising details (Req 39).
  */
 export function StudentList({
   students,
@@ -92,25 +90,6 @@ export function StudentList({
       className: "text-right text-sm",
       cell: (student) => <LastUpdated iso={student.lastUpdatedAt} />,
     },
-    ...(getDetailsHref
-      ? [
-          {
-            key: "details",
-            header: "Details",
-            isHeaderHidden: true,
-            className: "text-right text-sm whitespace-nowrap",
-            cell: (student: AdvisingStudent) => (
-              <Link
-                to={getDetailsHref(student.id)}
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                View details
-                <span className="sr-only"> for {student.fullName}</span>
-              </Link>
-            ),
-          },
-        ]
-      : []),
   ];
 
   return (

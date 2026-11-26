@@ -186,6 +186,14 @@ Administrators create, view, update and delete courses. Courses are identified b
 | `/admin/courses/new` | Create a course |
 | `/admin/courses/:courseId` | Edit a course |
 
+## Student dashboard
+
+| Endpoint | Who | `data` |
+|---|---|---|
+| `GET /api/students/me/term` | Students | `{ academicYear, season, teachingStart, teachingEnd, advisingDeadline, swapDeadline }`, or `null` between terms |
+
+Errors: 401, 403 `FORBIDDEN`.
+
 ## Switch groups: swap options (Req 34)
 
 A normal student sees every schedule they could swap their whole schedule for, one at a time, each with its complete week. Read-only: the swap itself is a later requirement.

@@ -17,7 +17,6 @@ interface ExtraHoursRequestDialogProps {
   canDecide: boolean;
   /** Reloads the list after a decision. */
   onDecided: () => void;
-  trigger?: React.ReactNode;
 }
 
 /**
@@ -29,7 +28,6 @@ export function ExtraHoursRequestDialog({
   request,
   canDecide,
   onDecided,
-  trigger,
 }: ExtraHoursRequestDialogProps) {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
@@ -47,30 +45,21 @@ export function ExtraHoursRequestDialog({
 
   return (
     <>
-      {trigger ? (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          {trigger}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label={`${DECISION_LABEL[request.decision]}: open ${student.fullName}'s request`}
-          className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <StatusPill tone={DECISION_TONE[request.decision]}>
-            {DECISION_LABEL[request.decision]}
-          </StatusPill>
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 text-muted-foreground"
-          />
-        </button>
-      )}
+      <button
+        type="button"
+        data-row-action
+        onClick={() => setIsOpen(true)}
+        aria-label={`${DECISION_LABEL[request.decision]}: open ${student.fullName}'s request`}
+        className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <StatusPill tone={DECISION_TONE[request.decision]}>
+          {DECISION_LABEL[request.decision]}
+        </StatusPill>
+        <ChevronDown
+          aria-hidden="true"
+          className="size-4 text-muted-foreground"
+        />
+      </button>
       <Dialog
         medium
         open={isOpen}

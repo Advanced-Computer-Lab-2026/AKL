@@ -76,3 +76,7 @@ export {
   type TemplateFilters,
 } from "./templateFilters";
 export { ChangeTutorialButton } from "./components/ChangeTutorialButton";
+export { TodayTimeline } from "./components/TodayTimeline";
+export { WeekCard } from "./components/WeekCard";
+export { UpNextCard } from "./components/UpNextCard";
+export { nextSession, type UpcomingSession } from "./nextSession";

@@ -37,12 +37,15 @@ interface RemovalStatusDialogProps {
   request: RemovalRequestRow;
   /** Reloads the list after a decision. */
   onDecided: () => void;
+  /** What the trigger shows. */
+  children: React.ReactNode;
 }
 
-/** A "View details" button that opens a small dialog to approve or reject it with a response note. */
+/** A trigger that opens a small dialog to approve or reject it with a response note. */
 export function RemovalStatusDialog({
   request,
   onDecided,
+  children,
 }: RemovalStatusDialogProps) {
   const { token } = useAuth();
   const { isSaving, error, submit } = useFormSubmit();
@@ -72,11 +75,12 @@ export function RemovalStatusDialog({
     <>
       <button
         type="button"
+        data-row-action
         onClick={() => setIsOpen(true)}
-        className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+        className="rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        View details
-        <span className="sr-only"> for {request.student.fullName}</span>
+        {children}
+        <span className="sr-only">, view removal request</span>
       </button>
       <Dialog open={isOpen} onOpenChange={setIsOpen} title="Removal request">
         <div className="flex flex-col gap-3 text-sm">

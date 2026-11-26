@@ -20,4 +20,19 @@ const getCurrentTerm = async (now = new Date()) =>
     .select("academicYear season")
     .lean();
 
-module.exports = { getCurrentTerm };
+/**
+ * The term in progress with the dates a student's dashboard counts down to.
+ *
+ * @param {Date} [now] - Defaults to the current time.
+ * @returns {Promise<Object | null>}
+ */
+const getCurrentTermDates = async (now = new Date()) =>
+  AcademicTerm.findOne({
+    termStart: { $lte: now },
+    termEnd: { $gte: now },
+  })
+    .sort({ termStart: -1 })
+    .select("-_id academicYear season teachingStart teachingEnd advisingDeadline swapDeadline")
+    .lean();
+
+module.exports = { getCurrentTerm, getCurrentTermDates };

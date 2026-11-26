@@ -25,7 +25,10 @@ export function AppShell() {
 
   if (!user) return null;
 
-  const subtitle = ROLE_LABEL[user.role];
+  const student = user.studentProfile;
+  const subtitle = student
+    ? `Year ${Math.ceil(student.currentSemester / 2)} · ${student.major === "CS" ? "Computer Science" : student.major}`
+    : ROLE_LABEL[user.role];
 
   return (
     <div className="min-h-svh bg-background text-foreground print:min-h-0 print:bg-white">
@@ -51,7 +54,9 @@ export function AppShell() {
       >
         <AppHeader
           firstName={user.fullName.split(" ")[0] ?? user.fullName}
-          isDashboard={pathname === ROLE_HOME[user.role]}
+          isDashboard={
+            user.role !== "STUDENT" && pathname === ROLE_HOME[user.role]
+          }
         />
         <MobileNav
           role={user.role}

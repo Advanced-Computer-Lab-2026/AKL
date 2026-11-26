@@ -221,7 +221,7 @@ export function AppSidebar({
             }
           >
             <div
-              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border"
+              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-course-1 font-heading text-xs font-semibold text-course-1-foreground ring-1 ring-sidebar-border"
               aria-hidden="true"
             >
               {initials}
@@ -233,10 +233,7 @@ export function AppSidebar({
               >
                 {name}
               </span>
-              <span
-                aria-hidden="true"
-                className="block truncate text-[11px] opacity-75"
-              >
+              <span aria-hidden="true" className="block text-[11px] opacity-75">
                 {subtitle}
               </span>
             </div>
@@ -266,7 +263,7 @@ export function AppSidebar({
             }
           >
             <div
-              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border"
+              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-course-1 font-heading text-xs font-semibold text-course-1-foreground ring-1 ring-sidebar-border"
               aria-hidden="true"
             >
               {initials}
