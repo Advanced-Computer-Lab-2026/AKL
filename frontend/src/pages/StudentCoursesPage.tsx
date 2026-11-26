@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { ListEmptyState } from "@/components/ListEmptyState";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import {
   CoursesTable,
   filterRegisteredCourses,
-  TotalCreditsSummary,
+  formatCreditHours,
   useRegisteredCourses,
   type EmptyReason,
 } from "@/features/student-courses";
@@ -35,7 +36,8 @@ function formatTerm(term: { academicYear: string; season: string } | null) {
 
 export function StudentCoursesPage() {
   const { state, retry } = useRegisteredCourses();
-  const [searchTerm, setSearchTerm] = React.useState("");
+  const [params] = useSearchParams();
+  const [searchTerm, setSearchTerm] = React.useState(params.get("q") ?? "");
 
   const courses = state.status === "ready" ? state.data.courses : [];
   const filteredCourses = filterRegisteredCourses(courses, searchTerm);
@@ -62,6 +64,13 @@ export function StudentCoursesPage() {
       <ListPanel
         title="Registered courses"
         isBusy={state.status === "loading"}
+        aside={
+          state.status === "ready" && courses.length > 0 ? (
+            <p className="font-heading text-xl font-semibold">
+              Total: {formatCreditHours(state.data.totalCreditHours)}
+            </p>
+          ) : undefined
+        }
         description={
           state.status === "ready" && state.data.term
             ? formatTerm(state.data.term)
@@ -98,11 +107,6 @@ export function StudentCoursesPage() {
 
         {state.status === "ready" && courses.length > 0 && (
           <>
-            <div className="px-5 pb-4">
-              <TotalCreditsSummary
-                totalCreditHours={state.data.totalCreditHours}
-              />
-            </div>
             {filteredCourses.length > 0 ? (
               <CoursesTable courses={pageItems} />
             ) : (

@@ -30,6 +30,8 @@ const walletController = require("../controllers/wallet.controller");
 const probationWarningController = require("../controllers/probationWarning.controller");
 const coordinatorDashboardController = require("../controllers/coordinatorDashboard.controller");
 
+const studentDashboardController = require("../controllers/studentDashboard.controller");
+
 const staff = [Role.COORDINATOR, Role.ADMINISTRATOR];
 const advisingStaff = [Role.ADVISOR, Role.COORDINATOR];
 
@@ -119,6 +121,14 @@ router.get(
   authenticate,
   requireRole(Role.STUDENT),
   walletController.getMyWalletTransactions,
+);
+
+/** GET /api/students/me/term: the current term's teaching dates and deadlines, or null. */
+router.get(
+  "/me/term",
+  authenticate,
+  requireRole(Role.STUDENT),
+  studentDashboardController.getMyTerm,
 );
 
 /** GET /api/students/mandatory-removal-requests: a coordinator lists the current term's removal requests. */

@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Highlight } from "@/components/Highlight";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
@@ -17,7 +18,7 @@ import {
   SETTLEMENT_STATUS_LABEL,
 } from "../labels";
 import { formatEgp } from "../requestRules";
-import type { ExtraHoursRequestRow } from "../types";
+import type { ExtraHoursRequestRow, Item } from "../types";
 import { ExtraHoursRequestDialog } from "./ExtraHoursRequestDialog";
 
 interface ColumnOptions {
@@ -25,6 +26,18 @@ interface ColumnOptions {
   canDecide: boolean;
   canReverse: boolean;
   onDecided: () => void;
+  /** The course search, highlighted in the courses. */
+  search: string;
+}
+
+/** True when the search is in the course's name but not its code. */
+function nameMatches(item: Item, search: string) {
+  const query = search.trim().toLowerCase();
+  return (
+    query !== "" &&
+    item.name.toLowerCase().includes(query) &&
+    !item.code.toLowerCase().includes(query)
+  );
 }
 
 const studentColumn: DataTableColumn<ExtraHoursRequestRow> = {
@@ -49,6 +62,7 @@ function requestColumns({
   canDecide,
   canReverse,
   onDecided,
+  search,
 }: ColumnOptions): readonly DataTableColumn<ExtraHoursRequestRow>[] {
   return [
     ...(showStudent ? [studentColumn] : []),
@@ -56,14 +70,34 @@ function requestColumns({
       key: "courses",
       header: "Courses",
       isRowHeader: !showStudent,
-      cell: ({ items, requestedHours }) => (
+      // The courses open the request's details.
+      cell: (request) => (
+        // The hours sit beside the courses, so each row stays one line.
         <div className="min-w-0">
-          <span className={showStudent ? undefined : "font-semibold"}>
-            {items.map((item) => item.code).join(", ")}
+          <ExtraHoursRequestDialog
+            request={request}
+            canDecide={canDecide}
+            onDecided={onDecided}
+          >
+            <span className={showStudent ? undefined : "font-semibold"}>
+              {request.items.map((item, index) => (
+                <React.Fragment key={item.course}>
+                  {index > 0 && ", "}
+                  <Highlight text={item.code} search={search} />
+                  {/* The name is shown only when it is what matched. */}
+                  {nameMatches(item, search) && (
+                    <span className="font-normal">
+                      {" "}
+                      (<Highlight text={item.name} search={search} />)
+                    </span>
+                  )}
+                </React.Fragment>
+              ))}
+            </span>
+          </ExtraHoursRequestDialog>{" "}
+          <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+            · {request.requestedHours} h
           </span>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {requestedHours} h
-          </p>
         </div>
       ),
     },
@@ -80,17 +114,19 @@ function requestColumns({
     {
       key: "cost",
       header: "Cost",
-      className: "tabular-nums",
+      className: "whitespace-nowrap tabular-nums",
       cell: ({ amountCents }) => formatEgp(amountCents),
     },
     {
       key: "advisor",
       header: "Advisor",
+      className: "whitespace-nowrap",
       cell: ({ requestedBy }) => requestedBy?.fullName ?? "—",
     },
     {
       key: "settlement",
       header: "Settlement",
+      className: "whitespace-nowrap",
       cell: ({ settlementStatus }) => SETTLEMENT_STATUS_LABEL[settlementStatus],
     },
     {
@@ -227,6 +263,7 @@ export function ExtraHoursRequestList({
                 canDecide,
                 canReverse,
                 onDecided: resource.reload,
+                search,
               })}
               rows={requests}
               getRowKey={(request) => request._id}

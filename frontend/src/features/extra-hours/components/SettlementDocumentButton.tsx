@@ -25,7 +25,7 @@ export function SettlementDocumentButton({
 
   return (
     <>
-      <Button variant="outline" size={size} onClick={() => setIsOpen(true)}>
+      <Button size={size} onClick={() => setIsOpen(true)}>
         {isDeferred ? "View confirmation" : "View receipt"}
       </Button>
       <SettlementDocumentDialog

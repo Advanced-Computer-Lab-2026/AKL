@@ -40,6 +40,23 @@ const staggerStyle = (rowIndex: number): React.CSSProperties => ({
 });
 
 /**
+ * Put `data-row-action` on a row's link or button to make the whole row open it.
+ * Keyboard users keep using that element itself.
+ */
+const CLICKABLE_ROW =
+  "transition-colors has-[[data-row-action]]:cursor-pointer has-[[data-row-action]]:hover:bg-muted has-[[data-row-action]]:focus-within:bg-muted [&:hover_[data-row-action]]:underline";
+
+function openRow(event: React.MouseEvent<HTMLElement>) {
+  const target = event.target as Element;
+  // A dialog opened from the row bubbles here through its portal.
+  if (!event.currentTarget.contains(target)) return;
+  // Other controls keep their own job, and selecting text isn't a click.
+  if (target.closest("a, button, input, label, select, textarea")) return;
+  if (window.getSelection()?.toString()) return;
+  event.currentTarget.querySelector<HTMLElement>("[data-row-action]")?.click();
+}
+
+/**
  * The shared list: a table from tablet width up, stacked cards on phones, both
  * built from the same column definitions. Put it inside a ListPanel.
  */
@@ -98,7 +115,11 @@ export function DataTable<T>({
               <tr
                 key={getRowKey(row)}
                 style={staggerStyle(rowIndex)}
-                className="border-t border-border align-top motion-safe:animate-row-in"
+                onClick={openRow}
+                className={cn(
+                  "border-t border-border align-top motion-safe:animate-row-in",
+                  CLICKABLE_ROW,
+                )}
               >
                 {columns.map((column, index) => {
                   const classes = cn(
@@ -140,8 +161,10 @@ export function DataTable<T>({
           <li
             key={getRowKey(row)}
             style={staggerStyle(rowIndex)}
+            onClick={openRow}
             className={cn(
               "border-t border-border px-4 py-4 first:border-t-0 motion-safe:animate-row-in",
+              CLICKABLE_ROW,
               isRowAccented &&
                 cn(
                   "border-l-4",

@@ -460,6 +460,16 @@ const list = async (actor, query) => {
       };
     filter.student = { $in: ids };
   }
+  if (query.course) {
+    // Part of any course's code or name, ignoring case.
+    const pattern = new RegExp(
+      query.course.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "i",
+    );
+    filter.items = {
+      $elemMatch: { $or: [{ code: pattern }, { name: pattern }] },
+    };
+  }
   for (const key of [
     "requestedBy",
     "settlementOption",

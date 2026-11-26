@@ -39,12 +39,16 @@ const columnsFor = (
     cell: ({ id, student }) =>
       student ? (
         <div className="min-w-0">
-          <span
+          <TransitionLink
+            to={graduationPlanReviewPath(id)}
+            state={{ title: student.fullName }}
+            sourceId={id}
             data-transition-source={id}
-            className="inline-block font-semibold whitespace-nowrap"
+            data-row-action
+            className="inline-block whitespace-nowrap rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Highlight text={student.fullName} search={search} />
-          </span>
+          </TransitionLink>
           <p className="text-sm text-muted-foreground tabular-nums">
             {student.studentId && (
               <Highlight text={student.studentId} search={search} />
@@ -113,24 +117,6 @@ const columnsFor = (
         )}
       </>
     ),
-  },
-  {
-    key: "open",
-    header: "Open",
-    isHeaderHidden: true,
-    className: "text-right text-sm whitespace-nowrap",
-    cell: ({ id, student, status }) =>
-      student ? (
-        <TransitionLink
-          to={graduationPlanReviewPath(id)}
-          state={{ title: student.fullName }}
-          sourceId={id}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          {status === "SUBMITTED" ? "Review" : "View details"}
-          <span className="sr-only"> {student.fullName}&apos;s plan</span>
-        </TransitionLink>
-      ) : null,
   },
 ];
 

@@ -42,10 +42,12 @@ export function RemovalRequestsPage() {
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const { q, advisor, status, date } = filters;
   // Any filter change goes back to the first page.
-  const setFilter = <K extends keyof typeof filters>(key: K) => (value: (typeof filters)[K]) => {
-    setFilters((current) => ({ ...current, [key]: value }));
-    setPage(1);
-  };
+  const setFilter =
+    <K extends keyof typeof filters>(key: K) =>
+    (value: (typeof filters)[K]) => {
+      setFilters((current) => ({ ...current, [key]: value }));
+      setPage(1);
+    };
   const setQ = React.useCallback((value: string) => {
     setFilters((current) => ({ ...current, q: value }));
     setPage(1);
@@ -70,10 +72,7 @@ export function RemovalRequestsPage() {
   ).toString();
   const resource = useApiResource(fetchRemovalRequests, `?${query}`);
   const advisors = useApiResource(getAdvisorOptions);
-  const activeCount =
-    advisor.length +
-    status.length +
-    (date ? 1 : 0);
+  const activeCount = advisor.length + status.length + (date ? 1 : 0);
 
   const columns: readonly DataTableColumn<RemovalRequestRow>[] = [
     {
@@ -82,9 +81,9 @@ export function RemovalRequestsPage() {
       isRowHeader: true,
       cell: (request) => (
         <div className="min-w-0">
-          <span className="font-semibold">
+          <RemovalStatusDialog request={request} onDecided={resource.reload}>
             <Highlight text={request.student.fullName} search={q} />
-          </span>
+          </RemovalStatusDialog>
           {request.student.studentId && (
             <p className="text-sm text-muted-foreground tabular-nums">
               <Highlight text={request.student.studentId} search={q} />
@@ -122,20 +121,12 @@ export function RemovalRequestsPage() {
           </div>
         ) : (
           "—"
-        ),    },
+        ),
+    },
     {
       key: "submitted",
       header: "Submitted",
       cell: (request) => formatDate(request.createdAt),
-    },
-    {
-      key: "actions",
-      header: "Details",
-      isHeaderHidden: true,
-      className: "text-right text-sm whitespace-nowrap",
-      cell: (request) => (
-        <RemovalStatusDialog request={request} onDecided={resource.reload} />
-      ),
     },
   ];
 

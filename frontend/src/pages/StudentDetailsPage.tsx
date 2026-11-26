@@ -3,23 +3,21 @@ import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { DetailTile } from "@/components/DetailTile";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
-import { AdvisingSummaryCard } from "@/features/advising-summary";
+import { AdvisingSummarySidebar } from "@/features/advising-summary";
 import {
+  AcademicProfileSection,
+  AssignedAdvisorCard,
   fetchDirectoryStudent,
+  SchedulingWorkflowSection,
   setDirectoryStudentAccountStatus,
   type DirectoryStudent,
-} from "@/features/student-directory/api";
-import {
-  formatDirectoryLabel,
-  formatDirectoryMajor,
-} from "@/features/student-directory/labels";
+} from "@/features/student-directory";
 import { useAuth } from "@/hooks/useAuth";
+import { useWorkspaceStudent } from "@/hooks/useWorkspaceStudent";
 import { ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/dateTime";
 
 type State =
   | { status: "loading" }
@@ -29,6 +27,7 @@ type State =
 export function StudentDetailsPage() {
   const { studentId = "" } = useParams();
   const { token, user } = useAuth();
+  const workspace = useWorkspaceStudent();
   const [state, setState] = React.useState<State>({ status: "loading" });
   const [attempt, setAttempt] = React.useState(0);
   const [isUpdatingAccountStatus, setIsUpdatingAccountStatus] =
@@ -54,6 +53,7 @@ export function StudentDetailsPage() {
         status: "ready",
         student: { ...state.student, isActive: updated.isActive },
       });
+      workspace?.onAccountStatusChange?.(updated.isActive);
       setIsConfirmingAccountStatus(false);
     } catch (error: unknown) {
       setAccountStatusError(
@@ -90,6 +90,11 @@ export function StudentDetailsPage() {
     };
   }, [token, studentId, attempt]);
 
+  const isAdministrator = user?.role === "ADMINISTRATOR";
+  const isAdvising =
+    state.status === "ready" &&
+    state.student.studentProfile.studentType === "ADVISING";
+
   return (
     <div className="flex flex-col gap-6">
       {state.status === "loading" && (
@@ -112,110 +117,46 @@ export function StudentDetailsPage() {
       )}
 
       {state.status === "ready" && (
-        <>
-          <SectionCard
-            title="Academic Profile"
-            aside={
-              <span className="rounded-full bg-pill px-3 py-1 text-xs font-semibold whitespace-nowrap text-pill-foreground">
-                {state.student.isActive ? "Active account" : "Inactive account"}
-              </span>
-            }
-          >
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <DetailTile label="Full name">
-                {state.student.fullName}
-              </DetailTile>
-              <DetailTile label="GUC email">{state.student.email}</DetailTile>
-              <DetailTile label="Student ID">
-                {state.student.studentProfile.studentId}
-              </DetailTile>
-              <DetailTile label="Student type">
-                {formatDirectoryLabel(state.student.studentProfile.studentType)}
-              </DetailTile>
-              <DetailTile label="Faculty">
-                {formatDirectoryLabel(state.student.studentProfile.faculty)}
-              </DetailTile>
-              <DetailTile label="Major">
-                {formatDirectoryMajor(state.student.studentProfile.major)}
-              </DetailTile>
-              <DetailTile label="Current semester">
-                Semester {state.student.studentProfile.currentSemester}
-              </DetailTile>
-              <DetailTile label="Study group">
-                {state.student.studentProfile.studyGroup}
-              </DetailTile>
-              <DetailTile label="GPA">
-                {state.student.studentProfile.gpa?.toFixed(2) ??
-                  "Not available"}
-              </DetailTile>
-              <DetailTile label="Academic standing">
-                {formatDirectoryLabel(
-                  state.student.studentProfile.academicStanding,
-                )}
-              </DetailTile>
-              <DetailTile label="Advising reason">
-                {state.student.studentProfile.advisingReason
-                  ? formatDirectoryLabel(
-                      state.student.studentProfile.advisingReason,
-                    )
-                  : "Not applicable"}
-              </DetailTile>
-              <DetailTile label="Assigned advisor">
-                {state.student.studentProfile.assignedAdvisor ? (
-                  <>
-                    {state.student.studentProfile.assignedAdvisor.fullName}
-                    <span className="block text-muted-foreground">
-                      {state.student.studentProfile.assignedAdvisor.email}
-                    </span>
-                  </>
-                ) : (
-                  "Not assigned"
-                )}
-              </DetailTile>
-            </dl>
-          </SectionCard>
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="flex min-w-0 flex-[999_1_36rem] flex-col gap-6">
+            <AcademicProfileSection student={state.student} />
+            <SchedulingWorkflowSection profile={state.student.studentProfile} />
+          </div>
 
-          <SectionCard title="Scheduling Workflow">
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <DetailTile label="Workflow status">
-                {formatDirectoryLabel(
-                  state.student.studentProfile.workflowStatus,
-                )}
-              </DetailTile>
-              <DetailTile label="Blocking step">
-                {state.student.studentProfile.blockingStep?.text ?? "None"}
-              </DetailTile>
-              <DetailTile label="Last updated">
-                {state.student.studentProfile.lastUpdatedAt
-                  ? formatDateTime(state.student.studentProfile.lastUpdatedAt)
-                  : "Not updated"}
-              </DetailTile>
-            </dl>
-          </SectionCard>
+          {(isAdvising || isAdministrator) && (
+            <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-6">
+              {isAdvising && (
+                <>
+                  <AssignedAdvisorCard
+                    advisor={state.student.studentProfile.assignedAdvisor}
+                  />
+                  <AdvisingSummarySidebar studentId={studentId} />
+                </>
+              )}
 
-          {state.student.studentProfile.studentType === "ADVISING" && (
-            <AdvisingSummaryCard studentId={studentId} />
+              {isAdministrator && (
+                <SectionCard title="Account actions">
+                  <div className="flex justify-start">
+                    <Button
+                      variant={
+                        state.student.isActive ? "destructive" : "outline"
+                      }
+                      disabled={isUpdatingAccountStatus}
+                      onClick={() => {
+                        setAccountStatusError("");
+                        setIsConfirmingAccountStatus(true);
+                      }}
+                    >
+                      {state.student.isActive
+                        ? "Deactivate account"
+                        : "Activate account"}
+                    </Button>
+                  </div>
+                </SectionCard>
+              )}
+            </div>
           )}
-
-          {user?.role === "ADMINISTRATOR" && (
-            <SectionCard title="Account actions">
-              <div className="flex justify-start">
-                <Button
-                  variant={state.student.isActive ? "destructive" : "outline"}
-                  disabled={isUpdatingAccountStatus}
-                  onClick={() => {
-                    setAccountStatusError("");
-                    setIsConfirmingAccountStatus(true);
-                  }}
-                >
-                  {state.student.isActive
-                    ? "Deactivate account"
-                    : "Activate account"}
-                </Button>
-              </div>
-            </SectionCard>
-          )}
-        </>
+        </div>
       )}
 
       {state.status === "ready" && user?.role === "ADMINISTRATOR" && (

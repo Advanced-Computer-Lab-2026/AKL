@@ -19,6 +19,18 @@ export const getDetail = (token: string | null, id: string) =>
   apiRequest<Detail>(`/extra-hours/${id}`, { token });
 export const getOptions = (token: string | null, student: string) =>
   apiRequest<Options>(`/extra-hours/students/${student}/options`, { token });
+/** The offerings the student is eligible for, from the schedule's course eligibility. */
+export const fetchEligibleOfferings = async (
+  token: string,
+  student: string,
+) => {
+  const { offerings } = await apiRequest<{
+    offerings: { offering: string; eligible: boolean }[];
+  }>(`/students/${encodeURIComponent(student)}/course-eligibility`, { token });
+  return new Set(
+    offerings.filter((item) => item.eligible).map((item) => item.offering),
+  );
+};
 /** GET /extra-hours?page=…&limit=…: newest first, people populated (#84). */
 export const fetchExtraHoursRequests = (token: string, query: string) =>
   apiRequestPage<ExtraHoursRequestRow>(`/extra-hours?${query}`, { token });

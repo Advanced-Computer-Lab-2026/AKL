@@ -37,6 +37,7 @@ export function CourseTable({
         <button
           type="button"
           onClick={() => onView(course)}
+          data-row-action
           className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
         >
           <Highlight text={course.code} search={search} />
@@ -85,14 +86,6 @@ export function CourseTable({
       className: "text-right",
       cell: (course) => (
         <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => onView(course)}
-            className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline text-sm"
-          >
-            View details
-            <span className="sr-only"> for {course.code}</span>
-          </button>
           <Button
             variant="ghost"
             size="icon-sm"

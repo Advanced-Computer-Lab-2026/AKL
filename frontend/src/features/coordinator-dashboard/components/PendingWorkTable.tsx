@@ -31,6 +31,7 @@ export function PendingWorkTable({
         <div className="min-w-0">
           <Link
             to={getStudentHref(row.studentId)}
+            data-row-action
             className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
           >
             <Highlight text={row.fullName} search={search} />
@@ -175,24 +176,7 @@ export function PendingWorkTable({
       header: "Updated",
       className: "text-right tabular-nums text-xs text-muted-foreground",
       cell: (row) =>
-        row.statusUpdatedAt
-          ? formatShortDate(row.statusUpdatedAt)
-          : "—",
-    },
-    {
-      key: "details",
-      header: "Details",
-      isHeaderHidden: true,
-      className: "text-right text-sm whitespace-nowrap",
-      cell: (row) => (
-        <Link
-          to={getStudentHref(row.studentId)}
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          View details
-          <span className="sr-only"> for {row.fullName}</span>
-        </Link>
-      ),
+        row.statusUpdatedAt ? formatShortDate(row.statusUpdatedAt) : "—",
     },
   ];
 

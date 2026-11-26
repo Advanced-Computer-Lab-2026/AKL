@@ -35,10 +35,6 @@ import {
   type ExtraHoursFinancialRecord,
 } from "../api";
 
-const LINK_CLASS =
-  "cursor-pointer font-semibold text-primary underline-offset-4 hover:underline";
-
-
 const createColumns = (
   onView: (record: ExtraHoursFinancialRecord) => void,
 ): readonly DataTableColumn<ExtraHoursFinancialRecord>[] => [
@@ -46,22 +42,34 @@ const createColumns = (
     key: "student",
     header: "Student",
     isRowHeader: true,
-    cell: ({ student }) =>
-      student ? (
+    cell: (record) => {
+      const { student } = record;
+      return student ? (
         <div className="min-w-0">
-          <span
-            className="block max-w-48 truncate font-semibold"
+          <button
+            type="button"
+            data-row-action
+            onClick={() => onView(record)}
+            className="block max-w-48 truncate rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             title={student.fullName}
           >
             {student.fullName}
-          </span>
+          </button>
           <p className="text-sm text-muted-foreground tabular-nums">
             {student.studentId ?? "—"}
           </p>
         </div>
       ) : (
-        "—"
-      ),
+        <button
+          type="button"
+          data-row-action
+          onClick={() => onView(record)}
+          className="rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          —
+        </button>
+      );
+    },
   },
   {
     key: "request",
@@ -132,25 +140,6 @@ const createColumns = (
       <StatusPill tone={SETTLEMENT_STATUS_TONE[status]}>
         {SETTLEMENT_STATUS_LABEL[status]}
       </StatusPill>
-    ),
-  },
-  {
-    key: "details",
-    header: "Details",
-    isHeaderHidden: true,
-    className: "text-right text-sm",
-    cell: (record) => (
-      <button
-        type="button"
-        className={LINK_CLASS}
-        onClick={() => onView(record)}
-      >
-        View details
-        <span className="sr-only">
-          {" "}
-          for {record.student?.fullName ?? "financial record"}
-        </span>
-      </button>
     ),
   },
 ];

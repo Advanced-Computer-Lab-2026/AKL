@@ -1,3 +1,5 @@
+import { RefreshCw } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
@@ -25,9 +27,15 @@ export function MyExtraHoursView() {
             <ListEmptyState message="You have no extra-hours requests yet." />
           </div>
         ) : (
-          <div className="flex flex-col gap-6">
-            <Button variant="outline" onClick={reload}>
-              Refresh payment records
+          <div className="flex flex-col gap-4">
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-end"
+              onClick={reload}
+            >
+              <RefreshCw aria-hidden="true" />
+              Refresh
             </Button>
             {records.map(({ request, settlement, attempts }) => (
               <ApprovedRequestCard
