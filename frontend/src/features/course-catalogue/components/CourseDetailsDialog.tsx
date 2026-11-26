@@ -1,6 +1,8 @@
+import type * as React from "react";
 import { Link } from "react-router";
 
 import { Dialog } from "@/components/Dialog";
+import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { MAJOR_LABEL, SEASON_LABEL } from "@/lib/academic-enums";
 
@@ -19,7 +21,7 @@ export function CourseDetailsDialog({
   onClose,
   editHref,
 }: CourseDetailsDialogProps) {
-  const rows = course
+  const rows: [string, React.ReactNode][] = course
     ? [
         ["Type", COURSE_TYPE_LABEL[course.courseType]],
         ["Faculty", FACULTY_LABEL[course.faculty]],
@@ -37,13 +39,19 @@ export function CourseDetailsDialog({
         ],
         [
           "Prerequisites",
-          course.prerequisites.length > 0
-            ? course.prerequisites
-                .map(
-                  (prerequisite) => `${prerequisite.code} ${prerequisite.name}`,
-                )
-                .join(", ")
-            : "None",
+          course.prerequisites.length > 0 ? (
+            <ul className="flex flex-wrap gap-1.5">
+              {course.prerequisites.map((prerequisite) => (
+                <li key={prerequisite.id} title={prerequisite.name}>
+                  <StatusPill className="px-2.5 py-0.5 tabular-nums">
+                    {prerequisite.code}
+                  </StatusPill>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            "None"
+          ),
         ],
         ["Status", course.isAvailable ? "Available" : "Deleted"],
       ]

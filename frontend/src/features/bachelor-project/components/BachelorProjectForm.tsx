@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 import { removeBachelorProject, saveBachelorProject } from "../api";
 import type { BachelorProjectState, ProjectSeason } from "../types";
+import { BachelorEligibilityBlockers } from "./BachelorEligibilityBlockers";
 
 const SEASON_LABEL: Record<ProjectSeason, string> = {
   WINTER: "Winter",
@@ -91,11 +92,7 @@ export function BachelorProjectForm({
       {eligibility.isEligible ? (
         <p className="text-sm">{eligibility.summary}</p>
       ) : (
-        <ul className="list-disc pl-5 text-sm">
-          {eligibility.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
+        <BachelorEligibilityBlockers eligibility={eligibility} />
       )}
 
       {(eligibility.isEligible || project) && (

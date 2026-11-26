@@ -44,14 +44,19 @@ function courseRow(
     notes.push("Dropped for attendance before");
   }
   if (course.isMandatory && !course.hasExitExam) notes.push("Mandatory");
+  const prerequisiteNotes: {
+    code: string;
+    state: "FAILED" | "IN_PROGRESS";
+  }[] = [];
   for (const p of course.prerequisites) {
     if (p.state === "FAILED") {
-      notes.push(`Prerequisite ${p.courseCode} was failed`);
+      prerequisiteNotes.push({ code: p.courseCode, state: "FAILED" });
     }
     if (p.state === "IN_PROGRESS" && index > 0) {
-      notes.push(`Prerequisite ${p.courseCode} is being taken now`);
+      prerequisiteNotes.push({ code: p.courseCode, state: "IN_PROGRESS" });
     }
   }
+  const missingCodes = missing.map((p) => p.courseCode);
   return {
     kind: "course",
     course,
@@ -60,9 +65,12 @@ function courseRow(
       ? "Exit exam approved"
       : elsewhere
         ? `Planned in ${termName(elsewhere)}`
-        : missing.length > 0
-          ? `Take ${missing.map((p) => p.courseCode).join(", ")} first`
+        : missingCodes.length > 0
+          ? `Take ${missingCodes.join(", ")} first`
           : null,
+    missingPrerequisites:
+      !course.hasExitExam && !elsewhere ? missingCodes : [],
+    prerequisiteNotes,
     notes,
   };
 }

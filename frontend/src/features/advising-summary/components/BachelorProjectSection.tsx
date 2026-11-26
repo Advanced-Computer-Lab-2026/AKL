@@ -1,8 +1,7 @@
+import { BachelorMissingCourses } from "@/components/BachelorMissingCourses";
 import { StatusPill } from "@/components/StatusPill";
 
-import { requirementItems } from "../requirements";
 import type { BachelorProject } from "../types";
-import { RequirementList } from "./RequirementList";
 
 interface BachelorProjectSectionProps {
   project: BachelorProject;
@@ -10,13 +9,11 @@ interface BachelorProjectSectionProps {
 
 /**
  * Whether the student may take the bachelor project (Req 59): one label, how
- * far along they are, and the courses that matter, each ticked or crossed.
+ * far along they are, and any missing or failed courses shown as tags.
  */
 export function BachelorProjectSection({
   project,
 }: BachelorProjectSectionProps) {
-  const failed = project.failedCourses.length;
-
   return (
     <section
       aria-labelledby="bachelor-project-heading"
@@ -37,23 +34,8 @@ export function BachelorProjectSection({
       {project.isEligible && project.summary && (
         <p className="text-sm">{project.summary}</p>
       )}
-      {project.reasons.length > 0 && (
-        <ul className="list-disc pl-5 text-sm">
-          {project.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      )}
 
-      {failed > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {failed > project.maxFailedAllowed
-            ? `${failed} failed courses; at most ${project.maxFailedAllowed} are allowed.`
-            : `${failed} of ${project.maxFailedAllowed} allowed failed courses.`}
-        </p>
-      )}
-
-      <RequirementList items={requirementItems(project)} />
+      <BachelorMissingCourses eligibility={project} showAllowedFailed />
     </section>
   );
 }

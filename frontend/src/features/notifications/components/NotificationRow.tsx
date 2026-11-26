@@ -1,4 +1,5 @@
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import type * as React from "react";
+import { AlertTriangle } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -25,19 +26,40 @@ export function NotificationRow({
   const navigate = useNavigate();
   const importance = getNotificationImportance(n.type);
   const targetHref = getNotificationTargetHref(n, role);
+  const isClickable = Boolean(targetHref);
 
   const handleOpenTarget = () => {
-    if (!targetHref) return;
-    if (!n.isRead && !busy) {
+    if (!targetHref || busy) return;
+    if (!n.isRead) {
       void onMarkRead(n._id);
     }
     navigate(targetHref);
   };
 
+  const handleRowClick = (event: React.MouseEvent<HTMLLIElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    handleOpenTarget();
+  };
+
+  const handleRowKeyDown = (event: React.KeyboardEvent<HTMLLIElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleOpenTarget();
+    }
+  };
+
   return (
     <li
+      role={isClickable ? "link" : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      onClick={isClickable ? handleRowClick : undefined}
+      onKeyDown={isClickable ? handleRowKeyDown : undefined}
       className={cn(
-        "flex flex-col gap-3 py-4 pl-4 pr-5 sm:flex-row sm:items-start sm:justify-between border-l-4 transition-colors",
+        "flex flex-col gap-3 border-l-4 py-4 pr-5 pl-4 transition-colors sm:flex-row sm:items-start sm:justify-between",
+        "hover:bg-muted/40",
+        isClickable &&
+          "cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
         !n.isRead ? "border-l-primary" : "border-l-transparent",
       )}
     >
@@ -66,23 +88,8 @@ export function NotificationRow({
           {new Date(n.createdAt).toLocaleString()}
         </p>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
-        {targetHref && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              handleOpenTarget();
-            }}
-            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-          >
-            View details
-            <ArrowRight className="size-3.5" />
-          </button>
-        )}
-        {!n.isRead && (
+      {!n.isRead && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
           <Button
             type="button"
             variant="outline"
@@ -96,8 +103,8 @@ export function NotificationRow({
           >
             Mark as read
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </li>
   );
 }

@@ -1,9 +1,12 @@
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
+import { StatusPill } from "@/components/StatusPill";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import { ListPanel } from "@/components/ListPanel";
 
 import type { ImportErrors, RowError } from "../api";
+
+const MISSING_PREREQ_PATTERN = /^Prerequisite "([^"]+)"\s*(.*)$/;
 
 const ROW_COLUMNS: readonly DataTableColumn<RowError>[] = [
   {
@@ -29,7 +32,24 @@ const ROW_COLUMNS: readonly DataTableColumn<RowError>[] = [
         <span className="text-muted-foreground">Empty</span>
       ),
   },
-  { key: "message", header: "Problem", cell: (error) => error.message },
+  {
+    key: "message",
+    header: "Problem",
+    cell: (error) => {
+      const match = MISSING_PREREQ_PATTERN.exec(error.message);
+      if (!match) return error.message;
+      const [, prerequisiteCode, rest] = match;
+      return (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span>Prerequisite</span>
+          <StatusPill className="px-2.5 py-0.5 tabular-nums">
+            {prerequisiteCode}
+          </StatusPill>
+          <span>{rest}</span>
+        </span>
+      );
+    },
+  },
 ];
 
 interface ImportErrorListProps {

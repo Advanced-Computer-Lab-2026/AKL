@@ -35,19 +35,19 @@ function BackToStudents({ role }: { role: Role }) {
 
 function StudentHeader({ student }: { student: WorkspaceStudent }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-4 print:gap-2">
+      <div className="flex min-w-0 items-center gap-4 print:items-baseline print:gap-2.5">
         <span
           aria-hidden="true"
-          className="flex size-16 shrink-0 items-center justify-center rounded-full border border-border bg-pill font-heading text-xl font-semibold text-pill-foreground"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full border border-border bg-pill font-heading text-xl font-semibold text-pill-foreground print:hidden"
         >
           {initials(student.fullName)}
         </span>
-        <div className="min-w-0">
-          <h1 className="font-heading text-3xl font-semibold">
+        <div className="min-w-0 print:flex print:flex-wrap print:items-baseline print:gap-x-2.5">
+          <h1 className="font-heading text-3xl font-semibold print:text-base print:leading-tight">
             {student.fullName}
           </h1>
-          <p className="mt-1 break-all text-muted-foreground">
+          <p className="mt-1 break-all text-muted-foreground print:mt-0 print:text-xs print:leading-tight">
             {student.studentId && (
               <span className="tabular-nums">{student.studentId} · </span>
             )}
