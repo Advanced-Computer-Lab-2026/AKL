@@ -1,37 +1,15 @@
-import type * as React from "react";
+import { formatDate } from "@/lib/dateTime";
 
 import { SETTLEMENT_OPTION_LABEL } from "../labels";
 import type { Settlement } from "../types";
 import { SettlementDocumentButton } from "./SettlementDocumentButton";
-import { formatDate as formatDay } from "@/lib/dateTime";
-
-/** "Today", "Yesterday" or "12 Nov 2026"; a dash when there is none. */
-const formatDate = (iso: string | undefined) => (iso ? formatDay(iso) : "—");
 
 /** The end of a long reference is enough here; the receipt has it in full. */
-function ShortReference({ value }: { value: string | undefined }) {
-  if (!value) return <>—</>;
+function ShortReference({ value }: { value: string }) {
   return (
     <span title={value} className="tabular-nums">
       {value.length > 10 ? `…${value.slice(-8)}` : value}
     </span>
-  );
-}
-
-function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </dt>
-      <dd className="whitespace-nowrap">{children}</dd>
-    </div>
   );
 }
 
@@ -42,8 +20,8 @@ interface SettlementSummaryProps {
 }
 
 /**
- * #97 on the request's card: how it was settled (the option, when, and the
- * reference or installment) and its receipt or confirmation (#94). The
+ * #97 on the request's card, in one line: how it was settled, when, and the
+ * reference or installment; and its receipt or confirmation (#94). The
  * status is the card's pill, so it isn't repeated here.
  */
 export function SettlementSummary({
@@ -52,44 +30,48 @@ export function SettlementSummary({
   settlement,
 }: SettlementSummaryProps) {
   const isDeferred = settlement.method === "INSTALLMENT";
+  const reference = isDeferred
+    ? settlement.installmentReference
+    : settlement.reference;
+  const parts = [
+    <span key="method" className="font-semibold text-foreground">
+      {SETTLEMENT_OPTION_LABEL[settlement.method]}
+    </span>,
+    reference && <ShortReference key="ref" value={reference} />,
+    isDeferred && settlement.dueDate && (
+      <span key="due">Due {formatDate(settlement.dueDate)}</span>
+    ),
+    settlement.settledAt && (
+      <span key="settled">
+        {isDeferred ? "Confirmed" : "Paid"} {formatDate(settlement.settledAt)}
+      </span>
+    ),
+    settlement.reversedAt && (
+      <span key="reversed">
+        {isDeferred ? "Cancelled" : "Refunded"}{" "}
+        {formatDate(settlement.reversedAt)}
+      </span>
+    ),
+  ].filter(Boolean);
 
   return (
-    <section
-      aria-label="Settlement"
-      className="flex flex-wrap items-end justify-between gap-4 border-t border-border px-5 py-4 text-sm"
-    >
-      <dl className="flex flex-wrap gap-x-8 gap-y-3">
-        <Fact label="Settlement option">
-          {SETTLEMENT_OPTION_LABEL[settlement.method]}
-        </Fact>
-        {isDeferred ? (
-          <>
-            <Fact label="Installment">
-              <ShortReference value={settlement.installmentReference} />
-            </Fact>
-            <Fact label="Due">{formatDate(settlement.dueDate)}</Fact>
-            <Fact label="Confirmed on">{formatDate(settlement.settledAt)}</Fact>
-          </>
-        ) : (
-          <>
-            <Fact label="Paid on">{formatDate(settlement.settledAt)}</Fact>
-            <Fact label="Reference">
-              <ShortReference value={settlement.reference} />
-            </Fact>
-          </>
-        )}
-        {settlement.reversedAt && (
-          <Fact label={isDeferred ? "Cancelled on" : "Refunded on"}>
-            {formatDate(settlement.reversedAt)}
-          </Fact>
-        )}
-      </dl>
-      <SettlementDocumentButton
-        size="sm"
-        requestId={requestId}
-        amountCents={settlement.amountCents ?? amountCents}
-        settlementOption={settlement.method}
-      />
+    <section aria-label="Settlement" className="flex flex-col gap-2">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+        {parts.map((part, index) => (
+          <span key={index} className="contents">
+            {index > 0 && <span aria-hidden="true">·</span>}
+            {part}
+          </span>
+        ))}
+      </p>
+      <div className="flex justify-end">
+        <SettlementDocumentButton
+          size="sm"
+          requestId={requestId}
+          amountCents={settlement.amountCents ?? amountCents}
+          settlementOption={settlement.method}
+        />
+      </div>
     </section>
   );
 }
