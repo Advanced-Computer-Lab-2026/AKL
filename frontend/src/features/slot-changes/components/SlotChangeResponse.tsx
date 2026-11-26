@@ -1,4 +1,4 @@
-import { DetailTile } from "@/components/DetailTile";
+import { RecordField } from "@/components/RecordField";
 import { SectionCard } from "@/components/SectionCard";
 
 import { formatDate, STATUS_LABEL } from "../labels";
@@ -15,8 +15,8 @@ export function SlotChangeResponse({ request }: SlotChangeResponseProps) {
 
   return (
     <SectionCard title="Decision">
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <DetailTile
+      <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-3">
+        <RecordField
           label={isWithdrawn ? "Withdrawn" : STATUS_LABEL[request.status]}
         >
           {isWithdrawn ? (
@@ -31,18 +31,18 @@ export function SlotChangeResponse({ request }: SlotChangeResponseProps) {
               {request.decidedAt && <> on {formatDate(request.decidedAt)}</>}
             </>
           )}
-        </DetailTile>
+        </RecordField>
         {request.status === "APPROVED" && (
-          <DetailTile label="New slot">
+          <RecordField label="New slot">
             <SlotDescription slot={request.replacementSlot} />
-          </DetailTile>
+          </RecordField>
         )}
         {!isWithdrawn && (
-          <DetailTile label="Response note">
-            {request.responseNote ?? (
-              <span className="text-muted-foreground">No note.</span>
+          <RecordField label="Response note">
+            {request.responseNote || (
+              <span className="font-normal text-muted-foreground/80">No note.</span>
             )}
-          </DetailTile>
+          </RecordField>
         )}
       </dl>
     </SectionCard>

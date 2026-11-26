@@ -1,8 +1,7 @@
-import { Link } from "react-router";
-
 import { AccountStatusBadge } from "@/components/AccountStatusBadge";
 import { Highlight } from "@/components/Highlight";
 import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
+import { TransitionLink } from "@/components/TransitionLink";
 import { cn } from "@/lib/utils";
 
 import type { AdvisingStudent } from "../api";
@@ -36,13 +35,16 @@ export function StudentIdentity({
           )}
         >
           {detailsHref ? (
-            <Link
+            <TransitionLink
               to={detailsHref}
+              state={{ title: student.fullName }}
+              sourceId={detailsHref}
+              data-transition-source={detailsHref}
               data-row-action
               className={`${ROW_ACTION_CLASS} text-primary`}
             >
               <RowActionLabel>{name}</RowActionLabel>
-            </Link>
+            </TransitionLink>
           ) : (
             name
           )}

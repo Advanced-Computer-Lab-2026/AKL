@@ -1,12 +1,24 @@
 import { PalettePicker } from "@/components/PalettePicker";
 import { SectionCard } from "@/components/SectionCard";
-import { useNotificationPopups } from "@/lib/preferences";
+import { Button } from "@/components/ui/button";
+import {
+  useNotificationPopups,
+  useSidebarMode,
+  type SidebarMode,
+} from "@/lib/preferences";
 
 import { SwitchRow } from "./SwitchRow";
 
-/** Theme and popups work; reminders and the email have nothing behind them yet. */
-export function ProfilePreferencesCard() {
+const SIDEBAR_MODE_LABEL: Record<SidebarMode, string> = {
+  auto: "Automatic",
+  extended: "Extended",
+  minimized: "Collapsed",
+};
+
+/** Theme, sidebar and popups work; reminders and the email have nothing behind them yet. */
+export function ProfilePreferencesCard({ isStudent }: { isStudent: boolean }) {
   const popups = useNotificationPopups();
+  const sidebar = useSidebarMode();
 
   return (
     <SectionCard title="Preferences">
@@ -16,13 +28,28 @@ export function ProfilePreferencesCard() {
           <PalettePicker />
         </div>
         <hr className="border-border" />
+        <div className="flex items-center gap-3">
+          <span className="flex-1 text-sm">Sidebar size</span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={sidebar.cycleMode}
+            aria-label={`Sidebar size: ${SIDEBAR_MODE_LABEL[sidebar.mode]}. Change`}
+          >
+            {SIDEBAR_MODE_LABEL[sidebar.mode]}
+          </Button>
+        </div>
         <SwitchRow
           label="Popups"
           isOn={popups.enabled}
           onToggle={popups.toggle}
         />
-        <SwitchRow label="Class reminders" />
-        <SwitchRow label="Weekly summary email" />
+        {isStudent && (
+          <>
+            <SwitchRow label="Class reminders" />
+            <SwitchRow label="Weekly summary email" />
+          </>
+        )}
       </div>
     </SectionCard>
   );

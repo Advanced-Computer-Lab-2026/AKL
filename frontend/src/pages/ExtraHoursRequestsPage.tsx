@@ -95,6 +95,7 @@ export function ExtraHoursRequestsPage({
         // New filters start again at the first page.
         key={JSON.stringify(filters)}
         filters={filters}
+        search={filters.course}
         canDecide={!financeView}
         canReverse={financeView}
         emptyMessage={

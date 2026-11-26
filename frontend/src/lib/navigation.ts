@@ -189,7 +189,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
     { label: "Finance", to: COORDINATOR_FINANCE_PATH, icon: Wallet },
-    { label: "Courses", icon: BookOpen },
     { label: "Messages", icon: MessageSquare },
   ],
   ADMINISTRATOR: [
