@@ -1,5 +1,6 @@
-import { DetailTile } from "@/components/DetailTile";
+import { HoursBar } from "@/components/HoursBar";
 import { TextAreaField } from "@/components/TextAreaField";
+import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +40,6 @@ export function ExtraHoursRequestSummary({
   isSaving,
   onSubmit,
 }: ExtraHoursRequestSummaryProps) {
-  const isOverLimit = hours.total > hours.limit;
-
   return (
     <form
       className="flex flex-col gap-6"
@@ -49,23 +48,24 @@ export function ExtraHoursRequestSummary({
         onSubmit();
       }}
     >
-      <dl className="grid grid-cols-2 gap-3">
-        <DetailTile label="Allowance">{hours.allowance} h</DetailTile>
-        <DetailTile label="Limit">{hours.limit} h</DetailTile>
-        <DetailTile label="Draft now">{hours.draft} h</DetailTile>
-        <DetailTile label="With request">
-          <span className={cn(isOverLimit && "text-destructive")}>
-            {hours.total} h
-          </span>
-        </DetailTile>
-      </dl>
-      <p className="text-sm text-muted-foreground">
-        {hours.graduatingWithinYear
-          ? `Graduating within a year, so the limit is the ${MAX_TOTAL_HOURS} h maximum.`
-          : hours.allowance === 0
-            ? `The bachelor project uses the allowance, so every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
-            : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`}
-      </p>
+      {/* The schedule's hours with this request, as on the graduation plan. */}
+      <div className="flex flex-col gap-2">
+        <HoursBar
+          hours={hours.total}
+          max={hours.limit}
+          allowed={hours.allowance}
+          label={`${hours.total} of ${hours.limit} h max`}
+          detail={`${hours.allowance} h allowance · ${hours.draft} h in the draft now`}
+          overMessage={`Over the ${hours.limit}-hour limit. Choose fewer courses.`}
+        />
+        <p className="text-sm text-muted-foreground">
+          {hours.graduatingWithinYear
+            ? `Graduating within a year, so the limit is the ${MAX_TOTAL_HOURS} h maximum.`
+            : hours.allowance === 0
+              ? `The bachelor project uses the allowance, so every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
+              : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`}
+        </p>
+      </div>
 
       <section aria-label="Cost" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">
@@ -105,28 +105,24 @@ export function ExtraHoursRequestSummary({
         onChange={(event) => onNoteChange(event.target.value)}
       />
 
-      <div className="flex flex-col gap-2">
-        <p
-          id="extra-hours-problem"
-          aria-live="polite"
-          className={cn(
-            "text-sm",
-            isOverLimit ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {problem}
-        </p>
+      {/* Shown in the card title's info tip; read out here for screen readers. */}
+      <p id="extra-hours-problem" aria-live="polite" className="sr-only">
+        {problem}
+      </p>
+      {/* Hovering the greyed-out button says why it can't be submitted. */}
+      <Tooltip
+        content={problem}
+        className={cn("flex flex-col", problem && "cursor-not-allowed")}
+      >
         <Button
           type="submit"
+          className="w-full"
           disabled={isSaving || problem !== null}
           aria-describedby={problem ? "extra-hours-problem" : undefined}
         >
           {isSaving ? "Submitting…" : "Submit request"}
         </Button>
-        <p className="text-xs text-muted-foreground">
-          The coordinator reviews it. The cost is confirmed when you submit.
-        </p>
-      </div>
+      </Tooltip>
     </form>
   );
 }

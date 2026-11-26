@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { HoursBar } from "@/components/HoursBar";
 
 import type { PlanTerm } from "../api";
 
@@ -28,10 +28,9 @@ interface TermHoursBarProps {
 }
 
 /**
- * The selected term's hours against its limits: the bar fills up to the most
- * the term may hold, marked at the allowance when the last year allows more.
- * Yellow above the allowance, red above the limit. The term in progress follows
- * its finalized schedule, so it never shows as over.
+ * The selected term's hours against its limits (the shared HoursBar): marked
+ * at the allowance when the last year allows more. The term in progress
+ * follows its finalized schedule, so it never shows as over.
  */
 export function TermHoursBar({
   term,
@@ -42,12 +41,7 @@ export function TermHoursBar({
   const isFixed = term.isCurrent;
   const max = limit ?? Math.max(hours, 1);
   const allowed = term.allowedHours;
-  const isOverMax = !isFixed && hours > max;
-  const isOverAllowed =
-    !isFixed && !isOverMax && allowed !== null && hours > allowed;
   const allowsMore = !isFixed && allowed !== null && allowed < max;
-  const share = Math.min(100, (hours / max) * 100);
-  const limitMark = allowsMore ? (allowed / max) * 100 : null;
 
   const detail = [
     allowedText(term, isProbation),
@@ -58,44 +52,14 @@ export function TermHoursBar({
     .join(" · ");
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-4 gap-y-2"
-      aria-live="polite"
-    >
-      <span className="relative block h-2 w-full max-w-72 min-w-40 flex-1 overflow-hidden rounded-full bg-border">
-        <span
-          className={cn(
-            "block h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none",
-            isOverAllowed && "bg-[var(--jd-apricot-300)]",
-            isOverMax && "bg-destructive",
-          )}
-          style={{ width: `${share}%` }}
-        />
-        {limitMark !== null && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-y-0 w-px bg-foreground/40"
-            style={{ left: `${limitMark}%` }}
-          />
-        )}
-      </span>
-      <span
-        className={cn(
-          "text-sm font-semibold tabular-nums",
-          isOverAllowed && "text-[var(--jd-apricot-500)]",
-          isOverMax && "text-destructive",
-        )}
-      >
-        {isFixed ? `${hours} of ${max} h` : `${hours} of ${max} h max`}
-      </span>
-      {detail && (
-        <span className="text-sm text-muted-foreground">{detail}</span>
-      )}
-      {isOverMax && (
-        <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold text-destructive">
-          Over the {max}-hour limit. The draft can&apos;t be saved.
-        </span>
-      )}
-    </div>
+    <HoursBar
+      hours={hours}
+      max={max}
+      allowed={allowed}
+      isFixed={isFixed}
+      label={isFixed ? `${hours} of ${max} h` : `${hours} of ${max} h max`}
+      detail={detail}
+      overMessage={`Over the ${max}-hour limit. The draft can't be saved.`}
+    />
   );
 }

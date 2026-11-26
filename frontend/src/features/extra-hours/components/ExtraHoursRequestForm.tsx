@@ -1,5 +1,8 @@
+import { Info } from "lucide-react";
+
 import { Alert } from "@/components/Alert";
 import { SectionCard } from "@/components/SectionCard";
+import { Tooltip } from "@/components/Tooltip";
 
 import { useExtraHoursRequest } from "../hooks/useExtraHoursRequest";
 import type { HoursRequest, Options } from "../types";
@@ -52,7 +55,34 @@ export function ExtraHoursRequestForm({
           onToggle={request.toggle}
         />
       </SectionCard>
-      <SectionCard title="Request" className="lg:sticky lg:top-4">
+      <SectionCard
+        title={
+          <span className="inline-flex items-center gap-2">
+            Request
+            <Tooltip
+              content={
+                <span className="flex flex-col gap-1 font-sans text-sm font-normal">
+                  {/* Why it can't be submitted yet, when it can't. */}
+                  {request.problem && <span>{request.problem}</span>}
+                  <span className="text-muted-foreground">
+                    The coordinator reviews it. The cost is confirmed when you
+                    submit.
+                  </span>
+                </span>
+              }
+            >
+              <button
+                type="button"
+                aria-label="About submitting this request"
+                className="grid size-6 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <Info aria-hidden="true" className="size-4" />
+              </button>
+            </Tooltip>
+          </span>
+        }
+        className="lg:sticky lg:top-4"
+      >
         <ExtraHoursRequestSummary
           hours={request.hours}
           chosen={request.chosen}

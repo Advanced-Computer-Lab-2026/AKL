@@ -3,7 +3,8 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface SectionCardProps {
-  title?: string;
+  /** Usually text; can carry a small control beside it, e.g. an info tip. */
+  title?: React.ReactNode;
   aside?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
