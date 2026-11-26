@@ -62,7 +62,8 @@ function CourseRow({
 
 interface CourseGroupProps {
   id: string;
-  title: string;
+  /** Left out when the card around it already names the group. */
+  title?: string;
   description: string;
   courses: RequestCourse[];
   selected: ReadonlySet<string>;
@@ -86,11 +87,16 @@ function CourseGroup({
   const headingId = `extra-group-${id}`;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section
+      aria-labelledby={title ? headingId : undefined}
+      className="flex flex-col gap-2"
+    >
       <div>
-        <h3 id={headingId} className="text-sm font-semibold">
-          {title}
-        </h3>
+        {title && (
+          <h3 id={headingId} className="text-sm font-semibold">
+            {title}
+          </h3>
+        )}
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       {/* With no courses, the description already says why. */}
@@ -114,13 +120,19 @@ function CourseGroup({
 }
 
 interface ExtraHoursCourseListProps {
+  /** The draft's own courses, or the courses to add (in a card of their own). */
+  part: "draft" | "add";
   courses: RequestCourse[];
   selected: ReadonlySet<string>;
   isDisabled: boolean;
   /** How far the draft is over the allowance; 0 hides the draft's courses. */
   overAllowance: number;
+  /** Hours of draft courses ticked. */
+  draftPicked: number;
   /** Hours of draft courses still to tick to make up the overage. */
   draftLeft: number;
+  /** The longest draft course that can still be ticked. */
+  draftMax: number;
   /** Hours that can still be added before the limit. */
   room: number;
   fits: (course: RequestCourse) => boolean;
@@ -131,55 +143,61 @@ const hoursText = (hours: number) =>
   `${hours} ${hours === 1 ? "hour" : "hours"}`;
 
 /**
- * The courses to charge as extra hours: the draft's own, only when the draft
- * is over the allowance and only up to that many hours, and courses to add,
- * greyed out when they'd pass the limit.
+ * The courses to charge as extra hours, one part at a time: the draft's own
+ * (only up to the hours it is over the allowance), or courses to add, greyed
+ * out when they'd pass the limit.
  */
 export function ExtraHoursCourseList({
+  part,
   courses,
   selected,
   isDisabled,
   overAllowance,
+  draftPicked,
   draftLeft,
+  draftMax,
   room,
   fits,
   onToggle,
 }: ExtraHoursCourseListProps) {
+  const draftDescription =
+    draftLeft === 0
+      ? draftPicked > overAllowance
+        ? `Done: the ticked ${hoursText(draftPicked)} cover the ${hoursText(overAllowance)}.`
+        : `Done: the ticked courses make up the ${hoursText(overAllowance)}.`
+      : draftMax > draftLeft
+        ? `No course is ${hoursText(draftLeft)}, so tick one of ${hoursText(draftMax)} to cover them.`
+        : `Tick courses that make up ${draftLeft === overAllowance ? "those" : "the last"} ${hoursText(draftLeft)}.`;
   const shared = { selected, isDisabled, fits, onToggle };
   const toAdd = courses.filter((course) => !course.isInDraft);
   // When none fit, a list of greyed-out courses only adds noise.
   const anyFits = toAdd.some(fits);
 
-  return (
-    <div className="flex flex-col gap-6">
-      {overAllowance > 0 && (
-        <CourseGroup
-          id="draft"
-          title={`In the draft · ${hoursText(overAllowance)} over the allowance`}
-          description={
-            draftLeft > 0
-              ? `Tick courses that make up ${draftLeft === overAllowance ? "those" : "the last"} ${hoursText(draftLeft)}.`
-              : `Done: the ticked courses make up the ${hoursText(overAllowance)}.`
-          }
-          courses={courses.filter((course) => course.isInDraft)}
-          blockedLabel="More than needed"
-          {...shared}
-        />
-      )}
+  if (part === "draft")
+    return (
       <CourseGroup
-        id="add"
-        title="Add a course"
-        description={
-          anyFits
-            ? `Adds its hours to the schedule. Up to ${hoursText(room)} more fit under the limit.`
-            : room > 0
-              ? `Only ${hoursText(room)} more fit under the limit, and every course is longer, so none can be added.`
-              : "The schedule is at its limit, so no course can be added."
-        }
-        courses={anyFits ? toAdd : []}
-        blockedLabel="Over the limit"
+        id="draft"
+        title={`In the draft · ${hoursText(overAllowance)} over the allowance`}
+        description={draftDescription}
+        courses={courses.filter((course) => course.isInDraft)}
+        blockedLabel="More than needed"
         {...shared}
       />
-    </div>
+    );
+
+  return (
+    <CourseGroup
+      id="add"
+      description={
+        anyFits
+          ? `Adds its hours to the schedule. Up to ${hoursText(room)} more fit under the limit.`
+          : room > 0
+            ? `Only ${hoursText(room)} more fit under the limit, and every course is longer, so none can be added.`
+            : "The schedule is at its limit, so no course can be added."
+      }
+      courses={anyFits ? toAdd : []}
+      blockedLabel="Over the limit"
+      {...shared}
+    />
   );
 }
