@@ -1,6 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
-import { Link } from "react-router";
 
+import { TransitionLink } from "@/components/TransitionLink";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
@@ -38,6 +38,7 @@ export function CourseTable({
           type="button"
           onClick={() => onView(course)}
           data-row-action
+          data-transition-source={course.id}
           className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
         >
           <Highlight text={course.code} search={search} />
@@ -90,7 +91,12 @@ export function CourseTable({
             variant="ghost"
             size="icon-sm"
             title="Edit"
-            render={<Link to={getEditHref(course.id)} />}
+            render={
+              <TransitionLink
+                to={getEditHref(course.id)}
+                sourceId={course.id}
+              />
+            }
           >
             <Pencil />
             <span className="sr-only">Edit {course.code}</span>

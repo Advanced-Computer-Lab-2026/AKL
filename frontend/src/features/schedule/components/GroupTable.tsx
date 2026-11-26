@@ -7,9 +7,9 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { Link } from "react-router";
 
 import { SectionCard } from "@/components/SectionCard";
+import { TransitionLink } from "@/components/TransitionLink";
 import { Button } from "@/components/ui/button";
 import type { ListSort } from "@/hooks/useServerSortedPage";
 import { cn } from "@/lib/utils";
@@ -141,6 +141,7 @@ export function GroupTable({
                       type="button"
                       onClick={() => onSelect(group._id)}
                       aria-pressed={isSelected}
+                      data-transition-source={group._id}
                       className="outline-none focus-visible:underline"
                     >
                       {group.major}
@@ -156,8 +157,9 @@ export function GroupTable({
                         size="icon-sm"
                         title="Edit"
                         render={
-                          <Link
+                          <TransitionLink
                             to={getEditHref(group._id)}
+                            sourceId={group._id}
                             onClick={(event) => event.stopPropagation()}
                           />
                         }

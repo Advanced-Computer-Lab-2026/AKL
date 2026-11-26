@@ -60,6 +60,7 @@ export function ExtraHoursRequestDialog({
       <button
         type="button"
         aria-haspopup="dialog"
+        data-row-action
         onClick={() => setIsOpen(true)}
         className="group/open -mx-1 inline rounded-md px-1 text-left underline decoration-border decoration-2 underline-offset-4 transition-colors outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
       >

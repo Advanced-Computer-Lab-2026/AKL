@@ -4,7 +4,7 @@ import { Dialog } from "@/components/Dialog";
 import { Pagination } from "@/components/Pagination";
 import { IconLoader } from "@/components/IconLoader";
 import { SectionCard } from "@/components/SectionCard";
-import { TextField } from "@/components/TextField";
+import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { AdvisorAssignmentForm } from "@/features/advisor-management";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api";
@@ -172,17 +172,15 @@ export function StudentAssignmentPage() {
 
       {status === "ready" && (
         <SectionCard title="Students">
-          <div className="mb-4 max-w-sm">
-            <TextField
-              id="student-search"
-              label="Search by student name"
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
+          <div className="mb-4">
+            <SearchFilterBar
+              searchValue={search}
+              onSearch={(value) => {
+                setSearch(value);
                 resetPage();
               }}
-              placeholder="Type a student name"
+              searchLabel="Search by student name"
+              placeholder="Search by student name"
             />
           </div>
 
@@ -252,18 +250,18 @@ export function StudentAssignmentPage() {
           onOpenChange={(open) => {
             if (!open) setSelectedStudentId(null);
           }}
-          overline="Selected student"
+          compact
           title={selectedStudent.fullName}
           subtitle={selectedStudent.email}
         >
-          <div className="flex flex-col gap-5">
-            <div>
-              <h3 className="text-sm font-semibold">Advising reason</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+          <div className="flex flex-col">
+            <p className="text-sm">
+              Advising reason:{" "}
+              <span className="font-semibold">
                 {reason ??
                   (detailLoading ? "Loading..." : "No reason provided.")}
-              </p>
-            </div>
+              </span>
+            </p>
 
             <AdvisorAssignmentForm
               key={selectedStudent.id}

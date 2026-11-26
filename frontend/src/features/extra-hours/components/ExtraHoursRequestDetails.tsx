@@ -30,15 +30,13 @@ function eligibilityChecks(request: ExtraHoursRequestRow) {
 
 function Fact({
   label,
-  className,
   children,
 }: {
   label: string;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className={className}>
+    <div>
       <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         {label}
       </dt>
@@ -74,10 +72,10 @@ export function ExtraHoursRequestDetails({
   return (
     <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2 sm:gap-8">
       <div className="flex flex-col gap-4 sm:gap-6">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[auto_auto_1fr]">
           <Fact label="Advisor">{request.requestedBy?.fullName ?? "—"}</Fact>
           <Fact label="Submitted">{formatDate(request.createdAt)}</Fact>
-          <Fact label="Settlement" className="col-span-2">
+          <Fact label="Settlement">
             {SETTLEMENT_STATUS_LABEL[request.settlementStatus]}
             {showMethod &&
               ` · ${SETTLEMENT_OPTION_LABEL[request.settlementOption]}`}

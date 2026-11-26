@@ -1,7 +1,7 @@
 import { formatTerm } from "@/lib/terms";
 import { Pencil } from "lucide-react";
-import { Link } from "react-router";
 
+import { TransitionLink } from "@/components/TransitionLink";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
 import { StatusPill } from "@/components/StatusPill";
@@ -34,7 +34,11 @@ export function TermTable({ terms, getEditHref, search }: TermTableProps) {
       key: "term",
       header: "Term",
       isRowHeader: true,
-      cell: (term) => <Highlight text={formatTerm(term)} search={search} />,
+      cell: (term) => (
+        <span data-transition-source={term.id} className="inline-block">
+          <Highlight text={formatTerm(term)} search={search} />
+        </span>
+      ),
     },
     {
       key: "term-period",
@@ -80,7 +84,9 @@ export function TermTable({ terms, getEditHref, search }: TermTableProps) {
           variant="ghost"
           size="icon-sm"
           title="Edit"
-          render={<Link to={getEditHref(term.id)} />}
+          render={
+            <TransitionLink to={getEditHref(term.id)} sourceId={term.id} />
+          }
         >
           <Pencil />
           <span className="sr-only">Edit {formatTerm(term)} term</span>
