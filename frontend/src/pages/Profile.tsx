@@ -1,6 +1,5 @@
 import { PageHeader } from "@/components/PageHeader";
 import { SectionCard } from "@/components/SectionCard";
-import { PreferencesSection } from "@/features/preferences";
 import { ProfileField, StudentProfileView } from "@/features/student-profile";
 import { useAuth } from "@/hooks/useAuth";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
@@ -32,7 +31,6 @@ export function Profile() {
           <ProfileField label="Role">{ROLE_LABEL[user.role]}</ProfileField>
         </dl>
       </SectionCard>
-      <PreferencesSection />
     </div>
   );
 }
