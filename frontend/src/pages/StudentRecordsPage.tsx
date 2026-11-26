@@ -34,7 +34,9 @@ function ExtraHoursTab({
       studentId={studentId}
       canDecide={role === "COORDINATOR"}
       action={
-        role === "ADVISOR" && <RequestExtraHoursButton studentId={studentId} />
+        role === "ADVISOR" && (
+          <RequestExtraHoursButton studentId={studentId} isLarge />
+        )
       }
     />
   );

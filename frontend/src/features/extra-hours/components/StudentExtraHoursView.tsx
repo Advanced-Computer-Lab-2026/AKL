@@ -63,30 +63,35 @@ export function StudentExtraHoursView({
     <div className="flex flex-col gap-4">
       {/* Nothing to search or filter until the student has a request. */}
       {hasRequests ? (
-        <SearchFilterBar
-          searchValue={course}
-          onSearch={setCourse}
-          debounceMs={300}
-          maxLength={100}
-          searchLabel="Search requests by course"
-          placeholder="Course code or name, e.g. CSEN 501 or Data Base"
-          actions={action}
-          filters={{
-            activeCount,
-            onClear: () => {
-              setCourse("");
-              setValues(NO_REQUEST_FILTERS);
-            },
-            panel: (
-              <ExtraHoursRequestFilterFields
-                values={values}
-                onChange={(key, value) =>
-                  setValues((current) => ({ ...current, [key]: value }))
-                }
-              />
-            ),
-          }}
-        />
+        // The action sits after the filter, the same height as it.
+        <div className="flex flex-wrap items-stretch gap-2">
+          <div className="min-w-0 flex-1">
+            <SearchFilterBar
+              searchValue={course}
+              onSearch={setCourse}
+              debounceMs={300}
+              maxLength={100}
+              searchLabel="Search requests by course"
+              placeholder="Course code or name, e.g. CSEN 501 or Data Base"
+              filters={{
+                activeCount,
+                onClear: () => {
+                  setCourse("");
+                  setValues(NO_REQUEST_FILTERS);
+                },
+                panel: (
+                  <ExtraHoursRequestFilterFields
+                    values={values}
+                    onChange={(key, value) =>
+                      setValues((current) => ({ ...current, [key]: value }))
+                    }
+                  />
+                ),
+              }}
+            />
+          </div>
+          {action}
+        </div>
       ) : (
         action && <div className="flex justify-end">{action}</div>
       )}
