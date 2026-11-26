@@ -6,7 +6,7 @@ Implemented from `requirements.xlsx`, Functional Requirements rows 85–99 (requ
 
 An advisor submits additional courses for a student's draft. The server checks published offerings, progression, prerequisites, probation and the hour cap, and calculates an itemized quote from catalogue hours and previous failed/unattended enrollments. A coordinator approves or rejects with a required note. Approval does not add courses. The student then pays from their wallet, uses Stripe's hosted sandbox, or explicitly confirms the next university installment. Only successful settlement adds courses to the draft. The student can inspect history and download the appropriate PDF. Reopening a processed advising schedule requires a reason, releases its seats, removes current in-progress enrollments, and hides the draft until review-ready again.
 
-Wallet ledger, settlement, course activation, request history and audit entries commit in one MongoDB transaction. Concurrent retries cannot double-charge, double-refund or duplicate activated courses. Deferred cancellation never credits the wallet. Gateway callbacks verify signature and retrieve the session server-side. No card number, CVV or gateway password is accepted by our API. A captured payment that can no longer activate courses is credited to the wallet once with a retained refund record.
+Wallet ledger, settlement, course activation, request history and audit entries commit in one MongoDB transaction. Concurrent retries cannot double-charge, double-refund or duplicate activated courses. Cancelling an approved request removes only the courses that settlement added; its paid/deferred charge remains until a coordinator or administrator reverses it from Finance. Paid reversals credit the wallet once, while deferred reversals remove the installment charge without wallet credit. Gateway callbacks verify signature and retrieve the session server-side. No card number, CVV or gateway password is accepted by our API. A captured payment that can no longer activate courses is credited to the wallet once with a retained refund record.
 
 ## Coverage
 
@@ -46,7 +46,7 @@ Demo records were added to the configured Atlas database named `test`:
 2. Coordinator: open the request, add a note, approve.
 3. Student: open it and pay from the wallet or confirm the installment. Download the receipt/confirmation.
 4. Advisor: use the existing draft editor to assign the additional course's slot, mark ready, then process via Student workflow.
-5. Reopen with a reason to edit again. Coordinator cancellation reverses an unsettled/settled request as appropriate; reopen first if already processed.
+5. Reopen with a reason to edit again. Coordinator cancellation removes the extra schedule additions; then a coordinator or administrator opens Finance → Charges & Requests to refund a paid charge or remove a deferred charge. Reopen first if already processed.
 
 To add demo data elsewhere or repeat safely:
 
@@ -84,7 +84,8 @@ Authenticated base: `/api/extra-hours`. Standard `{success,data}` envelopes; lis
 | POST /attempts/:attemptId/refresh | Verify actual gateway status |
 | POST /attempts/:attemptId/cancel | Expire unpaid hosted checkout |
 | GET /:requestId/receipt | Authenticated PDF download |
-| POST /:requestId/cancel | Coordinator cancellation/refund `{note}` |
+| POST /:requestId/cancel | Coordinator cancels an approved request and removes its unapplied schedule additions `{note}` |
+| POST /:requestId/reversal | Coordinator or administrator refunds a paid charge or cancels a deferred charge for a cancelled request `{note}` |
 | GET /students/:studentId/options | Term, draft, allowance, offerings/slots, assessment, installments |
 | PUT /students/:studentId/assessment | Coordinator `{termId,expectedGraduationDate,evidence}` |
 | POST /students/:studentId/installments | Coordinator `{reference,dueDate}` |

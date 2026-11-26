@@ -8,6 +8,7 @@ import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { StatusPill } from "@/components/StatusPill";
 import { useApiResource } from "@/hooks/useApiResource";
+import { formatDate } from "@/lib/dateTime";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 import { fetchExtraHoursRequests } from "../api";
@@ -19,11 +20,11 @@ import {
 import { formatEgp } from "../requestRules";
 import type { ExtraHoursRequestRow, Item } from "../types";
 import { ExtraHoursRequestDialog } from "./ExtraHoursRequestDialog";
-import { formatDate } from "@/lib/dateTime";
 
 interface ColumnOptions {
   showStudent: boolean;
   canDecide: boolean;
+  canReverse: boolean;
   onDecided: () => void;
   /** The course search, highlighted in the courses. */
   search: string;
@@ -59,6 +60,7 @@ const studentColumn: DataTableColumn<ExtraHoursRequestRow> = {
 function requestColumns({
   showStudent,
   canDecide,
+  canReverse,
   onDecided,
   search,
 }: ColumnOptions): readonly DataTableColumn<ExtraHoursRequestRow>[] {
@@ -130,8 +132,65 @@ function requestColumns({
     {
       key: "submitted",
       header: "Submitted",
-      className: "whitespace-nowrap",
-      cell: ({ createdAt }) => formatDate(createdAt),
+      cell: ({ createdAt }) =>
+        formatDate(createdAt),
+    },
+    {
+      key: "details",
+      header: "Actions",
+      isHeaderHidden: true,
+      className: "text-right text-sm whitespace-nowrap",
+      cell: (request) => {
+        const actionLabel =
+          canReverse &&
+          request.decision === "CANCELLED" &&
+          request.settlementStatus === "PAID"
+            ? "Refund to wallet"
+            : canReverse &&
+                request.decision === "CANCELLED" &&
+                request.settlementStatus === "DEFERRED"
+              ? "Cancel deferred charge"
+              : canDecide && request.decision === "APPROVED"
+                ? "Cancel request"
+                : null;
+
+        return (
+          <div className="flex items-center justify-end gap-4">
+            <ExtraHoursRequestDialog
+              request={request}
+              canDecide={canDecide}
+              canReverse={canReverse}
+              onDecided={onDecided}
+              trigger={
+                <>
+                  View details
+                  <span className="sr-only">
+                    {" "}
+                    for {request.student.fullName}&apos;s request
+                  </span>
+                </>
+              }
+            />
+            {actionLabel && (
+              <ExtraHoursRequestDialog
+                request={request}
+                canDecide={canDecide}
+                canReverse={canReverse}
+                onDecided={onDecided}
+                trigger={
+                  <>
+                    {actionLabel}
+                    <span className="sr-only">
+                      {" "}
+                      for {request.student.fullName}&apos;s request
+                    </span>
+                  </>
+                }
+              />
+            )}
+          </div>
+        );
+      },
     },
   ];
 }
@@ -145,21 +204,21 @@ interface ExtraHoursRequestListProps {
   showStudent?: boolean;
   /** Only the coordinator approves or rejects. */
   canDecide: boolean;
-  /** A course search to highlight in the courses. */
-  search?: string;
+  /** Finance roles can reverse charges on already-cancelled requests. */
+  canReverse?: boolean;
 }
 
 /**
  * One page of extra-hours requests for the given filters, newest first; a
- * request's courses open its details (#84). Give it a `key` that changes
- * with the filters so a new filter starts at page 1.
+ * request's details open from its action links (#84). Give it a `key` that
+ * changes with the filters so a new filter starts at page 1.
  */
 export function ExtraHoursRequestList({
   filters,
   emptyMessage,
   showStudent = true,
   canDecide,
-  search = "",
+  canReverse = false,
 }: ExtraHoursRequestListProps) {
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
@@ -202,12 +261,13 @@ export function ExtraHoursRequestList({
               columns={requestColumns({
                 showStudent,
                 canDecide,
+                canReverse,
                 onDecided: resource.reload,
                 search,
               })}
               rows={requests}
               getRowKey={(request) => request._id}
-              minWidthClass={showStudent ? "min-w-[56rem]" : "min-w-[44rem]"}
+              minWidthClass={showStudent ? "min-w-[60rem]" : "min-w-[48rem]"}
             />
           )}
         </ListPanel>

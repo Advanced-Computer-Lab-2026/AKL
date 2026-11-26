@@ -81,12 +81,19 @@ export function RequestDetails({
                 </Button>
               ))}
             {r.decision === "APPROVED" && (
-              <Button
-                disabled={busy || !note.trim()}
-                onClick={() => action(`/${id}/cancel`, { note })}
-              >
-                Cancel and reverse charge
-              </Button>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">
+                  Any paid or deferred charge must be reversed in Finance after
+                  cancellation.
+                </p>
+                <Button
+                  variant="destructive"
+                  disabled={busy || !note.trim()}
+                  onClick={() => action(`/${id}/cancel`, { note })}
+                >
+                  Cancel request
+                </Button>
+              </div>
             )}
           </div>
         </>

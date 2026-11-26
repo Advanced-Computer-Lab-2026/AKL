@@ -5,18 +5,25 @@ import { RecordTabs } from "@/components/RecordTabs";
 
 interface FinancePageProps {
   recordsPath: string;
+  chargesRequestsPath: string;
 }
 
-export function FinancePage({ recordsPath }: FinancePageProps) {
+export function FinancePage({
+  recordsPath,
+  chargesRequestsPath,
+}: FinancePageProps) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Finance"
-        description="Financial records for extra-hours payments and deferred charges."
+        description="Extra-hours financial records, charges, requests and reversals."
       />
       <RecordTabs
         label="Finance"
-        tabs={[{ label: "Extra-hours Financial Records", to: recordsPath }]}
+        tabs={[
+          { label: "Extra-hours Financial Records", to: recordsPath },
+          { label: "Charges & Requests", to: chargesRequestsPath },
+        ]}
       />
       <Outlet />
     </div>

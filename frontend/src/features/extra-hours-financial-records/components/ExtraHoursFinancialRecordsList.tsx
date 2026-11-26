@@ -305,7 +305,7 @@ export function ExtraHoursFinancialRecordsList() {
                   render={
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="default"
                       disabled={isExporting || meta.total === 0}
                       aria-busy={isExporting}
                     />
