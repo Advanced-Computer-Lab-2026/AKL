@@ -97,7 +97,7 @@ export function GraduationPlanReviewPage() {
   const header = (center?: React.ReactNode, action?: React.ReactNode) => (
     <PageHeader
       backHref={COORDINATOR_GRADUATION_PLANS_PATH}
-      backLabel="Graduation plans"
+      backLabel="Back to graduation plans"
       title={
         student ? (
           <PlanTitle name={student.fullName} isProbation={data.isProbation} />
@@ -119,7 +119,7 @@ export function GraduationPlanReviewPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {!data && header()}
+      {!data?.plan && header()}
       {error && (
         <div className="flex flex-col items-start gap-3">
           <Alert>{error}</Alert>

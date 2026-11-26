@@ -27,7 +27,12 @@ function NewTemplate({ options }: NewTemplateProps) {
   if (state.status !== "ready") {
     return (
       <>
-        <PageHeader title={title} description={DESCRIPTION} />
+        <PageHeader
+          title={title}
+          description={DESCRIPTION}
+          backHref={LIST_HREF}
+          backLabel="Back to template schedules"
+        />
         {state.status === "loading" ? (
           <IconLoader label="Loading groups" />
         ) : (
@@ -60,7 +65,12 @@ function EditTemplate({ templateId, options }: EditTemplateProps) {
     const failed = [state, groups].find((s) => s.status === "error");
     return (
       <>
-        <PageHeader title={title} description={DESCRIPTION} />
+        <PageHeader
+          title={title}
+          description={DESCRIPTION}
+          backHref={LIST_HREF}
+          backLabel="Back to template schedules"
+        />
         {failed?.status === "error" ? (
           <Alert>{failed.message}</Alert>
         ) : (
@@ -91,6 +101,8 @@ export function ScheduleTemplateEditorPage() {
         <PageHeader
           title={templateId ? "Edit Template" : "New Template"}
           description={DESCRIPTION}
+          backHref={LIST_HREF}
+          backLabel="Back to template schedules"
         />
       )}
 

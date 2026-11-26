@@ -1,10 +1,9 @@
-[ ] remove not eligible yet under the not eligible tag (unnecessary)
+[x] remove not eligible yet under the not eligible tag (unnecessary)
 [ ] fix warning email sent to student for > 2 years of probation
-[ ] change current team in dashboard page to be more consistent
-[ ] remove the info card under the title
-[ ] reduce the color contrast in the login page's schedule, use the shades of the actual schedules instead
-[ ] remove the blue, red, yellow, etc. colors from the tags in the student table (must be the same colors as the theme)
-[ ] put the logout button below the profile button (very last button on the sidebar) and remove it from the profile page
+[x] change current team in dashboard page to be more consistent
+[x] reduce the color contrast in the login page's schedule, use the shades of the actual schedules instead
+[x] remove the blue, red, yellow, etc. colors from the tags in the student table (must be the same colors as the theme)
+[x] put the logout button below the profile button (very last button on the sidebar) and remove it from the profile page
 [ ] all pages need a custom back button and not depend on just the browser button (except for main pages where you can go back using the sidebar)
 [ ] put a dummy image (like google's corporate images) whenever you have alot of empty space
 [ ] student's schedule from the pov of the coordinator: for all the missing courses make them tags instead of normal text

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { useRegisteredCourses } from "@/features/student-courses";
 import type { AuthUser, StudentProfile } from "@/lib/auth-types";
 
@@ -14,9 +15,14 @@ const NOT_STORED = <span className="text-muted-foreground">Not on record</span>;
 interface StudentProfileViewProps {
   user: AuthUser;
   profile: StudentProfile;
+  onBack?: () => void;
 }
 
-export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
+export function StudentProfileView({
+  user,
+  profile,
+  onBack,
+}: StudentProfileViewProps) {
   const courses = useRegisteredCourses();
   const thisTerm =
     courses.state.status === "ready"
@@ -25,23 +31,23 @@ export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-center gap-4">
-        <div className="flex-1">
-          <h1 className="font-heading text-3xl font-semibold">Profile</h1>
-          <p className="text-base text-muted-foreground">
-            Your details, academic record and preferences
-          </p>
-        </div>
-        {/* Profiles are read-only: there is no edit endpoint. */}
-        <button
-          type="button"
-          disabled
-          title="Editing your profile isn't available yet"
-          className="h-11 cursor-not-allowed rounded-container border border-foreground px-5 text-sm font-semibold"
-        >
-          Edit profile
-        </button>
-      </header>
+      <PageHeader
+        title="Profile"
+        description="Your details, academic record and preferences"
+        onBack={onBack}
+        backLabel="Back"
+        action={
+          /* Profiles are read-only: there is no edit endpoint. */
+          <button
+            type="button"
+            disabled
+            title="Editing your profile isn't available yet"
+            className="h-11 cursor-not-allowed rounded-container border border-foreground px-5 text-sm font-semibold"
+          >
+            Edit profile
+          </button>
+        }
+      />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-6">
           <IdentityCard user={user} profile={profile} />

@@ -28,7 +28,12 @@ function EditGroup({
   if (state.status !== "ready") {
     return (
       <>
-        <PageHeader title={title} description={DESCRIPTION} />
+        <PageHeader
+          title={title}
+          description={DESCRIPTION}
+          backHref={LIST_HREF}
+          backLabel="Back to group schedules"
+        />
         {state.status === "loading" ? (
           <IconLoader label="Loading group" />
         ) : (
@@ -58,6 +63,8 @@ export function GroupScheduleEditorPage() {
         <PageHeader
           title={groupId ? "Edit Group Schedule" : "New Group Schedule"}
           description={DESCRIPTION}
+          backHref={LIST_HREF}
+          backLabel="Back to group schedules"
         />
       )}
 

@@ -142,7 +142,7 @@ export function GraduationPlanEditorPage() {
   const header = (center?: React.ReactNode, action?: React.ReactNode) => (
     <PageHeader
       backHref={GRADUATION_PLANS_PATH}
-      backLabel="Graduation plans"
+      backLabel="Back to graduation plans"
       title={
         student ? (
           <PlanTitle name={student.fullName} isProbation={data.isProbation} />

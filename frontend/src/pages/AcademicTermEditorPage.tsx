@@ -24,7 +24,7 @@ export function AcademicTermEditorPage() {
       <PageHeader
         title={termId ? "Edit Term" : "New Term"}
         backHref={ADMIN_TERMS_ROUTE}
-        backLabel="Academic terms"
+        backLabel="Back to academic terms"
         description={
           termId
             ? "Manage the academic calendar and student request deadlines."

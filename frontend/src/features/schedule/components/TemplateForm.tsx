@@ -185,6 +185,8 @@ export function TemplateForm({
         title={title}
         description={description}
         doneHref={doneHref}
+        backHref={doneHref}
+        backLabel="Back to template schedules"
         isSaveDisabled={isSaving}
         isSaving={isSaving}
       />

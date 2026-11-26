@@ -4,27 +4,20 @@ import { ArabicLogo } from "@/components/ArabicLogo";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 
-type Hue = "sage" | "eucalyptus" | "apricot" | "stone" | "clay" | "honey";
+type CourseColorSlot = 1 | 2 | 3;
 type Slot = readonly [column: number, row: number];
 
 interface Block {
   id: string;
   course: string;
   kind: "Lecture" | "Tutorial" | "Lab";
-  hue: Hue;
+  colorSlot: CourseColorSlot;
   slot: Slot;
 }
 
 const DAY_LABELS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"] as const;
 const SLOT_TIMES = ["8:15", "10:00", "11:45", "1:45", "3:45"] as const;
-const HUES: readonly Hue[] = [
-  "sage",
-  "eucalyptus",
-  "apricot",
-  "stone",
-  "clay",
-  "honey",
-];
+const COURSE_COLOR_SLOTS: readonly CourseColorSlot[] = [1, 2, 3];
 
 const TOTAL_COLUMNS = DAY_LABELS.length; // 6
 const TOTAL_ROWS = SLOT_TIMES.length; // 5
@@ -72,18 +65,18 @@ function generateRandomSchedule(excludePoolIndex?: number): {
   const poolIndex =
     candidateIndices[Math.floor(Math.random() * candidateIndices.length)] ?? 0;
   const courses = shuffle(SEMESTER_COURSE_POOLS[poolIndex]!);
-  const hues = shuffle(HUES);
+  const colorSlots = shuffle(COURSE_COLOR_SLOTS);
   const chosenSlots = shuffle(ALL_SLOTS).slice(0, HALF_FULL_COUNT);
 
   const sessions: Omit<Block, "id" | "slot">[] = [];
 
   // 6 Lectures + 6 Tutorials (12 sessions) + 3 Labs (3 sessions) = 15 sessions
   courses.forEach((course, idx) => {
-    const hue = hues[idx % hues.length]!;
-    sessions.push({ course, kind: "Lecture", hue });
-    sessions.push({ course, kind: "Tutorial", hue });
+    const colorSlot = colorSlots[idx % colorSlots.length]!;
+    sessions.push({ course, kind: "Lecture", colorSlot });
+    sessions.push({ course, kind: "Tutorial", colorSlot });
     if (idx < 3) {
-      sessions.push({ course, kind: "Lab", hue });
+      sessions.push({ course, kind: "Lab", colorSlot });
     }
   });
 
@@ -98,15 +91,11 @@ function generateRandomSchedule(excludePoolIndex?: number): {
   return { poolIndex, blocks };
 }
 
-/** Block colours from the extended palette; the sage sidebar swaps the two hues that would vanish on it. */
-const HUE_CLASSES: Record<Hue, string> = {
-  sage: "bg-[var(--jd-sage-300)] text-[var(--jd-sage-900)] [[data-palette=sage]_&]:bg-[var(--jd-sage-700)] [[data-palette=sage]_&]:text-[var(--jd-sage-50)]",
-  eucalyptus: "bg-[var(--jd-eucalyptus-300)] text-[var(--jd-eucalyptus-900)]",
-  apricot: "bg-[var(--jd-apricot-300)] text-[var(--jd-apricot-900)]",
-  stone: "bg-[var(--jd-stone-300)] text-[var(--jd-stone-900)]",
-  clay: "bg-[var(--jd-clay-300)] text-[var(--jd-clay-900)]",
-  honey:
-    "bg-[var(--jd-honey-300)] text-[var(--jd-honey-900)] [[data-palette=sage]_&]:bg-[var(--jd-honey-100)]",
+/** Same 3-slot course colour template used by WeekGrid across the site. */
+const COURSE_SLOT_CLASSES: Record<CourseColorSlot, string> = {
+  1: "bg-course-1 text-course-1-foreground",
+  2: "bg-course-2 text-course-2-foreground",
+  3: "bg-course-3 text-course-3-foreground",
 };
 
 const SCHEDULE_CYCLE_MS = 5000;
@@ -159,8 +148,8 @@ function WeekBlocks() {
   const [today] = React.useState(todayColumn);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 lg:max-h-[30rem]">
-      <div className="hidden pl-14 text-xs tabular-nums opacity-80 lg:grid lg:grid-cols-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 rounded-xl border border-border bg-card p-1.5 text-card-foreground sm:p-2 lg:max-h-[30rem] lg:rounded-2xl lg:p-4">
+      <div className="hidden pl-14 text-xs text-muted-foreground tabular-nums lg:grid lg:grid-cols-5">
         {SLOT_TIMES.map((time) => (
           <span key={time} className="pl-1.5">
             {time}
@@ -168,14 +157,13 @@ function WeekBlocks() {
         ))}
       </div>
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-14 shrink-0 grid-rows-6 text-sm font-semibold lg:grid">
+        <div className="hidden w-14 shrink-0 grid-rows-6 text-sm font-semibold text-card-foreground lg:grid">
           {DAY_LABELS.map((day, row) => (
             <span key={day} className="flex items-center">
               <span
                 className={cn(
                   "rounded-lg px-2.5 py-1",
-                  row === today &&
-                    "bg-sidebar-primary text-sidebar-primary-foreground",
+                  row === today && "bg-primary text-primary-foreground",
                 )}
               >
                 {day}
@@ -183,14 +171,14 @@ function WeekBlocks() {
             </span>
           ))}
         </div>
-        <div className="relative grid min-w-0 flex-1 grid-cols-5 grid-rows-6 overflow-hidden rounded-container border border-sidebar-foreground/15">
+        <div className="relative grid min-w-0 flex-1 grid-cols-5 grid-rows-6 overflow-hidden rounded-container border border-border">
           {DAY_LABELS.flatMap((day, row) =>
             SLOT_TIMES.map((time, column) => (
               <span
                 key={`${day}-${time}`}
                 style={place([row, column])}
                 className={cn(
-                  "border-sidebar-foreground/10",
+                  "border-border/60",
                   column > 0 && "border-l",
                   row > 0 && "border-t",
                 )}
@@ -205,7 +193,7 @@ function WeekBlocks() {
               style={place(block.slot)}
               className={cn(
                 BLOCK_CLASSES,
-                HUE_CLASSES[block.hue],
+                COURSE_SLOT_CLASSES[block.colorSlot],
                 "pointer-events-none animate-out fill-mode-forwards fade-out-0 zoom-out-90 duration-500",
               )}
             >
@@ -228,7 +216,7 @@ function WeekBlocks() {
               }}
               className={cn(
                 BLOCK_CLASSES,
-                HUE_CLASSES[block.hue],
+                COURSE_SLOT_CLASSES[block.colorSlot],
                 "animate-in fill-mode-both fade-in-0 slide-in-from-top-6 duration-600 ease-[cubic-bezier(0.16,1,0.3,1)]",
               )}
             >

@@ -5,7 +5,7 @@ import { TransitionLink } from "@/components/TransitionLink";
 import { withRememberedQuery } from "@/lib/listMemory";
 
 const CLASS =
-  "inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground";
+  "inline-flex cursor-pointer items-center gap-1 self-start rounded-sm text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
 
 interface BackLinkProps {
   /** Route to link to; omit and pass `onClick` to go back in history instead. */
