@@ -2,7 +2,7 @@
  * The extra-hours rules (#83) the request form previews. The server applies
  * the same ones and has the final say (extraHoursRules.service.js `quote`).
  */
-import type { OptionOffering } from "./types";
+import type { OptionOffering, Options } from "./types";
 
 /** No schedule may exceed this many hours, with or without extra hours. */
 export const MAX_TOTAL_HOURS = 34;
@@ -36,6 +36,48 @@ export const hourLimit = (allowance: number, graduatingWithinYear: boolean) =>
   graduatingWithinYear || allowance === 0
     ? MAX_TOTAL_HOURS
     : Math.min(MAX_TOTAL_HOURS, allowance + MAX_EXTRA_HOURS);
+
+/** Where the request's hour limit comes from, in a sentence. */
+export const limitExplanation = (
+  allowance: number,
+  graduatingWithinYear: boolean,
+) =>
+  graduatingWithinYear
+    ? `Graduating within a year, so the limit is the ${MAX_TOTAL_HOURS} h maximum.`
+    : allowance === 0
+      ? `The bachelor project uses the allowance, so every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
+      : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`;
+
+/**
+ * Why nothing can be requested for this student, or null when something can:
+ * the draft isn't over the allowance, and every course that could be added
+ * would pass the limit. `eligibleOfferings` null counts every offering.
+ */
+export function nothingToRequest(
+  options: Options,
+  eligibleOfferings: ReadonlySet<string> | null,
+) {
+  const drafted = new Set(
+    options.schedule?.entries.map((entry) => entry.offering) ?? [],
+  );
+  const draft = options.offerings
+    .filter(({ _id }) => drafted.has(_id))
+    .reduce((sum, offering) => sum + courseHours(offering), 0);
+  const allowance = options.allowance.standard;
+  const limit = hourLimit(
+    allowance,
+    isGraduatingWithinYear(options.assessment?.expectedGraduationDate),
+  );
+  if (draft > allowance) return null;
+  const canAdd = options.offerings.some(
+    (offering) =>
+      !drafted.has(offering._id) &&
+      (!eligibleOfferings || eligibleOfferings.has(offering._id)) &&
+      draft + courseHours(offering) <= limit,
+  );
+  if (canAdd) return null;
+  return `${options.student.fullName}'s draft is ${draft} h, within the ${allowance} h allowance, and every course that could be added would take it past the ${limit} h limit. There's nothing to request.`;
+}
 
 /** 240000 -> "EGP 2,400.00", the wallet's format. */
 export const formatEgp = (cents: number) =>
