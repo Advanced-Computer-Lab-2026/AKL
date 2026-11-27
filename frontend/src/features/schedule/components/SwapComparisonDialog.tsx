@@ -97,7 +97,7 @@ export function SwapComparisonDialog({
             Cancel
           </Button>
           <Button
-            variant="success"
+            variant="approve"
             disabled={busy || stale || state.status !== "ready"}
             onClick={() => {
               if (state.status === "ready")

@@ -85,7 +85,7 @@ export function SlotChangeDecisionForm({
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button
-            variant="outline"
+            variant="destructive"
             size="lg"
             disabled={isSaving}
             onClick={() => void decide("REJECTED")}
@@ -93,6 +93,7 @@ export function SlotChangeDecisionForm({
             Reject
           </Button>
           <Button
+            variant="approve"
             size="lg"
             disabled={isSaving || !canApprove || !selected}
             onClick={() => void decide("APPROVED")}

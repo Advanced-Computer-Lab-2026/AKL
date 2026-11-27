@@ -92,7 +92,7 @@ export function SlotChangeDecisionForm({
         <div className="flex flex-wrap gap-3">
           <Button
             type="button"
-            variant={decision === "APPROVED" ? "default" : "outline"}
+            variant={decision === "APPROVED" ? "approve" : "outline"}
             aria-pressed={decision === "APPROVED"}
             onClick={() => setDecision("APPROVED")}
           >
@@ -100,7 +100,7 @@ export function SlotChangeDecisionForm({
           </Button>
           <Button
             type="button"
-            variant={decision === "REJECTED" ? "default" : "outline"}
+            variant={decision === "REJECTED" ? "destructive" : "outline"}
             aria-pressed={decision === "REJECTED"}
             onClick={() => setDecision("REJECTED")}
           >
@@ -174,6 +174,7 @@ export function SlotChangeDecisionForm({
           />
           <Button
             className="self-start"
+            variant={decision === "APPROVED" ? "approve" : "destructive"}
             type="submit"
             disabled={busy || (decision === "APPROVED" && !canApprove)}
           >
