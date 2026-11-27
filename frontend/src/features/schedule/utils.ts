@@ -85,11 +85,16 @@ export function bachelorProjectLabel(
 
 /** "Group 1 · Tutorial 2", or just the parts the schedule has; null when it has neither. */
 export function scheduleGroupLabel(
-  schedule: Pick<ScheduleView, "groupNumber" | "tutorial">,
+  schedule: Pick<
+    ScheduleView,
+    "groupNumber" | "tutorial" | "tutorialGroupNumber"
+  >,
 ) {
   const parts = [
     schedule.groupNumber !== null ? `Group ${schedule.groupNumber}` : null,
-    schedule.tutorial ? `Tutorial ${schedule.tutorial}` : null,
+    schedule.tutorial
+      ? `Tutorial ${schedule.tutorial}${schedule.tutorialGroupNumber != null && schedule.tutorialGroupNumber !== schedule.groupNumber ? ` (Group ${schedule.tutorialGroupNumber})` : ""}`
+      : null,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : null;
 }

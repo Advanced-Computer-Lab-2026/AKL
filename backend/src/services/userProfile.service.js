@@ -1,3 +1,4 @@
+const { resolveTutorialGroupNumber } = require("./tutorialSwapState.service");
 /**
  * @file userProfile.service.js
  * @description Builds the safe user profile returned by the auth endpoints.
@@ -49,7 +50,7 @@ const getCurrentScheduleInfo = async (userId, studentType) => {
 
   const schedule = term
     ? await Schedule.findOne({ student: userId, term: term._id })
-        .select("workflowStatus groupNumber template")
+        .select("workflowStatus groupNumber template tutorialNumber tutorialGroupNumber entries")
         .populate({ path: "template", select: "templateIdentifier" })
         .lean()
     : null;
@@ -57,7 +58,8 @@ const getCurrentScheduleInfo = async (userId, studentType) => {
   const scheduleGroup = schedule
     ? {
         groupNumber: schedule.groupNumber ?? null,
-        tutorial: schedule.template?.templateIdentifier ?? null,
+        tutorialGroupNumber: await resolveTutorialGroupNumber(schedule) ?? null,
+        tutorial: schedule.tutorialNumber != null ? String(schedule.tutorialNumber) : schedule.template?.templateIdentifier ?? null,
       }
     : null;
 

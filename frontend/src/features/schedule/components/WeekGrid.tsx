@@ -75,12 +75,15 @@ interface WeekGridProps {
   schedule: Pick<ScheduleView, "week" | "courses">;
   /** Outlines sessions that share time with another one in red. */
   highlightOverlaps?: boolean;
+  /** Fit comparison popups while keeping the same calendar and course colours. */
+  fit?: boolean;
 }
 
 /** Days run down the side and hours across the top. */
 export function WeekGrid({
   schedule,
   highlightOverlaps = false,
+  fit = false,
 }: WeekGridProps) {
   const today = todayKey();
   const days = visibleScheduleDays(schedule);
@@ -89,24 +92,43 @@ export function WeekGrid({
   const percent = (value: number) => `${(value / hourCount) * 100}%`;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-x-auto">
+    <div
+      className={cn(
+        "relative flex min-h-0 flex-1 flex-col",
+        fit ? "min-w-0" : "overflow-x-auto",
+      )}
+    >
       <div
-        style={{ minWidth: `${hourCount * 8 + 5}rem` }}
+        style={fit ? undefined : { minWidth: `${hourCount * 8 + 5}rem` }}
         className="flex min-h-0 flex-1 flex-col"
       >
         <div className="flex shrink-0">
-          <div className="w-20 shrink-0" />
+          <div className={fit ? "w-8 shrink-0 sm:w-10" : "w-20 shrink-0"} />
           {PERIODS.map(([from, to]) => (
             <div
               key={from}
-              className="flex-1 pl-1 text-xs text-muted-foreground"
+              className={cn(
+                "min-w-0 flex-1 pl-1 text-muted-foreground",
+                fit ? "text-[10px] leading-3" : "text-xs",
+              )}
+              title={formatClockRange(from, to)}
             >
-              {formatClockRange(from, to)}
+              {fit ? (
+                <>
+                  {from}
+                  <br />
+                  {to}
+                </>
+              ) : (
+                formatClockRange(from, to)
+              )}
             </div>
           ))}
         </div>
 
-        <div className="mt-2 flex flex-1 flex-col gap-1">
+        <div
+          className={cn("mt-2 flex flex-1 flex-col gap-1", fit && "min-h-0")}
+        >
           {days.map((day) => {
             const daySessions = schedule.week[day] ?? [];
             const lanes = layoutLanes(daySessions);
@@ -117,13 +139,25 @@ export function WeekGrid({
             return (
               <div
                 key={day}
-                style={{ minHeight: `${Math.max(5, laneCount * 3.5)}rem` }}
-                className="flex flex-1"
+                style={
+                  fit
+                    ? undefined
+                    : { minHeight: `${Math.max(5, laneCount * 3.5)}rem` }
+                }
+                className={cn("flex flex-1", fit && "min-h-0")}
               >
-                <div className="flex w-20 shrink-0 items-start">
+                <div
+                  className={cn(
+                    "flex shrink-0 items-start",
+                    fit ? "w-8 sm:w-10" : "w-20",
+                  )}
+                >
                   <span
                     className={cn(
-                      "rounded-lg px-3 py-1.5 text-sm font-semibold",
+                      "rounded-lg font-semibold",
+                      fit
+                        ? "px-1 py-0.5 text-[10px] sm:text-xs"
+                        : "px-3 py-1.5 text-sm",
                       day === today && "bg-primary text-primary-foreground",
                     )}
                   >
@@ -134,7 +168,7 @@ export function WeekGrid({
                   style={{
                     backgroundImage: `repeating-linear-gradient(to right, transparent 0, transparent calc(${percent(1)} - 1px), color-mix(in srgb, var(--border) 50%, transparent) calc(${percent(1)} - 1px), color-mix(in srgb, var(--border) 50%, transparent) ${percent(1)})`,
                   }}
-                  className="relative flex-1"
+                  className="relative min-w-0 flex-1"
                 >
                   {daySessions.map((session) => {
                     const from = periodPosition(toHours(session.startTime));
@@ -157,10 +191,10 @@ export function WeekGrid({
                           left: `calc(${percent(from)} + 2px)`,
                           width: `calc(${percent(length)} - 4px)`,
                         }}
-                        title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${formatClockRange(session.startTime, session.endTime)}`}
+                        title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${formatClockRange(session.startTime, session.endTime)}${fit ? ` · ${session.courseName}` : ""}`}
                         className={cn(
                           "absolute flex flex-col overflow-hidden rounded-lg",
-                          "px-2 py-1.5",
+                          fit ? "px-1 py-0.5" : "px-2 py-1.5",
                           SLOT_CLASS[courseSlot(schedule, session.courseCode)],
                           isOverlap &&
                             "ring-2 ring-inset ring-destructive outline-2 outline-destructive",
@@ -172,15 +206,29 @@ export function WeekGrid({
                             className="absolute right-1 top-1 size-4 rounded-full bg-destructive p-0.5 text-white"
                           />
                         )}
-                        <span className="text-[13px] font-semibold">
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            fit
+                              ? "truncate text-[10px] leading-3 sm:text-[11px]"
+                              : "text-[13px]",
+                          )}
+                        >
                           {session.courseCode}
                         </span>
-                        {!short && (
+                        {!short && !fit && (
                           <span className="line-clamp-2 text-xs">
                             {session.courseName}
                           </span>
                         )}
-                        <span className="truncate text-xs">
+                        <span
+                          className={cn(
+                            "truncate",
+                            fit
+                              ? "text-[9px] leading-3 sm:text-[10px]"
+                              : "text-xs",
+                          )}
+                        >
                           {typeLabel(session.type, short)} · {session.room}
                         </span>
                       </div>

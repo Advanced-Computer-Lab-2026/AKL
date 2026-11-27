@@ -1,29 +1,14 @@
-/**
- * @file scheduleSwap.service.js
- * @description Req 34: a NORMAL student's whole-schedule swap options. Each
- * option is a published schedule template of the current term, for the
- * student's major and semester, whose course set is exactly the student's
- * (no extra and no missing course), with its complete weekly schedule.
- * SchemaPlan.md 3.4: tutorials / labs are derived from templates; the
- * multikey index { "entries.course" } exists for this course-set matching.
- *
- * Read-only. Swapping itself is a later requirement; each option carries the
- * template id the swap request will reference.
- *
- * Courses are compared by their _id, not their code: course codes are not
- * unique (SchemaPlan Note 1, the same code exists as separate courses across
- * majors and semesters), while a student's schedule entries are copied from a
- * template, so the course ids are identical when the subjects are.
- */
+/** Read-only previews of eligible tutorial assignments. Confirmations live in scheduleSwapRequest.service. */
 
 const { Schedule, ScheduleTemplate, GroupSchedule } = require("../models");
 const { PublicationStatus, ScheduleType, StudentType } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const { parseTutorial, tutorialNumberOf, tutorialGroupNumberOf } = require("./tutorialSwapState.service");
 const { getCurrentTerm } = require("../utils/term");
 const { loadEntryLookups, buildEntriesView } = require("./schedule.service");
 
 const forbidden = () =>
-  new AppError("Only normal students can switch groups.", 403, "FORBIDDEN");
+  new AppError("Only normal students can switch tutorials.", 403, "FORBIDDEN");
 
 const noSchedule = () =>
   new AppError("No schedule is available for this student yet.", 404, "SCHEDULE_NOT_FOUND");
@@ -58,7 +43,7 @@ const getSwapOptions = async (student) => {
     term: term._id,
     scheduleType: ScheduleType.STANDARD,
   })
-    .select("template groupNumber entries")
+    .select("template groupNumber tutorialNumber tutorialGroupNumber entries")
     .lean();
   if (!schedule) throw noSchedule();
 
@@ -67,8 +52,8 @@ const getSwapOptions = async (student) => {
     : null;
   const current = {
     templateId: schedule.template ? String(schedule.template) : null,
-    groupNumber: schedule.groupNumber ?? null,
-    tutorial: ownTemplate?.templateIdentifier ?? null,
+    groupNumber: tutorialGroupNumberOf(schedule) ?? null,
+    tutorial: schedule.tutorialNumber != null ? String(schedule.tutorialNumber) : ownTemplate?.templateIdentifier ?? null,
   };
   const termSummary = { academicYear: term.academicYear, season: term.season };
 
@@ -91,7 +76,6 @@ const getSwapOptions = async (student) => {
     publicationStatus: PublicationStatus.PUBLISHED,
     groupSchedule: { $in: groups.map((g) => g._id) },
     // Never the student's own schedule; other tutorials of their group are fine.
-    ...(schedule.template && { _id: { $ne: schedule.template } }),
     // $all narrows through the multikey index; $setEquals makes it exact
     // (no extra and no missing course, duplicates ignored).
     "entries.course": { $all: courseIds },
@@ -101,13 +85,22 @@ const getSwapOptions = async (student) => {
     .lean();
   if (templates.length === 0) return { term: termSummary, current, options: [] };
 
-  const lookups = await loadEntryLookups(templates.map((t) => t.entries));
+  const lookups = await loadEntryLookups([schedule.entries, ...templates.map((t) => t.entries)]);
+  const ownTutorial = await tutorialNumberOf(schedule);
+  const context = await require("./scheduleSwapRequest.service").context(student);
   const options = templates
+    .filter((template) => {
+      const number = parseTutorial(template.templateIdentifier), groupNumber = groupNumberById.get(String(template.groupSchedule));
+      return !(number === ownTutorial && groupNumber === tutorialGroupNumberOf(schedule)) && context.eligibleTutorialGroups.some((group) => group.groupNumber === groupNumber && group.tutorials.includes(number));
+    })
     .map((template) => ({
       templateId: String(template._id),
       groupNumber: groupNumberById.get(String(template.groupSchedule)),
       tutorial: template.templateIdentifier,
-      ...buildEntriesView(template.entries, lookups),
+      ...buildEntriesView(schedule.entries.map((entry) => {
+        const donor = template.entries.find((other) => String(other.course) === String(entry.course));
+        return { ...entry, tutorialSlot: donor?.tutorialSlot, tutorialSlot2: donor?.tutorialSlot2 };
+      }), lookups),
     }))
     .sort(byGroupThenTutorial);
 

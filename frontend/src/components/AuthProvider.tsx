@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { setUnauthorizedHandler } from "@/lib/api";
 import { fetchCurrentUser, loginRequest } from "@/lib/auth-api";
 import { AuthContext } from "@/lib/auth-context";
+import { connectScheduleUpdates } from "@/lib/scheduleUpdates";
 import {
   clearSession,
   readSession,
@@ -28,6 +29,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // The token currently in use. Lets a late /me response know if the user
   // logged out or switched accounts while it was in flight.
   const activeToken = React.useRef(storedToken);
+  const liveToken = state.session?.token;
+  const liveRole = state.session?.user.role;
+  React.useEffect(() => {
+    if (liveToken && liveRole === "STUDENT") return connectScheduleUpdates(liveToken);
+  }, [liveToken, liveRole]);
 
   const logout = React.useCallback(() => {
     if (state.session?.user?.id) {

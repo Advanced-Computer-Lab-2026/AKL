@@ -1,9 +1,8 @@
-import { ArrowLeftRight, History } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+﻿import { ArrowLeftRight, History } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { IconLoader } from "@/components/IconLoader";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
@@ -11,20 +10,26 @@ import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { apiRequest } from "@/lib/api";
+import {
+  publishScheduleUpdate,
+  useScheduleUpdates,
+} from "@/lib/scheduleUpdates";
 import type {
   SwapRequestContext,
-  WholeScheduleSwapRequest,
+  SwapSnapshot,
+  TutorialSwapRequest,
+  TutorialTarget,
 } from "../swapRequestTypes";
-import { scheduleGroupLabel } from "../utils";
 import { SwapRequestForm } from "./SwapRequestForm";
-import { WeekGrid } from "./WeekGrid";
+import { formatSwapTargets, tutorialTargetKey } from "../swapRequestTypes";
+import { SwapComparisonDialog, SwapSchedule } from "./SwapComparisonDialog";
 import { formatDate } from "@/lib/dateTime";
 
 const path = "/schedules/me/swap-requests";
 async function load(token: string) {
   const [history, open, context] = await Promise.all([
-    apiRequest<WholeScheduleSwapRequest[]>(path, { token }),
-    apiRequest<WholeScheduleSwapRequest[]>(`${path}/open`, { token }),
+    apiRequest<TutorialSwapRequest[]>(path, { token }),
+    apiRequest<TutorialSwapRequest[]>(`${path}/open`, { token }),
     apiRequest<SwapRequestContext>(`${path}/context`, { token }).then(
       (data) => ({ data, error: "" }),
       (error) => ({
@@ -38,40 +43,62 @@ async function load(token: string) {
   ]);
   return { history, open, context };
 }
-const label = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
+const label = (status: string) =>
+  status === "DELETED"
+    ? "Deleted Request"
+    : status.charAt(0) + status.slice(1).toLowerCase();
 type View = "available" | "request" | "history";
 
-export function SwapRequestsPanel({
-  onChanged,
-  browse,
-}: {
-  onChanged?: () => void;
-  browse?: ReactNode;
-}) {
+export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
   const { token } = useAuth();
-  const { state, reload } = useApiResource(load);
-  const [selected, setSelected] = useState<number[]>([]);
+  const { state, reload, refresh, update } = useApiResource(load);
+  useScheduleUpdates(refresh);
+  const [selected, setSelected] = useState<TutorialTarget[]>([]);
   const [chosenView, setChosenView] = useState<View | null>(null);
-  const [reviewing, setReviewing] = useState<WholeScheduleSwapRequest | null>(
-    null,
-  );
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+
   async function act(suffix: string, body?: unknown) {
     if (!token || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     try {
-      await apiRequest(`${path}${suffix}`, { token, method: "POST", body });
+      const result = await apiRequest<{ current?: SwapSnapshot }>(
+        `${path}${suffix}`,
+        { token, method: "POST", body },
+      );
+      const ignored = suffix.endsWith("/ignore");
+      const completed = suffix.endsWith("/complete");
+      // Remove obsolete cards before the background recalculation returns.
+      if (ignored || completed)
+        update((data) => ({
+          ...data,
+          open: completed
+            ? []
+            : data.open.filter(
+                (request) => !suffix.startsWith(`/${request.id}/`),
+              ),
+          context:
+            completed && result.current && data.context.data
+              ? {
+                  data: { ...data.context.data, current: result.current },
+                  error: "",
+                }
+              : data.context,
+        }));
       setSelected([]);
       setReviewing(null);
-      setChosenView(suffix ? "history" : "request");
+      setChosenView(ignored || completed ? "available" : "request");
       toast.success(
-        suffix
-          ? "Swap completed. Your updated timetable is in My Schedule."
-          : "Swap request sent. You can track it under My request.",
+        ignored
+          ? "Request ignored. It stays available to other students."
+          : completed
+            ? "Tutorials exchanged. Your schedule and available swaps are up to date."
+            : "Swap request sent. Your tutorial stays the same until a swap is confirmed.",
       );
-      reload();
+      publishScheduleUpdate();
+      refresh();
       onChanged?.();
     } catch (error: unknown) {
       toast.error(
@@ -80,32 +107,37 @@ export function SwapRequestsPanel({
           : "Could not save the swap request.",
       );
       setReviewing(null);
-      reload();
+      refresh();
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
   }
   if (state.status === "loading")
-    return <IconLoader label="Loading swap requests" />;
+    return <IconLoader label="Loading tutorial swaps" />;
   if (state.status === "error")
     return (
       <SectionCard title="Swaps could not be loaded">
         <Alert>{state.message}</Alert>
-        <p role="alert">{state.message}</p>
-        <Button className="mt-4 self-start" onClick={reload}>
+        <Button className="mt-4 self-start" variant="outline" onClick={reload}>
           Try again
         </Button>
       </SectionCard>
     );
-  const { history, open, context } = state.data;
+  const { history, open: loadedOpen, context } = state.data;
   const active = history.find((request) => request.status === "OPEN");
   const past = history.filter((request) => request.status !== "OPEN");
   const c = context.data;
-  const view =
-    chosenView ?? (active ? "request" : open.length ? "available" : "request");
+  const open = loadedOpen.filter((request) =>
+    request.desiredTutorialAssignments?.some(
+      (target) =>
+        target.groupNumber === c?.current.groupNumber &&
+        target.tutorialNumber === c?.current.tutorialNumber,
+    ),
+  );
+  const view = chosenView ?? (active ? "request" : "available");
   const tabs: { id: View; title: string; count?: number }[] = [
-    { id: "available", title: "Available swaps", count: open.length },
+    { id: "available", title: "Available Swaps", count: open.length },
     { id: "request", title: "My request" },
     { id: "history", title: "History", count: past.length },
   ];
@@ -115,27 +147,22 @@ export function SwapRequestsPanel({
         <SectionCard className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm text-muted-foreground">
-              Your current schedule
+              Your confirmed assignment
             </p>
             <p className="font-heading text-2xl font-semibold">
-              {scheduleGroupLabel(c.current)}
+              Tutorial {c.current.tutorialNumber}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Group {c.current.groupNumber} · Your group and subjects stay the
+              same.
             </p>
           </div>
-          <div className="text-sm text-muted-foreground">
-            <p>Your registered courses stay the same in a swap.</p>
-            <p className="mt-1">Swap deadline: {formatDate(c.swapDeadline)}</p>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Swap deadline: {formatDate(c.swapDeadline)}
+          </p>
         </SectionCard>
       )}
-      {context.error && (
-        <div className="flex flex-col items-start gap-3">
-          <Alert>{context.error}</Alert>
-          <p className="text-sm text-muted-foreground">{context.error}</p>
-          <Button variant="outline" onClick={reload}>
-            Refresh requests
-          </Button>
-        </div>
-      )}
+      {context.error && <Alert>{context.error}</Alert>}
       <nav
         aria-label="Swap views"
         className="flex gap-1 overflow-x-auto border-b border-border"
@@ -160,74 +187,105 @@ export function SwapRequestsPanel({
           active={active}
           selected={selected}
           busy={busy}
-          browse={browse}
-          onSelect={(group, checked) =>
+          onSelect={(tutorial, checked) =>
             setSelected((old) =>
               checked
-                ? [...old, group]
-                : old.filter((value) => value !== group),
+                ? [...old, tutorial]
+                : old.filter(
+                    (value) =>
+                      tutorialTargetKey(value) !== tutorialTargetKey(tutorial),
+                  ),
             )
           }
-          onSubmit={() => void act("", { desiredGroups: selected })}
+          onSubmit={() =>
+            void act("", { desiredTutorialAssignments: selected })
+          }
           onWithdrawn={() => {
-            reload();
+            publishScheduleUpdate();
+            refresh();
             onChanged?.();
           }}
         />
       )}
       {view === "available" && (
-        <SectionCard title="Accept a swap that matches your courses">
+        <SectionCard title="Find your next tutorial">
           <p className="mb-5 text-sm text-muted-foreground">
-            These students want your group. Review the timetable, then confirm
-            to exchange your entire schedule immediately. You do not need to
-            submit your own request first.
+            These anonymous students are requesting your current tutorial
+            {c
+              ? ` (${c.current.tutorialNumber}) in Group ${c.current.groupNumber}`
+              : ""}{" "}
+            and have matching registered courses. Compare both schedules before
+            exchanging tutorial sessions. Lectures and labs stay yours.
           </p>
           {!open.length && (
             <ListEmptyState
               icon={ArrowLeftRight}
-              title="No matching swaps right now"
-              message="Send your own request and wait for another student to accept it."
+              title="No matching tutorial swaps right now"
+              message="Create a request for the tutorials you would accept. New matches appear here automatically."
               className="m-0"
             >
-              <Button onClick={() => setChosenView("request")}>
-                Choose desired groups
+              <Button
+                variant="secondary"
+                onClick={() => setChosenView("request")}
+              >
+                Choose tutorials
               </Button>
             </ListEmptyState>
           )}
-          <div className="flex flex-col gap-4">
-            {open.map((request) => (
-              <article
-                key={request.id}
-                className="rounded-xl border border-border p-4 sm:p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h3 className="font-semibold">
-                      Move to group {request.current.groupNumber}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      They want{" "}
-                      {request.desiredGroups
-                        .map((group) => `group ${group}`)
-                        .join(" or ")}
-                      . Your course list matches.
-                    </p>
-                  </div>
-                  <Button disabled={busy} onClick={() => setReviewing(request)}>
-                    Review swap
-                  </Button>
-                </div>
-                <details className="mt-4">
-                  <summary className="cursor-pointer text-sm font-semibold">
-                    Preview group {request.current.groupNumber} timetable
-                  </summary>
-                  <div className="mt-4">
-                    <WeekGrid schedule={request.current} />
-                  </div>
-                </details>
-              </article>
-            ))}
-          </div>
+          {open.length > 0 && (
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full min-w-[32rem] border-collapse text-left text-base">
+                <caption className="sr-only">
+                  Available tutorial swap requests
+                </caption>
+                <thead className="bg-muted/40 text-sm text-muted-foreground">
+                  <tr>
+                    {[
+                      "Request",
+                      "Group number",
+                      "Tutorial number",
+                      "Action",
+                    ].map((heading) => (
+                      <th
+                        key={heading}
+                        scope="col"
+                        className="px-5 py-3 font-semibold"
+                      >
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {open.map((request, index) => (
+                    <tr
+                      key={request.id}
+                      className="border-t border-border transition-colors hover:bg-muted/30"
+                    >
+                      <th scope="row" className="px-5 py-4 font-semibold">
+                        Request {index + 1}
+                      </th>
+                      <td className="px-5 py-4 tabular-nums">
+                        {request.current.groupNumber}
+                      </td>
+                      <td className="px-5 py-4 tabular-nums">
+                        {request.current.tutorialNumber}
+                      </td>
+                      <td className="px-5 py-4">
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => setReviewing(request.id)}
+                        >
+                          Compare &amp; Custom
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </SectionCard>
       )}
       {view === "history" && (
@@ -235,11 +293,11 @@ export function SwapRequestsPanel({
           {!past.length && (
             <ListEmptyState
               icon={History}
-              message="No completed, withdrawn, or expired requests yet. Your open request appears under My request."
+              message="No past requests yet. Completed and deleted requests will be kept here."
               className="m-0"
             />
           )}
-          <div className="flex flex-col gap-4">
+          <div className="space-y-4">
             {past.map((request) => (
               <article
                 key={request.id}
@@ -247,9 +305,12 @@ export function SwapRequestsPanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="font-semibold">
-                    {label(request.status)} · Group{" "}
-                    {request.current.groupNumber} · Desired:{" "}
-                    {request.desiredGroups.join(", ")}
+                    Tutorial{" "}
+                    {request.current.tutorialNumber ??
+                      request.current.tutorial ??
+                      "—"}{" "}
+                    · Requested:{" "}
+                    {formatSwapTargets(request) || "Previous group request"}
                   </h3>
                   <StatusPill
                     tone={request.status === "COMPLETED" ? "on" : "muted"}
@@ -257,19 +318,25 @@ export function SwapRequestsPanel({
                     {label(request.status)}
                   </StatusPill>
                 </div>
+                {request.invalidationReason && (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {request.invalidationReason}
+                  </p>
+                )}
                 <details className="mt-3">
                   <summary className="cursor-pointer text-sm font-semibold">
-                    View group schedules
+                    View saved schedules
                   </summary>
-                  <div className="mt-4">
-                    <WeekGrid schedule={request.current} />
+                  <div className="mt-4 space-y-5">
+                    <SwapSchedule
+                      title="Requested schedule"
+                      schedule={request.current}
+                    />
                     {request.counterpart && (
-                      <>
-                        <p className="mt-5 mb-3 font-semibold">
-                          Exchanged with group {request.counterpart.groupNumber}
-                        </p>
-                        <WeekGrid schedule={request.counterpart} />
-                      </>
+                      <SwapSchedule
+                        title="Exchanged tutorial"
+                        schedule={request.counterpart}
+                      />
                     )}
                   </div>
                 </details>
@@ -278,30 +345,18 @@ export function SwapRequestsPanel({
           </div>
         </SectionCard>
       )}
-      <ConfirmDialog
-        open={reviewing !== null}
-        onOpenChange={(next) => {
-          if (!inFlight.current && !next) setReviewing(null);
-        }}
-        title={`Swap group ${c?.current.groupNumber ?? "—"} for group ${reviewing?.current.groupNumber ?? "—"}?`}
-        description={
-          <>
-            You will receive the other student’s complete timetable, and they
-            will receive yours. All lectures, tutorials, and labs move together.
-            Your registered courses stay the same.
-            <br />
-            <br />
-            This exchanges schedules immediately.
-          </>
-        }
-        confirmVariant="default"
-        confirmLabel="Confirm swap"
-        cancelLabel="Keep my schedule"
-        isBusy={busy}
-        onConfirm={() => {
-          if (reviewing) void act(`/${reviewing.id}/complete`);
-        }}
-      />
+      {reviewing && (
+        <SwapComparisonDialog
+          key={reviewing}
+          requestId={reviewing}
+          busy={busy}
+          onClose={() => setReviewing(null)}
+          onIgnore={() => void act(`/${reviewing}/ignore`)}
+          onConfirm={(comparisonVersion) =>
+            void act(`/${reviewing}/complete`, { comparisonVersion })
+          }
+        />
+      )}
     </div>
   );
 }

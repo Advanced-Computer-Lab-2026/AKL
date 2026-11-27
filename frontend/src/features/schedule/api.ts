@@ -35,7 +35,7 @@ export function withdrawScheduleRequest(
   );
 }
 
-/** Req 34: the signed-in normal student's whole-schedule swap options. */
+/** Req 34: the signed-in normal student's tutorial previews. */
 export function fetchSwapOptions(token: string) {
   return apiRequest<SwapOptions>("/schedules/me/swap-options", { token });
 }

@@ -1,8 +1,9 @@
+import { formatSwapTargets } from "@/features/schedule/swapRequestTypes";
 import { fetchMyExtraHours, formatEgp } from "@/features/extra-hours";
 import {
   fetchMySchedule,
   type SlotChangeRequestList,
-  type WholeScheduleSwapRequest,
+  type TutorialSwapRequest,
 } from "@/features/schedule";
 import { fetchMyPreferences } from "@/features/scheduling-preferences";
 import { ApiError, apiRequest } from "@/lib/api";
@@ -37,10 +38,10 @@ export async function fetchNormalNeeds(token: string) {
   const [term, schedule, history, matches] = await Promise.all([
     fetchMyTerm(token),
     fetchScheduleIfAny(token),
-    apiRequest<WholeScheduleSwapRequest[]>("/schedules/me/swap-requests", {
+    apiRequest<TutorialSwapRequest[]>("/schedules/me/swap-requests", {
       token,
     }),
-    apiRequest<WholeScheduleSwapRequest[]>("/schedules/me/swap-requests/open", {
+    apiRequest<TutorialSwapRequest[]>("/schedules/me/swap-requests/open", {
       token,
     }),
   ]);
@@ -59,7 +60,7 @@ export async function fetchNormalNeeds(token: string) {
     items.push({
       id: `own-${request.id}`,
       title: "Your swap request is open",
-      detail: `Group ${request.current.groupNumber} to group ${request.desiredGroups.join(" or ")}`,
+      detail: `Group ${request.current.groupNumber} / Tutorial ${request.current.tutorialNumber} ? ${formatSwapTargets(request)}`,
       href: MY_SWITCH_GROUPS_PATH,
       deadline,
     });
@@ -67,7 +68,7 @@ export async function fetchNormalNeeds(token: string) {
   for (const request of matches) {
     items.push({
       id: `match-${request.id}`,
-      title: `Swap match: group ${request.current.groupNumber}`,
+      title: `Swap match: tutorial ${request.current.tutorialNumber}`,
       detail: "Matches your registered courses",
       href: MY_SWITCH_GROUPS_PATH,
       deadline,

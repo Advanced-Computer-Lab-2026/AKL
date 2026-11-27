@@ -8,8 +8,12 @@ module.exports = {
     targetTermId: objectId("Target term"),
   }),
   swap: z.strictObject({
-    desiredGroups: z.array(z.number().int().min(1)).min(1).max(100),
+    desiredTutorialAssignments: z.array(z.strictObject({
+      groupNumber: z.number().int().min(1),
+      tutorialNumber: z.number().int().min(1),
+    })).min(1).max(100),
   }),
+  swapComplete: z.strictObject({ comparisonVersion: z.string().regex(/^[a-f0-9]{64}$/) }),
   change: z.strictObject({
     courseId: objectId("Course"),
     componentType: z.enum(Object.values(SlotType)),

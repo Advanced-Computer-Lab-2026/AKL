@@ -198,7 +198,11 @@ beforeEach(async () => {
 });
 const post = (user, path, body) =>
   request(app).post(path).set(auth(user)).send(body);
-const createSwap = () => swaps.create(f.users.alice, [2, 3]);
+const createSwap = () => swaps.create(f.users.alice, [{groupNumber:2,tutorialNumber:2},{groupNumber:3,tutorialNumber:3}]);
+const confirmSwap = async (actor, requestId) => {
+  const preview = await swaps.compare(actor, requestId);
+  return swaps.complete(actor, requestId, preview.comparisonVersion);
+};
 const changeBody = () => ({
   courseId: String(f.course._id),
   componentType: "LECTURE",
@@ -381,42 +385,42 @@ describe("REQ 24 offering duplication", () => {
   });
 });
 
-describe("REQ 35-38 whole-schedule swaps", () => {
-  test("35 populates locked current data, accepts multiple groups, and allows one active request", async () => {
+describe("REQ 35-38 tutorial swaps", () => {
+  test("35 populates locked current data, accepts multiple tutorials, and allows one active request", async () => {
     const context = await request(app)
       .get(`${url}/context`)
       .set(auth(f.users.alice));
     expect(context.body.data.current.groupNumber).toBe(1);
     expect(context.body.data.current.week.MONDAY).toHaveLength(6);
-    expect(context.body.data.eligibleGroups).toEqual([2, 3]);
-    const r = await post(f.users.alice, url, { desiredGroups: [2, 3] });
+    expect(context.body.data.eligibleTutorials).toEqual([2, 3]);
+    const r = await post(f.users.alice, url, { desiredTutorialAssignments: [{groupNumber:2,tutorialNumber:2},{groupNumber:3,tutorialNumber:3}] });
     expect(r.status).toBe(201);
     expect(r.body.data.current.groupNumber).toBe(1);
-    expect(r.body.data.desiredGroups).toEqual([2, 3]);
+    expect(r.body.data.desiredTutorials).toEqual([2, 3]);
     expect(
-      (await post(f.users.alice, url, { desiredGroups: [2] })).status,
+      (await post(f.users.alice, url, { desiredTutorialAssignments: [{groupNumber:2,tutorialNumber:2}] })).status,
     ).toBe(409);
     expect(
       (
         await post(f.users.bob, url, {
-          desiredGroups: [1],
+          desiredTutorialAssignments: [{groupNumber:1,tutorialNumber:1}],
           current: { groupNumber: 99 },
         })
       ).status,
     ).toBe(400);
   });
-  test("35 rejects wrong roles/types, empty or ineligible groups, missing and unprocessed schedules, and deadlines", async () => {
+  test("35 rejects wrong roles/types, empty or ineligible tutorials, missing and unprocessed schedules, and deadlines", async () => {
     expect(
-      (await post(f.users.admin, url, { desiredGroups: [2] })).status,
+      (await post(f.users.admin, url, { desiredTutorialAssignments: [{groupNumber:2,tutorialNumber:2}] })).status,
     ).toBe(403);
     expect(
-      (await post(f.users.advising, url, { desiredGroups: [2] })).status,
+      (await post(f.users.advising, url, { desiredTutorialAssignments: [{groupNumber:2,tutorialNumber:2}] })).status,
     ).toBe(403);
-    expect((await post(f.users.alice, url, { desiredGroups: [] })).status).toBe(
+    expect((await post(f.users.alice, url, { desiredTutorialAssignments: [] })).status).toBe(
       400,
     );
     expect(
-      (await post(f.users.alice, url, { desiredGroups: [1, 99] })).status,
+      (await post(f.users.alice, url, { desiredTutorialAssignments: [{groupNumber:1,tutorialNumber:1},{groupNumber:99,tutorialNumber:99}] })).status,
     ).toBe(400);
     await M.Schedule.updateOne(
       { _id: f.schedules.alice._id },
@@ -433,12 +437,12 @@ describe("REQ 35-38 whole-schedule swaps", () => {
       { _id: f.term._id },
       { $set: { swapDeadline: new Date(Date.now() - 1) } },
     );
-    expect((await post(f.users.bob, url, { desiredGroups: [1] })).status).toBe(
+    expect((await post(f.users.bob, url, { desiredTutorialAssignments: [{groupNumber:1,tutorialNumber:1}] })).status).toBe(
       409,
     );
   });
-  test("36 shows complete anonymous eligible requests, hides wrong groups, subjects, term, unprocessed schedules", async () => {
-    await swaps.create(f.users.alice, [2]);
+  test("36 shows complete anonymous eligible requests, hides wrong tutorials, subjects, term, unprocessed schedules", async () => {
+    await swaps.create(f.users.alice, [{groupNumber:2,tutorialNumber:2}]);
     const r = await request(app).get(`${url}/open`).set(auth(f.users.bob));
     expect(r.body.data).toHaveLength(1);
     expect(r.body.data[0].current.week.MONDAY).toHaveLength(6);
@@ -453,12 +457,12 @@ describe("REQ 35-38 whole-schedule swaps", () => {
     expect(await swaps.listOpen(f.users.alice)).toEqual([]);
     await M.Schedule.updateOne(
       { _id: f.schedules.bob._id },
-      { $set: { groupNumber: 3 } },
+      { $set: { tutorialNumber: 3 } },
     );
     expect(await swaps.listOpen(f.users.bob)).toEqual([]);
     await M.Schedule.updateOne(
       { _id: f.schedules.bob._id },
-      { $set: { groupNumber: 2, workflowStatus: "DRAFT" } },
+      { $set: { tutorialNumber: 2, workflowStatus: "DRAFT" } },
     );
     expect(await swaps.listOpen(f.users.bob)).toEqual([]);
     await M.Schedule.updateOne(
@@ -472,7 +476,7 @@ describe("REQ 35-38 whole-schedule swaps", () => {
     );
     expect(await swaps.listOpen(f.users.bob)).toEqual([]);
   });
-  test("37 exchanges all six slots atomically, preserves registrations and counts, only one concurrent completion wins", async () => {
+  test("37 exchanges tutorial slots atomically, preserves registrations and counts, only one concurrent completion wins", async () => {
     const r = await createSwap();
     const registrations = await M.CourseEnrollment.find().lean();
     const seats = (await M.SlotGroup.find().sort({ _id: 1 })).map((s) => [
@@ -480,8 +484,8 @@ describe("REQ 35-38 whole-schedule swaps", () => {
       s.assignedCount,
     ]);
     const results = await Promise.allSettled([
-      swaps.complete(f.users.bob, r.id),
-      swaps.complete(f.users.carol, r.id),
+      confirmSwap(f.users.bob, r.id),
+      confirmSwap(f.users.carol, r.id),
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
@@ -489,11 +493,13 @@ describe("REQ 35-38 whole-schedule swaps", () => {
       loser = winner === "bob" ? "carol" : "bob";
     const alice = await M.Schedule.findById(f.schedules.alice._id),
       other = await M.Schedule.findById(f.schedules[winner]._id);
-    expect(alice.groupNumber).toBe(2);
-    expect(other.groupNumber).toBe(1);
-    for (const [field] of SLOT_FIELDS) {
-      expect(String(alice.entries[0][field])).toBe(String(f.entries[2][field]));
-      expect(String(other.entries[0][field])).toBe(String(f.entries[1][field]));
+    expect(alice.groupNumber).toBe(1);
+    expect(other.groupNumber).toBe(2);
+    expect(alice.tutorialNumber).toBe(2);
+    expect(other.tutorialNumber).toBe(1);
+    for (const [field, type] of SLOT_FIELDS) {
+      expect(String(alice.entries[0][field])).toBe(String(f.entries[type === "TUTORIAL" ? 2 : 1][field]));
+      expect(String(other.entries[0][field])).toBe(String(f.entries[type === "TUTORIAL" ? 1 : 2][field]));
     }
     expect(
       (await M.Schedule.findById(f.schedules[loser]._id)).groupNumber,
@@ -506,7 +512,7 @@ describe("REQ 35-38 whole-schedule swaps", () => {
       ]),
     ).toEqual(seats);
     expect((await swaps.history(f.users[winner]))[0].status).toBe("COMPLETED");
-    await expect(swaps.complete(f.users[loser], r.id)).rejects.toMatchObject({
+    await expect(confirmSwap(f.users[loser], r.id)).rejects.toMatchObject({
       code: "SWAP_INELIGIBLE",
     });
   });
@@ -522,7 +528,7 @@ describe("REQ 35-38 whole-schedule swaps", () => {
       { $set: { "entries.0.course": duplicate._id } },
     );
     const r = await createSwap();
-    await swaps.complete(f.users.bob, r.id);
+    await confirmSwap(f.users.bob, r.id);
     expect(
       String(
         (await M.Schedule.findById(f.schedules.bob._id)).entries[0].course,
@@ -539,7 +545,7 @@ describe("REQ 35-38 whole-schedule swaps", () => {
     const spy = jest
       .spyOn(M.ScheduleSwapRequest.prototype, "save")
       .mockRejectedValueOnce(new Error("injected failure"));
-    await expect(swaps.complete(f.users.bob, r.id)).rejects.toThrow(
+    await expect(confirmSwap(f.users.bob, r.id)).rejects.toThrow(
       "injected failure",
     );
     spy.mockRestore();
@@ -571,7 +577,7 @@ describe("REQ 35-38 whole-schedule swaps", () => {
     if (reason === "desired")
       await M.Schedule.updateOne(
         { _id: f.schedules.bob._id },
-        { $set: { groupNumber: 99 } },
+        { $set: { tutorialNumber: 99 } },
       );
     if (reason === "subjects") {
       const c = await M.Course.create({
@@ -605,17 +611,17 @@ describe("REQ 35-38 whole-schedule swaps", () => {
         { _id: f.schedules.alice._id },
         { $set: { template: f.templates[3]._id } },
       );
-    await expect(swaps.complete(f.users.bob, r.id)).rejects.toBeInstanceOf(
+    await expect(confirmSwap(f.users.bob, r.id)).rejects.toBeInstanceOf(
       Error,
     );
     expect((await M.Schedule.findById(f.schedules.alice._id)).groupNumber).toBe(
       1,
     );
     expect((await M.Schedule.findById(f.schedules.bob._id)).groupNumber).toBe(
-      reason === "desired" ? 99 : 2,
+      2,
     );
   });
-  test("38 shows own Open, Withdrawn, Expired and Completed histories with both group details", async () => {
+  test("38 shows own Open, Withdrawn, Expired and Completed histories with both tutorial details", async () => {
     const first = await createSwap();
     expect((await swaps.history(f.users.alice))[0].status).toBe("OPEN");
     await expect(swaps.withdraw(f.users.bob, first.id)).rejects.toMatchObject({
@@ -628,13 +634,13 @@ describe("REQ 35-38 whole-schedule swaps", () => {
       { $set: { swapDeadline: new Date(Date.now() - 1) } },
     );
     let h = await swaps.history(f.users.alice);
-    expect(h.map((r) => r.status).sort()).toEqual(["EXPIRED", "WITHDRAWN"]);
+    expect(h.map((r) => r.status).sort()).toEqual(["DELETED", "EXPIRED"]);
     await M.AcademicTerm.updateOne(
       { _id: f.term._id },
       { $set: { swapDeadline: new Date(Date.now() + 86400000) } },
     );
     const next = await createSwap();
-    await swaps.complete(f.users.bob, next.id);
+    await confirmSwap(f.users.bob, next.id);
     h = await swaps.history(f.users.alice);
     expect(h.find((r) => r.status === "COMPLETED")).toMatchObject({
       current: { groupNumber: 1 },
@@ -651,9 +657,9 @@ describe("REQ 39 withdraw my own open swap request", () => {
     const seats = await M.SlotGroup.find().sort({ _id: 1 }).lean();
     const response = await post(f.users.alice, `${url}/${r.id}/withdraw`, {});
     expect(response.status).toBe(200);
-    expect(response.body.data.status).toBe("WITHDRAWN");
+    expect(response.body.data.status).toBe("DELETED");
     expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(
-      "WITHDRAWN",
+      "DELETED",
     );
     const after = await M.Schedule.findById(before._id).lean();
     expect(after.workflowStatus).toBe("SWAP_WITHDRAWN");
@@ -666,7 +672,7 @@ describe("REQ 39 withdraw my own open swap request", () => {
     ).toEqual(seats.map((s) => s.assignedCount));
   });
 
-  for (const status of ["COMPLETED", "WITHDRAWN", "EXPIRED"]) {
+  for (const status of ["COMPLETED", "DELETED", "EXPIRED"]) {
     test(`rejects withdrawal of a ${status} swap`, async () => {
       const r = await createSwap();
       await M.ScheduleSwapRequest.updateOne(
@@ -731,7 +737,7 @@ describe("REQ 39 withdraw my own open swap request", () => {
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(
-      "WITHDRAWN",
+      "DELETED",
     );
   });
 });
@@ -1255,8 +1261,8 @@ test("35 supports another eligible tutorial within the current group", async () 
     publicationStatus: "PUBLISHED",
     entries: [f.entries[3]],
   });
-  expect((await swaps.context(f.users.alice)).eligibleGroups).toContain(1);
-  expect((await swaps.create(f.users.alice, [1])).desiredGroups).toEqual([1]);
+  expect((await swaps.context(f.users.alice)).eligibleTutorials).toContain(99);
+  expect((await swaps.create(f.users.alice, [{groupNumber:1,tutorialNumber:99}])).desiredTutorials).toEqual([99]);
 });
 test("36 requires an exact course-code set, with neither extra nor missing subjects", async () => {
   await createSwap();
@@ -1286,7 +1292,7 @@ test("36 requires an exact course-code set, with neither extra nor missing subje
   );
   expect(await swaps.listOpen(f.users.bob)).toEqual([]);
 });
-test("35-37 retain Friday slots in the complete schedule and exchange them", async () => {
+test("35-37 retain Friday lectures in their original schedules", async () => {
   await M.SlotGroup.updateOne(
     { _id: f.entries[1].lectureSlot2 },
     { $set: { day: "FRIDAY" } },
@@ -1298,15 +1304,15 @@ test("35-37 retain Friday slots in the complete schedule and exchange them", asy
   expect(
     (await swaps.listOpen(f.users.bob))[0].current.week.FRIDAY,
   ).toHaveLength(1);
-  const completed = await swaps.complete(f.users.bob, r.id);
-  expect(completed.current.week.FRIDAY).toHaveLength(1);
+  const completed = await confirmSwap(f.users.bob, r.id);
+  expect(completed.current.week.FRIDAY).toBeUndefined();
 });
-test("37 completing a request withdraws the completer's stale open request", async () => {
-  const own = await swaps.create(f.users.bob, [1]),
+test("37 completing a request invalidates the completer's stale open request", async () => {
+  const own = await swaps.create(f.users.bob, [{groupNumber:1,tutorialNumber:1}]),
     other = await createSwap();
-  await swaps.complete(f.users.bob, other.id);
+  await confirmSwap(f.users.bob, other.id);
   expect((await M.ScheduleSwapRequest.findById(own.id)).status).toBe(
-    "WITHDRAWN",
+    "DELETED",
   );
   expect((await M.Schedule.findById(f.schedules.bob._id)).workflowStatus).toBe(
     "SWAP_COMPLETED",
