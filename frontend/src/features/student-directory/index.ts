@@ -6,6 +6,7 @@ export { useDirectoryStudents } from "./hooks/useDirectoryStudents";
 export {
   fetchDirectoryStudent,
   fetchDirectoryStudents,
+  sendStudentProbationWarningEmail,
   setDirectoryStudentAccountStatus,
   type DirectoryStudent,
 } from "./api";

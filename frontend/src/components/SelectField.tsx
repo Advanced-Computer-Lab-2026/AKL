@@ -25,6 +25,11 @@ export function SelectField({
         className={cn("text-sm font-semibold", isLabelHidden && "sr-only")}
       >
         {label}
+        {selectProps.required && (
+          <span aria-hidden="true" className="ml-0.5 text-destructive">
+            *
+          </span>
+        )}
       </label>
       <Select id={id} className={className} {...selectProps}>
         {children}

@@ -78,3 +78,29 @@ export function setDirectoryStudentAccountStatus(
     { method: "PATCH", body: { isActive }, token },
   );
 }
+
+export interface ProbationWarningRunResult {
+  termId: string;
+  evaluatedCount: number;
+  warningsSentCount: number;
+  warnedStudents: Array<{
+    id: string;
+    studentId: string;
+    email: string;
+    consecutiveProbationSemesters: number;
+  }>;
+}
+
+export function sendStudentProbationWarningEmail(
+  token: string,
+  studentId: string,
+) {
+  return apiRequest<ProbationWarningRunResult>(
+    "/students/probation-warnings/run",
+    {
+      method: "POST",
+      body: { studentId, force: true },
+      token,
+    },
+  );
+}

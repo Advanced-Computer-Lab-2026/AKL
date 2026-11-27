@@ -11,6 +11,8 @@ interface CheckboxGroupFieldProps<V extends string> {
   selected: readonly V[];
   onChange: (selected: V[]) => void;
   error?: string;
+  /** Marks the group as mandatory with a star after the legend. */
+  required?: boolean;
 }
 
 /** A labelled group of checkboxes for picking several values. */
@@ -21,6 +23,7 @@ export function CheckboxGroupField<V extends string>({
   selected,
   onChange,
   error,
+  required,
 }: CheckboxGroupFieldProps<V>) {
   const errorId = `${id}-error`;
 
@@ -39,7 +42,14 @@ export function CheckboxGroupField<V extends string>({
       aria-describedby={error ? errorId : undefined}
       className="flex flex-col gap-1.5"
     >
-      <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
+      <legend className="mb-1.5 text-sm font-semibold">
+        {legend}
+        {required && (
+          <span aria-hidden="true" className="ml-0.5 text-destructive">
+            *
+          </span>
+        )}
+      </legend>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {options.map((option) => (
           <label

@@ -30,6 +30,11 @@ export function TextField({
         className={cn("text-sm font-semibold", hideLabel && "sr-only")}
       >
         {label}
+        {inputProps.required && (
+          <span aria-hidden="true" className="ml-0.5 text-destructive">
+            *
+          </span>
+        )}
       </label>
       <div className="relative">
         <input

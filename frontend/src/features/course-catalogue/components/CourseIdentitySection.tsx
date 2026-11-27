@@ -39,6 +39,7 @@ export function CourseIdentitySection({
         <TextField
           id="course-code"
           label="Code"
+          required
           placeholder="CSEN 301"
           autoComplete="off"
           value={values.code}
@@ -48,6 +49,7 @@ export function CourseIdentitySection({
         <TextField
           id="course-name"
           label="Name"
+          required
           autoComplete="off"
           value={values.name}
           error={errorFor("name")}
@@ -80,6 +82,7 @@ export function CourseIdentitySection({
         <SelectField
           id="course-type"
           label="Type"
+          required
           value={values.courseType}
           onChange={(event) =>
             onChange("courseType", event.target.value as CourseType)
@@ -94,6 +97,7 @@ export function CourseIdentitySection({
         <SelectField
           id="course-faculty"
           label="Faculty"
+          required
           value={values.faculty}
           onChange={(event) =>
             onChange("faculty", event.target.value as Faculty)
@@ -108,6 +112,7 @@ export function CourseIdentitySection({
         <SelectField
           id="course-semester"
           label="Recommended semester"
+          required
           value={values.recommendedSemester}
           onChange={(event) =>
             onChange("recommendedSemester", event.target.value)
@@ -124,6 +129,7 @@ export function CourseIdentitySection({
         <CheckboxGroupField
           id="course-majors"
           legend="Majors"
+          required
           options={MAJOR_OPTIONS}
           selected={values.majors}
           error={errorFor("majors")}
@@ -132,6 +138,7 @@ export function CourseIdentitySection({
         <CheckboxGroupField
           id="course-seasons"
           legend="Offered in"
+          required
           options={SEASON_OPTIONS}
           selected={values.offeringSeasons}
           error={errorFor("offeringSeasons")}

@@ -12,6 +12,7 @@ import {
   AcademicProfileSection,
   fetchDirectoryStudent,
   SchedulingWorkflowSection,
+  sendStudentProbationWarningEmail,
   setDirectoryStudentAccountStatus,
   type DirectoryStudent,
 } from "@/features/student-directory";
@@ -35,6 +36,62 @@ export function StudentDetailsPage() {
   const [isConfirmingAccountStatus, setIsConfirmingAccountStatus] =
     React.useState(false);
   const [accountStatusError, setAccountStatusError] = React.useState("");
+  const [isSendingProbationEmail, setIsSendingProbationEmail] =
+    React.useState(false);
+  const [probationEmailFeedback, setProbationEmailFeedback] = React.useState<{
+    variant: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const sendProbationWarning = async () => {
+    if (state.status !== "ready" || !token || user?.role !== "ADMINISTRATOR") {
+      return;
+    }
+
+    setIsSendingProbationEmail(true);
+    setProbationEmailFeedback(null);
+    try {
+      const result = await sendStudentProbationWarningEmail(
+        token,
+        state.student.studentProfile.studentId,
+      );
+      if (result.warningsSentCount > 0) {
+        const updatedCount =
+          result.warnedStudents[0]?.consecutiveProbationSemesters;
+        if (updatedCount !== undefined) {
+          setState({
+            status: "ready",
+            student: {
+              ...state.student,
+              studentProfile: {
+                ...state.student.studentProfile,
+                consecutiveProbationSemesters: updatedCount,
+              },
+            },
+          });
+        }
+        setProbationEmailFeedback({
+          variant: "success",
+          message: `Probation warning email sent to ${state.student.email}.`,
+        });
+      } else {
+        setProbationEmailFeedback({
+          variant: "error",
+          message: "No probation warning email was sent for this student.",
+        });
+      }
+    } catch (error: unknown) {
+      setProbationEmailFeedback({
+        variant: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Couldn't send the probation warning email. Please try again.",
+      });
+    } finally {
+      setIsSendingProbationEmail(false);
+    }
+  };
 
   const updateAccountStatus = async () => {
     if (state.status !== "ready" || !token || user?.role !== "ADMINISTRATOR") {
@@ -94,6 +151,13 @@ export function StudentDetailsPage() {
   const isAdvising =
     state.status === "ready" &&
     state.student.studentProfile.studentType === "ADVISING";
+  const canSendProbationWarning =
+    isAdministrator &&
+    state.status === "ready" &&
+    state.student.isActive &&
+    state.student.studentProfile.studentType === "ADVISING" &&
+    state.student.studentProfile.academicStanding === "PROBATION" &&
+    (state.student.studentProfile.consecutiveProbationSemesters ?? 0) >= 2;
 
   return (
     <div className="flex flex-col gap-6">
@@ -136,21 +200,41 @@ export function StudentDetailsPage() {
 
               {isAdministrator && (
                 <SectionCard title="Account actions">
-                  <div className="flex justify-start">
-                    <Button
-                      variant={
-                        state.student.isActive ? "destructive" : "outline"
-                      }
-                      disabled={isUpdatingAccountStatus}
-                      onClick={() => {
-                        setAccountStatusError("");
-                        setIsConfirmingAccountStatus(true);
-                      }}
-                    >
-                      {state.student.isActive
-                        ? "Deactivate account"
-                        : "Activate account"}
-                    </Button>
+                  <div className="flex flex-col items-start gap-3">
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant={
+                          state.student.isActive ? "destructive" : "outline"
+                        }
+                        disabled={isUpdatingAccountStatus}
+                        onClick={() => {
+                          setAccountStatusError("");
+                          setIsConfirmingAccountStatus(true);
+                        }}
+                      >
+                        {state.student.isActive
+                          ? "Deactivate account"
+                          : "Activate account"}
+                      </Button>
+
+                      {canSendProbationWarning && (
+                        <Button
+                          variant="outline"
+                          disabled={isSendingProbationEmail}
+                          onClick={() => void sendProbationWarning()}
+                        >
+                          {isSendingProbationEmail
+                            ? "Sending probation email…"
+                            : "Send probation warning email"}
+                        </Button>
+                      )}
+                    </div>
+
+                    {probationEmailFeedback && (
+                      <Alert variant={probationEmailFeedback.variant}>
+                        {probationEmailFeedback.message}
+                      </Alert>
+                    )}
                   </div>
                 </SectionCard>
               )}
