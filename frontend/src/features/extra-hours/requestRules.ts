@@ -49,14 +49,11 @@ export const limitExplanation = (
       : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`;
 
 /**
- * Why nothing can be requested for this student, or null when something can:
- * the draft isn't over the allowance, and every course that could be added
- * would pass the limit. `eligibleOfferings` null counts every offering.
+ * Why nothing can be requested for this student, or null when something can.
+ * Extra hours are requested only for courses already in the draft, so there is
+ * something to request only when the draft is over the allowance.
  */
-export function nothingToRequest(
-  options: Options,
-  eligibleOfferings: ReadonlySet<string> | null,
-) {
+export function nothingToRequest(options: Options) {
   const drafted = new Set(
     options.schedule?.entries.map((entry) => entry.offering) ?? [],
   );
@@ -64,24 +61,8 @@ export function nothingToRequest(
     .filter(({ _id }) => drafted.has(_id))
     .reduce((sum, offering) => sum + courseHours(offering), 0);
   const allowance = options.allowance.standard;
-  const limit = hourLimit(
-    allowance,
-    isGraduatingWithinYear(options.assessment?.expectedGraduationDate),
-  );
   if (draft > allowance) return null;
-  const canAdd = options.offerings.some(
-    (offering) =>
-      !drafted.has(offering._id) &&
-      (!eligibleOfferings || eligibleOfferings.has(offering._id)) &&
-      draft + courseHours(offering) <= limit,
-  );
-  if (canAdd) return null;
-  const left = limit - draft;
-  return `${options.student.fullName} can't be given extra hours. The draft is ${draft} h, within the ${allowance} h allowance, and the most allowed is ${limit} h in total. ${
-    left > 0
-      ? `Every course that could be added is longer than the ${left} h left.`
-      : "No hours are left to add a course."
-  }`;
+  return `${options.student.fullName}'s draft is ${draft} h, within the ${allowance} h allowance, so there are no extra hours to request. Add the courses to the draft first, then request extra hours for them.`;
 }
 
 /** 240000 -> "EGP 2,400.00", the wallet's format. */

@@ -17,28 +17,25 @@ import { ExtraHoursRequestSummary } from "./ExtraHoursRequestSummary";
 interface ExtraHoursRequestFormProps {
   studentId: string;
   options: Options;
-  /** Offerings the student may take; null lists every offering. */
-  eligibleOfferings: ReadonlySet<string> | null;
   /** Codes of courses the student failed or did not attend. */
   repeatedCodes: ReadonlySet<string>;
   onSubmitted: (request: HoursRequest) => void;
 }
 
 /**
- * #83: an advisor picks the courses that need extra hours; the form shows the
- * hours against the allowance and limit, and the cost, before submitting.
+ * #83: an advisor picks the draft course to charge the extra hours to; the
+ * form shows the hours against the allowance and limit, and the cost, before
+ * submitting.
  */
 export function ExtraHoursRequestForm({
   studentId,
   options,
-  eligibleOfferings,
   repeatedCodes,
   onSubmitted,
 }: ExtraHoursRequestFormProps) {
   const request = useExtraHoursRequest({
     studentId,
     options,
-    eligibleOfferings,
     repeatedCodes,
     onSubmitted,
   });
@@ -46,44 +43,21 @@ export function ExtraHoursRequestForm({
 
   // The Request extra hours button already says this in a toast; this is for
   // the page opened from a link.
-  const nothing = nothingToRequest(options, eligibleOfferings);
+  const nothing = nothingToRequest(options);
   if (nothing) return <Alert variant="info">{nothing}</Alert>;
-
-  const list = {
-    courses: request.courses,
-    selected: request.selected,
-    isDisabled: request.isSaving,
-    overAllowance: request.overAllowance,
-    draftPicked: request.draftPicked,
-    draftLeft: request.draftLeft,
-    draftMax: request.draftMax,
-    room: request.room,
-    fits: request.fits,
-    onToggle: request.toggle,
-  };
-  const hasDraftPart = request.overAllowance > 0;
-  const selectedCount = (
-    <span className="text-sm text-muted-foreground">
-      {request.chosen.length} selected
-    </span>
-  );
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="flex min-w-0 flex-col gap-6">
-        {/* The draft's courses only count when it's over the allowance. */}
-        {hasDraftPart && (
-          <SectionCard title="Courses" aside={selectedCount}>
-            <ExtraHoursCourseList part="draft" {...list} />
-          </SectionCard>
-        )}
-        <SectionCard
-          title="Add a course"
-          aside={hasDraftPart ? undefined : selectedCount}
-        >
-          <ExtraHoursCourseList part="add" {...list} />
-        </SectionCard>
-      </div>
+      {/* Only the draft's own courses: nothingToRequest above means it is over the allowance. */}
+      <SectionCard title="Courses" className="min-w-0">
+        <ExtraHoursCourseList
+          courses={request.courses}
+          selectedId={request.selectedId}
+          isDisabled={request.isSaving}
+          overAllowance={request.overAllowance}
+          onToggle={request.toggle}
+        />
+      </SectionCard>
       <SectionCard
         title={
           <span className="inline-flex items-center gap-2">

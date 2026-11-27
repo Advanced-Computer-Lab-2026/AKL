@@ -1,4 +1,3 @@
-import { HoursBar } from "@/components/HoursBar";
 import { TextAreaField } from "@/components/TextAreaField";
 import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
@@ -48,15 +47,26 @@ export function ExtraHoursRequestSummary({
         onSubmit();
       }}
     >
-      {/* The schedule's hours with this request, as on the graduation plan. */}
-      <HoursBar
-        hours={hours.total}
-        max={hours.limit}
-        allowed={hours.allowance}
-        label={`${hours.total} of ${hours.limit} h max`}
-        detail={`${hours.allowance} h allowance · ${hours.draft} h in the draft now`}
-        overMessage={`Over the ${hours.limit}-hour limit. Choose fewer courses.`}
-      />
+      {/* The schedule's hours with this request, as text only. */}
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+        <span
+          className={cn(
+            "font-semibold tabular-nums",
+            hours.total > hours.limit && "text-destructive",
+          )}
+        >
+          {hours.total} of {hours.limit} h max
+        </span>
+        <span className="text-muted-foreground">
+          {hours.allowance} h allowance · {hours.draft} h in the draft now
+        </span>
+        {hours.total > hours.limit && (
+          <span className="w-full text-destructive">
+            Over the {hours.limit}-hour limit. Remove courses from the draft
+            first.
+          </span>
+        )}
+      </p>
 
       <section aria-label="Cost" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">
@@ -64,17 +74,18 @@ export function ExtraHoursRequestSummary({
         </h3>
         {chosen.length > 0 && (
           <ul className="flex flex-col gap-1 text-sm">
-            {chosen.map(({ offering, hours: courseHours, rateCents }) => (
+            {/* Only the hours over the allowance are paid for, at the chosen course's rate. */}
+            {chosen.map(({ offering, rateCents }) => (
               <li key={offering._id} className="flex justify-between gap-3">
                 <span>
                   {offering.course.code}
                   <span className="text-muted-foreground">
                     {" "}
-                    · {courseHours} h × {formatEgp(rateCents)}
+                    · {hours.requested} h × {formatEgp(rateCents)}
                   </span>
                 </span>
                 <span className="tabular-nums">
-                  {formatEgp(courseHours * rateCents)}
+                  {formatEgp(hours.requested * rateCents)}
                 </span>
               </li>
             ))}

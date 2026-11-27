@@ -628,7 +628,10 @@ const quote = async (student, term, schedule, entries, session) => {
       .map((e) => String(e.course)),
   );
   const additions = checked.courses.filter((c) => requested.has(String(c._id)));
-  if (!additions.length) fail("Choose at least one additional course.");
+  if (!additions.length) fail("Choose the course to charge the extra hours to.");
+  // Only the hours over the allowance are paid for, at the rate of one course the advisor picks.
+  if (additions.length > 1)
+    fail("Choose one course to charge the extra hours to.");
   const maximum =
     graduatingWithinYear || withProject ? 34 : Math.min(34, standard + 3);
   if (checked.totalHours <= standard)
@@ -645,23 +648,33 @@ const quote = async (student, term, schedule, entries, session) => {
     const [issue] = bachelorCourseIssues(checked.courses);
     if (issue) fail(issue.message, issue.code);
   }
-  const items = additions.map((c) => {
-    const repeated = checked.enrollments.some(
+  // The extra hours are the schedule's total minus the allowance, whatever the chosen course's length.
+  const extraHours = checked.totalHours - standard;
+  const isRepeated = (c) =>
+    checked.enrollments.some(
       (e) =>
         String(e.course) === String(c._id) &&
         [E.EnrollmentStatus.FAILED, E.EnrollmentStatus.UNATTENDED].includes(
           e.status,
         ),
     );
+  // While the schedule holds a repeated course, the extra hours are charged to a repeated one.
+  if (checked.courses.some(isRepeated) && !additions.every(isRepeated))
+    fail(
+      "The schedule has a repeated course, so charge the extra hours to a repeated course.",
+      "REPEATED_COURSE_REQUIRED",
+    );
+  const items = additions.map((c) => {
+    const repeated = isRepeated(c);
     const rateCents = repeated ? 100000 : 80000;
     return {
       course: c._id,
       code: c.code,
       name: c.name,
-      hours: hours(c),
+      hours: extraHours,
       repeated,
       rateCents,
-      amountCents: Math.round(hours(c) * rateCents),
+      amountCents: Math.round(extraHours * rateCents),
     };
   });
   return {
