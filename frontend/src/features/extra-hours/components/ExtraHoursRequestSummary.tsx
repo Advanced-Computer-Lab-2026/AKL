@@ -3,7 +3,7 @@ import { Tooltip } from "@/components/Tooltip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import type { RequestCourse } from "../hooks/useExtraHoursRequest";
+import type { ChargedCourse } from "../hooks/useExtraHoursRequest";
 import { formatEgp } from "../requestRules";
 
 /** The server's limit for the note. */
@@ -18,7 +18,7 @@ interface ExtraHoursRequestSummaryProps {
     total: number;
     requested: number;
   };
-  chosen: RequestCourse[];
+  chosen: ChargedCourse[];
   amountCents: number;
   note: string;
   onNoteChange: (note: string) => void;
@@ -74,18 +74,18 @@ export function ExtraHoursRequestSummary({
         </h3>
         {chosen.length > 0 && (
           <ul className="flex flex-col gap-1 text-sm">
-            {/* Only the hours over the allowance are paid for, at the chosen course's rate. */}
-            {chosen.map(({ offering, rateCents }) => (
+            {/* Each course's charged hours at its rate: the hours over the allowance, or in the bachelor term its own hours. */}
+            {chosen.map(({ offering, rateCents, chargedHours }) => (
               <li key={offering._id} className="flex justify-between gap-3">
                 <span>
                   {offering.course.code}
                   <span className="text-muted-foreground">
                     {" "}
-                    · {hours.requested} h × {formatEgp(rateCents)}
+                    · {chargedHours} h × {formatEgp(rateCents)}
                   </span>
                 </span>
                 <span className="tabular-nums">
-                  {formatEgp(hours.requested * rateCents)}
+                  {formatEgp(chargedHours * rateCents)}
                 </span>
               </li>
             ))}

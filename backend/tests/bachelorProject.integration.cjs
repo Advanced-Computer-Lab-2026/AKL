@@ -402,6 +402,15 @@ test("extra-hours requests with a project: no +3 cap, the same course mix, and t
   await rejects(quote("core1", "core2", "core3"), "BACHELOR_TOO_MANY_CORE");
   await rejects(quote("seminar", "pm", "german"), "BACHELOR_TOO_MANY_HUMANITIES");
 
+  // Req 64: every course is extra hours, so a request leaving out a drafted course is refused,
+  // and one covering them all charges each course for its own hours.
+  const drafted = { ...(await scheduleOf(f.eligible)).toObject(), entries: [f.open.core1.entry] };
+  const eligible = await M.User.findById(id);
+  await rejects(R.quote(eligible, f.term, drafted, [f.open.seminar.entry]), "ALL_COURSES_REQUIRED");
+  const both = await R.quote(eligible, f.term, drafted, [f.open.core1.entry, f.open.seminar.entry]);
+  expect(both.items.map((i) => i.hours).reduce((a, b) => a + b, 0)).toBe(8);
+  expect(both).toMatchObject({ requestedHours: 8, amountCents: 8 * 80000 });
+
   // The full flow: request, coordinator approval, wallet payment, then the hours are usable.
   await recordTransaction({ studentId: f.eligible._id, type: E.WalletTxType.REFUND_CREDIT, amount: "50000.00" });
   const created = await extraHours.create(f.advisor, {
