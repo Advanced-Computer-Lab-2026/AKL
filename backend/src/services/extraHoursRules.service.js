@@ -92,8 +92,9 @@ const allowance = (profile) => {
 const hasBachelorProject = (student, term) =>
   Boolean(projectInTerm(student, term));
 /**
- * The hours a student may take beyond the project: none. The project takes the whole allowance, so
- * every other course is extra hours and goes through the extra-hours approval and payment flow.
+ * The usable allowance in the project's term: none. Req 60 treats the courses taken with the
+ * project as extra hours, which go through the extra-hours approval and payment flow. Courses
+ * added before the project count too (our reading; the requirement doesn't mention them).
  */
 const allowanceWithProject = (allowed, student, term) =>
   allowed !== null && hasBachelorProject(student, term) ? 0 : allowed;
@@ -592,7 +593,7 @@ const quote = async (student, term, schedule, entries, session) => {
       "Probation students cannot receive extra hours.",
       "PROBATION_EXTRA_HOURS",
     );
-  // With a bachelor project every other course is extra hours: the allowance is used up and the
+  // With a bachelor project every course is extra hours: none of the allowance is usable and the
   // +3 cap doesn't apply (the course mix below limits what can be taken instead).
   const withProject = hasBachelorProject(student, term);
   const standard = allowanceWithProject(profileStandard, student, term);

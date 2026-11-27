@@ -139,7 +139,7 @@ export interface Options {
   term: { _id: string; academicYear?: string; season: string };
   schedule: { workflowStatus: string; entries: Entry[] } | null;
   /** `standard` is already reduced on probation. */
-  /** `standard` is 0 while the schedule has a bachelor project: it uses the allowance up. */
+  /** `standard` is 0 in the bachelor project's term: every course is then extra hours. */
   allowance: {
     standard: number;
     probation: boolean;

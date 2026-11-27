@@ -1,6 +1,6 @@
 /**
  * Req 60 against a real replica set: adding the bachelor project, its season, the eligibility gate,
- * and what a project does to the schedule (the allowance is used up, so other courses are extra
+ * and what a project does to the schedule (no allowance is usable, so its courses are extra
  * hours, at most two core and two humanities).
  *
  * Runs on a disposable MongoDB replica set from mongodb-memory-server (`npm run
@@ -347,7 +347,7 @@ test("during Spring, Winter means next year, and last term's project no longer c
   expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
 });
 
-test("the project uses the whole allowance, so other courses need approved and settled extra hours", async () => {
+test("in the project's term, courses need approved and settled extra hours", async () => {
   const id = String(f.eligible._id);
   expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
   await bachelor.setBachelorProject(f.advisor, id, "WINTER");
