@@ -1,4 +1,7 @@
+import * as React from "react";
+
 import { StatusPill } from "@/components/StatusPill";
+import { cn } from "@/lib/utils";
 
 export interface BachelorCourseItem {
   code: string;
@@ -26,12 +29,16 @@ interface CourseTagGroup {
   id: string;
   label: string;
   codes: string[];
+  /** Hides the "(n)" count after the label, when the label already says it. */
+  hideCount?: boolean;
 }
 
 interface BachelorMissingCoursesProps {
   eligibility: BachelorEligibilityData;
   /** Also display failed courses when they are within the allowed limit. */
   showAllowedFailed?: boolean;
+  /** Tighter spacing and shorter labels, for a narrow card. */
+  compact?: boolean;
 }
 
 const COLON_COURSE_LIST = /^([^:]+):\s*([A-Z0-9,\s-]+)\.$/;
@@ -48,6 +55,7 @@ function splitCodes(raw: string): string[] {
 function buildGroupsFromArrays(
   eligibility: BachelorEligibilityData,
   showAllowedFailed: boolean,
+  compact: boolean,
 ): CourseTagGroup[] {
   const groups: CourseTagGroup[] = [];
   const english = eligibility.english ?? [];
@@ -94,12 +102,81 @@ function buildGroupsFromArrays(
   } else if (showAllowedFailed && failed.length > 0) {
     groups.push({
       id: "failed-within-limit",
-      label: `Failed from semesters 1–6 (${failed.length} of ${maxFailed} allowed)`,
+      // Compact: one line in a narrow card; the count is already in the label.
+      label: compact
+        ? `Failed (${failed.length} of ${maxFailed} allowed)`
+        : `Failed from semesters 1–6 (${failed.length} of ${maxFailed} allowed)`,
       codes: failed.map((course) => course.code),
+      hideCount: compact,
     });
   }
 
   return groups;
+}
+
+/** Courses shown before "+n more" in a compact group: two rows of four in a narrow card. */
+const COMPACT_VISIBLE_COUNT = 7;
+/** A compact group this small sits on one line with its label. */
+const COMPACT_INLINE_MAX = 2;
+const COMPACT_PILL = "px-2 py-0.5 tabular-nums";
+
+/** A course group for a narrow card: smaller pills, long lists cut to two rows, short ones inline. */
+function CompactCourseGroup({ group }: { group: CourseTagGroup }) {
+  const [isExpanded, setIsExpanded] = React.useState(false);
+  const label = (
+    <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      {group.label}
+      {!group.hideCount && ` (${group.codes.length})`}
+    </span>
+  );
+
+  if (group.codes.length <= COMPACT_INLINE_MAX) {
+    return (
+      <div className="flex flex-wrap items-center gap-1">
+        {label}
+        <ul aria-label={group.label} className="contents">
+          {group.codes.map((code) => (
+            <li key={code} className="flex">
+              <StatusPill className={COMPACT_PILL}>{code}</StatusPill>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  // Cut only when it saves more than the "+n more" pill itself takes.
+  const isLong = group.codes.length > COMPACT_VISIBLE_COUNT + 1;
+  const isCut = isLong && !isExpanded;
+  const visible = isCut
+    ? group.codes.slice(0, COMPACT_VISIBLE_COUNT)
+    : group.codes;
+  const hiddenCount = group.codes.length - visible.length;
+
+  return (
+    <div className="flex flex-col gap-1">
+      {label}
+      <ul aria-label={group.label} className="flex flex-wrap gap-1">
+        {visible.map((code) => (
+          <li key={code} className="flex">
+            <StatusPill className={COMPACT_PILL}>{code}</StatusPill>
+          </li>
+        ))}
+        {isLong && (
+          <li className="flex">
+            <button
+              type="button"
+              onClick={() => setIsExpanded((current) => !current)}
+              aria-expanded={isExpanded}
+              className="inline-flex cursor-pointer rounded-full border border-border px-2 py-px text-xs font-semibold text-muted-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              {isExpanded ? "Show fewer" : `+${hiddenCount} more`}
+            </button>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
 }
 
 /**
@@ -109,26 +186,32 @@ function buildGroupsFromArrays(
 export function BachelorMissingCourses({
   eligibility,
   showAllowedFailed = false,
+  compact = false,
 }: BachelorMissingCoursesProps) {
-  const groups = buildGroupsFromArrays(eligibility, showAllowedFailed);
+  const groups = buildGroupsFromArrays(eligibility, showAllowedFailed, compact);
 
   if (groups.length > 0) {
     return (
-      <div className="flex flex-col gap-3">
-        {groups.map((group) => (
-          <div key={group.id} className="flex flex-col gap-1.5">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {group.label} ({group.codes.length})
-            </p>
-            <ul aria-label={group.label} className="flex flex-wrap gap-1.5">
-              {group.codes.map((code) => (
-                <li key={code}>
-                  <StatusPill className="tabular-nums">{code}</StatusPill>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      <div className={cn("flex flex-col", compact ? "gap-2" : "gap-3")}>
+        {groups.map((group) =>
+          compact ? (
+            <CompactCourseGroup key={group.id} group={group} />
+          ) : (
+            <div key={group.id} className="flex flex-col gap-1.5">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {group.label}
+                {!group.hideCount && ` (${group.codes.length})`}
+              </p>
+              <ul aria-label={group.label} className="flex flex-wrap gap-1.5">
+                {group.codes.map((code) => (
+                  <li key={code}>
+                    <StatusPill className="tabular-nums">{code}</StatusPill>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ),
+        )}
       </div>
     );
   }

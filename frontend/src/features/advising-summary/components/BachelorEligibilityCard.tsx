@@ -21,11 +21,15 @@ export function BachelorEligibilityCard({
         </StatusPill>
       }
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         {project.isEligible && project.summary && (
           <p className="text-sm text-muted-foreground">{project.summary}</p>
         )}
-        <BachelorMissingCourses eligibility={project} showAllowedFailed />
+        <BachelorMissingCourses
+          eligibility={project}
+          showAllowedFailed
+          compact
+        />
       </div>
     </SectionCard>
   );
