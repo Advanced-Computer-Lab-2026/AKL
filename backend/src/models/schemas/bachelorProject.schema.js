@@ -1,6 +1,6 @@
 /**
  * @file bachelorProject.schema.js
- * @description Embedded schema for BachelorProject: the project added to an advising student's schedule.
+ * @description Embedded schema for BachelorProject: the term an advising student takes the project in.
  */
 
 const { Schema, ref, values } = require("./schemaUtils");
@@ -13,10 +13,15 @@ const { Schema, ref, values } = require("./schemaUtils");
 module.exports = new Schema(
   {
     /**
-     * The season the project will be taken in: Winter or Spring.
+     * The season the project is taken in: Winter or Spring.
      * @type {String}
      */
     season: { type: String, enum: values("BachelorProjectSeason"), required: true },
+    /**
+     * The academic year of that term, e.g. "2026-2027". With the season it names one term.
+     * @type {String}
+     */
+    academicYear: { type: String, required: true, match: /^\d{4}-\d{4}$/ },
     /**
      * Reference to the User (Advisor or Coordinator) who added or last changed it.
      * @type {mongoose.Types.ObjectId}

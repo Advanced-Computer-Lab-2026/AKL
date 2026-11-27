@@ -21,6 +21,7 @@ const { getCurrentTerm } = require("../utils/term");
 const { findClash } = require("./scheduleEntry.service");
 const { findLockingPlan } = require("./graduationPlanLock.service");
 const { calculateWorkflowStatuses } = require("./workflowStatus.service");
+const { projectTiming } = require("../utils/bachelorProject");
 
 const PRIMARY_SLOT_FIELDS = ["lectureSlot", "tutorialSlot", "labSlot"];
 const SLOT_FIELDS = [...PRIMARY_SLOT_FIELDS, "lectureSlot2", "tutorialSlot2", "labSlot2"];
@@ -254,8 +255,22 @@ const buildEntriesView = (entries, { slotById, courseById }) => {
   return { courses: courseViews, ...buildWeek(sessions) };
 };
 
-const toView = async (schedule, student) => {
-  const [lookups, template, lockingPlan, calculated] = await Promise.all([
+/**
+ * The student's bachelor project as this term's schedule shows it: the one taken this term, or one
+ * saved for a later term (which doesn't change this schedule). A past one isn't shown.
+ */
+const bachelorProjectOf = async (schedule, student, term) => {
+  if (schedule.scheduleType !== ScheduleType.ADVISING) return null;
+  const owner = await User.findById(student._id).select("studentProfile.bachelorProject").lean();
+  const project = owner?.studentProfile?.bachelorProject;
+  const timing = project?.season ? projectTiming(project, term) : "PAST";
+  if (timing === "PAST") return null;
+  const { season, academicYear, addedAt } = project;
+  return { season, academicYear, addedAt, isThisTerm: timing === "THIS_TERM" };
+};
+
+const toView = async (schedule, student, term) => {
+  const [lookups, template, lockingPlan, calculated, bachelorProject] = await Promise.all([
     loadEntryLookups([schedule.entries]),
     // A normal student's template is their tutorial (e.g. "T2"); advising schedules have none.
     schedule.template
@@ -263,6 +278,7 @@ const toView = async (schedule, student) => {
       : null,
     schedule.scheduleType === ScheduleType.ADVISING ? findLockingPlan(student._id) : null,
     calculateWorkflowStatuses([schedule]),
+    bachelorProjectOf(schedule, student, term),
   ]);
   const { courses, week, daysOff } = buildEntriesView(schedule.entries, lookups);
 
@@ -278,10 +294,8 @@ const toView = async (schedule, student) => {
     groupNumber: schedule.groupNumber ?? null,
     tutorial: template?.templateIdentifier ?? null,
     courses,
-    // The bachelor project on this schedule and its season, or null (Req 60).
-    bachelorProject: schedule.bachelorProject?.season
-      ? { season: schedule.bachelorProject.season, addedAt: schedule.bachelorProject.addedAt }
-      : null,
+    // The student's bachelor project (this term's, or one saved for later), or null (Req 60).
+    bachelorProject,
     // Raw picks, so an advisor can edit the draft; entries carry no secrets.
     entries: schedule.entries.map((e) => ({
       offering: e.offering,
@@ -329,7 +343,7 @@ const getScheduleView = async (viewer, student) => {
   const schedule = await Schedule.findOne({ student: student._id, term: term._id });
   if (!schedule || (!isStaff && HIDDEN_FROM_STUDENT.has(schedule.workflowStatus))) throw notFound();
 
-  return toView(schedule, student);
+  return toView(schedule, student, term);
 };
 
 const getStudentScheduleView = async (viewer, studentId) => {

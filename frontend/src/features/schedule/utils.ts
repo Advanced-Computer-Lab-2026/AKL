@@ -1,3 +1,5 @@
+import { formatTerm } from "@/lib/terms";
+
 import {
   DAYS,
   type Day,
@@ -66,13 +68,19 @@ export function calendarSyncDisabledReason(
   return null;
 }
 
-/** "Bachelor project in Spring", or null when the schedule has none (Req 60). */
+/**
+ * "Bachelor project in Winter" when it is taken this term, "Bachelor project
+ * planned for Spring 2027" when it is saved for later, or null (Req 60).
+ */
 export function bachelorProjectLabel(
   schedule: Pick<ScheduleView, "bachelorProject">,
 ) {
-  const season = schedule.bachelorProject?.season;
-  if (!season) return null;
-  return `Bachelor project in ${season === "WINTER" ? "Winter" : "Spring"}`;
+  const project = schedule.bachelorProject;
+  if (!project) return null;
+  if (!project.isThisTerm) {
+    return `Bachelor project planned for ${formatTerm(project)}`;
+  }
+  return `Bachelor project in ${project.season === "WINTER" ? "Winter" : "Spring"}`;
 }
 
 /** "Group 1 · Tutorial 2", or just the parts the schedule has; null when it has neither. */

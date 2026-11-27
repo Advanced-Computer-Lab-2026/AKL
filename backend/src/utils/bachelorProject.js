@@ -8,7 +8,7 @@
  * eligible when all the English courses are complete.
  */
 
-const { CourseType, EnrollmentStatus } = require("../models/enums");
+const { CourseType, EnrollmentStatus, Season } = require("../models/enums");
 
 /** The last semester whose courses must be complete. */
 const LAST_REQUIRED_SEMESTER = 6;
@@ -23,6 +23,51 @@ const ENGLISH_COURSE_CODES = Object.freeze(["AS 102", "SM 101", "CPS 402", "RPW 
 const MAX_CORE_WITH_PROJECT = 2;
 /** ...and at most this many humanities (Req 60: two core courses and two humanities, four in all). */
 const MAX_HUMANITIES_WITH_PROJECT = 2;
+
+/** The order of the terms inside one academic year. */
+const TERM_ORDER = Object.freeze([Season.WINTER, Season.SPRING, Season.SUMMER]);
+
+/**
+ * Where a project's term is, seen from `term`: THIS_TERM, UPCOMING or PAST.
+ *
+ * @param {{ season: string, academicYear: string }} project
+ * @param {{ season: string, academicYear: string }} term
+ */
+const projectTiming = (project, term) => {
+  const ahead =
+    project.academicYear === term.academicYear
+      ? TERM_ORDER.indexOf(project.season) - TERM_ORDER.indexOf(term.season)
+      : project.academicYear.localeCompare(term.academicYear);
+  if (ahead === 0) return "THIS_TERM";
+  return ahead > 0 ? "UPCOMING" : "PAST";
+};
+
+/**
+ * The academic year of the next term of `season`, counting the current term itself: from Winter
+ * 2026-2027, Spring is 2026-2027; from Spring 2026-2027, Winter is 2027-2028.
+ *
+ * @param {string} season - WINTER or SPRING.
+ * @param {{ season: string, academicYear: string }} currentTerm
+ */
+const projectAcademicYear = (season, currentTerm) =>
+  TERM_ORDER.indexOf(season) >= TERM_ORDER.indexOf(currentTerm.season)
+    ? currentTerm.academicYear
+    : currentTerm.academicYear
+        .split("-")
+        .map((year) => Number(year) + 1)
+        .join("-");
+
+/**
+ * The student's bachelor project when it is taken in `term`, otherwise null. The project's rules
+ * (no allowance left, the course mix, the eligibility re-check) apply only then (Req 60).
+ *
+ * @param {{ studentProfile?: { bachelorProject?: { season: string, academicYear: string } } }} student
+ * @param {{ season: string, academicYear: string }} term
+ */
+const projectInTerm = (student, term) => {
+  const project = student?.studentProfile?.bachelorProject;
+  return project?.season && projectTiming(project, term) === "THIS_TERM" ? project : null;
+};
 
 const GERMAN_CODE = /^DE\s/i;
 const HUMANITIES_NAME = /^(seminar|introduction to management|project management)$/i;
@@ -192,4 +237,7 @@ module.exports = {
   bachelorCourseIssues,
   isHumanitiesCourse,
   outcomeOf,
+  projectAcademicYear,
+  projectInTerm,
+  projectTiming,
 };

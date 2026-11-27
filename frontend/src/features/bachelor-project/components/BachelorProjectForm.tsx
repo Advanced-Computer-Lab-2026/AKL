@@ -6,14 +6,21 @@ import { SelectField } from "@/components/SelectField";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { formatTerm } from "@/lib/terms";
 
 import { removeBachelorProject, saveBachelorProject } from "../api";
 import type { BachelorProjectState, ProjectSeason } from "../types";
 import { BachelorEligibilityBlockers } from "./BachelorEligibilityBlockers";
 
-const SEASON_LABEL: Record<ProjectSeason, string> = {
-  WINTER: "Winter",
-  SPRING: "Spring",
+type SavedProject = NonNullable<BachelorProjectState["project"]>;
+
+const PROJECT_STATUS: Record<
+  SavedProject["timing"],
+  { text: string; tone: "active" | "default" | "muted" }
+> = {
+  THIS_TERM: { text: "On the schedule ·", tone: "active" },
+  UPCOMING: { text: "Planned for", tone: "default" },
+  PAST: { text: "Taken in", tone: "muted" },
 };
 
 interface BachelorProjectFormProps {
@@ -24,10 +31,10 @@ interface BachelorProjectFormProps {
 }
 
 /**
- * Req 60: add the bachelor project to an eligible student's schedule and choose
- * Winter or Spring, change the season, or remove it. A student who isn't
- * eligible sees what is missing instead. Give it a `key` of the saved season so
- * a reload starts from the saved value.
+ * Req 60: add the bachelor project to an eligible student and choose the term
+ * it is taken in, change that term, or remove it. Only that term's schedule is
+ * affected. A student who isn't eligible sees what is missing instead. Give it
+ * a `key` of the saved term so a reload starts from the saved value.
  */
 export function BachelorProjectForm({
   studentId,
@@ -35,10 +42,21 @@ export function BachelorProjectForm({
   onChanged,
 }: BachelorProjectFormProps) {
   const { token } = useAuth();
-  const { project, eligibility, canEdit } = state;
+  const { project, eligibility, options, canRemove } = state;
+  // A past project's season can be chosen again, so the picker then starts empty.
   const [season, setSeason] = React.useState<ProjectSeason | "">(
-    project?.season ?? "",
+    project && project.timing !== "PAST" ? project.season : "",
   );
+  const choice = options.find((option) => option.season === season);
+  const isSaved =
+    choice !== undefined &&
+    choice.season === project?.season &&
+    choice.academicYear === project.academicYear;
+  // Saved earlier for what is now this term, with no draft yet to hold it.
+  const needsDraft =
+    isSaved && choice.isThisTerm && state.workflowStatus === "NOT_STARTED";
+  const isMove = project !== null && !needsDraft;
+  const canSave = Boolean(choice?.canChoose) && (!isSaved || needsDraft);
   const [isSaving, setIsSaving] = React.useState(false);
   const [isRemoving, setIsRemoving] = React.useState(false);
 
@@ -59,12 +77,13 @@ export function BachelorProjectForm({
   };
 
   const save = () => {
-    if (!token || season === "") return;
+    if (!token || !choice) return;
+    const term = formatTerm(choice);
     void run(
-      () => saveBachelorProject(token, studentId, season),
-      project
-        ? `Season changed to ${SEASON_LABEL[season]}.`
-        : `Bachelor project added for ${SEASON_LABEL[season]}.`,
+      () => saveBachelorProject(token, studentId, choice.season),
+      isMove
+        ? `Bachelor project moved to ${term}.`
+        : `Bachelor project ${choice.isThisTerm ? "added" : "saved"} for ${term}.`,
     );
   };
 
@@ -83,8 +102,8 @@ export function BachelorProjectForm({
           {eligibility.isEligible ? "Eligible" : "Not eligible"}
         </StatusPill>
         {project && (
-          <StatusPill tone="active">
-            On the schedule · {SEASON_LABEL[project.season]}
+          <StatusPill tone={PROJECT_STATUS[project.timing].tone}>
+            {PROJECT_STATUS[project.timing].text} {formatTerm(project)}
           </StatusPill>
         )}
       </div>
@@ -102,46 +121,52 @@ export function BachelorProjectForm({
               id="bachelor-season"
               label="Taken in"
               value={season}
-              disabled={!canEdit || isSaving}
+              disabled={isSaving || !options.some((option) => option.canChoose)}
               onChange={(event) =>
                 setSeason(event.target.value as ProjectSeason | "")
               }
             >
-              <option value="">Choose a season</option>
-              {state.seasons.map((option) => (
-                <option key={option} value={option}>
-                  {SEASON_LABEL[option]}
+              <option value="">Choose a term</option>
+              {options.map((option) => (
+                <option
+                  key={option.season}
+                  value={option.season}
+                  disabled={!option.canChoose}
+                >
+                  {formatTerm(option)}
+                  {option.isThisTerm && " (this term)"}
                 </option>
               ))}
             </SelectField>
           </div>
-          <Button
-            size="lg"
-            disabled={
-              !canEdit ||
-              isSaving ||
-              season === "" ||
-              season === project?.season
-            }
-            onClick={save}
-          >
+          <Button size="lg" disabled={isSaving || !canSave} onClick={save}>
             {isSaving
               ? "Saving…"
-              : project
-                ? "Change season"
-                : "Add to schedule"}
+              : isMove
+                ? "Change term"
+                : choice && !choice.isThisTerm
+                  ? "Save for later"
+                  : "Add to schedule"}
           </Button>
           {project && (
             <Button
               variant="outline"
               size="lg"
-              disabled={!canEdit || isSaving}
+              disabled={!canRemove || isSaving}
               onClick={() => setIsRemoving(true)}
             >
               Remove project
             </Button>
           )}
         </div>
+      )}
+
+      {choice && (
+        <p className="text-sm text-muted-foreground">
+          {choice.isThisTerm
+            ? "The project's rules apply to this term's schedule."
+            : `The project's rules start in ${formatTerm(choice)}. This term's hours and courses don't change.`}
+        </p>
       )}
 
       {state.editBlock && (
@@ -152,7 +177,11 @@ export function BachelorProjectForm({
         open={isRemoving}
         onOpenChange={setIsRemoving}
         title="Remove the bachelor project?"
-        description="The student's credit-hour allowance is theirs again. Courses already added as extra hours stay on the schedule."
+        description={
+          project?.timing === "THIS_TERM"
+            ? "The student's credit-hour allowance is theirs again. Courses already added as extra hours stay on the schedule."
+            : "This term's schedule doesn't change."
+        }
         confirmLabel="Remove project"
         isBusy={isSaving}
         onConfirm={remove}
