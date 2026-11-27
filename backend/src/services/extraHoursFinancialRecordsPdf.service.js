@@ -81,11 +81,14 @@ const buildExtraHoursFinancialRecordsPdf = (records, filters = {}) =>
     doc.on("error", reject);
 
     const cols = columns(doc.page.width - 2 * MARGIN);
+    const toList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+    const selectedOptions = toList(filters.settlementOption);
+    const selectedStatuses = toList(filters.status);
     const activeFilters = [
       filters.q && `Search: ${filters.q}`,
-      filters.settlementOption &&
-        `Settlement option: ${settlementOptionLabel[filters.settlementOption] ?? filters.settlementOption}`,
-      filters.status && `Status: ${filters.status}`,
+      selectedOptions.length > 0 &&
+        `Settlement option: ${selectedOptions.map((opt) => settlementOptionLabel[opt] ?? opt).join(", ")}`,
+      selectedStatuses.length > 0 && `Status: ${selectedStatuses.join(", ")}`,
       (filters.from || filters.to) &&
         `Date: ${filters.from || "any"} to ${filters.to || "any"}`,
     ].filter(Boolean);

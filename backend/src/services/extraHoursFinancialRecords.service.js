@@ -15,6 +15,14 @@ const dateRange = ({ from, to }) => {
   return bounds;
 };
 
+const toList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+
+const matchField = (value) => {
+  const list = toList(value);
+  if (list.length === 0) return undefined;
+  return list.length === 1 ? list[0] : { $in: list };
+};
+
 const filterFor = ({
   q,
   studentIds,
@@ -24,8 +32,10 @@ const filterFor = ({
   dateExpression,
 }) => {
   const filter = {};
-  if (settlementOption) filter.method = settlementOption;
-  if (status) filter.status = status;
+  const methodFilter = matchField(settlementOption);
+  const statusFilter = matchField(status);
+  if (methodFilter) filter.method = methodFilter;
+  if (statusFilter) filter.status = statusFilter;
   if (q) {
     const match = new RegExp(escapeRegex(q), "i");
     filter.$or = [
@@ -144,16 +154,24 @@ const list = async (
     dateBounds: bounds,
     dateExpression: settlementDateExpression,
   });
+  const optionList = toList(settlementOption);
+  const statusList = toList(status);
+  const gatewayStatuses = statusList.filter((s) => s !== "PAID");
   const includeGatewayAttempts =
-    (!settlementOption || settlementOption === "GATEWAY") && status !== "PAID";
+    (optionList.length === 0 || optionList.includes("GATEWAY")) &&
+    (statusList.length === 0 || gatewayStatuses.length > 0);
   const gatewayAttemptFilter = filterFor({
     q: search,
     studentIds,
-    status,
+    status: gatewayStatuses.length ? gatewayStatuses : undefined,
     dateBounds: bounds,
     dateExpression: gatewayDateExpression,
   });
-  gatewayAttemptFilter.status = status ?? { $ne: "PAID" };
+  gatewayAttemptFilter.status = gatewayStatuses.length
+    ? gatewayStatuses.length === 1
+      ? gatewayStatuses[0]
+      : { $in: gatewayStatuses }
+    : { $ne: "PAID" };
   const populateStudent = {
     path: "student",
     select: "fullName studentProfile.studentId",

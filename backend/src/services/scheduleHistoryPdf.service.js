@@ -106,9 +106,11 @@ const buildScheduleHistoryPdf = (
         .font("Helvetica")
         .text(` (${student.studentId ?? "—"})`);
     }
+    const actionList = Array.isArray(action) ? action : action ? [action] : [];
     const activeFilters = [
       q && `Search: ${q}`,
-      action && `Action: ${action === "PROCESSED" ? "Processed" : "Reopened"}`,
+      actionList.length > 0 &&
+        `Action: ${actionList.map((item) => (item === "PROCESSED" ? "Processed" : "Reopened")).join(", ")}`,
       (from || to) && `Date: ${from || "any"} to ${to || "any"}`,
     ].filter(Boolean);
     if (activeFilters.length) {
