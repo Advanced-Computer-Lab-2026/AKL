@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 250" width="700" height="500">
+  <title>Student relaxing on a beanbag, planning on a laptop</title>
+  <defs>
+    <style>
+      .ink{stroke:#45362D;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .o{stroke:#45362D;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+    </style>
+  </defs>
+
+  <!-- floor -->
+  <path class="ink" stroke-width="2" d="M40 232 H312"/>
+
+  <!-- tall plant -->
+  <path class="o" d="M268 140 C258 120 256 98 264 80 C274 98 274 120 268 140 Z" fill="#ADC178"/>
+  <path class="o" d="M270 150 C276 128 290 116 304 114 C302 132 288 146 270 150 Z" fill="#DDE5B6"/>
+  <path class="o" d="M266 156 C254 140 238 134 226 136 C232 152 248 160 266 156 Z" fill="#ADC178"/>
+  <path class="ink" stroke-width="1.6" d="M268 140 V190 M270 150 L268 168 M266 156 L268 172"/>
+  <path class="o" d="M252 188 H286 L280 232 H258 Z" fill="#A98467"/>
+  <path class="ink" stroke-width="1.6" d="M254 198 H284"/>
+
+  <!-- empty notification card floating up from the laptop -->
+  <rect class="o" x="180" y="46" width="66" height="30" rx="6" fill="#F7F2E0"/>
+  <rect class="o" stroke-width="1.6" x="187" y="53" width="16" height="16" rx="4" fill="#DDE5B6"/>
+  <path class="ink" stroke-width="2.2" d="M191.5 57.5 L198.5 64.5 M198.5 57.5 L191.5 64.5"/>
+  <rect x="209" y="55" width="29" height="4.5" rx="2.25" fill="#DDE5B6"/>
+  <rect x="209" y="63" width="18" height="4.5" rx="2.25" fill="#DDE5B6"/>
+  <path class="ink" stroke-width="1.4" stroke-dasharray="1 4" d="M204 84 Q192 104 176 126"/>
+
+  <!-- beanbag -->
+  <path class="o" d="M58 232 C46 200 56 160 88 146 C116 134 150 148 162 176 C170 196 168 218 160 232 Z" fill="#A98467"/>
+  <path class="ink" stroke-width="1.4" d="M80 170 Q92 182 86 200"/>
+
+  <!-- dent where he sinks into the beanbag -->
+  <path class="ink" stroke-width="1.4" d="M104 214 Q124 222 146 214"/>
+
+  <!-- far leg -->
+  <path class="o" d="M134 186 L174 168 Q184 166 185 175 L194 222 L180 224 L175 188 L142 202 Z" fill="#E6DDC0"/>
+  <path class="o" d="M179 220 H194 Q204 222 206 230 V232 H179 Z" fill="#DDE5B6"/>
+
+  <!-- near leg: rounded seat, thigh up to the knee, shin down -->
+  <path class="o" d="M128 190 L180 177 Q191 175 192 185 L198 224 L184 226 L178 195 L134 212 C124 215 116 208 118 199 C119 194 123 191 128 190 Z" fill="#F7F2E0"/>
+  <path class="ink" stroke-width="1.4" d="M178 182 Q182 186 180 191"/>
+  <path class="o" d="M183 222 H198 Q209 224 211 232 H183 Z" fill="#ADC178"/>
+
+  <!-- far arm: upper arm hidden behind the body, hand on the keys -->
+  <path d="M114 150 L128 178 L153 178" fill="none" stroke="#45362D" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M114 150 L128 178 L153 178" fill="none" stroke="#9AB066" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse class="o" cx="155" cy="177.5" rx="5.5" ry="4.5" fill="#6a3f28"/>
+
+  <!-- neck -->
+  <path d="M113 136 L114 127" stroke="#45362D" stroke-width="15" stroke-linecap="round"/>
+  <path d="M113 136 L114 127" stroke="#7a4a30" stroke-width="11" stroke-linecap="round"/>
+
+  <!-- hoodie body, leaning back -->
+  <path class="o" d="M104 143 C96 162 100 187 116 204 Q134 206 149 199 C144 182 139 164 134 149 C132 141 126 137 118 137 C111 137 106 139 104 143 Z" fill="#ADC178"/>
+  <!-- ribbed hem -->
+  <path class="ink" stroke-width="1.4" d="M114 197 Q132 200 147 193"/>
+  <!-- hood lying on the upper back -->
+  <path class="o" d="M111 136 C103 133 96 139 97 149 C98 157 105 161 111 158 C107 151 107 143 111 136 Z" fill="#9AB066"/>
+  <path class="ink" stroke-width="1.3" d="M106 141 C103 146 103 152 106 156"/>
+
+  <!-- laptop on the lap, screen tilted toward him -->
+  <path class="o" d="M138 186 L180 172 L182 176 L140 190 Z" fill="#45362D"/>
+  <path class="o" d="M177 175 L161 141 Q160 138 163 137 L166 136 L183 173 Z" fill="#DDE5B6"/>
+  <path class="ink" stroke-width="1.4" d="M165 140 L179 171"/>
+
+  <!-- head -->
+  <g transform="translate(1 6) rotate(2 118 110)">
+    <circle class="o" cx="118" cy="110" r="15" fill="#7a4a30"/>
+    <!-- curly hair -->
+    <g fill="#45362D">
+      <circle cx="106" cy="99" r="7.5"/><circle cx="115" cy="94" r="7.5"/><circle cx="125" cy="95" r="6.5"/>
+      <circle cx="132" cy="100" r="5"/><circle cx="102" cy="108" r="6.5"/><circle cx="104" cy="117" r="5"/>
+    </g>
+    <!-- ear -->
+    <ellipse class="o" stroke-width="1.6" cx="109" cy="114" rx="3" ry="4" fill="#7a4a30"/>
+    <!-- round glasses -->
+    <circle class="ink" stroke-width="1.6" cx="126" cy="111" r="4.5"/>
+    <path class="ink" stroke-width="1.4" d="M121.5 110.5 L111 112"/>
+    <!-- sad: heavy lid, low gaze, frown -->
+    <path class="ink" stroke-width="1.5" d="M122.6 110.6 L129.2 108.2"/>
+    <circle cx="126.4" cy="112.4" r="1.4" fill="#45362D"/>
+    <path class="ink" stroke-width="1.6" d="M120.5 120.6 Q123.8 118.4 127 120.2"/>
+  </g>
+
+  <!-- near arm: elbow by his side, hand on the keys -->
+  <path d="M123 150 L134 181 L163 176" fill="none" stroke="#45362D" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M123 150 L134 181 L163 176" fill="none" stroke="#ADC178" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="ink" stroke-width="1.4" d="M157 171 L158.5 181"/>
+  <ellipse class="o" cx="166" cy="175" rx="6" ry="5" fill="#7a4a30"/>
+</svg>

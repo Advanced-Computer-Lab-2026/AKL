@@ -1,5 +1,5 @@
 import { Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
@@ -18,7 +18,6 @@ interface SwapRequestFormProps {
   active?: TutorialSwapRequest;
   selected: TutorialTarget[];
   busy: boolean;
-  browse?: ReactNode;
   onSelect: (target: TutorialTarget, checked: boolean) => void;
   onSubmit: () => void;
   onWithdrawn: () => void;
@@ -29,24 +28,16 @@ export function SwapRequestForm({
   active,
   selected,
   busy,
-  browse,
   onSelect,
   onSubmit,
   onWithdrawn,
 }: SwapRequestFormProps) {
   const [expandedGroups, setExpandedGroups] = useState<number[]>([]);
-  const preview = browse && (
-    <details className="mb-5 rounded-lg border border-border p-4">
-      <summary className="cursor-pointer font-semibold">
-        Preview tutorial timetables
-      </summary>
-      <div className="mt-4">{browse}</div>
-    </details>
-  );
   if (active)
     return (
       <SectionCard
         title="Your request is open"
+        className="flex flex-1 flex-col"
         aside={<StatusPill tone="active">Waiting for a match</StatusPill>}
       >
         <p>
@@ -69,7 +60,6 @@ export function SwapRequestForm({
             <WeekGrid schedule={active.current} />
           </div>
         </details>
-        {preview}
         <div className="flex flex-wrap items-center gap-3">
           <WithdrawScheduleRequestButton
             kind="swap"
@@ -85,7 +75,7 @@ export function SwapRequestForm({
     );
   if (!context)
     return (
-      <SectionCard title="Your swap request">
+      <SectionCard title="Your swap request" className="flex flex-1 flex-col">
         <p className="text-sm text-muted-foreground">
           Your current schedule could not be loaded. Refresh requests to try
           again.
@@ -93,13 +83,15 @@ export function SwapRequestForm({
       </SectionCard>
     );
   return (
-    <SectionCard title="Ask to move to another tutorial">
+    <SectionCard
+      title="Ask to move to another tutorial"
+      className="flex flex-1 flex-col"
+    >
       <p className="mb-5 text-sm text-muted-foreground">
         Choose any published tutorial except your current group and tutorial
         combination. The same tutorial number in another group is allowed. A
         swap completes only with matching courses and compatible tutorial times.
       </p>
-      {preview}
       {!context.canSubmit ? (
         <p>The swap deadline has passed. You can still view your history.</p>
       ) : (
@@ -199,6 +191,7 @@ export function SwapRequestForm({
             </div>
             {!context.eligibleTutorials.length && (
               <ListEmptyState
+                size="compact"
                 icon={Users}
                 message="No other eligible tutorials are available for your courses."
                 className="m-0"

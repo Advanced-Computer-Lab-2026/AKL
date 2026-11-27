@@ -29,6 +29,8 @@ interface ColumnOptions {
   onDecided: () => void;
   /** The course search, highlighted in the courses. */
   search: string;
+  /** The student ID search, highlighted in the student column. */
+  studentSearch: string;
 }
 
 /** True when the search is in the course's name but not its code. */
@@ -41,21 +43,28 @@ function nameMatches(item: Item, search: string) {
   );
 }
 
-const studentColumn: DataTableColumn<ExtraHoursRequestRow> = {
+const studentColumn = (
+  studentSearch: string,
+): DataTableColumn<ExtraHoursRequestRow> => ({
   key: "student",
   header: "Student",
   isRowHeader: true,
   cell: ({ student }) => (
     <div className="min-w-0">
-      <span className="font-semibold">{student.fullName}</span>
+      <span className="font-semibold">
+        <Highlight text={student.fullName} search={studentSearch} />
+      </span>
       {student.studentProfile?.studentId && (
         <p className="text-sm text-muted-foreground tabular-nums">
-          {student.studentProfile.studentId}
+          <Highlight
+            text={student.studentProfile.studentId}
+            search={studentSearch}
+          />
         </p>
       )}
     </div>
   ),
-};
+});
 
 /** The list's columns; the student column is left out on a single student's page. */
 function requestColumns({
@@ -64,9 +73,10 @@ function requestColumns({
   canReverse,
   onDecided,
   search,
+  studentSearch,
 }: ColumnOptions): readonly DataTableColumn<ExtraHoursRequestRow>[] {
   return [
-    ...(showStudent ? [studentColumn] : []),
+    ...(showStudent ? [studentColumn(studentSearch)] : []),
     {
       key: "courses",
       header: "Courses",
@@ -152,6 +162,8 @@ interface ExtraHoursRequestListProps {
   canReverse?: boolean;
   /** A course search to highlight in the courses. */
   search?: string;
+  /** A student ID search to highlight in the student column. */
+  studentSearch?: string;
 }
 
 /**
@@ -166,6 +178,7 @@ export function ExtraHoursRequestList({
   canDecide,
   canReverse = false,
   search = "",
+  studentSearch = "",
 }: ExtraHoursRequestListProps) {
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
@@ -212,6 +225,7 @@ export function ExtraHoursRequestList({
                 canReverse,
                 onDecided: resource.reload,
                 search,
+                studentSearch,
               })}
               rows={requests}
               getRowKey={(request) => request._id}

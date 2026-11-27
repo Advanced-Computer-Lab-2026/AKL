@@ -2,6 +2,7 @@ import * as React from "react";
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Dialog } from "@/components/Dialog";
+import { Highlight } from "@/components/Highlight";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
@@ -173,7 +174,9 @@ export function StudentAssignmentPage() {
       header: "Full name",
       isRowHeader: true,
       cell: (student) => (
-        <span className="font-semibold">{student.fullName}</span>
+        <span className="font-semibold">
+          <Highlight text={student.fullName} search={search} />
+        </span>
       ),
     },
     {

@@ -1,11 +1,13 @@
-﻿import { ArrowLeftRight, History } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeftRight, CalendarSearch, History } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
+import { Dialog } from "@/components/Dialog";
 import { IconLoader } from "@/components/IconLoader";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,6 +26,7 @@ import { SwapRequestForm } from "./SwapRequestForm";
 import { formatSwapTargets, tutorialTargetKey } from "../swapRequestTypes";
 import { SwapComparisonDialog, SwapSchedule } from "./SwapComparisonDialog";
 import { formatDate } from "@/lib/dateTime";
+import { cn } from "@/lib/utils";
 
 const path = "/schedules/me/swap-requests";
 async function load(token: string) {
@@ -49,7 +52,13 @@ const label = (status: string) =>
     : status.charAt(0) + status.slice(1).toLowerCase();
 type View = "available" | "request" | "history";
 
-export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
+export function SwapRequestsPanel({
+  onChanged,
+  browse,
+}: {
+  onChanged?: () => void;
+  browse?: ReactNode;
+}) {
   const { token } = useAuth();
   const { state, reload, refresh, update } = useApiResource(load);
   useScheduleUpdates(refresh);
@@ -57,6 +66,7 @@ export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
   const [chosenView, setChosenView] = useState<View | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const inFlight = useRef(false);
 
   async function act(suffix: string, body?: unknown) {
@@ -142,7 +152,7 @@ export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
     { id: "history", title: "History", count: past.length },
   ];
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       {c && (
         <SectionCard className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -162,25 +172,49 @@ export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
           </p>
         </SectionCard>
       )}
-      {context.error && <Alert>{context.error}</Alert>}
-      <nav
-        aria-label="Swap views"
-        className="flex gap-1 overflow-x-auto border-b border-border"
-      >
-        {tabs.map((tab) => (
-          <button
-            type="button"
-            key={tab.id}
-            aria-current={view === tab.id ? "page" : undefined}
-            onClick={() => setChosenView(tab.id)}
-            className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold focus-visible:outline-ring ${view === tab.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-          >
-            {tab.title}
-            {tab.count !== undefined && ` (${tab.count})`}
-            {tab.id === "request" && active && " · Open"}
-          </button>
-        ))}
-      </nav>
+      {context.error && (
+        <div className="flex flex-col items-start gap-3">
+          <Alert>{context.error}</Alert>
+        </div>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border">
+        <nav aria-label="Swap views" className="flex gap-1 overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              type="button"
+              key={tab.id}
+              aria-current={view === tab.id ? "page" : undefined}
+              onClick={() => setChosenView(tab.id)}
+              className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold focus-visible:outline-ring ${view === tab.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              {tab.title}
+              {tab.count !== undefined && ` (${tab.count})`}
+              {tab.id === "request" && active && " · Open"}
+            </button>
+          ))}
+        </nav>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <RefreshButton label="Refresh requests" onClick={reload} />
+          {/* Req 34: browsing the eligible groups' timetables has nothing to do with any one request. */}
+          {browse && (
+            <>
+              <Button size="sm" onClick={() => setIsPreviewOpen(true)}>
+                <CalendarSearch aria-hidden="true" />
+                Preview tutorial timetables
+              </Button>
+              <Dialog
+                open={isPreviewOpen}
+                onOpenChange={setIsPreviewOpen}
+                title="Tutorial timetables"
+                subtitle="Preview tutorial sessions while keeping your registered subjects, lectures and labs."
+                wide
+              >
+                {isPreviewOpen && browse}
+              </Dialog>
+            </>
+          )}
+        </div>
+      </div>
       {view === "request" && (
         <SwapRequestForm
           context={c}
@@ -208,7 +242,10 @@ export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
         />
       )}
       {view === "available" && (
-        <SectionCard title="Find your next tutorial">
+        <SectionCard
+          title="Find your next tutorial"
+          className={cn(!open.length && "flex flex-1 flex-col")}
+        >
           <p className="mb-5 text-sm text-muted-foreground">
             These anonymous students are requesting your current tutorial
             {c
@@ -219,10 +256,11 @@ export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
           </p>
           {!open.length && (
             <ListEmptyState
+              size="compact"
               icon={ArrowLeftRight}
               title="No matching tutorial swaps right now"
               message="Create a request for the tutorials you would accept. New matches appear here automatically."
-              className="m-0"
+              className="m-0 my-auto"
             >
               <Button
                 variant="secondary"
@@ -289,12 +327,16 @@ export function SwapRequestsPanel({ onChanged }: { onChanged?: () => void }) {
         </SectionCard>
       )}
       {view === "history" && (
-        <SectionCard title="My swap history">
+        <SectionCard
+          title="My swap history"
+          className={cn(!past.length && "flex flex-1 flex-col")}
+        >
           {!past.length && (
             <ListEmptyState
+              size="compact"
               icon={History}
               message="No past requests yet. Completed and deleted requests will be kept here."
-              className="m-0"
+              className="m-0 my-auto"
             />
           )}
           <div className="space-y-4">

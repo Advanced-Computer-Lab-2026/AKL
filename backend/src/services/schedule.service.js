@@ -166,7 +166,7 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
     throw isConflict(err) ? conflict() : err;
   }
   await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)), session);
-  await invalidateOpenRequests([student._id], term._id,
+  await invalidateOpenRequests([student._id], undefined,
     "The coordinator changed this student's tutorial or finalized schedule.", session);
 
   return { schedule, audit: {

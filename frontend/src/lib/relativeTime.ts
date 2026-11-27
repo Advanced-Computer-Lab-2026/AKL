@@ -1,6 +1,6 @@
 import { formatDateTime } from "./dateTime";
 
-const RELATIVE_TIME = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const RELATIVE_TIME = new Intl.RelativeTimeFormat("en", { numeric: "always" });
 
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["year", 365 * 24 * 60 * 60],
@@ -11,7 +11,7 @@ const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
   ["minute", 60],
 ];
 
-/** "2 days ago", "yesterday", "just now" */
+/** "1 day ago", "2 days ago", "just now" */
 export function formatRelativeTime(iso: string, now: Date = new Date()) {
   const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000);
   for (const [unit, size] of UNITS) {
@@ -22,5 +22,5 @@ export function formatRelativeTime(iso: string, now: Date = new Date()) {
   return "just now";
 }
 
-/** "Today, 11:00 am", "Yesterday, 3:15 pm" or "7 Oct 2026, 11:00 am" */
+/** "7 Oct 2026, 11:00 am" */
 export const formatFullDateTime = (iso: string) => formatDateTime(iso);

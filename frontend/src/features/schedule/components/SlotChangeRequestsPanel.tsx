@@ -5,6 +5,7 @@ import { Alert } from "@/components/Alert";
 import { toast } from "sonner";
 import { SectionCard } from "@/components/SectionCard";
 import { IconLoader } from "@/components/IconLoader";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
@@ -79,9 +80,7 @@ export function SlotChangeRequestsPanel({
     (request) => request.status !== "PENDING",
   );
   const refreshButton = (
-    <Button variant="outline" disabled={busy} onClick={reload}>
-      Refresh requests
-    </Button>
+    <RefreshButton label="Refresh requests" disabled={busy} onClick={reload} />
   );
   // Students can collapse the whole section; staff keep the review card open.
   // A plain function (not a component), so the form keeps its state across renders.

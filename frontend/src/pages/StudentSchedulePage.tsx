@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
+import { useAdvisingStudent } from "@/features/advising-students";
 import { BachelorProjectCard } from "@/features/bachelor-project";
 import {
   AssignTemplateForm,
@@ -88,6 +89,7 @@ function ValidatedSchedule({
 interface ScheduleBodyProps {
   studentId: string;
   isAdvising: boolean;
+  canEdit: boolean;
   /** The student's major and semester, which the assignable tutorials must match. */
   major?: string;
   semester?: number;
@@ -96,6 +98,7 @@ interface ScheduleBodyProps {
 function ScheduleBody({
   studentId,
   isAdvising,
+  canEdit,
   major,
   semester,
 }: ScheduleBodyProps) {
@@ -110,7 +113,7 @@ function ScheduleBody({
   const canAssign = user?.role === "COORDINATOR";
   const schedule = state.status === "ready" ? state.data : null;
   const isStaffEditor =
-    user?.role === "COORDINATOR" || user?.role === "ADVISOR";
+    (user?.role === "COORDINATOR" || user?.role === "ADVISOR") && canEdit;
   const isDraft =
     schedule?.scheduleType === "ADVISING" &&
     (schedule.workflowStatus === "DRAFT" ||
@@ -132,11 +135,14 @@ function ScheduleBody({
     (isDraft ||
       (state.status === "error" && state.code === "SCHEDULE_NOT_FOUND"));
 
+  // The schedule card's header button: edit a draft, or reopen a processed schedule (Req 82).
   // #83: extra-hours requests are made from the student's Extra Hours tab.
   const editActions = canEditDraft ? (
     <Button nativeButton={false} render={<Link to="edit" />}>
       {isDraft ? "Edit draft" : "Create draft"}
     </Button>
+  ) : canReopen ? (
+    <ReopenScheduleForm studentId={studentId} onReopened={refresh} />
   ) : null;
   // Req 30: a normal student who has a schedule is moved from its card.
   const scheduleActions =
@@ -154,6 +160,12 @@ function ScheduleBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
+      {user?.role === "ADVISOR" && !canEdit && (
+        <Alert variant="info">
+          Only this student&apos;s assigned advisor can change their schedule or
+          bachelor project. You are viewing this student read-only.
+        </Alert>
+      )}
       {/* Assigning is an action, so it sits above the schedule. */}
       {canAssign && !isAdvising && !schedule && state.status !== "loading" && (
         <AssignTemplateForm
@@ -221,30 +233,44 @@ function ScheduleBody({
         ))}
 
       {/* Req 60: the bachelor project and its season, for a student being advised. */}
-      {isStaffEditor && isAdvising && (
-        <BachelorProjectCard
-          key={revision}
-          studentId={studentId}
-          onChanged={refresh}
-        />
-      )}
-
-      {canReopen && (
-        <ReopenScheduleForm studentId={studentId} onReopened={refresh} />
-      )}
+      {(user?.role === "COORDINATOR" || user?.role === "ADVISOR") &&
+        isAdvising && (
+          <BachelorProjectCard
+            key={revision}
+            studentId={studentId}
+            canEdit={isStaffEditor}
+            onChanged={refresh}
+          />
+        )}
     </div>
   );
 }
 
-/** Advisors only open advising students; for everyone else the student's type decides. */
-export function StudentSchedulePage() {
-  const { studentId = "" } = useParams();
-  const { user } = useAuth();
-  const { state } = useApiResource(fetchDirectoryStudent, studentId);
-
-  if (user?.role === "ADVISOR") {
-    return <ScheduleBody studentId={studentId} isAdvising />;
+function AdvisorStudentSchedule({ studentId }: { studentId: string }) {
+  const { status, student, errorMessage } = useAdvisingStudent(studentId);
+  if (status === "loading") return <IconLoader label="Loading student" />;
+  if (status === "error" || !student) {
+    return <Alert>{errorMessage ?? "Couldn't load this student."}</Alert>;
   }
+  return (
+    <ScheduleBody
+      studentId={studentId}
+      isAdvising
+      canEdit={student.isMine}
+      major={student.major ?? undefined}
+      semester={student.currentSemester ?? undefined}
+    />
+  );
+}
+
+function DirectoryStudentSchedule({
+  studentId,
+  canEdit,
+}: {
+  studentId: string;
+  canEdit: boolean;
+}) {
+  const { state } = useApiResource(fetchDirectoryStudent, studentId);
   if (state.status === "loading") return <IconLoader label="Loading student" />;
   if (state.status === "error") return <Alert>{state.message}</Alert>;
   const { studentType, major, currentSemester } = state.data.studentProfile;
@@ -252,8 +278,25 @@ export function StudentSchedulePage() {
     <ScheduleBody
       studentId={studentId}
       isAdvising={studentType === "ADVISING"}
+      canEdit={canEdit}
       major={major}
       semester={currentSemester}
+    />
+  );
+}
+
+/** Advisors only open advising students (and edit only their own); coordinators can edit any student. */
+export function StudentSchedulePage() {
+  const { studentId = "" } = useParams();
+  const { user } = useAuth();
+
+  if (user?.role === "ADVISOR") {
+    return <AdvisorStudentSchedule studentId={studentId} />;
+  }
+  return (
+    <DirectoryStudentSchedule
+      studentId={studentId}
+      canEdit={user?.role === "COORDINATOR"}
     />
   );
 }

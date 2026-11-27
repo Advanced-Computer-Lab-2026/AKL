@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/auth-types";
+import { formatDateTime } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { isWarningNotification } from "../labels";
@@ -77,7 +78,7 @@ export function NotificationRow({
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
         <p className="mt-1 text-xs text-muted-foreground/65">
-          {new Date(n.createdAt).toLocaleString()}
+          {formatDateTime(n.createdAt)}
         </p>
       </div>
       {!n.isRead && (

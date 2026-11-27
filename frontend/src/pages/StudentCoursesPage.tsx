@@ -118,7 +118,7 @@ export function StudentCoursesPage() {
         {state.status === "ready" && courses.length > 0 && (
           <>
             {filteredCourses.length > 0 ? (
-              <CoursesTable courses={pageItems} />
+              <CoursesTable courses={pageItems} search={searchTerm} />
             ) : (
               <ListEmptyState
                 size="page"

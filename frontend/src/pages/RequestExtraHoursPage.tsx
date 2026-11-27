@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
+import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
@@ -11,13 +12,14 @@ import {
   fetchMandatoryCourses,
   mandatoryCoursesPath,
 } from "@/features/academic-history";
+import { useAdvisingStudent } from "@/features/advising-students";
 import {
   ExtraHoursRequestForm,
   fetchExtraHoursOptions,
   formatEgp,
   type HoursRequest,
 } from "@/features/extra-hours";
-import { fetchCourseEligibility, fetchCreditHours } from "@/features/schedule";
+import { fetchCreditHours } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
 import { studentPagePath, studentRecordPath } from "@/lib/routes";
 
@@ -30,8 +32,8 @@ const DRAFT_STATUSES = new Set(["DRAFT", "REOPENED"]);
 export function RequestExtraHoursPage() {
   const { studentId = "" } = useParams();
   const navigate = useNavigate();
+  const advising = useAdvisingStudent(studentId);
   const options = useApiResource(fetchExtraHoursOptions, studentId);
-  const eligibility = useApiResource(fetchCourseEligibility, studentId);
   const mandatory = useApiResource(
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
@@ -42,8 +44,8 @@ export function RequestExtraHoursPage() {
   const extraHoursPath = studentRecordPath("ADVISOR", "extra-hours", studentId);
   const student =
     options.state.status === "ready" ? options.state.data.student : null;
-  // These only refine the list and prices; if one fails, the server still checks.
-  const isRefining = [eligibility, mandatory, creditHours].some(
+  // These only refine the prices and the open-request check; if one fails, the server still checks.
+  const isRefining = [mandatory, creditHours].some(
     (resource) => resource.state.status === "loading",
   );
 
@@ -72,6 +74,30 @@ export function RequestExtraHoursPage() {
         loadingLabel="Loading courses"
       >
         {(data) => {
+          if (advising.status === "loading") {
+            return <IconLoader label="Checking advisor assignment" />;
+          }
+          if (advising.status === "error") {
+            return (
+              <Alert>
+                {advising.errorMessage ?? "Couldn't verify advisor assignment."}
+              </Alert>
+            );
+          }
+          if (!advising.student?.isMine) {
+            return (
+              <ListPanel
+                title="Request extra hours"
+                isTitleVisible={false}
+                className="flex-1"
+              >
+                <ListEmptyState
+                  size="page"
+                  message="Only this student's assigned advisor can request extra hours."
+                />
+              </ListPanel>
+            );
+          }
           if (isRefining) return <IconLoader label="Loading courses" />;
           if (
             !data.schedule ||
@@ -134,15 +160,6 @@ export function RequestExtraHoursPage() {
             <ExtraHoursRequestForm
               studentId={studentId}
               options={data}
-              eligibleOfferings={
-                eligibility.state.status === "ready"
-                  ? new Set(
-                      eligibility.state.data.offerings
-                        .filter((offering) => offering.eligible)
-                        .map((offering) => offering.offering),
-                    )
-                  : null
-              }
               repeatedCodes={
                 new Set(
                   mandatory.state.status === "ready"

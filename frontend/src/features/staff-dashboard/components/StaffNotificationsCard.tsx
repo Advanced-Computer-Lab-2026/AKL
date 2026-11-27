@@ -206,7 +206,7 @@ export function StaffNotificationsCard({
             size="compact"
             icon={BellOff}
             message="No notifications yet."
-            className="m-0 rounded-xl bg-background/40 py-4"
+            className="m-0 flex-1 rounded-xl bg-background/40 py-6"
           />
         )}
 

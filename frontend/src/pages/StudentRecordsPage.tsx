@@ -5,6 +5,7 @@ import {
   MandatoryCoursesView,
   TranscriptView,
 } from "@/features/academic-history";
+import { useAdvisingStudent } from "@/features/advising-students";
 import {
   RequestExtraHoursButton,
   StudentExtraHoursView,
@@ -18,9 +19,32 @@ import {
   type StudentRecordPage,
 } from "@/lib/routes";
 
+function AdvisorExtraHoursTab({ studentId }: { studentId: string }) {
+  const { student } = useAdvisingStudent(studentId);
+  const isMine = student?.isMine === true;
+
+  return (
+    <StudentExtraHoursView
+      studentId={studentId}
+      canDecide={false}
+      action={
+        student ? (
+          isMine ? (
+            <RequestExtraHoursButton studentId={studentId} isLarge />
+          ) : (
+            <span className="self-center text-sm text-muted-foreground">
+              Assigned advisor only
+            </span>
+          )
+        ) : undefined
+      }
+    />
+  );
+}
+
 /**
  * The "Extra hours" tab: the student's extra-hours requests. Coordinators
- * decide them here too; advisors can start a new one.
+ * decide them here too; the assigned advisor can start a new one.
  */
 function ExtraHoursTab({
   role,
@@ -29,15 +53,13 @@ function ExtraHoursTab({
   role: Role;
   studentId: string;
 }) {
+  if (role === "ADVISOR") {
+    return <AdvisorExtraHoursTab studentId={studentId} />;
+  }
   return (
     <StudentExtraHoursView
       studentId={studentId}
       canDecide={role === "COORDINATOR"}
-      action={
-        role === "ADVISOR" && (
-          <RequestExtraHoursButton studentId={studentId} isLarge />
-        )
-      }
     />
   );
 }

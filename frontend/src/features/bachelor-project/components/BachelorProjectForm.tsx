@@ -30,6 +30,7 @@ const LIFTED_RULES =
 interface BachelorProjectFormProps {
   studentId: string;
   state: BachelorProjectState;
+  canEdit?: boolean;
   /** Called after the project was added, changed or removed. */
   onChanged: () => void;
 }
@@ -43,6 +44,7 @@ interface BachelorProjectFormProps {
 export function BachelorProjectForm({
   studentId,
   state,
+  canEdit = true,
   onChanged,
 }: BachelorProjectFormProps) {
   const { token } = useAuth();
@@ -123,58 +125,64 @@ export function BachelorProjectForm({
         <BachelorEligibilityBlockers eligibility={eligibility} />
       )}
 
-      {(eligibility.isEligible || project) && (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-full sm:w-56">
-            <SelectField
-              id="bachelor-season"
-              label="Taken in"
-              value={season}
-              disabled={isSaving || !options.some((option) => option.canChoose)}
-              onChange={(event) =>
-                setSeason(event.target.value as ProjectSeason | "")
-              }
-            >
-              <option value="">Choose a term</option>
-              {options.map((option) => (
-                <option
-                  key={option.season}
-                  value={option.season}
-                  disabled={!option.canChoose}
-                >
-                  {formatTerm(option)}
-                  {option.isThisTerm && " (this term)"}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <Button
-            size="lg"
-            disabled={isSaving || !canSave}
-            onClick={leavesThisTerm ? () => setIsConfirmingMove(true) : save}
-          >
-            {isSaving
-              ? "Saving…"
-              : isMove
-                ? "Change term"
-                : choice && !choice.isThisTerm
-                  ? "Save for later"
-                  : "Add to schedule"}
-          </Button>
-          {project && (
+      {(eligibility.isEligible || project) &&
+        (canEdit ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-full sm:w-56">
+              <SelectField
+                id="bachelor-season"
+                label="Taken in"
+                value={season}
+                disabled={isSaving || !options.some((option) => option.canChoose)}
+                onChange={(event) =>
+                  setSeason(event.target.value as ProjectSeason | "")
+                }
+              >
+                <option value="">Choose a term</option>
+                {options.map((option) => (
+                  <option
+                    key={option.season}
+                    value={option.season}
+                    disabled={!option.canChoose}
+                  >
+                    {formatTerm(option)}
+                    {option.isThisTerm && " (this term)"}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
             <Button
-              variant="outline"
               size="lg"
-              disabled={!canRemove || isSaving}
-              onClick={() => setIsRemoving(true)}
+              disabled={isSaving || !canSave}
+              onClick={leavesThisTerm ? () => setIsConfirmingMove(true) : save}
             >
-              Remove project
+              {isSaving
+                ? "Saving…"
+                : isMove
+                  ? "Change term"
+                  : choice && !choice.isThisTerm
+                    ? "Save for later"
+                    : "Add to schedule"}
             </Button>
-          )}
-        </div>
-      )}
+            {project && (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={!canRemove || isSaving}
+                onClick={() => setIsRemoving(true)}
+              >
+                Remove project
+              </Button>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Only the student&apos;s assigned advisor can change the bachelor
+            project.
+          </p>
+        ))}
 
-      {choice && (
+      {canEdit && choice && (
         <p className="text-sm text-muted-foreground">
           {choice.isThisTerm
             ? "The project's rules apply to this term's schedule."

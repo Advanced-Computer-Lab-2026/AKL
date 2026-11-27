@@ -139,8 +139,8 @@ export function includedTerms(
 /**
  * The most hours each term may hold (null for a term not in the plan): the
  * term in progress its allowance, Summer 12, a Winter or Spring its standard
- * allowance, or 34 in the plan's last year (the three terms ending with the
- * last one that has courses) unless the student is on probation. Mirrors the server.
+ * allowance, or 34 in the plan's last academic year (the one the last term with
+ * courses belongs to) unless the student is on probation. Mirrors the server.
  */
 export function termLimits(
   { terms, maxTermHours, summerMaxHours, isProbation }: StudentGraduationPlan,
@@ -152,9 +152,30 @@ export function termLimits(
     if (!included[i]) return null;
     if (term.season === "SUMMER") return summerMaxHours;
     if (i === 0) return term.allowedHours;
-    if (isProbation === false && isInLastYear(i, last)) return maxTermHours;
+    if (isProbation === false && isInLastYear(terms, i, last))
+      return maxTermHours;
     return term.allowedHours ?? maxTermHours;
   });
+}
+
+/**
+ * The most hours a draft may hold per term when saved: 34 in any Winter or
+ * Spring (so moving the plan's last year never blocks a save), otherwise the
+ * term's own limit. Submitting uses termLimits. Mirrors the server.
+ */
+export function termSaveLimits(
+  plan: StudentGraduationPlan,
+  hours: readonly number[],
+  included: readonly boolean[],
+) {
+  return termLimits(plan, hours, included).map((limit, i) =>
+    limit !== null &&
+    i > 0 &&
+    plan.isProbation === false &&
+    plan.terms[i].season !== "SUMMER"
+      ? Math.max(limit, plan.maxTermHours)
+      : limit,
+  );
 }
 
 /** The last term of the plan that has courses: the estimated graduation term. */
@@ -169,6 +190,13 @@ export function lastPlannedIndex(
   return last;
 }
 
-/** Whether term `index` is in the year ending with term `last` (three terms, Summers counted). */
-export const isInLastYear = (index: number, last: number) =>
-  index > 0 && index > last - 3 && index <= last;
+/**
+ * Whether term `index` is in the plan's last academic year: the one the last
+ * term with courses belongs to (Winter 2026 and Spring 2027 are one year, with
+ * the Summer after them). The term in progress never counts.
+ */
+export const isInLastYear = (
+  terms: readonly PlanTermRef[],
+  index: number,
+  last: number,
+) => index > 0 && terms[index].academicYear === terms[last].academicYear;

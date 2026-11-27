@@ -11,6 +11,7 @@ import {
 import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { DateRangeField } from "@/components/DateRangeField";
+import { Highlight } from "@/components/Highlight";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
@@ -150,13 +151,21 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
               data-row-action
               className={`${ROW_ACTION_CLASS} font-semibold text-primary`}
             >
-              <RowActionLabel>{row.student.fullName}</RowActionLabel>
+              <RowActionLabel>
+                <Highlight text={row.student.fullName} search={filters.q} />
+              </RowActionLabel>
             </TransitionLink>
           ) : (
-            <span className="font-semibold">{row.student.fullName}</span>
+            <span className="font-semibold">
+              <Highlight text={row.student.fullName} search={filters.q} />
+            </span>
           )}
           <p className="text-sm text-muted-foreground tabular-nums">
-            {row.student.studentId ?? "—"}
+            {row.student.studentId ? (
+              <Highlight text={row.student.studentId} search={filters.q} />
+            ) : (
+              "—"
+            )}
           </p>
         </div>
       );
@@ -179,9 +188,11 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
       header: "Staff member",
       cell: (row) => (
         <div className="min-w-0">
-          <span className="font-medium">{row.staff.fullName}</span>
+          <span className="font-medium">
+            <Highlight text={row.staff.fullName} search={filters.q} />
+          </span>
           <p className="break-all text-sm text-muted-foreground">
-            {row.staff.email}
+            <Highlight text={row.staff.email} search={filters.q} />
           </p>
         </div>
       ),

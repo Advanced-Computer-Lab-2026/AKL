@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useSearchParams } from "react-router";
 
+import { PageHeader } from "@/components/PageHeader";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import {
   getAdvisorOptions,
@@ -61,6 +62,13 @@ export function ExtraHoursRequestsPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
+      {/* The Finance page has its own heading above this list. */}
+      {!financeView && (
+        <PageHeader
+          title="Extra Hours"
+          description="Advisors' requests for extra credit hours above a student's allowance."
+        />
+      )}
       <SearchFilterBar
         searchValue={studentId}
         onSearch={setStudentId}
@@ -91,6 +99,7 @@ export function ExtraHoursRequestsPage({
         key={JSON.stringify(filters)}
         filters={filters}
         search={filters.course}
+        studentSearch={studentId}
         canDecide={!financeView}
         canReverse={financeView}
         emptyMessage={

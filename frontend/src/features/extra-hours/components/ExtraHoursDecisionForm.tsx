@@ -67,7 +67,7 @@ export function ExtraHoursDecisionForm({
         id={`decision-note-${requestId}`}
         label="Response note"
         rows={2}
-        required
+        isRequired
         maxLength={MAX_NOTE_LENGTH}
         value={note}
         error={
@@ -85,14 +85,18 @@ export function ExtraHoursDecisionForm({
       </p>
       {error && <Alert>{error}</Alert>}
       <div className="flex flex-wrap justify-end gap-2">
+        {/* Both decisions need the response note, so they stay dimmed until one is written. */}
         <Button
           variant="outline"
-          disabled={isSaving}
+          disabled={isSaving || !note.trim()}
           onClick={() => decide("REJECTED")}
         >
           Reject
         </Button>
-        <Button disabled={isSaving} onClick={() => decide("APPROVED")}>
+        <Button
+          disabled={isSaving || !note.trim()}
+          onClick={() => decide("APPROVED")}
+        >
           {isSaving ? "Saving…" : "Approve"}
         </Button>
       </div>

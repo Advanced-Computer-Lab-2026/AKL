@@ -43,7 +43,7 @@ const resolveTutorialGroupNumber = async (schedule, session) => {
 const invalidateOpenRequests = (students, term, reason, session, except) =>
   ScheduleSwapRequest.updateMany(
     {
-      term, status: "OPEN",
+      ...(term ? { term } : {}), status: "OPEN",
       $or: [{ student: { $in: students } }, { completedBy: { $in: students } }],
       ...(except ? { _id: { $ne: except } } : {}),
     },

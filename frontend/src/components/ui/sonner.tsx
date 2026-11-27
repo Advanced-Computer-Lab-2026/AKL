@@ -1,43 +1,43 @@
-import * as React from "react"
-import { useTheme } from "next-themes"
-import { toast, Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
-import { useNotificationPopups } from "@/lib/preferences"
+import * as React from "react";
+import { useTheme } from "next-themes";
+import { toast, Toaster as Sonner, type ToasterProps } from "sonner";
+import {
+  CircleCheckIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+  OctagonXIcon,
+  Loader2Icon,
+} from "lucide-react";
+import { useNotificationPopups } from "@/lib/preferences";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-  const { enabled } = useNotificationPopups()
+  const { theme = "system" } = useTheme();
+  const { enabled } = useNotificationPopups();
 
   React.useEffect(() => {
     if (!enabled) {
-      toast.dismiss()
+      toast.dismiss();
     }
-  }, [enabled])
+  }, [enabled]);
 
   if (!enabled) {
-    return null
+    return null;
   }
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      // A close button on every popup, and a swipe in any sideways direction,
+      // so they can be cleared at once instead of dragged far.
+      closeButton
+      swipeDirections={["left", "right", "bottom"]}
       icons={{
-        success: (
-          <CircleCheckIcon className="size-4" />
-        ),
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Loader2Icon className="size-4 animate-spin" />
-        ),
+        success: <CircleCheckIcon className="size-4" />,
+        info: <InfoIcon className="size-4" />,
+        warning: <TriangleAlertIcon className="size-4" />,
+        error: <OctagonXIcon className="size-4" />,
+        loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={
         {
@@ -45,6 +45,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius-container)",
+          // The close button sits at the top right of the popup, not the left.
+          "--toast-close-button-start": "unset",
+          "--toast-close-button-end": "0",
+          "--toast-close-button-transform": "translate(35%, -35%)",
         } as React.CSSProperties
       }
       toastOptions={{
@@ -60,7 +64,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       {...props}
     />
-  )
-}
+  );
+};
 
-export { Toaster }
+export { Toaster };

@@ -13,12 +13,13 @@ import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { DateRangeField } from "@/components/DateRangeField";
 import { Dialog } from "@/components/Dialog";
+import { Highlight } from "@/components/Highlight";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { Pagination } from "@/components/Pagination";
 import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { SelectField } from "@/components/SelectField";
 import { Spinner } from "@/components/Spinner";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ import {
 
 const createColumns = (
   onView: (record: ExtraHoursFinancialRecord) => void,
+  search = "",
 ): readonly DataTableColumn<ExtraHoursFinancialRecord>[] => [
   {
     key: "student",
@@ -60,10 +62,14 @@ const createColumns = (
             className="block max-w-48 truncate rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             title={student.fullName}
           >
-            {student.fullName}
+            <Highlight text={student.fullName} search={search} />
           </button>
           <p className="text-sm text-muted-foreground tabular-nums">
-            {student.studentId ?? "—"}
+            {student.studentId ? (
+              <Highlight text={student.studentId} search={search} />
+            ) : (
+              "—"
+            )}
           </p>
         </div>
       ) : (
@@ -119,6 +125,39 @@ const createColumns = (
   },
 ];
 
+const parseParamList = (raw: string | null) =>
+  (raw ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const SETTLEMENT_OPTION_OPTIONS = [
+  { value: "WALLET", label: SETTLEMENT_OPTION_LABEL.WALLET },
+  { value: "GATEWAY", label: SETTLEMENT_OPTION_LABEL.GATEWAY },
+  { value: "INSTALLMENT", label: SETTLEMENT_OPTION_LABEL.INSTALLMENT },
+];
+
+const SETTLEMENT_STATUS_OPTIONS = [
+  { value: "PROCESSING", label: SETTLEMENT_STATUS_LABEL.PROCESSING },
+  { value: "PAID", label: SETTLEMENT_STATUS_LABEL.PAID },
+  { value: "DEFERRED", label: SETTLEMENT_STATUS_LABEL.DEFERRED },
+  { value: "FAILED", label: SETTLEMENT_STATUS_LABEL.FAILED },
+  { value: "CANCELLED", label: SETTLEMENT_STATUS_LABEL.CANCELLED },
+  { value: "REFUNDED", label: SETTLEMENT_STATUS_LABEL.REFUNDED },
+];
+
+function serializeParams(entries: Record<string, string | string[]>) {
+  const result = new URLSearchParams();
+  for (const [key, value] of Object.entries(entries)) {
+    if (Array.isArray(value)) {
+      if (value.length > 0) result.set(key, value.join(","));
+    } else if (value) {
+      result.set(key, value);
+    }
+  }
+  return result;
+}
+
 export function ExtraHoursFinancialRecordsList() {
   const { token } = useAuth();
   const [searchParams] = useSearchParams();
@@ -126,8 +165,8 @@ export function ExtraHoursFinancialRecordsList() {
     React.useState<ExtraHoursFinancialRecord | null>(null);
   const [filters, setFilters] = React.useState(() => ({
     q: (searchParams.get("q") ?? "").trim(),
-    settlementOption: (searchParams.get("settlementOption") ?? "").trim(),
-    status: (searchParams.get("status") ?? "").trim(),
+    settlementOption: parseParamList(searchParams.get("settlementOption")),
+    status: parseParamList(searchParams.get("status")),
     from: (searchParams.get("from") ?? "").trim(),
     to: (searchParams.get("to") ?? "").trim(),
   }));
@@ -138,20 +177,16 @@ export function ExtraHoursFinancialRecordsList() {
   );
   const [exportMenuOpen, setExportMenuOpen] = React.useState(false);
   const [exportError, setExportError] = React.useState<string | null>(null);
-  const params = new URLSearchParams(
-    Object.entries({
-      ...filters,
-      page: String(page),
-      limit: String(pageSize),
-    }).filter(([, value]) => value),
-  );
+  const params = serializeParams({
+    ...filters,
+    page: String(page),
+    limit: String(pageSize),
+  });
   const resource = useApiResource(
     fetchExtraHoursFinancialRecords,
     params.toString(),
   );
-  const exportParams = new URLSearchParams(
-    Object.entries(filters).filter(([, value]) => value),
-  );
+  const exportParams = serializeParams(filters);
   const exportQueryString = exportParams.toString();
   const exportQuery = exportQueryString ? `?${exportQueryString}` : "";
   const isExporting = exportFormat !== null;
@@ -180,12 +215,15 @@ export function ExtraHoursFinancialRecordsList() {
     setFilters((current) => ({ ...current, q }));
     setPage(1);
   }, []);
-  const columns = React.useMemo(() => createColumns(setSelectedRecord), []);
+  const columns = React.useMemo(
+    () => createColumns(setSelectedRecord, filters.q),
+    [filters.q],
+  );
   const clearFilters = () => {
     setFilters({
       q: "",
-      settlementOption: "",
-      status: "",
+      settlementOption: [],
+      status: [],
       from: "",
       to: "",
     });
@@ -193,8 +231,8 @@ export function ExtraHoursFinancialRecordsList() {
   };
   const activeFilterCount =
     Number(Boolean(filters.q)) +
-    Number(Boolean(filters.settlementOption)) +
-    Number(Boolean(filters.status)) +
+    filters.settlementOption.length +
+    filters.status.length +
     Number(Boolean(filters.from || filters.to));
 
   return (
@@ -211,43 +249,34 @@ export function ExtraHoursFinancialRecordsList() {
           onClear: clearFilters,
           panel: (
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
+              <MultiSelectField
                 id="extra-hours-financial-option"
                 label="Settlement option"
+                placeholder="All settlement options"
                 value={filters.settlementOption}
-                onChange={(event) => {
+                options={SETTLEMENT_OPTION_OPTIONS}
+                onChange={(next) => {
                   setFilters((current) => ({
                     ...current,
-                    settlementOption: event.target.value,
+                    settlementOption: next,
                   }));
                   setPage(1);
                 }}
-              >
-                <option value="">All settlement options</option>
-                <option value="WALLET">Wallet</option>
-                <option value="GATEWAY">Card payment</option>
-                <option value="INSTALLMENT">Next installment</option>
-              </SelectField>
-              <SelectField
+              />
+              <MultiSelectField
                 id="extra-hours-financial-status"
                 label="Status"
+                placeholder="All statuses"
                 value={filters.status}
-                onChange={(event) => {
+                options={SETTLEMENT_STATUS_OPTIONS}
+                onChange={(next) => {
                   setFilters((current) => ({
                     ...current,
-                    status: event.target.value,
+                    status: next,
                   }));
                   setPage(1);
                 }}
-              >
-                <option value="">All statuses</option>
-                <option value="PROCESSING">Processing</option>
-                <option value="PAID">Paid</option>
-                <option value="DEFERRED">Deferred</option>
-                <option value="FAILED">Failed</option>
-                <option value="CANCELLED">Cancelled</option>
-                <option value="REFUNDED">Refunded</option>
-              </SelectField>
+              />
               <DateRangeField
                 id="extra-hours-financial-date"
                 label="Date range"

@@ -7,7 +7,7 @@ export const TERM_STATUS_LABEL: Record<TermStatus, string> = {
   PAST: "Past",
 };
 
-/** "2026-09-01" -> "1 Sep 2026" ("Today" / "Yesterday"). Read as a calendar day so time zones can't shift it. */
+/** "2026-09-01" -> "1 Sep 2026". Read as a calendar day so time zones can't shift it. */
 export const formatTermDate = (date: string) => formatCalendarDate(date);
 
 /** "2026-09-01", "2027-01-31" -> "1 Sep 2026 - 31 Jan 2027" */
