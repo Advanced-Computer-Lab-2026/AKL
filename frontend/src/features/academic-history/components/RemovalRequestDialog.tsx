@@ -65,13 +65,17 @@ export function RemovalRequestDialog({
   );
   const [note, setNote] = React.useState("");
 
-  React.useEffect(() => {
-    if (!open) return;
-    setReason(pickInitialReason(course, rejectedReason));
-    setNote("");
-    reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, course.courseId, rejectedReason]);
+  // Each time the dialog opens, or its course or earlier reason changes, the form starts over.
+  const openedFor = open ? `${course.courseId} ${rejectedReason ?? ""}` : null;
+  const [startedFor, setStartedFor] = React.useState(openedFor);
+  if (startedFor !== openedFor) {
+    setStartedFor(openedFor);
+    if (openedFor !== null) {
+      setReason(pickInitialReason(course, rejectedReason));
+      setNote("");
+      reset();
+    }
+  }
 
   const eligibility = course.reasonEligibility?.[reason];
   const hasAnyAllowedReason = course.reasonEligibility
