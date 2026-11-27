@@ -1,6 +1,7 @@
 import { SearchX } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
+import { Highlight } from "@/components/Highlight";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { MultiSelectField } from "@/components/MultiSelectField";
 import { Button } from "@/components/ui/button";
@@ -168,14 +169,33 @@ export function ExtraHoursWorkspace() {
             {state.rows.map((r) => (
               <tr key={r._id}>
                 <td>
-                  {typeof r.student === "string"
-                    ? r.student
-                    : `${r.student.fullName} (${r.student.studentProfile?.studentId})`}
+                  {typeof r.student === "string" ? (
+                    <Highlight text={r.student} search={studentId} />
+                  ) : (
+                    <>
+                      <Highlight text={r.student.fullName} search={studentId} />
+                      {r.student.studentProfile?.studentId ? (
+                        <>
+                          {" ("}
+                          <Highlight
+                            text={r.student.studentProfile.studentId}
+                            search={studentId}
+                          />
+                          {")"}
+                        </>
+                      ) : null}
+                    </>
+                  )}
                 </td>
                 <td>
-                  {typeof r.requestedBy === "string"
-                    ? r.requestedBy
-                    : r.requestedBy.fullName}
+                  <Highlight
+                    text={
+                      typeof r.requestedBy === "string"
+                        ? r.requestedBy
+                        : r.requestedBy.fullName
+                    }
+                    search={advisor}
+                  />
                 </td>
                 <td>{formatDate(r.createdAt)}</td>
                 <td>{r.decision}</td>

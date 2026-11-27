@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { Highlight } from "@/components/Highlight";
 import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 
 import type { RegisteredCourse } from "../api";
@@ -8,9 +9,10 @@ import { CourseDetailsDialog } from "./CourseDetailsDialog";
 
 interface CoursesTableProps {
   courses: readonly RegisteredCourse[];
+  search?: string;
 }
 
-export function CoursesTable({ courses }: CoursesTableProps) {
+export function CoursesTable({ courses, search = "" }: CoursesTableProps) {
   const [selected, setSelected] = React.useState<RegisteredCourse | null>(null);
   const [isOpen, setIsOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLElement | null>(null);
@@ -27,7 +29,7 @@ export function CoursesTable({ courses }: CoursesTableProps) {
       header: "Course code",
       isRowHeader: true,
       className: "font-semibold whitespace-nowrap",
-      cell: (course) => course.courseCode,
+      cell: (course) => <Highlight text={course.courseCode} search={search} />,
     },
     {
       key: "name",
@@ -41,7 +43,9 @@ export function CoursesTable({ courses }: CoursesTableProps) {
           onClick={(event) => handleSelect(course, event.currentTarget)}
           className={ROW_ACTION_CLASS}
         >
-          <RowActionLabel>{course.name}</RowActionLabel>
+          <RowActionLabel>
+            <Highlight text={course.name} search={search} />
+          </RowActionLabel>
           <span className="sr-only">, view lecture, tutorial and lab</span>
         </button>
       ),

@@ -252,6 +252,7 @@ export function CourseOfferingsPage() {
         ) : (
           <CourseOfferingList
             offerings={pageItems}
+            search={searchQuery}
             onView={(offering) => setViewingOffering(offering)}
             onDelete={setPendingDelete}
             getEditHref={(id) =>

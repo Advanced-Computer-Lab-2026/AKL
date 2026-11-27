@@ -233,6 +233,7 @@ export function CoursePicker({
                   <LectureRow
                     key={option.offering}
                     option={option}
+                    search={search}
                     lectureSlots={lectures[option.offering]}
                     onToggle={(isIncluded) =>
                       onToggle(option.offering, isIncluded)

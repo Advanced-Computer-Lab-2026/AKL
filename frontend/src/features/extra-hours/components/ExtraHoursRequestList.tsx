@@ -51,7 +51,9 @@ const studentColumn = (
   isRowHeader: true,
   cell: ({ student }) => (
     <div className="min-w-0">
-      <span className="font-semibold">{student.fullName}</span>
+      <span className="font-semibold">
+        <Highlight text={student.fullName} search={studentSearch} />
+      </span>
       {student.studentProfile?.studentId && (
         <p className="text-sm text-muted-foreground tabular-nums">
           <Highlight

@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
 
+import { Highlight } from "@/components/Highlight";
 import { TransitionLink } from "@/components/TransitionLink";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ const STATUS_TONE = {
 
 interface CourseOfferingListProps {
   offerings: readonly CourseOffering[];
+  search?: string;
   getEditHref: (offeringId: string) => string;
   onView: (offering: CourseOffering) => void;
   onDelete: (offering: CourseOffering) => void;
@@ -23,6 +25,7 @@ interface CourseOfferingListProps {
 
 export function CourseOfferingList({
   offerings,
+  search = "",
   getEditHref,
   onView,
   onDelete,
@@ -41,9 +44,11 @@ export function CourseOfferingList({
           data-transition-source={o.id}
           className="text-left font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline block truncate max-w-full"
         >
-          <span className="font-mono">{o.course.code}</span>
+          <span className="font-mono">
+            <Highlight text={o.course.code} search={search} />
+          </span>
           <span className="ml-2 font-normal text-muted-foreground">
-            {o.course.name}
+            <Highlight text={o.course.name} search={search} />
           </span>
           <span className="sr-only"> view offering details</span>
         </button>
