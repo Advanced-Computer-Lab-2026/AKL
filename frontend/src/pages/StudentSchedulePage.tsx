@@ -12,6 +12,7 @@ import {
   fetchStudentSchedule,
   MarkReadyForm,
   ProcessScheduleForm,
+  ReassignStudentButton,
   ReopenScheduleForm,
   ScheduleValidationSummary,
   StudentScheduleView,
@@ -137,16 +138,28 @@ function ScheduleBody({
       {isDraft ? "Edit draft" : "Create draft"}
     </Button>
   ) : null;
+  // Req 30: a normal student who has a schedule is moved from its card.
+  const scheduleActions =
+    canAssign && !isAdvising && schedule ? (
+      <ReassignStudentButton
+        studentId={studentId}
+        schedule={schedule}
+        major={major}
+        semester={semester}
+        onReassigned={reload}
+      />
+    ) : (
+      editActions
+    );
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-6">
       {/* Assigning is an action, so it sits above the schedule. */}
-      {canAssign && !isAdvising && state.status !== "loading" && (
+      {canAssign && !isAdvising && !schedule && state.status !== "loading" && (
         <AssignTemplateForm
           studentId={studentId}
           major={major}
           semester={semester}
-          isReassign={schedule !== null}
           onAssigned={reload}
         />
       )}
@@ -190,7 +203,10 @@ function ScheduleBody({
             </div>
           </details>
         ) : (
-          <StudentScheduleView schedule={state.data} actions={editActions} />
+          <StudentScheduleView
+            schedule={state.data}
+            actions={scheduleActions}
+          />
         ))}
       {state.status === "error" &&
         (state.code === "SCHEDULE_NOT_FOUND" ? (
