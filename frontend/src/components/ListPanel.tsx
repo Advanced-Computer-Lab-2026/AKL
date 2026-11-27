@@ -46,7 +46,13 @@ export function ListPanel({
         className,
       )}
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
+      <header
+        className={cn(
+          "flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3",
+          // Nothing to see, so keep only the screen-reader heading.
+          !isTitleVisible && !description && !aside && "sr-only",
+        )}
+      >
         <div>
           <h2
             className={cn(
