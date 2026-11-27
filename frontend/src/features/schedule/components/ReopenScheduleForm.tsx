@@ -3,7 +3,6 @@ import { toast } from "sonner";
 
 import { Alert } from "@/components/Alert";
 import { Dialog } from "@/components/Dialog";
-import { SectionCard } from "@/components/SectionCard";
 import { TextAreaField } from "@/components/TextAreaField";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,7 +22,8 @@ interface ReopenScheduleFormProps {
 /**
  * Req 82: an advisor or coordinator reopens a processed advising schedule
  * with a required reason. It returns to Draft and is hidden from the student
- * until it is completed, validated and marked ready again.
+ * until it is completed, validated and marked ready again. Renders a button
+ * for the schedule card's header; the explanation is in its dialog.
  */
 export function ReopenScheduleForm({
   studentId,
@@ -60,18 +60,8 @@ export function ReopenScheduleForm({
   };
 
   return (
-    <SectionCard title="Reopen schedule" className="shrink-0">
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          Returns this processed schedule to Draft so it can be changed. The
-          student stops seeing it until it is completed, validated and marked
-          ready for review again.
-        </p>
-        <Button className="self-start" onClick={open}>
-          Reopen schedule
-        </Button>
-      </div>
-
+    <>
+      <Button onClick={open}>Reopen schedule</Button>
       <Dialog
         open={isOpen}
         onOpenChange={(next) => !isSaving && setIsOpen(next)}
@@ -82,6 +72,11 @@ export function ReopenScheduleForm({
           onSubmit={handleSubmit}
           noValidate
         >
+          <p className="text-sm text-muted-foreground">
+            Returns this processed schedule to Draft so it can be changed. The
+            student stops seeing it until it is completed, validated and marked
+            ready for review again.
+          </p>
           <TextAreaField
             id="reopen-reason"
             label="Reason"
@@ -115,6 +110,6 @@ export function ReopenScheduleForm({
           </div>
         </form>
       </Dialog>
-    </SectionCard>
+    </>
   );
 }
