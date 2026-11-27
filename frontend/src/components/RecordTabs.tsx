@@ -17,7 +17,7 @@ export function RecordTabs({ label, tabs }: RecordTabsProps) {
   return (
     <nav
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-border"
+      className="flex shrink-0 gap-1 overflow-x-auto overflow-y-hidden border-b border-border"
     >
       {tabs.map(({ label: tabLabel, to }) => (
         <NavLink
