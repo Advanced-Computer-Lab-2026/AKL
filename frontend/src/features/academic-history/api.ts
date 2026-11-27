@@ -56,6 +56,20 @@ export function fetchTranscript(token: string, path: string) {
   return apiRequest<Transcript>(path, { token });
 }
 
+/**
+ * Every attended year's transcript, oldest first, so the terms can be listed
+ * one by one. `yearsPath` is transcriptYearsPath(target); a student has only a
+ * few years, so loading them all at once is cheap.
+ */
+export async function fetchAllTranscripts(token: string, yearsPath: string) {
+  const { academicYears } = await fetchTranscriptYears(token, yearsPath);
+  return Promise.all(
+    academicYears.map((year) =>
+      fetchTranscript(token, `${yearsPath}/${encodeURIComponent(year)}`),
+    ),
+  );
+}
+
 /** GET …/transcripts/:academicYear/pdf: the PDF the backend generates. */
 export function downloadTranscriptPdf(
   target: HistoryTarget,
