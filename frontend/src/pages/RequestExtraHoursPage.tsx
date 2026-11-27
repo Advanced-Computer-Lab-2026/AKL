@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
+import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
@@ -11,6 +12,7 @@ import {
   fetchMandatoryCourses,
   mandatoryCoursesPath,
 } from "@/features/academic-history";
+import { useAdvisingStudent } from "@/features/advising-students";
 import {
   ExtraHoursRequestForm,
   fetchExtraHoursOptions,
@@ -30,6 +32,7 @@ const DRAFT_STATUSES = new Set(["DRAFT", "REOPENED"]);
 export function RequestExtraHoursPage() {
   const { studentId = "" } = useParams();
   const navigate = useNavigate();
+  const advising = useAdvisingStudent(studentId);
   const options = useApiResource(fetchExtraHoursOptions, studentId);
   const eligibility = useApiResource(fetchCourseEligibility, studentId);
   const mandatory = useApiResource(
@@ -72,6 +75,30 @@ export function RequestExtraHoursPage() {
         loadingLabel="Loading courses"
       >
         {(data) => {
+          if (advising.status === "loading") {
+            return <IconLoader label="Checking advisor assignment" />;
+          }
+          if (advising.status === "error") {
+            return (
+              <Alert>
+                {advising.errorMessage ?? "Couldn't verify advisor assignment."}
+              </Alert>
+            );
+          }
+          if (!advising.student?.isMine) {
+            return (
+              <ListPanel
+                title="Request extra hours"
+                isTitleVisible={false}
+                className="flex-1"
+              >
+                <ListEmptyState
+                  size="page"
+                  message="Only this student's assigned advisor can request extra hours."
+                />
+              </ListPanel>
+            );
+          }
           if (isRefining) return <IconLoader label="Loading courses" />;
           if (
             !data.schedule ||

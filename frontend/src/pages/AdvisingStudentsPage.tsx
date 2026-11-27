@@ -129,6 +129,8 @@ export function AdvisingStudentsPage() {
     filters.pendingRequestType.length +
     (filters.search ? 1 : 0);
   const isFiltering = activeCount > 0;
+  const isMyStudentsOnly =
+    filters.advisor.length === 1 && filters.advisor[0] === "me";
 
   const handleSearch = React.useCallback(
     // Typing replaces the history entry, so Back doesn't step through every keystroke.
@@ -171,13 +173,11 @@ export function AdvisingStudentsPage() {
         maxLength={100}
         actions={
           <MyStudentsButton
-            isActive={filters.advisor.includes("me")}
+            isActive={isMyStudentsOnly}
             count={meta?.counts.mine ?? null}
             onToggle={() =>
               update({
-                advisor: filters.advisor.includes("me")
-                  ? filters.advisor.filter((a) => a !== "me")
-                  : [...filters.advisor, "me"],
+                advisor: isMyStudentsOnly ? [] : ["me"],
               })
             }
           />

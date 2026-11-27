@@ -13,6 +13,7 @@ const { getBachelorEligibility } = require("./bachelorEligibility.service");
 const load = async (actor, studentId, session) => {
   await R.assertStaff(actor, session);
   const student = await R.studentFor(studentId, session);
+  R.assertAssignedAdvisor(actor, student);
   const current = await getCurrentTerm();
   const term = await R.termFor(current._id, session);
   const schedule = await M.Schedule.findOne({
@@ -327,6 +328,7 @@ const saveDraft = (actor, studentId, entries) =>
   R.transaction(async (session) => {
     await R.assertStaff(actor, session);
     const student = await R.studentFor(studentId, session);
+    R.assertAssignedAdvisor(actor, student);
     const current = await getCurrentTerm();
     const term = await R.termFor(current._id, session);
     let schedule = await M.Schedule.findOne({

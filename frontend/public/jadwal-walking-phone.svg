@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 250" width="700" height="500">
+  <title>Student walking while checking her schedule on her phone</title>
+  <defs>
+    <style>
+      .ink{stroke:#45362D;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .o{stroke:#45362D;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+    </style>
+  </defs>
+
+  <!-- floor + motion lines -->
+  <path class="ink" stroke-width="2" d="M50 232 H305"/>
+  <path class="ink" stroke-width="1.6" d="M112 196 H130 M104 206 H126 M116 216 H132"/>
+
+  <!-- notification card floating from the phone -->
+  <rect class="o" x="222" y="40" width="62" height="34" rx="5" fill="#F7F2E0"/>
+  <rect x="230" y="48" width="8" height="18" rx="2" fill="#ADC178"/>
+  <path class="ink" stroke-width="2.4" d="M244 52 H274"/>
+  <path class="ink" stroke-width="1.6" d="M244 60 H264"/>
+  <path d="M272 63 L275.5 66.5 L272 70 L268.5 66.5 Z" fill="#A98467"/>
+  <path class="ink" stroke-width="1.4" stroke-dasharray="1 4" d="M222 80 Q214 88 214 96"/>
+
+  <!-- back leg (heel lifted) -->
+  <path class="o" d="M166 146 L184 146 L166 222 L151 220 Z" fill="#5c4a3f"/>
+  <path class="o" d="M150 219 L165 222 Q171 226 170 232 L153 232 Q147 226 150 219 Z" fill="#F7F2E0"/>
+
+  <!-- tote bag on the back shoulder -->
+  <path class="ink" stroke-width="2" d="M150 132 Q154 104 170 92"/>
+  <path class="o" d="M140 130 H166 L163 166 H143 Z" fill="#A98467"/>
+  <path class="ink" stroke-width="1.4" d="M146 140 H160"/>
+
+  <!-- far arm (behind body) -->
+  <path d="M174 98 L182 128 L204 112" fill="none" stroke="#45362D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M174 98 L182 128 L204 112" fill="none" stroke="#E6DDC0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- front leg -->
+  <path class="o" d="M174 146 L194 146 L219 221 L204 224 Z" fill="#45362D"/>
+  <path class="o" d="M203 222 H219 Q229 224 231 232 H203 Z" fill="#F7F2E0"/>
+
+  <!-- long top -->
+  <path class="o" d="M168 92 C162 112 160 134 162 156 Q180 160 198 155 C196 132 194 110 190 92 Q179 87 168 92 Z" fill="#F7F2E0"/>
+  <path class="ink" stroke-width="1.4" d="M180 120 V154"/>
+
+  <!-- hijab: wraps the head, frames the face, drapes over the shoulders -->
+  <path class="o" d="M203 49 C201 41 192 37.5 182 37.5 C168 38 158 48 157.5 64 C157 77 155 88 156 97 Q182 105 206 97 C206 88 204 80 199 74 C204 70 206 62 206 56 C205 53 204 51 203 49 Z" fill="#ADC178"/>
+  <path class="ink" stroke-width="1.4" d="M196 76.5 Q187 84 173 84 M165 58 Q163 78 170 95"/>
+  <path d="M179 70 L182.5 73.5 L179 77 L175.5 73.5 Z" fill="#A98467" stroke="#45362D" stroke-width="1.1" stroke-linejoin="round"/>
+  <!-- face -->
+  <path d="M203 49 C205 52 206 55 206.5 58 L208.5 61.5 L205.8 63 C205.5 67 203.5 72 199 74 C193 75 188 70 187 62 C186 54 190 47 196 46 C199 46 201.5 47 203 49 Z" fill="#d9a07a"/>
+  <path class="ink" stroke-width="2" d="M203 49 C205 52 206 55 206.5 58 L208.5 61.5 L205.8 63 C205.5 67 203.5 72 199 74"/>
+  <path class="ink" stroke-width="2" d="M199 74 C193 75 188 70 187 62 C186 54 190 47 196 46 C199 46 201.5 47 203 49"/>
+  <!-- soft cheek, eye looking down at the phone, smile -->
+  <circle cx="195" cy="64.5" r="2.6" fill="#A98467" opacity="0.45"/>
+  <path class="ink" stroke-width="1.8" d="M195.5 57.5 Q198 60 200.5 57.5"/>
+  <path class="ink" stroke-width="1.6" d="M198.5 67.8 Q201 69.6 203.2 67.2"/>
+
+  <!-- near arm holding the phone -->
+  <path d="M186 98 L192 128 L208 108" fill="none" stroke="#45362D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M186 98 L192 128 L208 108" fill="none" stroke="#F7F2E0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="94" width="9" height="16" rx="2" transform="rotate(20 208 102)" fill="#45362D"/>
+  <circle class="o" cx="208" cy="108" r="5" fill="#d9a07a"/>
+</svg>

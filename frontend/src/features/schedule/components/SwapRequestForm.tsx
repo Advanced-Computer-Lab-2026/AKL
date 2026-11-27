@@ -44,6 +44,7 @@ export function SwapRequestForm({
     return (
       <SectionCard
         title="Your request is open"
+        className="flex flex-1 flex-col"
         aside={<StatusPill tone="active">Waiting for a match</StatusPill>}
       >
         <p>
@@ -82,7 +83,7 @@ export function SwapRequestForm({
     );
   if (!context)
     return (
-      <SectionCard title="Your swap request">
+      <SectionCard title="Your swap request" className="flex flex-1 flex-col">
         <p className="text-sm text-muted-foreground">
           Your current schedule could not be loaded. Refresh requests to try
           again.
@@ -90,7 +91,10 @@ export function SwapRequestForm({
       </SectionCard>
     );
   return (
-    <SectionCard title="Ask to move to another group">
+    <SectionCard
+      title="Ask to move to another group"
+      className="flex flex-1 flex-col"
+    >
       <p className="mb-5 text-sm text-muted-foreground">
         Choose the groups you would accept. Your request stays open until
         another eligible student agrees to exchange complete schedules with you.
@@ -127,6 +131,7 @@ export function SwapRequestForm({
             </div>
             {!context.eligibleGroups.length && (
               <ListEmptyState
+                size="compact"
                 icon={Users}
                 message="No other eligible groups are available for your courses."
                 className="m-0"

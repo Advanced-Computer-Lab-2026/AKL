@@ -103,80 +103,92 @@ export function StudentActions({ token, role, busy, run }: Props) {
             {options.allowance.standard} hours ·{" "}
             {options.schedule?.workflowStatus || "No draft"}
           </p>
-          <label className="block">
-            Reason / evidence
-            <textarea
-              className="block w-full rounded border p-2"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={busy || !note.trim()}
-              onClick={() =>
-                run(async () => {
-                  await act(token, `/students/${student}/reopen`, { note });
-                  setOptions(await getOptions(token, student));
-                })
-              }
-            >
-              Reopen processed schedule
-            </Button>
-            <Button
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await act(token, `/students/${student}/process`);
-                  setOptions(await getOptions(token, student));
-                })
-              }
-            >
-              Process review-ready schedule
-            </Button>
-          </div>
-          {role === "ADVISOR" && (
+          {role === "ADVISOR" && options.isMine === false ? (
+            <p className="text-sm text-muted-foreground">
+              Only this student&apos;s assigned advisor can modify schedules or
+              request extra hours for this student.
+            </p>
+          ) : (
             <>
-              <h3 className="font-semibold">Request additional courses</h3>
-              <p>
-                The server checks eligibility. Courses already in the draft keep
-                their slots; assign slots for the others in the draft editor
-                after settlement.
-              </p>
-              <div className="max-h-64 overflow-auto">
-                {[...options.offerings]
-                  // Drafted courses first: they are usually what pushes the
-                  // draft over the allowance.
-                  .sort(
-                    (a, b) => Number(drafted(b._id)) - Number(drafted(a._id)),
-                  )
-                  .map((o) => (
-                    <label key={o._id} className="block">
-                      <input
-                        type="checkbox"
-                        checked={chosen.includes(o._id)}
-                        onChange={(e) =>
-                          setChosen(
-                            e.target.checked
-                              ? [...chosen, o._id]
-                              : chosen.filter((id) => id !== o._id),
-                          )
-                        }
-                      />{" "}
-                      {o.course.code} — {o.course.name} (
-                      {o.course.lectureHours +
-                        o.course.tutorialHours +
-                        o.course.labHours}{" "}
-                      hours){drafted(o._id) && " · in draft"}
-                    </label>
-                  ))}
+              <label className="block">
+                Reason / evidence
+                <textarea
+                  className="block w-full rounded border p-2"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={busy || !note.trim()}
+                  onClick={() =>
+                    run(async () => {
+                      await act(token, `/students/${student}/reopen`, { note });
+                      setOptions(await getOptions(token, student));
+                    })
+                  }
+                >
+                  Reopen processed schedule
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await act(token, `/students/${student}/process`);
+                      setOptions(await getOptions(token, student));
+                    })
+                  }
+                >
+                  Process review-ready schedule
+                </Button>
               </div>
-              <Button
-                disabled={busy || !chosen.length || options.allowance.probation}
-                onClick={submit}
-              >
-                Submit extra-hours request
-              </Button>
+              {role === "ADVISOR" && (
+                <>
+                  <h3 className="font-semibold">Request additional courses</h3>
+                  <p>
+                    The server checks eligibility. Courses already in the draft
+                    keep their slots; assign slots for the others in the draft
+                    editor after settlement.
+                  </p>
+                  <div className="max-h-64 overflow-auto">
+                    {[...options.offerings]
+                      // Drafted courses first: they are usually what pushes the
+                      // draft over the allowance.
+                      .sort(
+                        (a, b) =>
+                          Number(drafted(b._id)) - Number(drafted(a._id)),
+                      )
+                      .map((o) => (
+                        <label key={o._id} className="block">
+                          <input
+                            type="checkbox"
+                            checked={chosen.includes(o._id)}
+                            onChange={(e) =>
+                              setChosen(
+                                e.target.checked
+                                  ? [...chosen, o._id]
+                                  : chosen.filter((id) => id !== o._id),
+                              )
+                            }
+                          />{" "}
+                          {o.course.code} — {o.course.name} (
+                          {o.course.lectureHours +
+                            o.course.tutorialHours +
+                            o.course.labHours}{" "}
+                          hours){drafted(o._id) && " · in draft"}
+                        </label>
+                      ))}
+                  </div>
+                  <Button
+                    disabled={
+                      busy || !chosen.length || options.allowance.probation
+                    }
+                    onClick={submit}
+                  >
+                    Submit extra-hours request
+                  </Button>
+                </>
+              )}
             </>
           )}
           {role === "COORDINATOR" && (

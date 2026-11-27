@@ -1,5 +1,8 @@
 import { cn } from "@/lib/utils";
 
+/** Statuses where the schedule is finalized / assigned. */
+const DONE_STATUSES = new Set(["PROCESSED", "SCHEDULE_ASSIGNED"]);
+
 /** Statuses where the next move is the student's. */
 const WAITING_ON_STUDENT = new Set([
   "READY_FOR_STUDENT_REVIEW",
@@ -7,7 +10,7 @@ const WAITING_ON_STUDENT = new Set([
 ]);
 
 function toneFor(status: string) {
-  if (status === "PROCESSED") return "bg-course-1 text-course-1-foreground";
+  if (DONE_STATUSES.has(status)) return "bg-course-1 text-course-1-foreground";
   if (WAITING_ON_STUDENT.has(status)) {
     return "bg-pill-urgent text-pill-urgent-foreground";
   }

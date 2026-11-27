@@ -147,6 +147,7 @@ export interface Options {
   };
   /** The coordinator's graduation evidence for this term, if any. */
   assessment: { expectedGraduationDate: string | null } | null;
+  isMine?: boolean;
   offerings: OptionOffering[];
   slots: {
     _id: string;
