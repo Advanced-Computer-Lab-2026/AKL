@@ -5,13 +5,17 @@
  */
 
 const asyncHandler = require("../utils/asyncHandler");
-const { getMandatoryCourses } = require("../services/mandatoryCourses.service");
 const { getEligibleCourses } = require("../services/eligibleCourses.service");
-const { createRemovalRequest, decideRemovalRequest, listRemovalRequests } = require("../services/mandatoryRemoval.service");
+const {
+  createRemovalRequest,
+  decideRemovalRequest,
+  getMandatoryCoursesWithEligibility,
+  listRemovalRequests,
+} = require("../services/mandatoryRemoval.service");
 
 /** GET /api/students/:studentId/mandatory-courses */
 const getStudentMandatoryCourses = asyncHandler(async (req, res) => {
-  res.json({ success: true, data: await getMandatoryCourses(req.params.studentId) });
+  res.json({ success: true, data: await getMandatoryCoursesWithEligibility(req.params.studentId) });
 });
 
 /** POST /api/students/:studentId/mandatory-courses/:courseId/removal-requests (advisor) */

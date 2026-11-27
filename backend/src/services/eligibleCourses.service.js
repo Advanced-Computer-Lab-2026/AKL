@@ -82,4 +82,4 @@ const getEligibleCourses = async (studentId) => {
   return { courses };
 };
 
-module.exports = { getEligibleCourses, eligibleCourseIds };
+module.exports = { getEligibleCourses, eligibleCourseIds, findEligibleOfferings };

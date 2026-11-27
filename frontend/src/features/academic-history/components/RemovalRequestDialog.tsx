@@ -7,15 +7,36 @@ import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
+import { cn } from "@/lib/utils";
 
 import { requestMandatoryRemoval } from "../api";
 import type { MandatoryCourse, RemovalReason } from "../types";
 
 export const REMOVAL_REASON_LABEL: Record<RemovalReason, string> = {
-  MAKEUP_ELIGIBILITY: "Eligible for a makeup exam",
+  MAKEUP_ELIGIBILITY: "First- or second-makeup eligibility",
   DEFERRAL_OVER_157_HOURS: "Deferral: over 157 completed hours",
-  DEFERRAL_RESTRICTED_PAIR: "Deferral: restricted subject pair",
+  DEFERRAL_RESTRICTED_PAIR: "Deferral: restricted CS, Math, or Physics pair",
 };
+
+const REMOVAL_REASONS: readonly RemovalReason[] = [
+  "MAKEUP_ELIGIBILITY",
+  "DEFERRAL_OVER_157_HOURS",
+  "DEFERRAL_RESTRICTED_PAIR",
+];
+
+function pickInitialReason(
+  course: MandatoryCourse,
+  rejectedReason?: RemovalReason,
+): RemovalReason {
+  const eligibility = course.reasonEligibility;
+  if (rejectedReason && eligibility?.[rejectedReason]?.allowed !== false) {
+    return rejectedReason;
+  }
+  const firstAllowed = REMOVAL_REASONS.find(
+    (candidate) => eligibility?.[candidate]?.allowed === true,
+  );
+  return firstAllowed ?? rejectedReason ?? "MAKEUP_ELIGIBILITY";
+}
 
 interface RemovalRequestDialogProps {
   studentId: string;
@@ -38,11 +59,24 @@ export function RemovalRequestDialog({
   onRequested,
 }: RemovalRequestDialogProps) {
   const { token } = useAuth();
-  const { isSaving, submit } = useFormSubmit();
-  const [reason, setReason] = React.useState<RemovalReason>(
-    rejectedReason ?? "MAKEUP_ELIGIBILITY",
+  const { isSaving, error, submit, reset } = useFormSubmit();
+  const [reason, setReason] = React.useState<RemovalReason>(() =>
+    pickInitialReason(course, rejectedReason),
   );
   const [note, setNote] = React.useState("");
+
+  React.useEffect(() => {
+    if (!open) return;
+    setReason(pickInitialReason(course, rejectedReason));
+    setNote("");
+    reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, course.courseId, rejectedReason]);
+
+  const eligibility = course.reasonEligibility?.[reason];
+  const hasAnyAllowedReason = course.reasonEligibility
+    ? REMOVAL_REASONS.some((r) => course.reasonEligibility?.[r]?.allowed)
+    : true;
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -59,7 +93,7 @@ export function RemovalRequestDialog({
             ? caught.message
             : "Could not send the request.",
         );
-        return;
+        throw caught;
       }
       toast.success(
         `Removal of ${course.courseCode} ${rejectedReason ? "resubmitted" : "requested"}.`,
@@ -81,14 +115,33 @@ export function RemovalRequestDialog({
           id="removal-reason"
           label="Reason"
           value={reason}
-          onChange={(event) => setReason(event.target.value as RemovalReason)}
+          onChange={(event) => {
+            setReason(event.target.value as RemovalReason);
+            reset();
+          }}
         >
-          {Object.entries(REMOVAL_REASON_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
+          {REMOVAL_REASONS.map((value) => {
+            const allowed = course.reasonEligibility?.[value]?.allowed;
+            return (
+              <option key={value} value={value}>
+                {REMOVAL_REASON_LABEL[value]}
+                {allowed === false ? " (Not applicable)" : ""}
+              </option>
+            );
+          })}
         </SelectField>
+        {eligibility && (
+          <p
+            className={cn(
+              "rounded-lg border px-3 py-2 text-xs",
+              eligibility.allowed
+                ? "border-border bg-muted/50 text-foreground"
+                : "border-destructive/30 bg-destructive/10 text-destructive",
+            )}
+          >
+            {eligibility.hint}
+          </p>
+        )}
         <TextField
           id="removal-note"
           label="Note (optional)"
@@ -96,6 +149,14 @@ export function RemovalRequestDialog({
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
+        {error && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          >
+            {error}
+          </div>
+        )}
         <div className="flex flex-wrap justify-end gap-3">
           <Button
             type="button"
@@ -105,7 +166,14 @@ export function RemovalRequestDialog({
           >
             Cancel
           </Button>
-          <Button type="submit" disabled={isSaving}>
+          <Button
+            type="submit"
+            disabled={
+              isSaving ||
+              !hasAnyAllowedReason ||
+              eligibility?.allowed === false
+            }
+          >
             {isSaving
               ? "Sending…"
               : rejectedReason

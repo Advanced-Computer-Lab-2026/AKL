@@ -2,13 +2,19 @@ const { MandatoryRemovalRequest, Schedule, Course } = require("../src/models");
 
 jest.mock("../src/utils/term", () => ({ getCurrentTerm: jest.fn() }));
 jest.mock("../src/services/academicHistory.service", () => ({ findAdvisingStudent: jest.fn() }));
+jest.mock("../src/services/eligibleCourses.service", () => ({ findEligibleOfferings: jest.fn() }));
 jest.mock("../src/services/mandatoryCourses.service", () => ({ getMandatoryCourses: jest.fn() }));
 jest.mock("../src/services/notification.service", () => ({ notifyCoordinators: jest.fn() }));
 
 const { getCurrentTerm } = require("../src/utils/term");
 const { findAdvisingStudent } = require("../src/services/academicHistory.service");
+const { findEligibleOfferings } = require("../src/services/eligibleCourses.service");
 const { getMandatoryCourses } = require("../src/services/mandatoryCourses.service");
-const { createRemovalRequest, decideRemovalRequest } = require("../src/services/mandatoryRemoval.service");
+const {
+  createRemovalRequest,
+  decideRemovalRequest,
+  getMandatoryCoursesWithEligibility,
+} = require("../src/services/mandatoryRemoval.service");
 
 const ID = (n) => `64b00000000000000000000${n}`;
 const ADVISOR = { _id: ID(1) };
@@ -38,7 +44,8 @@ const rejectedWith = (promise, code) => expect(promise).rejects.toMatchObject({ 
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  getCurrentTerm.mockResolvedValue({ _id: ID(3) });
+  getCurrentTerm.mockResolvedValue({ _id: ID(3), season: "WINTER" });
+  findEligibleOfferings.mockResolvedValue([]);
   jest.spyOn(MandatoryRemovalRequest, "findOne").mockResolvedValue(null);
   jest.spyOn(MandatoryRemovalRequest, "create").mockImplementation(async (doc) => ({ _id: ID(6), ...doc }));
   jest.spyOn(Schedule, "findOne").mockReturnValue({ select: () => ({ lean: async () => null }) });
@@ -125,6 +132,57 @@ describe("createRemovalRequest: deferral", () => {
     setup({ mandatory: [course(MATH, "MATH 301", "FAILED"), course(PHYS, "PHYS 101", "FAILED")] });
 
     await rejectedWith(request(MATH, "DEFERRAL_RESTRICTED_PAIR"), "REMOVAL_NOT_ALLOWED");
+  });
+
+  test("restricted pair applies only to CS, Math, or Physics courses", async () => {
+    setup({ mandatory: [course(MATH, "DMET 501", "UNATTENDED"), course(PHYS, "DMET 502", "UNATTENDED")] });
+
+    await rejectedWith(request(MATH, "DEFERRAL_RESTRICTED_PAIR"), "REMOVAL_NOT_ALLOWED");
+  });
+
+  test("restricted pair: an eligible CS, Math, or Physics offering in the current term before a draft exists", async () => {
+    findAdvisingStudent.mockResolvedValue({
+      _id: STUDENT,
+      studentProfile: {
+        major: "CS",
+        currentSemester: 3,
+        completedCreditHours: 40,
+        advisorHistory: [{ advisor: { _id: ADVISOR._id } }],
+      },
+    });
+    getMandatoryCourses.mockResolvedValue({
+      mandatoryCourses: [course(MATH, "MATH 203", "FAILED", "SECOND_MAKEUP")],
+    });
+    findEligibleOfferings.mockResolvedValue([{ course: { _id: PHYS, code: "MATH 301" } }]);
+
+    await expect(request(MATH, "DEFERRAL_RESTRICTED_PAIR")).resolves.toBeDefined();
+  });
+
+  test("getMandatoryCoursesWithEligibility attaches per-reason eligibility flags", async () => {
+    findAdvisingStudent.mockResolvedValue({
+      _id: STUDENT,
+      studentProfile: {
+        major: "CS",
+        currentSemester: 3,
+        completedCreditHours: 160,
+        advisorHistory: [{ advisor: { _id: ADVISOR._id } }],
+      },
+    });
+    getMandatoryCourses.mockResolvedValue({
+      student: { id: STUDENT },
+      advisorId: ADVISOR._id,
+      mandatoryCourses: [course(MATH, "MATH 203", "FAILED", "SECOND_MAKEUP")],
+      totalCreditHours: 4,
+    });
+    findEligibleOfferings.mockResolvedValue([{ course: { _id: PHYS, code: "MATH 301" } }]);
+
+    const result = await getMandatoryCoursesWithEligibility(STUDENT);
+
+    expect(result.mandatoryCourses[0].reasonEligibility).toMatchObject({
+      MAKEUP_ELIGIBILITY: { allowed: false },
+      DEFERRAL_OVER_157_HOURS: { allowed: true },
+      DEFERRAL_RESTRICTED_PAIR: { allowed: true },
+    });
   });
 });
 
