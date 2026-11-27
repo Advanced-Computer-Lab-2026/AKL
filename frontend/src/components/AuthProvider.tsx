@@ -67,13 +67,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [storedToken]);
 
-  const login = React.useCallback(async (email: string, password: string) => {
-    const session = await loginRequest(email, password);
-    activeToken.current = session.token;
-    writeSession(session);
-    setState({ session, status: "ready" });
-    return session.user;
-  }, []);
+  const login = React.useCallback(
+    async (
+      email: string,
+      password: string,
+      beforeCommit?: () => Promise<void> | void,
+    ) => {
+      const session = await loginRequest(email, password);
+      if (beforeCommit) {
+        await beforeCommit();
+      }
+      activeToken.current = session.token;
+      writeSession(session);
+      setState({ session, status: "ready" });
+      return session.user;
+    },
+    [],
+  );
 
   const value = React.useMemo(
     () => ({

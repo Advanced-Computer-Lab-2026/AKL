@@ -923,3 +923,186 @@
     transform: translate(3px, -14px) scale(0.4);
   }
 }
+
+/* Khana — the Jadwal mascot on the Sign in page. */
+:root {
+  --khana-body: var(--brand-sage);
+  --khana-eye: var(--brand-cream-light);
+  --khana-ink: var(--brand-espresso);
+  --khana-dot: var(--brand-tan);
+  --khana-blush: var(--brand-tan);
+  --khana-heart-warm: #c9967a;
+  --khana-heart-cool: var(--brand-pale-sage);
+}
+
+.khana {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.khana .k-body,
+.khana .k-lid {
+  fill: var(--khana-body);
+}
+.khana .k-eye {
+  fill: var(--khana-eye);
+}
+.khana .k-ink {
+  fill: var(--khana-ink);
+}
+.khana .k-stroke {
+  fill: none;
+  stroke: var(--khana-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.khana .k-mouth-open-fill {
+  stroke: var(--khana-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.khana .k-dotfill {
+  fill: var(--khana-dot);
+}
+.khana .k-blush {
+  fill: var(--khana-blush);
+  opacity: 0.55;
+}
+.khana .k-note {
+  fill: var(--khana-dot);
+  stroke: var(--khana-dot);
+}
+.khana .k-note-head {
+  stroke: none;
+}
+.khana .k-note-stem {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.khana .k-heart-warm {
+  fill: var(--khana-heart-warm);
+}
+.khana .k-heart-cool {
+  fill: var(--khana-heart-cool);
+}
+.khana .k-t {
+  opacity: 0;
+  transform: scale(0.55);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.14s ease-in, transform 0.18s ease-in;
+}
+.khana .k-t.k-on {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.2s ease-out 0.09s,
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.09s;
+}
+.khana .k-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.khana .k-lid {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+.khana .k-lean,
+.khana .k-pose,
+.khana .k-fx,
+.khana .k-breathe {
+  transform-origin: 180px 302px;
+}
+.khana .k-breathe {
+  animation: khana-breathe 3.4s ease-in-out infinite;
+}
+.khana .k-dotbob {
+  animation: khana-bob 3s ease-in-out infinite;
+}
+.khana .k-fx.k-jump {
+  animation: khana-jump 0.85s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.khana .k-fx.k-shake {
+  animation: khana-shake 0.6s ease-in-out;
+}
+.khana .k-dotspin.k-spin {
+  animation: khana-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.khana .k-float {
+  animation: khana-note 1.6s ease-out infinite;
+}
+.khana .k-head {
+  cursor: grab;
+  touch-action: none;
+}
+.khana.k-petting .k-head {
+  cursor: grabbing;
+}
+
+@keyframes khana-breathe {
+  50% {
+    transform: scale(1.012, 1.02);
+  }
+}
+@keyframes khana-bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes khana-spin {
+  to {
+    transform: rotate(720deg);
+  }
+}
+@keyframes khana-jump {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.08, 0.9);
+  }
+  46% {
+    transform: translateY(-38px) scale(0.95, 1.07);
+  }
+  74% {
+    transform: scale(1.05, 0.95);
+  }
+  88% {
+    transform: scale(0.99, 1.01);
+  }
+}
+@keyframes khana-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(-10px) rotate(-1.5deg);
+  }
+  35% {
+    transform: translateX(9px) rotate(1.2deg);
+  }
+  55% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes khana-note {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-44px, -40px) rotate(-14deg);
+    opacity: 0;
+  }
+}

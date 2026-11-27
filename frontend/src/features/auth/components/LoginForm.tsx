@@ -9,11 +9,27 @@ import { Button } from "@/components/ui/button";
 import { useLoginForm } from "../hooks/useLoginForm";
 import { PasswordField } from "./PasswordField";
 
-export function LoginForm() {
+interface LoginFormProps {
+  emailRef?: React.RefObject<HTMLInputElement | null>;
+  passwordRef?: React.RefObject<HTMLInputElement | null>;
+  toggleRef?: React.RefObject<HTMLButtonElement | null>;
+  onSuccess?: () => Promise<void> | void;
+  onWrong?: () => void;
+}
+
+export function LoginForm({
+  emailRef: externalEmailRef,
+  passwordRef: externalPasswordRef,
+  toggleRef,
+  onSuccess,
+  onWrong,
+}: LoginFormProps = {}) {
   const { values, setValue, fieldErrors, formError, isSubmitting, submit } =
-    useLoginForm();
-  const emailRef = React.useRef<HTMLInputElement>(null);
-  const passwordRef = React.useRef<HTMLInputElement>(null);
+    useLoginForm({ onSuccess, onWrong });
+  const internalEmailRef = React.useRef<HTMLInputElement>(null);
+  const internalPasswordRef = React.useRef<HTMLInputElement>(null);
+  const emailRef = externalEmailRef ?? internalEmailRef;
+  const passwordRef = externalPasswordRef ?? internalPasswordRef;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,6 +61,7 @@ export function LoginForm() {
       <div className="flex flex-col gap-2">
         <PasswordField
           ref={passwordRef}
+          toggleRef={toggleRef}
           id="password"
           label="Password"
           autoComplete="current-password"

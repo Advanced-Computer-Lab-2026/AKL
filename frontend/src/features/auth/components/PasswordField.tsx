@@ -4,12 +4,16 @@ import * as React from "react";
 import { TextField } from "@/components/TextField";
 import { Button } from "@/components/ui/button";
 
-type PasswordFieldProps = Omit<
-  React.ComponentProps<typeof TextField>,
-  "type" | "endSlot"
->;
+interface PasswordFieldProps
+  extends Omit<React.ComponentProps<typeof TextField>, "type" | "endSlot"> {
+  toggleRef?: React.Ref<HTMLButtonElement>;
+}
 
-export function PasswordField({ disabled, ...props }: PasswordFieldProps) {
+export function PasswordField({
+  disabled,
+  toggleRef,
+  ...props
+}: PasswordFieldProps) {
   const [isVisible, setIsVisible] = React.useState(false);
   const Icon = isVisible ? EyeOff : Eye;
 
@@ -20,6 +24,7 @@ export function PasswordField({ disabled, ...props }: PasswordFieldProps) {
       type={isVisible ? "text" : "password"}
       endSlot={
         <Button
+          ref={toggleRef}
           type="button"
           variant="ghost"
           size="icon-lg"

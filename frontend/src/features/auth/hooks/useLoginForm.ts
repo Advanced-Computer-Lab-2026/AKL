@@ -14,6 +14,11 @@ import {
 
 const UNEXPECTED_ERROR = "Something went wrong. Please try again.";
 
+export interface UseLoginFormCallbacks {
+  onSuccess?: () => Promise<void> | void;
+  onWrong?: () => void;
+}
+
 function toFieldErrors(error: ApiError): LoginFormErrors {
   return {
     email: error.fieldErrors?.email?.[0],
@@ -22,7 +27,7 @@ function toFieldErrors(error: ApiError): LoginFormErrors {
 }
 
 /** Login form state, validation and submission. */
-export function useLoginForm() {
+export function useLoginForm(callbacks: UseLoginFormCallbacks = {}) {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [values, setValues] = React.useState<LoginFormValues>({
@@ -45,14 +50,22 @@ export function useLoginForm() {
     setFormError(null);
 
     const firstInvalid = (Object.keys(errors) as LoginField[])[0];
-    if (firstInvalid) return firstInvalid;
+    if (firstInvalid) {
+      callbacks.onWrong?.();
+      return firstInvalid;
+    }
 
     setIsSubmitting(true);
     try {
-      const user = await login(values.email.trim(), values.password);
+      const user = await login(
+        values.email.trim(),
+        values.password,
+        callbacks.onSuccess,
+      );
       navigate(ROLE_HOME[user.role], { replace: true });
       return null;
     } catch (error) {
+      callbacks.onWrong?.();
       if (error instanceof ApiError) {
         setFormError(error.message);
         setFieldErrors(toFieldErrors(error));
