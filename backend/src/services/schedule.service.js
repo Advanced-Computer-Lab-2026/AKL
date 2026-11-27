@@ -9,6 +9,7 @@ const {
   User,
   Schedule,
   ScheduleTemplate,
+  ScheduleSwapRequest,
   GroupSchedule,
   SlotGroup,
   Course,
@@ -151,6 +152,13 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
     throw isConflict(err) ? conflict() : err;
   }
   await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
+
+  // A swap request offers the old schedule, which is gone: withdraw it so the
+  // student isn't left with an open request that nobody can accept.
+  await ScheduleSwapRequest.updateMany(
+    { student: student._id, status: "OPEN" },
+    { $set: { status: "WITHDRAWN" } },
+  );
 
   await audit({
     actor: actor._id,

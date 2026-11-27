@@ -155,7 +155,7 @@ export interface StudentGraduationPlan {
   terms: PlanTerm[];
   /** Every remaining course. */
   courses: PlanCourse[];
-  /** The most hours a term in the plan's last year may hold (34). */
+  /** The most hours a term in the graduation year may hold (34). */
   maxTermHours: number;
   /** The most hours a Summer may hold (12). */
   summerMaxHours: number;

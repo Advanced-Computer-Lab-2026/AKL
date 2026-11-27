@@ -9,7 +9,7 @@ export function formatMoney(amount: string, currency: string) {
   }).format(Number(amount));
 }
 
-/** "Today, 2:05 pm", "Yesterday, 9:00 am" or "9 Oct 2026, 2:05 pm" */
+/** "9 Oct 2026, 2:05 pm" */
 export { formatDateTime } from "@/lib/dateTime";
 
 export const TRANSACTION_TYPE_LABEL: Record<WalletTransaction["type"], string> =

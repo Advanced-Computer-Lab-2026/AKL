@@ -223,15 +223,28 @@ describe("validateAssignments", () => {
     );
   });
 
-  it("keeps a term before the last year to its standard allowance", () => {
+  it("saves a term before the last year above its allowance, up to 34, but submitting keeps the allowance", () => {
     const v = longView([course("a", 30), course("b", 4)]);
     const later = v.terms.findLast((t) => t.kind === "BASE");
-    // With a course in the last term, Spring (semester 8, 24 h) is no longer in the last year.
-    expect(() => validateAssignments(v, [at("a", SP), at("b", later)])).toThrow(
+    // With a course in the last term, Spring (semester 8, 24 h) is no longer in the last year,
+    // but moving the last year must not stop the draft from saving.
+    expect(() => validateAssignments(v, [at("a", SP), at("b", later)])).not.toThrow();
+    expect(() => validateAssignments(v, [at("a", SP), at("b", later)], {}, { isSubmitting: true })).toThrow(
       expect.objectContaining({ code: "TERM_OVER_MAX_HOURS", message: expect.stringContaining("24-hour") }),
     );
-    // Alone, Spring is the last term with courses, so it may go up to 34.
-    expect(() => validateAssignments(v, [at("a", SP)])).not.toThrow();
+  });
+
+  it("counts a year as one academic year: adding a Winter of the next year takes the 34 hours off Spring", () => {
+    const v = view([course("a", 30), course("b", 4)]);
+    // Spring 2025-2026 alone is the last year, so it may submit with 34 hours.
+    expect(() => validateAssignments(v, [at("a", SP), at("b", SP)], {}, { isSubmitting: true })).not.toThrow();
+    // Winter 2026-2027 is a later year: Spring is no longer in the last year, so 34 hours is too many to submit,
+    // though the draft itself still saves.
+    const v3 = view([course("a", 30), course("b", 4), course("b2", 1)]);
+    expect(() => validateAssignments(v3, [at("a", SP), at("b", SP), at("b2", WI2)], { extraTerms: 1 })).not.toThrow();
+    expect(() =>
+      validateAssignments(view([course("a", 30), course("b", 4), course("b2", 1)]), [at("a", SP), at("b", SP), at("b2", WI2)], { extraTerms: 1 }, { isSubmitting: true }),
+    ).toThrow(expect.objectContaining({ code: "TERM_OVER_MAX_HOURS", message: expect.stringContaining("Spring") }));
   });
 
   it("keeps a probation student to the allowance even in the last year", () => {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Button } from "@/components/ui/button";
 import { act, downloadReceipt, getDetail } from "../api";
 import { money, type Detail } from "../types";
@@ -172,13 +173,12 @@ export function RequestDetails({
           </Button>
         </>
       )}
-      <Button
-        variant="outline"
+      <RefreshButton
+        label="Refresh details"
+        className="self-start"
         disabled={busy}
         onClick={() => run(async () => onUpdate(await getDetail(token, id)))}
-      >
-        Refresh details
-      </Button>
+      />
       <h3 className="font-semibold">Decision and payment history</h3>
       <ol>
         {r.history.map((event, index) => (

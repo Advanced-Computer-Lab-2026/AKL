@@ -1,6 +1,6 @@
-import { RefreshCw, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/RefreshButton";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -31,15 +31,7 @@ export function MyExtraHoursView() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-end"
-              onClick={reload}
-            >
-              <RefreshCw aria-hidden="true" />
-              Refresh
-            </Button>
+            <RefreshButton className="self-end" onClick={reload} />
             {records.map(({ request, settlement, attempts }) => (
               <ApprovedRequestCard
                 key={request._id}

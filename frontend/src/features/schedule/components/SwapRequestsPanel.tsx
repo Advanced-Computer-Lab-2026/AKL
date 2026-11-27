@@ -1,12 +1,14 @@
-import { ArrowLeftRight, History } from "lucide-react";
+import { ArrowLeftRight, CalendarSearch, History } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { Alert } from "@/components/Alert";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Dialog } from "@/components/Dialog";
 import { IconLoader } from "@/components/IconLoader";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
+import { RefreshButton } from "@/components/RefreshButton";
 import { Button } from "@/components/ui/button";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
@@ -56,6 +58,7 @@ export function SwapRequestsPanel({
     null,
   );
   const [busy, setBusy] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const inFlight = useRef(false);
   async function act(suffix: string, body?: unknown) {
     if (!token || inFlight.current) return;
@@ -92,7 +95,6 @@ export function SwapRequestsPanel({
     return (
       <SectionCard title="Swaps could not be loaded">
         <Alert>{state.message}</Alert>
-        <p role="alert">{state.message}</p>
         <Button className="mt-4 self-start" onClick={reload}>
           Try again
         </Button>
@@ -130,37 +132,52 @@ export function SwapRequestsPanel({
       {context.error && (
         <div className="flex flex-col items-start gap-3">
           <Alert>{context.error}</Alert>
-          <p className="text-sm text-muted-foreground">{context.error}</p>
-          <Button variant="outline" onClick={reload}>
-            Refresh requests
-          </Button>
         </div>
       )}
-      <nav
-        aria-label="Swap views"
-        className="flex gap-1 overflow-x-auto border-b border-border"
-      >
-        {tabs.map((tab) => (
-          <button
-            type="button"
-            key={tab.id}
-            aria-current={view === tab.id ? "page" : undefined}
-            onClick={() => setChosenView(tab.id)}
-            className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold focus-visible:outline-ring ${view === tab.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-          >
-            {tab.title}
-            {tab.count !== undefined && ` (${tab.count})`}
-            {tab.id === "request" && active && " · Open"}
-          </button>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border">
+        <nav aria-label="Swap views" className="flex gap-1 overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              type="button"
+              key={tab.id}
+              aria-current={view === tab.id ? "page" : undefined}
+              onClick={() => setChosenView(tab.id)}
+              className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold focus-visible:outline-ring ${view === tab.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            >
+              {tab.title}
+              {tab.count !== undefined && ` (${tab.count})`}
+              {tab.id === "request" && active && " · Open"}
+            </button>
+          ))}
+        </nav>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <RefreshButton label="Refresh requests" onClick={reload} />
+          {/* Req 34: browsing the eligible groups' timetables has nothing to do with any one request. */}
+          {browse && (
+            <>
+              <Button size="sm" onClick={() => setIsPreviewOpen(true)}>
+                <CalendarSearch aria-hidden="true" />
+                Preview group timetables
+              </Button>
+              <Dialog
+                open={isPreviewOpen}
+                onOpenChange={setIsPreviewOpen}
+                title="Group timetables"
+                subtitle="The groups you could swap into, with their complete weekly schedules."
+                wide
+              >
+                {isPreviewOpen && browse}
+              </Dialog>
+            </>
+          )}
+        </div>
+      </div>
       {view === "request" && (
         <SwapRequestForm
           context={c}
           active={active}
           selected={selected}
           busy={busy}
-          browse={browse}
           onSelect={(group, checked) =>
             setSelected((old) =>
               checked

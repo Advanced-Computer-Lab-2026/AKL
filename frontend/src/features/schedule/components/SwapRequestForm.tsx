@@ -1,5 +1,4 @@
 import { Users } from "lucide-react";
-import type { ReactNode } from "react";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
@@ -16,7 +15,6 @@ interface SwapRequestFormProps {
   active?: WholeScheduleSwapRequest;
   selected: number[];
   busy: boolean;
-  browse?: ReactNode;
   onSelect: (group: number, checked: boolean) => void;
   onSubmit: () => void;
   onWithdrawn: () => void;
@@ -27,19 +25,10 @@ export function SwapRequestForm({
   active,
   selected,
   busy,
-  browse,
   onSelect,
   onSubmit,
   onWithdrawn,
 }: SwapRequestFormProps) {
-  const preview = browse && (
-    <details className="mb-5 rounded-lg border border-border p-4">
-      <summary className="cursor-pointer font-semibold">
-        Preview group timetables
-      </summary>
-      <div className="mt-4">{browse}</div>
-    </details>
-  );
   if (active)
     return (
       <SectionCard
@@ -66,7 +55,6 @@ export function SwapRequestForm({
             <WeekGrid schedule={active.current} />
           </div>
         </details>
-        {preview}
         <div className="flex flex-wrap items-center gap-3">
           <WithdrawScheduleRequestButton
             kind="swap"
@@ -95,7 +83,6 @@ export function SwapRequestForm({
         Choose the groups you would accept. Your request stays open until
         another eligible student agrees to exchange complete schedules with you.
       </p>
-      {preview}
       {!context.canSubmit ? (
         <p>The swap deadline has passed. You can still view your history.</p>
       ) : (

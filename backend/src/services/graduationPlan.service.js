@@ -338,8 +338,8 @@ const includedTerms = (view, { summers = [], extraTerms = 0 } = {}) => {
  * The most hours each term may hold (null for a term not in the plan). The
  * term in progress follows its schedule, so its allowance. Summer holds 12.
  * A Winter or Spring holds its standard allowance, except in the plan's last
- * year, the three terms ending with the last one that has courses, where it
- * may go up to 34 (Req 83), unless the student is on probation.
+ * academic year (the one the last term with courses belongs to: Winter 2026
+ * and Spring 2027 are one year), where it may go up to 34 (Req 83), unless the student is on probation.
  */
 const termLimits = (view, hours, included) => {
   let last = 0;
@@ -350,10 +350,31 @@ const termLimits = (view, hours, included) => {
     if (!included[i]) return null;
     if (term.season === Season.SUMMER) return MAX_SUMMER_HOURS;
     if (i === 0) return term.allowedHours;
-    if (!view.isProbation && i > last - 3 && i <= last) return MAX_TERM_HOURS;
+    if (
+      !view.isProbation &&
+      view.terms[i].academicYear === view.terms[last].academicYear
+    )
+      return MAX_TERM_HOURS;
     return term.allowedHours ?? MAX_TERM_HOURS;
   });
 };
+
+/**
+ * The most hours a draft may hold per term when it is saved (null for a term
+ * not in the plan): 34 in any Winter or Spring, so moving the plan's last year
+ * (by adding terms) never stops a draft from saving. Summer and the term in
+ * progress, and a probation student's terms, keep their limit. Submitting
+ * checks termLimits.
+ */
+const termSaveLimits = (view, hours, included) =>
+  termLimits(view, hours, included).map((limit, i) =>
+    limit !== null &&
+    i > 0 &&
+    !view.isProbation &&
+    view.terms[i].season !== Season.SUMMER
+      ? Math.max(limit, MAX_TERM_HOURS)
+      : limit,
+  );
 
 /** The Summers and added terms a request may keep: real candidate Summers, at most MAX_EXTRA_TERMS terms. */
 const normaliseStructure = (view, { summers = [], extraTerms = 0 } = {}) => {
@@ -372,12 +393,18 @@ const normaliseStructure = (view, { summers = [], extraTerms = 0 } = {}) => {
 /**
  * Checks each assignment: a remaining course, once, in a term of the plan that
  * offers it, with its prerequisites taken or planned earlier. Then no term may
- * go above its limit (see termLimits). Anything else (unfinished, over the
- * allowance in the last year) may be saved.
+ * go above its save limit (see termSaveLimits; the plan's last year only
+ * matters when submitting). Anything else (unfinished, over the allowance)
+ * may be saved.
  *
  * @returns {{ course: string, season: string, academicYear: string }[]} For the model.
  */
-const validateAssignments = (view, assignments, structure = {}) => {
+const validateAssignments = (
+  view,
+  assignments,
+  structure = {},
+  { isSubmitting = false } = {},
+) => {
   const keys = view.terms.map(termKey);
   const included = includedTerms(view, structure);
   const byId = new Map(view.courses.map((course) => [course.courseId, course]));
@@ -455,14 +482,18 @@ const validateAssignments = (view, assignments, structure = {}) => {
   }
 
   const hours = hoursByTerm(view, assignments);
-  const limits = termLimits(view, hours, included);
+  const limits = (isSubmitting ? termLimits : termSaveLimits)(
+    view,
+    hours,
+    included,
+  );
   const over = view.terms.findIndex(
     (_, index) =>
       index > 0 && limits[index] !== null && hours[index] > limits[index],
   );
   if (over !== -1) {
     throw new AppError(
-      `Can't save the draft: ${termName(view.terms[over])} is over the ${limits[over]}-hour limit.`,
+      `Can't ${isSubmitting ? "submit" : "save the draft"}: ${termName(view.terms[over])} is over the ${limits[over]}-hour limit.`,
       400,
       "TERM_OVER_MAX_HOURS",
       { hours: hours[over] },
@@ -1038,7 +1069,9 @@ const submitPlan = async (
   const view = await loadPlanView(student);
   requireProcessedSchedule(view);
   const structure = normaliseStructure(view, rawStructure);
-  const validated = validateAssignments(view, assignments, structure);
+  const validated = validateAssignments(view, assignments, structure, {
+    isSubmitting: true,
+  });
   // Every remaining course needs a term, except the one an approved exit exam covers (Req 107).
   const placed = new Set(validated.map((a) => String(a.course)));
   const unplaced = view.courses.filter(

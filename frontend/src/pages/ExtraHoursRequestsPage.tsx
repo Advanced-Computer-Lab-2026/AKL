@@ -62,6 +62,13 @@ export function ExtraHoursRequestsPage({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* The Finance page has its own heading above this list. */}
+      {!financeView && (
+        <PageHeader
+          title="Extra-hours Requests"
+          description="Advisor requests for credit hours above a student's allowance."
+        />
+      )}
       <SearchFilterBar
         searchValue={studentId}
         onSearch={setStudentId}
@@ -92,6 +99,7 @@ export function ExtraHoursRequestsPage({
         key={JSON.stringify(filters)}
         filters={filters}
         search={filters.course}
+        studentSearch={studentId}
         canDecide={!financeView}
         canReverse={financeView}
         emptyMessage={

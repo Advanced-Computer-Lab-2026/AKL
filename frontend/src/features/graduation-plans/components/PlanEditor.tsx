@@ -16,6 +16,7 @@ import {
   dropBrokenAssignments,
   includedTerms,
   lastPlannedIndex,
+  termSaveLimits,
   termHours,
   termKey,
   termLimits,
@@ -212,13 +213,15 @@ export function PlanEditor({
     setStructure(savedStructure);
   };
 
-  /** The first planned term above its limit, which blocks saving and submitting. */
-  const overLimit = () => {
+  /** The first planned term above its limit: its save limit (34 in a Winter or Spring) blocks saving, its limit for the last year blocks submitting. */
+  const saveLimits = termSaveLimits(data, hours, included);
+  const overLimit = (forSubmit = false) => {
+    const caps = forSubmit ? limits : saveLimits;
     const over = terms.findIndex((_, i) => {
-      const limit = limits[i];
+      const limit = caps[i];
       return i > 0 && limit !== null && hours[i] > limit;
     });
-    return over === -1 ? null : over;
+    return over === -1 ? null : { index: over, limit: caps[over] };
   };
   const draft = (): PlanDraft => ({
     assignments: toAssignments(assignments, terms),
@@ -229,7 +232,7 @@ export function PlanEditor({
     const over = overLimit();
     if (over !== null) {
       toast.error(
-        `Can't save the draft: ${termName(terms[over])} is over the ${limits[over]}-hour limit.`,
+        `Can't save the draft: ${termName(terms[over.index])} is over the ${over.limit}-hour limit.`,
       );
       return;
     }
@@ -237,7 +240,7 @@ export function PlanEditor({
   };
 
   // A course an approved exit exam covers needs no term (Reqs 103, 107).
-  const covered = courses.filter((c) => c.hasExitExam).length;
+  const coveredCourses = courses.filter((c) => c.hasExitExam);
   const unassignedCourses = courses.filter(
     (c) => !c.hasExitExam && !assignments.has(c.courseId),
   );
@@ -248,10 +251,10 @@ export function PlanEditor({
       toast.error("You have unsaved changes. Save the draft, then submit it.");
       return;
     }
-    const over = overLimit();
+    const over = overLimit(true);
     if (over !== null) {
       toast.error(
-        `Can't submit: ${termName(terms[over])} is over the ${limits[over]}-hour limit.`,
+        `Can't submit: ${termName(terms[over.index])} is over the ${over.limit}-hour limit.`,
       );
       return;
     }
@@ -417,14 +420,21 @@ export function PlanEditor({
             onAddTerm={addTerm}
           />
           <p className="text-sm text-muted-foreground tabular-nums">
-            {assignments.size + covered} of {courses.length} remaining courses
-            assigned
-            {covered > 0 && (
-              <span className="block">
-                including 1 by an approved exit exam
-              </span>
-            )}
+            {assignments.size} of {courses.length} remaining courses assigned
           </p>
+          {coveredCourses.length > 0 && (
+            <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+              {coveredCourses.map((c) => (
+                <StatusPill key={c.courseId} tone="on" className="tabular-nums">
+                  {c.courseCode}
+                </StatusPill>
+              ))}
+              <span>
+                {coveredCourses.length === 1 ? "is" : "are"} covered by an
+                approved exit exam, so no term is needed.
+              </span>
+            </p>
+          )}
         </div>
 
         {unassignedCourses.length > 0 && (
@@ -465,6 +475,7 @@ export function PlanEditor({
             isProbation={data.isProbation}
             hours={hours[index]}
             limit={limits[index]}
+            saveLimit={saveLimits[index]}
           />
 
           <TermPanel
