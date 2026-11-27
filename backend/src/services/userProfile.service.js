@@ -8,6 +8,7 @@ const { AcademicTerm, Schedule, User } = require("../models");
 const { AdvisingWorkflowStatus, StudentType } = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { effectiveLoginStreak } = require("../utils/loginStreak");
+const { resolveStudyGroup } = require("../utils/studyGroup");
 
 /**
  * Shown to a NORMAL student who has no schedule for the current term yet (the
@@ -25,7 +26,18 @@ const NOT_ASSIGNED_STATUS = "NOT_ASSIGNED";
  * @param {string} studentType - StudentType value.
  * @returns {Promise<string>}
  */
-const getScheduleStatus = async (userId, studentType) => {
+const getScheduleStatus = async (userId, studentType) =>
+  (await getCurrentScheduleInfo(userId, studentType)).scheduleStatus;
+
+/**
+ * The current-term schedule's status (see getScheduleStatus) and the group it
+ * places the student in: { groupNumber, tutorial }, or null with no schedule.
+ *
+ * @param {import("mongoose").Types.ObjectId|string} userId
+ * @param {string} studentType - StudentType value.
+ * @returns {Promise<{ scheduleStatus: string, scheduleGroup: { groupNumber: number|null, tutorial: string|null }|null }>}
+ */
+const getCurrentScheduleInfo = async (userId, studentType) => {
   const now = new Date();
   const term = await AcademicTerm.findOne({
     termStart: { $lte: now },
@@ -37,15 +49,29 @@ const getScheduleStatus = async (userId, studentType) => {
 
   const schedule = term
     ? await Schedule.findOne({ student: userId, term: term._id })
-        .select("workflowStatus")
+        .select("workflowStatus groupNumber template")
+        .populate({ path: "template", select: "templateIdentifier" })
         .lean()
     : null;
 
-  if (schedule?.workflowStatus) return schedule.workflowStatus;
+  const scheduleGroup = schedule
+    ? {
+        groupNumber: schedule.groupNumber ?? null,
+        tutorial: schedule.template?.templateIdentifier ?? null,
+      }
+    : null;
 
-  return studentType === StudentType.ADVISING
-    ? AdvisingWorkflowStatus.NOT_STARTED
-    : NOT_ASSIGNED_STATUS;
+  if (schedule?.workflowStatus) {
+    return { scheduleStatus: schedule.workflowStatus, scheduleGroup };
+  }
+
+  return {
+    scheduleStatus:
+      studentType === StudentType.ADVISING
+        ? AdvisingWorkflowStatus.NOT_STARTED
+        : NOT_ASSIGNED_STATUS,
+    scheduleGroup,
+  };
 };
 
 /**
@@ -67,9 +93,11 @@ const getCurrentAdvisor = (advisorHistory = []) => {
  *
  * @param {Object} user - Lean user document.
  * @param {string} [scheduleStatus] - Derived schedule status (students only).
+ * @param {{ groupNumber: number|null, tutorial: string|null }|null} [scheduleGroup] - The
+ *   current schedule's group; when it has one it replaces the stored study group.
  * @returns {Object}
  */
-const toUserProfile = (user, scheduleStatus) => {
+const toUserProfile = (user, scheduleStatus, scheduleGroup = null) => {
   const profile = {
     id: String(user._id),
     fullName: user.fullName,
@@ -87,7 +115,8 @@ const toUserProfile = (user, scheduleStatus) => {
     faculty: student.faculty,
     major: student.major,
     currentSemester: student.currentSemester,
-    studyGroup: student.studyGroup,
+    // The schedule's group, which follows tutorial assignments and swaps; the stored value only until there is one.
+    studyGroup: resolveStudyGroup(scheduleGroup, student.studyGroup),
     gpa: student.gpa ?? null,
     academicStanding: student.academicStanding,
     scheduleStatus,
@@ -128,11 +157,13 @@ const getUserProfile = async (userId) => {
     throw new AppError("Authenticated user was not found.", 401, "INVALID_TOKEN");
   }
 
-  const scheduleStatus = user.studentProfile
-    ? await getScheduleStatus(user._id, user.studentProfile.studentType)
-    : undefined;
+  if (!user.studentProfile) return toUserProfile(user);
 
-  return toUserProfile(user, scheduleStatus);
+  const { scheduleStatus, scheduleGroup } = await getCurrentScheduleInfo(
+    user._id,
+    user.studentProfile.studentType,
+  );
+  return toUserProfile(user, scheduleStatus, scheduleGroup);
 };
 
 module.exports = {
