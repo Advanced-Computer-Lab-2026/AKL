@@ -3,7 +3,8 @@ const jwt = require("jsonwebtoken");
 const request = require("supertest");
 
 jest.mock("../src/models", () => ({
-  User: { findOne: jest.fn(), findById: jest.fn() },
+  // updateOne records a student's login streak.
+  User: { findOne: jest.fn(), findById: jest.fn(), updateOne: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
   Schedule: { findOne: jest.fn() },
 }));
