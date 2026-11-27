@@ -48,6 +48,7 @@ const createColumns = (
     key: "student",
     header: "Student",
     isRowHeader: true,
+    className: "w-[25%]",
     cell: (record) => {
       const { student } = record;
       return student ? (
@@ -78,33 +79,10 @@ const createColumns = (
     },
   },
   {
-    key: "request",
-    header: "Request",
-    cell: ({ request }) =>
-      request ? (
-        <div className="min-w-0">
-          <span
-            className="block max-w-40 truncate font-medium"
-            title={request.courseCodes.join(", ") || "Extra-hours request"}
-          >
-            {request.courseCodes.length > 0
-              ? `${request.courseCodes.slice(0, 2).join(", ")}${request.courseCodes.length > 2 ? ` +${request.courseCodes.length - 2}` : ""}`
-              : "Extra-hours request"}
-          </span>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            Request …{request.id.slice(-6)} · {request.requestedHours}{" "}
-            {request.requestedHours === 1 ? "hour" : "hours"}
-          </p>
-        </div>
-      ) : (
-        "—"
-      ),
-  },
-  {
     key: "amount",
     header: "Amount",
     isCardAside: true,
-    className: "text-right font-semibold tabular-nums",
+    className: "w-[14%] font-semibold tabular-nums",
     cell: ({ amountCents }) => (
       <span className="whitespace-nowrap">{formatEgp(amountCents)}</span>
     ),
@@ -112,23 +90,13 @@ const createColumns = (
   {
     key: "option",
     header: "Settlement option",
+    className: "w-[18%]",
     cell: ({ settlementOption }) => SETTLEMENT_OPTION_LABEL[settlementOption],
-  },
-  {
-    key: "reference",
-    header: "Transaction / charge reference",
-    cell: ({ reference }) => (
-      <span
-        className="block max-w-40 truncate font-mono text-sm"
-        title={reference}
-      >
-        {reference}
-      </span>
-    ),
   },
   {
     key: "date",
     header: "Relevant date",
+    className: "w-[28%]",
     cell: ({ date }) => (
       <time
         className="whitespace-nowrap"
@@ -142,6 +110,7 @@ const createColumns = (
   {
     key: "status",
     header: "Status",
+    className: "w-[15%]",
     cell: ({ status }) => (
       <StatusPill tone={SETTLEMENT_STATUS_TONE[status]}>
         {SETTLEMENT_STATUS_LABEL[status]}
@@ -382,7 +351,8 @@ export function ExtraHoursFinancialRecordsList() {
                 columns={columns}
                 rows={items}
                 getRowKey={(record) => record.id}
-                minWidthClass="min-w-[72rem]"
+                tableFixed
+                minWidthClass="min-w-[52rem]"
               />
             )}
           </ListPanel>

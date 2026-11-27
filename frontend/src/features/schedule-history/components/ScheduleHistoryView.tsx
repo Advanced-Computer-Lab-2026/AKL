@@ -19,12 +19,15 @@ import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { MultiSelectField } from "@/components/MultiSelectField";
 import { Spinner } from "@/components/Spinner";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
+import { TransitionLink } from "@/components/TransitionLink";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ApiError } from "@/lib/api";
 import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 import { formatFullDateTime } from "@/lib/relativeTime";
+import { studentPagePath } from "@/lib/routes";
 import { saveFile } from "@/lib/saveFile";
 
 import {
@@ -39,7 +42,7 @@ interface ScheduleHistoryViewProps {
 }
 
 export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [filters, setFilters] = React.useState({
     q: "",
     action: [] as string[],
@@ -129,14 +132,35 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
     key: "student",
     header: "Student",
     isRowHeader: true,
-    cell: (row) => (
-      <div className="min-w-0">
-        <span className="font-semibold">{row.student.fullName}</span>
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {row.student.studentId ?? "—"}
-        </p>
-      </div>
-    ),
+    cell: (row) => {
+      const canOpenStudentHistory =
+        user?.role === "COORDINATOR" || user?.role === "ADMINISTRATOR";
+      return (
+        <div className="min-w-0">
+          {canOpenStudentHistory ? (
+            <TransitionLink
+              to={studentPagePath(
+                user.role,
+                row.student.id,
+                "schedule-history",
+              )}
+              state={{ title: row.student.fullName }}
+              sourceId={row.id}
+              data-transition-source={row.id}
+              data-row-action
+              className={`${ROW_ACTION_CLASS} font-semibold text-primary`}
+            >
+              <RowActionLabel>{row.student.fullName}</RowActionLabel>
+            </TransitionLink>
+          ) : (
+            <span className="font-semibold">{row.student.fullName}</span>
+          )}
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {row.student.studentId ?? "—"}
+          </p>
+        </div>
+      );
+    },
   };
   const columns: readonly DataTableColumn<ScheduleHistoryRow>[] = [
     ...(studentId ? [] : [studentColumn]),

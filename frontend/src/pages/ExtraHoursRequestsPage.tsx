@@ -29,7 +29,7 @@ export function ExtraHoursRequestsPage({
   );
   const [values, setValues] = React.useState<ExtraHoursRequestFilters>(() => ({
     ...NO_REQUEST_FILTERS,
-    decision: (searchParams.get("decision") ?? (financeView ? "CANCELLED" : ""))
+    decision: (searchParams.get("decision") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
@@ -62,10 +62,6 @@ export function ExtraHoursRequestsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Extra-hours Requests"
-        description="Advisor requests for credit hours above a student's allowance."
-      />
       <SearchFilterBar
         searchValue={studentId}
         onSearch={setStudentId}
