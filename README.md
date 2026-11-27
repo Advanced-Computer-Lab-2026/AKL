@@ -348,7 +348,7 @@ An Advisor or Coordinator adds the bachelor project to an eligible advising stud
 
 The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject` (`{ season, academicYear, addedAt, isThisTerm }`, or null) and `calculatedStatus`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` in the project's term, and validation adds a `BACHELOR_PROJECT` category.
 
-Projects saved before this change were stored on a schedule (`schedules.bachelorProject`). That field is no longer read, so add them again from the card.
+Projects saved before this change were stored on a schedule (`schedules.bachelorProject`), which is no longer read. Move them to the students once, from `backend/`: `npm run migrate:bachelor-projects` previews what would change, and `npm run migrate:bachelor-projects -- --apply` makes the changes. It uses the database in `MONGODB_URI`, and never brings back a project that was changed or removed since.
 
 ### Frontend
 

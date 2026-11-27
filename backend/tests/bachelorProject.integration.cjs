@@ -23,6 +23,7 @@ const lifecycle = require("../src/services/advisingLifecycle.service");
 const bachelor = require("../src/services/bachelorProject.service");
 const { getCreditHours } = require("../src/services/creditHours.service");
 const { recordTransaction } = require("../src/services/walletTransaction.service");
+const { moveBachelorProjects } = require("../src/scripts/moveBachelorProjects");
 
 let repl;
 let f;
@@ -427,6 +428,41 @@ test("a probation student may have the project but still can't get extra hours f
   await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   const schedule = await scheduleOf(f.probation);
   await rejects(R.quote(await M.User.findById(id), f.term, schedule, [f.open.core1.entry]), "PROBATION_EXTRA_HOURS");
+});
+
+test("old choices saved on a schedule move to the student, once, without undoing newer changes", async () => {
+  const addedAt = new Date("2026-11-01T10:00:00Z");
+  const saveOld = async (student, season) => {
+    const schedule = await M.Schedule.create({
+      student: student._id,
+      term: f.term._id,
+      scheduleType: E.ScheduleType.ADVISING,
+      workflowStatus: E.AdvisingWorkflowStatus.DRAFT,
+      createdBy: f.advisor._id,
+    });
+    await M.Schedule.collection.updateOne(
+      { _id: schedule._id },
+      { $set: { bachelorProject: { season, addedBy: f.advisor._id, addedAt } } },
+    );
+  };
+  const oldFields = () => M.Schedule.collection.countDocuments({ bachelorProject: { $exists: true } });
+
+  await saveOld(f.eligible, "SPRING");
+  // This one was removed with the new storage, so its old copy must not bring it back.
+  await bachelor.setBachelorProject(f.advisor, String(f.other._id), "SPRING");
+  await bachelor.removeBachelorProject(f.advisor, String(f.other._id));
+  await saveOld(f.other, "WINTER");
+
+  const preview = await moveBachelorProjects();
+  expect(preview.map((r) => r.action).sort()).toEqual(["DROP", "MOVE"]);
+  expect(await oldFields()).toBe(2);
+  expect(await projectOf(f.eligible)).toBeUndefined();
+
+  await moveBachelorProjects({ apply: true });
+  expect(await projectOf(f.eligible)).toMatchObject({ season: "SPRING", academicYear: "2026-2027", addedAt });
+  expect(await projectOf(f.other)).toBeUndefined();
+  expect(await oldFields()).toBe(0);
+  expect(await moveBachelorProjects({ apply: true })).toEqual([]);
 });
 
 test("HTTP: who may use it, validation, and the payloads", async () => {
