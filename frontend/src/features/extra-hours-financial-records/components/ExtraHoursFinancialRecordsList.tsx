@@ -13,6 +13,7 @@ import { Alert } from "@/components/Alert";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { DateRangeField } from "@/components/DateRangeField";
 import { Dialog } from "@/components/Dialog";
+import { Highlight } from "@/components/Highlight";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { MultiSelectField } from "@/components/MultiSelectField";
@@ -43,6 +44,7 @@ import {
 
 const createColumns = (
   onView: (record: ExtraHoursFinancialRecord) => void,
+  search = "",
 ): readonly DataTableColumn<ExtraHoursFinancialRecord>[] => [
   {
     key: "student",
@@ -60,10 +62,14 @@ const createColumns = (
             className="block max-w-48 truncate rounded-sm text-left font-semibold underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             title={student.fullName}
           >
-            {student.fullName}
+            <Highlight text={student.fullName} search={search} />
           </button>
           <p className="text-sm text-muted-foreground tabular-nums">
-            {student.studentId ?? "—"}
+            {student.studentId ? (
+              <Highlight text={student.studentId} search={search} />
+            ) : (
+              "—"
+            )}
           </p>
         </div>
       ) : (
@@ -209,7 +215,10 @@ export function ExtraHoursFinancialRecordsList() {
     setFilters((current) => ({ ...current, q }));
     setPage(1);
   }, []);
-  const columns = React.useMemo(() => createColumns(setSelectedRecord), []);
+  const columns = React.useMemo(
+    () => createColumns(setSelectedRecord, filters.q),
+    [filters.q],
+  );
   const clearFilters = () => {
     setFilters({
       q: "",

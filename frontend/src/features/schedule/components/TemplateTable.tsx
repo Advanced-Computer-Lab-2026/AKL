@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { Highlight } from "@/components/Highlight";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
 import { TransitionLink } from "@/components/TransitionLink";
@@ -43,6 +44,7 @@ const DEFAULT_SORT = DEFAULT_TEMPLATE_SORT;
 
 interface TemplateTableProps {
   templates: ScheduleTemplate[];
+  search?: string;
   /** Applied by the server across all pages. */
   sort: ListSort<TemplateSortKey>;
   onSortChange: (sort: ListSort<TemplateSortKey>) => void;
@@ -58,6 +60,7 @@ interface TemplateTableProps {
 
 export function TemplateTable({
   templates,
+  search = "",
   sort,
   onSortChange,
   selectedId,
@@ -154,12 +157,34 @@ export function TemplateTable({
                       data-transition-source={template._id}
                       className="outline-none focus-visible:underline"
                     >
-                      {template.group?.major ?? "Unknown"}
+                      <Highlight
+                        text={template.group?.major ?? "Unknown"}
+                        search={search}
+                      />
                     </button>
                   </th>
-                  <td className="px-2 py-3">{template.group?.semester}</td>
-                  <td className="px-2 py-3">{template.group?.groupNumber}</td>
-                  <td className="px-2 py-3">{template.templateIdentifier}</td>
+                  <td className="px-2 py-3">
+                    {template.group?.semester != null && (
+                      <Highlight
+                        text={String(template.group.semester)}
+                        search={search}
+                      />
+                    )}
+                  </td>
+                  <td className="px-2 py-3">
+                    {template.group?.groupNumber != null && (
+                      <Highlight
+                        text={String(template.group.groupNumber)}
+                        search={search}
+                      />
+                    )}
+                  </td>
+                  <td className="px-2 py-3">
+                    <Highlight
+                      text={template.templateIdentifier}
+                      search={search}
+                    />
+                  </td>
                   <td className="px-2 py-3">{template.entries.length}</td>
                   <td className="px-2 py-3">
                     <StatusPill
@@ -169,9 +194,15 @@ export function TemplateTable({
                           : "off"
                       }
                     >
-                      {template.publicationStatus === "PUBLISHED"
-                        ? "Published"
-                        : "Unpublished"}
+                      <Highlight
+                        text={
+                          template.publicationStatus === "PUBLISHED"
+                            ? "Published"
+                            : "Unpublished"
+                        }
+                        search={search}
+                        tone="onPill"
+                      />
                     </StatusPill>
                   </td>
                   <td className="px-2 py-3 text-right">

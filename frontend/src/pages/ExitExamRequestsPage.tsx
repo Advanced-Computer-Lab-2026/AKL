@@ -79,7 +79,9 @@ const columnsFor = (
         <span className="font-semibold whitespace-nowrap">
           <Highlight text={course.courseCode ?? "—"} search={search} />
         </span>
-        <p className="text-sm text-muted-foreground">{course.name}</p>
+        <p className="text-sm text-muted-foreground">
+          <Highlight text={course.name} search={search} />
+        </p>
       </div>
     ),
   },

@@ -41,21 +41,25 @@ function nameMatches(item: Item, search: string) {
   );
 }
 
-const studentColumn: DataTableColumn<ExtraHoursRequestRow> = {
+const studentColumn = (
+  search: string,
+): DataTableColumn<ExtraHoursRequestRow> => ({
   key: "student",
   header: "Student",
   isRowHeader: true,
   cell: ({ student }) => (
     <div className="min-w-0">
-      <span className="font-semibold">{student.fullName}</span>
+      <span className="font-semibold">
+        <Highlight text={student.fullName} search={search} />
+      </span>
       {student.studentProfile?.studentId && (
         <p className="text-sm text-muted-foreground tabular-nums">
-          {student.studentProfile.studentId}
+          <Highlight text={student.studentProfile.studentId} search={search} />
         </p>
       )}
     </div>
   ),
-};
+});
 
 /** The list's columns; the student column is left out on a single student's page. */
 function requestColumns({
@@ -66,7 +70,7 @@ function requestColumns({
   search,
 }: ColumnOptions): readonly DataTableColumn<ExtraHoursRequestRow>[] {
   return [
-    ...(showStudent ? [studentColumn] : []),
+    ...(showStudent ? [studentColumn(search)] : []),
     {
       key: "courses",
       header: "Courses",

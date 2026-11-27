@@ -82,7 +82,9 @@ export function SlotChangeList({
             <Highlight text={request.course?.code ?? "—"} search={search} />
           </span>
           <p className="text-sm text-muted-foreground">
-            {request.course?.name}
+            {request.course?.name && (
+              <Highlight text={request.course.name} search={search} />
+            )}
           </p>
         </div>
       ),
@@ -99,7 +101,9 @@ export function SlotChangeList({
             header: "Advisor",
             className: "text-sm",
             cell: (request: SlotChangeRow) =>
-              request.advisor?.fullName ?? (
+              request.advisor?.fullName ? (
+                <Highlight text={request.advisor.fullName} search={search} />
+              ) : (
                 <span className="text-muted-foreground">Not assigned</span>
               ),
           },

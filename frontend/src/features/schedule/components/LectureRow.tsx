@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ChevronDown, Lock } from "lucide-react";
 
+import { Highlight } from "@/components/Highlight";
 import { SelectField } from "@/components/SelectField";
 
 import type { OfferingOption, SlotOption } from "../types";
@@ -38,6 +39,7 @@ export interface ExtraSlots {
 
 interface LectureRowProps {
   option: OfferingOption;
+  search?: string;
   /** One chosen slot id ("" for none) per lecture dropdown; undefined when the course is not in the group. */
   lectureSlots: string[] | undefined;
   onToggle: (isIncluded: boolean) => void;
@@ -153,6 +155,7 @@ function SlotButtons({
 /** One line: include a course in the group, and choose its lecture. */
 export function LectureRow({
   option,
+  search = "",
   lectureSlots,
   onToggle,
   onPick,
@@ -218,14 +221,16 @@ export function LectureRow({
           />
         )}
         <span className="min-w-0">
-          <span className="font-semibold">{option.courseCode}</span>
+          <span className="font-semibold">
+            <Highlight text={option.courseCode} search={search} />
+          </span>
           {isLocked && (
             <span className="ml-2 inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
               Mandatory
             </span>
           )}
           <span className="block truncate text-muted-foreground">
-            {option.courseName}
+            <Highlight text={option.courseName} search={search} />
           </span>
         </span>
       </label>

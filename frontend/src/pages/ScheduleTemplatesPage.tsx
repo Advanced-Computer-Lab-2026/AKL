@@ -119,6 +119,7 @@ export function ScheduleTemplatesPage() {
                   <div className="flex min-h-0 flex-col gap-3">
                     <TemplateTable
                       templates={filteredItems}
+                      search={searchTerm}
                       sort={sort}
                       onSortChange={setSort}
                       selectedId={selectedId}
