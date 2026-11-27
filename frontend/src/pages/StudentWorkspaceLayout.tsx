@@ -76,18 +76,16 @@ interface StudentTabsProps {
 
 /**
  * Details and Schedule for every student. Advising students also get record
- * tabs for their role: admins see Extra hours, advisors see the other records,
- * and coordinators see all of them.
+ * tabs for their role: admins see Extra hours, and coordinators and advisors
+ * see all of them (advisors request extra hours from that tab, #83).
  */
 function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
   const recordPages =
-    role === "COORDINATOR"
+    role === "COORDINATOR" || role === "ADVISOR"
       ? STUDENT_RECORD_PAGES
-      : role === "ADVISOR"
-        ? STUDENT_RECORD_PAGES.filter((page) => page !== "extra-hours")
-        : role === "ADMINISTRATOR"
-          ? (["extra-hours"] as const)
-          : [];
+      : role === "ADMINISTRATOR"
+        ? (["extra-hours"] as const)
+        : [];
   const recordTabs =
     isAdvising && isStudentViewerRole(role)
       ? recordPages.map((page) => ({
