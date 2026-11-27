@@ -163,24 +163,27 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
           isTitleVisible={false}
           className={cn(mandatoryCourses.length === 0 && "flex-1")}
           description={
-            <span className="inline-flex items-center gap-2">
-              {mandatoryCourses.length}{" "}
-              {mandatoryCourses.length === 1 ? "course" : "courses"} ·{" "}
-              {totalCreditHours} credit hours
-              <Popover>
-                <PopoverTrigger
-                  openOnHover
-                  aria-label="About mandatory courses"
-                  className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <Info aria-hidden="true" className="size-4" />
-                </PopoverTrigger>
-                <PopoverContent align="start" className="font-normal">
-                  Failed and unattended courses are mandatory unless a
-                  coordinator approves a removal request for them.
-                </PopoverContent>
-              </Popover>
-            </span>
+            // With none, the empty state below says it all.
+            mandatoryCourses.length > 0 && (
+              <span className="inline-flex items-center gap-2">
+                {mandatoryCourses.length}{" "}
+                {mandatoryCourses.length === 1 ? "course" : "courses"} ·{" "}
+                {totalCreditHours} credit hours
+                <Popover>
+                  <PopoverTrigger
+                    openOnHover
+                    aria-label="About mandatory courses"
+                    className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <Info aria-hidden="true" className="size-4" />
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="font-normal">
+                    Failed and unattended courses are mandatory unless a
+                    coordinator approves a removal request for them.
+                  </PopoverContent>
+                </Popover>
+              </span>
+            )
           }
         >
           {mandatoryCourses.length > 0 ? (

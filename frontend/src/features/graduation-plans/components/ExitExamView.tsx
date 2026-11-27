@@ -250,6 +250,8 @@ export function ExitExamView({ studentId }: { studentId: string }) {
           <div className="flex min-h-0 flex-1 flex-col gap-5">
             <ListPanel
               title="Failed courses"
+              // With none, the empty state below says it all.
+              isTitleVisible={failedCourses.length > 0}
               className={cn(failedCourses.length === 0 && "flex-1")}
               description={
                 failedCourses.length > 0
