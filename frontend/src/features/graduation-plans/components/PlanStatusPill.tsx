@@ -43,10 +43,9 @@ export function PlanStatusPill({
 }) {
   if (state === "SUBMITTED") {
     return (
-      // Published: the palette's eucalyptus (info), apart from green Accepted and red Rejected.
-      <StatusPill className="bg-[var(--jd-eucalyptus-100)] text-[var(--jd-eucalyptus-800)] dark:bg-[var(--jd-eucalyptus-700)] dark:text-[var(--jd-eucalyptus-50)]">
-        {label ?? LABELS[state]}
-      </StatusPill>
+      // Published: the solid espresso, which none of the other states uses
+      // (sage Accepted, pale sage Draft, beige Not started, red Rejected).
+      <StatusPill tone="active">{label ?? LABELS[state]}</StatusPill>
     );
   }
   const tone =
