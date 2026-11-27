@@ -19,7 +19,7 @@ import {
   formatEgp,
   type HoursRequest,
 } from "@/features/extra-hours";
-import { fetchCourseEligibility, fetchCreditHours } from "@/features/schedule";
+import { fetchCreditHours } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
 import { studentPagePath, studentRecordPath } from "@/lib/routes";
 
@@ -34,7 +34,6 @@ export function RequestExtraHoursPage() {
   const navigate = useNavigate();
   const advising = useAdvisingStudent(studentId);
   const options = useApiResource(fetchExtraHoursOptions, studentId);
-  const eligibility = useApiResource(fetchCourseEligibility, studentId);
   const mandatory = useApiResource(
     fetchMandatoryCourses,
     mandatoryCoursesPath(studentId),
@@ -45,8 +44,8 @@ export function RequestExtraHoursPage() {
   const extraHoursPath = studentRecordPath("ADVISOR", "extra-hours", studentId);
   const student =
     options.state.status === "ready" ? options.state.data.student : null;
-  // These only refine the list and prices; if one fails, the server still checks.
-  const isRefining = [eligibility, mandatory, creditHours].some(
+  // These only refine the prices and the open-request check; if one fails, the server still checks.
+  const isRefining = [mandatory, creditHours].some(
     (resource) => resource.state.status === "loading",
   );
 
@@ -161,15 +160,6 @@ export function RequestExtraHoursPage() {
             <ExtraHoursRequestForm
               studentId={studentId}
               options={data}
-              eligibleOfferings={
-                eligibility.state.status === "ready"
-                  ? new Set(
-                      eligibility.state.data.offerings
-                        .filter((offering) => offering.eligible)
-                        .map((offering) => offering.offering),
-                    )
-                  : null
-              }
               repeatedCodes={
                 new Set(
                   mandatory.state.status === "ready"

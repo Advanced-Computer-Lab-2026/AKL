@@ -8,11 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { extraHoursRequestPath } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import {
-  fetchEligibleOfferings,
-  fetchExtraHoursRequests,
-  getOptions,
-} from "../api";
+import { fetchExtraHoursRequests, getOptions } from "../api";
 import { nothingToRequest } from "../requestRules";
 
 const DRAFT_STATUSES = new Set(["DRAFT", "REOPENED"]);
@@ -39,16 +35,14 @@ export function RequestExtraHoursButton({
     if (!token || isChecking) return;
     setIsChecking(true);
     try {
-      const [options, pending, eligible] = await Promise.all([
+      const [options, pending] = await Promise.all([
         getOptions(token, studentId),
         fetchExtraHoursRequests(
           token,
           `student=${encodeURIComponent(studentId)}&decision=PENDING&limit=1`,
         ),
-        // Like the page: without it, every offering counts.
-        fetchEligibleOfferings(token, studentId).catch(() => null),
       ]);
-      const nothing = nothingToRequest(options, eligible);
+      const nothing = nothingToRequest(options);
       const name = options.student.fullName;
       if (
         !options.schedule ||
