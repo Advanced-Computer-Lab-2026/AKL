@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarRange,
-  ClipboardList,
   ClockPlus,
   FileCheck,
   FileMinus,
@@ -131,51 +130,39 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
     { label: "Students", to: "/coordinator/students", icon: Users },
     {
-      label: "Schedule",
-      icon: Calendar,
-      children: [
-        {
-          label: "Group Schedules",
-          to: "/coordinator/group-schedules",
-          icon: CalendarDays,
-        },
-        {
-          label: "Template Schedules",
-          to: "/coordinator/schedule-templates",
-          icon: CalendarRange,
-        },
-        {
-          label: "Schedule History",
-          to: COORDINATOR_SCHEDULE_HISTORY_PATH,
-          icon: History,
-        },
-      ],
+      label: "Group Schedules",
+      to: "/coordinator/group-schedules",
+      icon: CalendarDays,
     },
     {
-      label: "Requests",
-      icon: ClipboardList,
-      children: [
-        {
-          label: "Course Removal",
-          to: "/coordinator/removal-requests",
-          icon: FileMinus,
-        },
-        {
-          label: "Exit Exams",
-          to: COORDINATOR_EXIT_EXAMS_PATH,
-          icon: FileCheck,
-        },
-        {
-          label: "Extra Hours",
-          to: COORDINATOR_EXTRA_HOURS_ROUTE,
-          icon: ClockPlus,
-        },
-        {
-          label: "Slot Changes",
-          to: slotChangesPath("COORDINATOR"),
-          icon: Replace,
-        },
-      ],
+      label: "Template Schedules",
+      to: "/coordinator/schedule-templates",
+      icon: CalendarRange,
+    },
+    {
+      label: "Schedule History",
+      to: COORDINATOR_SCHEDULE_HISTORY_PATH,
+      icon: History,
+    },
+    {
+      label: "Course Removal",
+      to: "/coordinator/removal-requests",
+      icon: FileMinus,
+    },
+    {
+      label: "Exit Exams",
+      to: COORDINATOR_EXIT_EXAMS_PATH,
+      icon: FileCheck,
+    },
+    {
+      label: "Extra Hours",
+      to: COORDINATOR_EXTRA_HOURS_ROUTE,
+      icon: ClockPlus,
+    },
+    {
+      label: "Slot Changes",
+      to: slotChangesPath("COORDINATOR"),
+      icon: Replace,
     },
     {
       label: "Graduation Plans",
