@@ -69,9 +69,9 @@ export function DashboardView() {
   const streak = user?.studentProfile?.loginStreak ?? 0;
 
   return (
-    <div className="flex min-h-full flex-col gap-5">
+    <div className="flex flex-1 flex-col gap-4">
       <DashboardHeader subtitle={dateLine(dates)} />
-      <div className="grid flex-1 gap-5 md:grid-cols-3 md:grid-rows-[auto_1fr]">
+      <div className="grid flex-1 gap-4 md:grid-cols-3 md:grid-rows-[minmax(12.5rem,0.85fr)_minmax(16.5rem,1.15fr)]">
         <UpNextCard
           upcoming={taughtSession(dates, schedule)}
           emptyMessage={

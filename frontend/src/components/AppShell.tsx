@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
 import { useAuth } from "@/hooks/useAuth";
-import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth-types";
+import { ROLE_LABEL } from "@/lib/auth-types";
 import { rememberLocation } from "@/lib/listMemory";
 import { useSidebarMode } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
@@ -54,9 +54,7 @@ export function AppShell() {
       >
         <AppHeader
           firstName={user.fullName.split(" ")[0] ?? user.fullName}
-          isDashboard={
-            user.role !== "STUDENT" && pathname === ROLE_HOME[user.role]
-          }
+          isDashboard={false}
         />
         <MobileNav
           role={user.role}
@@ -65,7 +63,7 @@ export function AppShell() {
         {/* Keyed by section (e.g. /advisor/students), so the entrance plays when the sidebar changes page, not within one. */}
         <main
           key={pathname.split("/").slice(0, 3).join("/")}
-          className="min-w-0 flex-1 motion-safe:animate-page-in"
+          className="flex min-w-0 flex-1 flex-col motion-safe:animate-page-in"
         >
           <Outlet />
         </main>

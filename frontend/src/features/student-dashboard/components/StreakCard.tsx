@@ -54,7 +54,7 @@ const TIER_CONFIG: Record<StreakTier, TierConfig> = {
     innerFill: "fill-[var(--streak-alight-inner)]",
     coreFill: "fill-[var(--streak-alight-core)]",
     showFlame: true,
-    isAnimated: false,
+    isAnimated: true,
   },
   red: {
     label: "Red fire",
@@ -117,7 +117,10 @@ function FlameIllustration({ config }: { config: TierConfig }) {
       />
       <path
         d="M31.5 33C32.5 37 35.5 39.5 35.5 43.5C35.5 47.4 33.4 50.5 31 50.5C27.5 50.5 25.5 47.6 25.5 43.8C25.5 40 28.2 36.5 31.5 33Z"
-        className={config.coreFill}
+        className={cn(
+          config.coreFill,
+          config.isAnimated && "streak-flame-core",
+        )}
       />
     </svg>
   );
