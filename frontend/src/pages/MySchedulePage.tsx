@@ -6,18 +6,11 @@ import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
   ScheduleExportActions,
-  bachelorProjectLabel,
-  scheduleGroupLabel,
   useMySchedule,
   WeekScheduleCard,
   SlotChangeRequestsPanel,
 } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
-
-function formatStatus(status: string) {
-  const text = status.toLowerCase().replaceAll("_", " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 const REASONS = {
   loading: "Your schedule is still loading.",
@@ -35,15 +28,9 @@ export function MySchedulePage() {
   const disabledReason =
     state.status === "ready" ? null : REASONS[state.status];
 
-  const subtitle = schedule
-    ? [
-        scheduleGroupLabel(schedule),
-        formatStatus(schedule.workflowStatus),
-        bachelorProjectLabel(schedule),
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : state.status === "empty"
+  // The group, tutorial and status are on the schedule card itself.
+  const subtitle =
+    state.status === "empty"
       ? "No schedule has been assigned to you yet."
       : "Your weekly timetable.";
 

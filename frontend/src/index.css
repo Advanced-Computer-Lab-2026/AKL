@@ -8,6 +8,10 @@
 
 @theme inline {
     --color-sidebar-muted: var(--sidebar-muted);
+    --color-sidebar-profile-active: var(--sidebar-profile-active);
+    --color-sidebar-profile-active-foreground: var(--sidebar-profile-active-foreground);
+    --color-sidebar-icon-hover: var(--sidebar-icon-hover);
+    --color-sidebar-icon-hover-foreground: var(--sidebar-icon-hover-foreground);
     --color-now: var(--now);
     --color-course-1: var(--course-1);
     --color-course-1-foreground: var(--course-1-foreground);
@@ -382,6 +386,12 @@
     --sidebar-border: var(--brand-card-brown);
     --sidebar-ring: var(--brand-sage);
     --sidebar-muted: var(--brand-card-brown);
+    /* The profile card in the sidebar footer while on the Profile page. */
+    --sidebar-profile-active: var(--brand-card-brown);
+    --sidebar-profile-active-foreground: var(--brand-cream);
+    /* Icon buttons in the sidebar footer (e.g. the bell) on hover: the reverse of the sidebar. */
+    --sidebar-icon-hover: var(--brand-cream);
+    --sidebar-icon-hover-foreground: var(--brand-espresso);
     --now: var(--brand-tan);
     --course-1: var(--brand-sage);
     --course-1-foreground: var(--brand-espresso);
@@ -432,6 +442,10 @@
     --sidebar-accent-foreground: var(--brand-cream);
     --sidebar-border: color-mix(in oklab, var(--brand-espresso) 13%, var(--brand-cream));
     --sidebar-muted: color-mix(in oklab, var(--brand-cream), var(--brand-espresso) 7%);
+    --sidebar-profile-active: var(--brand-cream-light);
+    --sidebar-profile-active-foreground: var(--brand-espresso);
+    --sidebar-icon-hover: var(--brand-espresso);
+    --sidebar-icon-hover-foreground: var(--brand-cream);
     --secondary: var(--brand-pale-sage);
     --pill: var(--brand-pale-sage);
 }
@@ -447,6 +461,10 @@
     --sidebar-accent-foreground: var(--brand-cream);
     --sidebar-border: color-mix(in oklab, var(--brand-sage), var(--brand-espresso) 12%);
     --sidebar-muted: color-mix(in oklab, var(--brand-sage), var(--brand-espresso) 10%);
+    --sidebar-profile-active: var(--brand-pale-sage);
+    --sidebar-profile-active-foreground: var(--brand-espresso);
+    --sidebar-icon-hover: var(--brand-espresso);
+    --sidebar-icon-hover-foreground: var(--brand-cream);
     --now: var(--brand-espresso);
     --course-1: var(--brand-espresso);
     --course-1-foreground: var(--brand-cream);
@@ -492,6 +510,10 @@
     --sidebar-accent-foreground: var(--brand-cream);
     --sidebar-border: var(--brand-espresso);
     --sidebar-muted: var(--brand-espresso);
+    --sidebar-profile-active: var(--brand-espresso);
+    --sidebar-profile-active-foreground: var(--brand-cream);
+    --sidebar-icon-hover: var(--brand-cream);
+    --sidebar-icon-hover-foreground: var(--brand-espresso);
     --now: var(--brand-tan);
     --course-1: var(--brand-sage);
     --course-1-foreground: var(--brand-espresso);

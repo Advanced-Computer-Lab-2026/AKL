@@ -202,18 +202,6 @@ function ScheduleBody({
             }
             onChanged={refresh}
           />
-        ) : state.data.workflowStatus === "CHANGE_REQUEST_PENDING" ? (
-          <details className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <summary className="cursor-pointer font-heading text-xl font-semibold">
-              View the student's full timetable
-            </summary>
-            <div className="mt-5">
-              <StudentScheduleView
-                schedule={state.data}
-                actions={editActions}
-              />
-            </div>
-          </details>
         ) : (
           <StudentScheduleView
             schedule={state.data}
