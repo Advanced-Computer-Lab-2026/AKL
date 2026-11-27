@@ -11,6 +11,7 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { processSchedule } from "../api";
 import type { ScheduleValidation } from "../types";
+import { VALIDATION_STATUS_ID } from "./ScheduleValidationSummary";
 
 interface ProcessScheduleFormProps {
   studentId: string;
@@ -18,7 +19,7 @@ interface ProcessScheduleFormProps {
   validation: ResourceState<ScheduleValidation>;
   /** Called once processed, so the schedule can reload. */
   onProcessed: () => void;
-  /** Renders without its own card, to sit inside the validation card. */
+  /** Renders the button alone, at the end of the validation status line, which gives the reason when it's blocked. */
   embedded?: boolean;
 }
 
@@ -59,8 +60,43 @@ export function ProcessScheduleForm({
     });
   };
 
-  const body = (
-    <>
+  const confirmDialog = (
+    <ConfirmDialog
+      open={isConfirming}
+      onOpenChange={setIsConfirming}
+      title="Process this schedule?"
+      description="The schedule becomes final and the student is enrolled in its courses. The student can no longer request slot changes. An advisor or coordinator can reopen it, with a reason."
+      confirmLabel={isSaving ? "Processing…" : "Process schedule"}
+      confirmVariant="default"
+      isBusy={isSaving}
+      error={error}
+      onConfirm={handleConfirm}
+    />
+  );
+
+  const openConfirm = () => {
+    reset();
+    setIsConfirming(true);
+  };
+
+  if (embedded) {
+    return (
+      <>
+        <Button
+          onClick={openConfirm}
+          disabled={isBlocked}
+          aria-describedby={isBlocked ? VALIDATION_STATUS_ID : undefined}
+        >
+          Process schedule
+        </Button>
+        {!isConfirming && error && <Alert>{error}</Alert>}
+        {confirmDialog}
+      </>
+    );
+  }
+
+  return (
+    <SectionCard title="Process schedule" className="shrink-0">
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           Finalizes this schedule: the student is enrolled in its courses, and
@@ -70,10 +106,7 @@ export function ProcessScheduleForm({
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button
-            onClick={() => {
-              reset();
-              setIsConfirming(true);
-            }}
+            onClick={openConfirm}
             disabled={isBlocked}
             aria-describedby={
               blockedReason ? "process-blocked-reason" : undefined
@@ -92,25 +125,7 @@ export function ProcessScheduleForm({
         </div>
         {!isConfirming && error && <Alert>{error}</Alert>}
       </div>
-
-      <ConfirmDialog
-        open={isConfirming}
-        onOpenChange={setIsConfirming}
-        title="Process this schedule?"
-        description="The schedule becomes final and the student is enrolled in its courses. The student can no longer request slot changes. An advisor or coordinator can reopen it, with a reason."
-        confirmLabel={isSaving ? "Processing…" : "Process schedule"}
-        confirmVariant="default"
-        isBusy={isSaving}
-        error={error}
-        onConfirm={handleConfirm}
-      />
-    </>
-  );
-  return embedded ? (
-    body
-  ) : (
-    <SectionCard title="Process schedule" className="shrink-0">
-      {body}
+      {confirmDialog}
     </SectionCard>
   );
 }

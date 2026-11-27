@@ -12,6 +12,8 @@ interface StudentScheduleViewProps {
   actions?: React.ReactNode;
   /** Credit hours used and the limit, shown opposite the days off. */
   hours?: { total: number; limit: number | null };
+  /** Shown last inside the card, e.g. the validation summary and the next step. */
+  footer?: React.ReactNode;
 }
 
 function formatStatus(status: string) {
@@ -24,6 +26,7 @@ export function StudentScheduleView({
   schedule,
   actions,
   hours,
+  footer,
 }: StudentScheduleViewProps) {
   return (
     <SectionCard>
@@ -55,6 +58,7 @@ export function StudentScheduleView({
           </p>
         )}
       </div>
+      {footer}
     </SectionCard>
   );
 }

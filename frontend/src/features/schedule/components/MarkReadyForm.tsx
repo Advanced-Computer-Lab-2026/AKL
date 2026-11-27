@@ -8,6 +8,7 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 
 import { markScheduleReady } from "../api";
 import type { ScheduleValidation } from "../types";
+import { VALIDATION_STATUS_ID } from "./ScheduleValidationSummary";
 
 interface MarkReadyFormProps {
   studentId: string;
@@ -15,7 +16,7 @@ interface MarkReadyFormProps {
   validation: ResourceState<ScheduleValidation>;
   /** Called once the draft is ready, so the schedule can reload. */
   onMarked: () => void;
-  /** Renders without its own card, to sit inside the validation card. */
+  /** Renders the button alone, at the end of the validation status line, which gives the reason when it's blocked. */
   embedded?: boolean;
 }
 
@@ -60,34 +61,41 @@ export function MarkReadyForm({
     });
   };
 
-  const body = (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          onClick={handleClick}
-          disabled={isSaving || isBlocked}
-          aria-describedby={
-            blockedReason ? "mark-ready-blocked-reason" : undefined
-          }
-        >
-          {isSaving ? "Marking…" : "Mark ready for student review"}
-        </Button>
-        {blockedReason && (
-          <p
-            id="mark-ready-blocked-reason"
-            className="text-sm text-muted-foreground"
-          >
-            {blockedReason}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-  return embedded ? (
-    body
-  ) : (
+  if (embedded) {
+    return (
+      <Button
+        onClick={handleClick}
+        disabled={isSaving || isBlocked}
+        aria-describedby={isBlocked ? VALIDATION_STATUS_ID : undefined}
+      >
+        {isSaving ? "Marking…" : "Mark ready for student review"}
+      </Button>
+    );
+  }
+
+  return (
     <SectionCard title="Release to the student" className="shrink-0">
-      {body}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            onClick={handleClick}
+            disabled={isSaving || isBlocked}
+            aria-describedby={
+              blockedReason ? "mark-ready-blocked-reason" : undefined
+            }
+          >
+            {isSaving ? "Marking…" : "Mark ready for student review"}
+          </Button>
+          {blockedReason && (
+            <p
+              id="mark-ready-blocked-reason"
+              className="text-sm text-muted-foreground"
+            >
+              {blockedReason}
+            </p>
+          )}
+        </div>
+      </div>
     </SectionCard>
   );
 }
