@@ -69,14 +69,21 @@ const inspect = async ({ student, term, schedule }, session, complete = true) =>
     { allowEmpty: R.hasBachelorProject(student, term) },
   );
   const issues = [...checked.issues];
-  const add = (category, code, message, course) =>
-    issues.push({ category, code, message, ...(course ? { course } : {}) });
+  const add = (category, code, message, course, steps) =>
+    issues.push({
+      category,
+      code,
+      message,
+      ...(course ? { course } : {}),
+      ...(steps ? { steps } : {}),
+    });
   const active = await R.activeRequests(schedule, session);
   // Only settled, still-approved requests increase usable hours.
   const extra = active.reduce((n, r) => n + r.requestedHours, 0);
   let allowed = null;
+  let probation = false;
   try {
-    ({ standard: allowed } = R.allowance(student.studentProfile));
+    ({ standard: allowed, probation } = R.allowance(student.studentProfile));
   } catch (err) {
     if (err.code !== "ALLOWANCE_UNDEFINED") throw err;
     add(C.CREDIT_HOURS, err.code, err.message);
@@ -86,14 +93,34 @@ const inspect = async ({ student, term, schedule }, session, complete = true) =>
   const withProject = R.hasBachelorProject(student, term);
   allowed = R.allowanceWithProject(allowed, student, term);
   const limit = allowed === null ? null : Math.min(MAX_HOURS, allowed + extra);
-  if (limit !== null && checked.totalHours > limit)
-    add(
-      C.CREDIT_HOURS,
-      "HOUR_LIMIT",
-      withProject
-        ? `With the bachelor project every other course is extra hours: the schedule has ${checked.totalHours} credit hours and ${extra} are covered by approved, settled extra-hours requests.`
-        : `The schedule has ${checked.totalHours} credit hours, over this student's limit of ${limit} (${allowed} allowed${extra ? ` + ${extra} approved extra` : ""}${allowed + extra > MAX_HOURS ? `, capped at ${MAX_HOURS}` : ""}).`,
-    );
+  if (limit !== null && checked.totalHours > limit) {
+    const total = checked.totalHours;
+    // Hours above what the student is allowed, and how many of those no settled request covers yet.
+    const extraInDraft = total - allowed;
+    const uncovered = total - limit;
+    const hours = (n) => `${n} credit hour${n === 1 ? "" : "s"}`;
+    let message;
+    let steps;
+    if (probation) {
+      message = withProject
+        ? "With the bachelor project every other course is extra hours, and this student is on probation and can't request extra hours. Remove the courses from the draft to proceed."
+        : `This student is on probation and can't request extra hours: the draft has ${hours(total)}, over the ${allowed} allowed. Remove courses from the draft to proceed.`;
+    } else if (total > MAX_HOURS) {
+      message = `The draft has ${hours(total)}, over the ${MAX_HOURS}-hour maximum, so the extra hours can't be requested. Remove courses from the draft to proceed.`;
+    } else {
+      message =
+        `${withProject ? "With the bachelor project every other course is extra hours. " : ""}` +
+        `The draft has ${extraInDraft} extra credit hour${extraInDraft === 1 ? "" : "s"} (${total} in total, ${allowed} allowed${extra ? `; ${extra} already approved and settled` : ""}). ` +
+        `${uncovered} still need approval.`;
+      steps = [
+        "The advisor requests the extra hours",
+        "The coordinator approves the request",
+        "The student pays or adds the amount to the next installment",
+        "Then the schedule can be marked Ready for Student Review",
+      ];
+    }
+    add(C.CREDIT_HOURS, "HOUR_LIMIT", message, undefined, steps);
+  }
   if (withProject) {
     for (const issue of bachelorCourseIssues(checked.courses))
       add(C.BACHELOR_PROJECT, issue.code, issue.message);

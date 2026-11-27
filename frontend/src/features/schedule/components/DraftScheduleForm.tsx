@@ -157,6 +157,11 @@ export function DraftScheduleForm({
       sum + option.lectureHours + option.tutorialHours + option.labHours,
     0,
   );
+  // With a bachelor project the limit is two core and two humanities courses, not hours.
+  const courseCounts = {
+    humanities: chosen.filter((option) => option.isHumanities).length,
+    core: chosen.filter((option) => !option.isHumanities).length,
+  };
   const parts: PreviewPart[] = chosen.map((option) => {
     const { lectureSlot, tutorialSlot, labSlot } = picks[option.offering];
     return { option, slotIds: [lectureSlot, tutorialSlot, labSlot] };
@@ -259,16 +264,24 @@ export function DraftScheduleForm({
       return;
     }
     void submit(async () => {
-      await saveDraftSchedule(
-        token,
-        studentId,
-        Object.entries(picks).map(([offering, slots]) => ({
-          offering,
-          lectureSlot: slots.lectureSlot || null,
-          tutorialSlot: slots.tutorialSlot || null,
-          labSlot: slots.labSlot || null,
-        })),
-      );
+      try {
+        await saveDraftSchedule(
+          token,
+          studentId,
+          Object.entries(picks).map(([offering, slots]) => ({
+            offering,
+            lectureSlot: slots.lectureSlot || null,
+            tutorialSlot: slots.tutorialSlot || null,
+            labSlot: slots.labSlot || null,
+          })),
+        );
+      } catch (caught) {
+        // A refused save also pops up, as in the graduation plan, so it isn't missed.
+        if (caught instanceof Error) {
+          toast.error(`Can't save the draft: ${caught.message}`);
+        }
+        throw caught;
+      }
       toast.success(
         incomplete
           ? "Draft saved. You can finish it later from Edit draft."
@@ -278,9 +291,10 @@ export function DraftScheduleForm({
     });
   };
 
-  const overLimit = creditHours
-    ? selectedHours - (creditLimit(creditHours) ?? Infinity)
-    : 0;
+  const overLimit =
+    creditHours && !creditHours.bachelorProject
+      ? selectedHours - (creditLimit(creditHours) ?? Infinity)
+      : 0;
   const notices: DraftNotice[] = [
     ...unavailable.map(({ offering, code, name }) => ({
       id: `unavailable-${offering}`,
@@ -344,7 +358,10 @@ export function DraftScheduleForm({
           {
             id: "over-limit",
             tone: "error" as const,
-            text: `${overLimit} h over the limit. Remove a course or request extra hours before marking ready.`,
+            text:
+              creditHours?.probation
+                ? `${overLimit} h over the limit. This student is on probation and can't request extra hours: remove courses before marking ready.`
+                : `${overLimit} h over the limit. Remove a course or request extra hours before marking ready.`,
           },
         ]
       : []),
@@ -387,7 +404,11 @@ export function DraftScheduleForm({
       >
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5">
           {creditHours ? (
-            <CreditHoursSummary selected={selectedHours} summary={creditHours} />
+            <CreditHoursSummary
+                selected={selectedHours}
+                summary={creditHours}
+                courseCounts={courseCounts}
+              />
           ) : (
             <span />
           )}

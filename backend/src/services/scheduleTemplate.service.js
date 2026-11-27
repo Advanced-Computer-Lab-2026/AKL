@@ -15,6 +15,7 @@ const {
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
 const { sortAndPage } = require("../utils/sortAndPage");
+const { isHumanitiesCourse } = require("../utils/bachelorProject");
 const { findGroup } = require("./groupSchedule.service");
 const { resolveEntries } = require("./scheduleEntry.service");
 
@@ -208,7 +209,7 @@ const listOptions = async () => {
   const courses = await Course.find({
     _id: { $in: offerings.map((o) => o.course) },
   })
-    .select("code name majors recommendedSemester offeringSeasons lectureHours tutorialHours labHours")
+    .select("code name courseType majors recommendedSemester offeringSeasons lectureHours tutorialHours labHours")
     .lean();
   const courseById = new Map(courses.map((c) => [String(c._id), c]));
   return offerings
@@ -219,6 +220,8 @@ const listOptions = async () => {
       courseName: courseById.get(String(o.course)).name,
       /** Whether the course is normally offered in this term's season. */
       isInSeason: courseById.get(String(o.course)).offeringSeasons.includes(term.season),
+      /** Humanities count towards the bachelor project's limit of two (Req 60); everything else is core. */
+      isHumanities: isHumanitiesCourse(courseById.get(String(o.course))),
       majors: courseById.get(String(o.course)).majors,
       recommendedSemester: courseById.get(String(o.course)).recommendedSemester,
       lectureHours: courseById.get(String(o.course)).lectureHours,

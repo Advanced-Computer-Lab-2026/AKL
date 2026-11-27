@@ -6,6 +6,7 @@ import { formatShortDate } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import type { NeedsYouItem } from "../types";
+import { FROM_DASHBOARD } from "@/lib/dashboardOrigin";
 
 interface DueSoonListProps {
   items: NeedsYouItem[];
@@ -28,6 +29,7 @@ export function DueSoonList({ items }: DueSoonListProps) {
         <li key={item.id}>
           <Link
             to={item.href}
+            state={FROM_DASHBOARD}
             className="flex items-center gap-3 rounded-control py-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span

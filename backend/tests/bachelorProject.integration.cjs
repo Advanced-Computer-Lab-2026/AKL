@@ -329,10 +329,12 @@ test("a project saved for Spring applies once Spring is the current term", async
   // Choosing it again makes the draft that holds a project-only schedule.
   expect((await bachelor.setBachelorProject(f.advisor, id, "SPRING")).workflowStatus).toBe("DRAFT");
 
-  await lifecycle.saveDraft(f.advisor, id, entries);
+  // Three core courses are refused on save; two are fine but over the limit of none.
+  await rejects(lifecycle.saveDraft(f.advisor, id, entries), "BACHELOR_TOO_MANY_CORE");
+  await lifecycle.saveDraft(f.advisor, id, entries.slice(0, 2));
   const codes = await issueCodes(f.eligible);
   expect(codes).toContain("HOUR_LIMIT");
-  expect(codes).toContain("BACHELOR_TOO_MANY_CORE");
+  expect(codes).not.toContain("BACHELOR_TOO_MANY_CORE");
 });
 
 test("during Spring, Winter means next year, and last term's project no longer counts", async () => {
@@ -373,13 +375,11 @@ test("at most two core courses and two humanities with the project", async () =>
   expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_TOO_MANY_CORE");
   expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_TOO_MANY_HUMANITIES");
 
-  // Saving still works so the advisor can keep editing; validation names the problem.
-  await draft(f.eligible, "core1", "core2", "core3", "seminar", "pm", "german");
-  const codes = await issueCodes(f.eligible);
-  expect(codes).toContain("BACHELOR_TOO_MANY_CORE");
-  expect(codes).toContain("BACHELOR_TOO_MANY_HUMANITIES");
-  const { issues } = await lifecycle.issues(f.advisor, id);
-  expect(issues.find((i) => i.code === "BACHELOR_TOO_MANY_CORE").category).toBe("BACHELOR_PROJECT");
+  // More than two of either is refused on save.
+  await rejects(draft(f.eligible, "core1", "core2", "core3"), "BACHELOR_TOO_MANY_CORE");
+  await rejects(draft(f.eligible, "seminar", "pm", "german"), "BACHELOR_TOO_MANY_HUMANITIES");
+  // The refused saves left the last saved draft as it was.
+  expect(await issueCodes(f.eligible)).not.toContain("BACHELOR_TOO_MANY_CORE");
 
   // The same six courses are fine for a student with no project.
   await draft(f.other, "core1", "core2", "core3", "seminar", "pm", "german");

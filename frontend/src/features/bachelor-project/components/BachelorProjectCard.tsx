@@ -17,7 +17,7 @@ interface BachelorProjectCardProps {
 /**
  * Req 60: the bachelor project of an advising student, for the Advisor or
  * Coordinator building their draft. In the term it is taken, the courses taken
- * with it are extra hours.
+ * with it are extra hours. Hidden for a student who isn't eligible.
  */
 export function BachelorProjectCard({
   studentId,
@@ -25,6 +25,16 @@ export function BachelorProjectCard({
   onChanged,
 }: BachelorProjectCardProps) {
   const resource = useApiResource(fetchBachelorProject, studentId);
+
+  // Nothing to set while the student isn't eligible. Why they aren't stays in
+  // their details. A project already set keeps its card so it can be removed.
+  if (
+    resource.state.status === "ready" &&
+    !resource.state.data.eligibility.isEligible &&
+    !resource.state.data.project
+  ) {
+    return null;
+  }
 
   return (
     <SectionCard title="Bachelor project">

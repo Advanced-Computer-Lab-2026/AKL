@@ -10,6 +10,7 @@ import {
 } from "../labels";
 import type { PendingWorkStudentRow } from "../types";
 import { formatShortDate } from "@/lib/dateTime";
+import { FROM_DASHBOARD } from "@/lib/dashboardOrigin";
 
 interface PendingWorkTableProps {
   students: readonly PendingWorkStudentRow[];
@@ -31,7 +32,7 @@ export function PendingWorkTable({
         <div className="min-w-0">
           <TransitionLink
             to={getStudentHref(row.studentId)}
-            state={{ title: row.fullName }}
+            state={{ ...FROM_DASHBOARD, title: row.fullName }}
             sourceId={row.studentId}
             data-transition-source={row.studentId}
             data-row-action

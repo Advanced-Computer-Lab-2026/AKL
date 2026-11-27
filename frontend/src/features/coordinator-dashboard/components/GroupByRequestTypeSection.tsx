@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { REQUEST_TYPE_LABELS } from "../labels";
 import type { PendingRequestType, RequestTypeBreakdownItem } from "../types";
 import { formatShortDate } from "@/lib/dateTime";
+import { FROM_DASHBOARD } from "@/lib/dashboardOrigin";
 
 interface GroupByRequestTypeSectionProps {
   requests?: RequestTypeBreakdownItem[];
@@ -56,7 +57,9 @@ export function GroupByRequestTypeSection({
               key={item.type}
               className={cn(
                 "flex flex-col justify-between rounded-xl border p-4 transition",
-                item.count > 0 ? "border-border bg-card" : "border-border/60 bg-card/40 opacity-75",
+                item.count > 0
+                  ? "border-border bg-card"
+                  : "border-border/60 bg-card/40 opacity-75",
                 isSelected && "border-primary ring-2 ring-primary/40",
               )}
             >
@@ -108,6 +111,7 @@ export function GroupByRequestTypeSection({
                     <span className="text-muted-foreground">·</span>
                     <Link
                       to={workspaceUrl}
+                      state={FROM_DASHBOARD}
                       className="font-semibold text-primary underline-offset-4 hover:underline"
                     >
                       Workspace

@@ -1,5 +1,10 @@
 import type * as React from "react";
+import { useLocation } from "react-router";
+
 import { BackLink } from "@/components/BackLink";
+import { useAuth } from "@/hooks/useAuth";
+import { ROLE_HOME } from "@/lib/auth-types";
+import { isFromDashboard } from "@/lib/dashboardOrigin";
 
 interface PageHeaderProps {
   title: React.ReactNode;
@@ -25,6 +30,14 @@ export function PageHeader({
   onBack,
   backLabel,
 }: PageHeaderProps) {
+  const { user } = useAuth();
+  const location = useLocation();
+  // A page opened from a dashboard goes back to it, whatever its usual back is.
+  if (user && isFromDashboard(location.state)) {
+    backHref = ROLE_HOME[user.role];
+    onBack = undefined;
+    backLabel = "Back to dashboard";
+  }
   if (center) {
     return (
       <header className="grid gap-x-6 gap-y-3 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:items-end">

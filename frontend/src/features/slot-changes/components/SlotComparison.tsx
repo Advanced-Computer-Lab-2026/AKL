@@ -7,9 +7,7 @@ import { formatSeats, formatSlotTime, SLOT_TYPE_LABEL } from "../labels";
 import type { SlotAlternative, SlotComparison as Comparison } from "../types";
 import { SlotChoice } from "./SlotChoice";
 
-type ComparisonRow =
-  | { kind: "current"; slot: NonNullable<Comparison["current"]> }
-  | { kind: "option"; slot: SlotAlternative };
+type ComparisonRow = { kind: "option"; slot: SlotAlternative };
 
 interface SlotComparisonProps {
   comparison: Comparison;
@@ -19,13 +17,6 @@ interface SlotComparisonProps {
 }
 
 function TimetableCell({ row }: { row: ComparisonRow }) {
-  if (row.kind === "current") {
-    return (
-      <span className="text-sm text-muted-foreground">
-        Where the student is now
-      </span>
-    );
-  }
   const { slot } = row;
   if (slot.problem?.code === "ALREADY_HELD") {
     return (
@@ -68,43 +59,31 @@ export function SlotComparison({
   selectedId,
   onSelect,
 }: SlotComparisonProps) {
-  const rows: ComparisonRow[] = [
-    ...(comparison.current
-      ? [{ kind: "current", slot: comparison.current } as const]
-      : []),
-    ...comparison.alternatives.map(
-      (slot) => ({ kind: "option", slot }) as const,
-    ),
-  ];
+  const rows: ComparisonRow[] = comparison.alternatives.map(
+    (slot) => ({ kind: "option", slot }) as const,
+  );
+  const { current } = comparison;
 
   const columns: DataTableColumn<ComparisonRow>[] = [
     {
       key: "choose",
       header: "Choose",
       isCardAside: true,
-      cell: (row) =>
-        row.kind === "option" ? (
-          <SlotChoice
-            isChecked={selectedId === row.slot.id}
-            isDisabled={!row.slot.isSelectable}
-            label={`Move the student to group ${row.slot.groupNumber}${row.slot.isSelectable ? "" : " (not available)"}`}
-            onSelect={() => onSelect(row.slot.id)}
-          />
-        ) : (
-          <span aria-hidden="true" className="text-muted-foreground">
-            —
-          </span>
-        ),
+      cell: (row) => (
+        <SlotChoice
+          isChecked={selectedId === row.slot.id}
+          isDisabled={!row.slot.isSelectable}
+          label={`Move the student to group ${row.slot.groupNumber}${row.slot.isSelectable ? "" : " (not available)"}`}
+          onSelect={() => onSelect(row.slot.id)}
+        />
+      ),
     },
     {
       key: "group",
       header: "Group",
       isRowHeader: true,
       cell: (row) => (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold">Group {row.slot.groupNumber}</span>
-          {row.kind === "current" && <StatusPill>Current</StatusPill>}
-        </div>
+        <span className="font-semibold">Group {row.slot.groupNumber}</span>
       ),
     },
     {
@@ -152,16 +131,34 @@ export function SlotComparison({
             groups to move to.
           </Alert>
         ) : null}
+        {current && (
+          <section
+            aria-label="The student's current slot"
+            className="rounded-lg border border-primary/40 bg-muted/50 p-4"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold">Current slot</h3>
+              <StatusPill>Group {current.groupNumber}</StatusPill>
+            </div>
+            <p className="mt-2 text-sm tabular-nums">
+              {formatSlotTime(current)} · {current.room}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+              {formatSeats(current.seatsLeft, current.maxCapacity)} seats left
+            </p>
+          </section>
+        )}
         <div
           role="radiogroup"
           aria-label="The group to move the student to"
           className="-mx-5 -mb-5 sm:-mx-6 sm:-mb-6"
         >
           <DataTable
-            caption="The current slot and the groups the student could move to"
+            caption="The groups the student could move to"
             columns={columns}
             rows={rows}
-            getRowKey={(row) => `${row.kind}-${row.slot.id}`}
+            getRowKey={(row) => row.slot.id}
+            isRowMuted={(row) => !row.slot.isSelectable}
             minWidthClass="min-w-[44rem]"
           />
         </div>

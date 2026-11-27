@@ -14,6 +14,7 @@ const E = require("../models/enums");
 const R = require("./extraHoursRules.service");
 const AppError = require("../utils/AppError");
 const { getCurrentTerm } = require("../utils/term");
+const { MAX_CORE_WITH_PROJECT, MAX_HUMANITIES_WITH_PROJECT } = require("../utils/bachelorProject");
 
 /** Hard ceiling on a schedule's hours, with or without extra hours. */
 const MAX_HOURS = 34;
@@ -63,7 +64,11 @@ const getCreditHours = async (actor, studentId) => {
     // With a bachelor project every course is extra hours, so none of the allowance is usable (Req 60).
     allowed: R.allowanceWithProject(allowed, student, term),
     ...(hasProject && {
-      bachelorProject: { season: student.studentProfile.bachelorProject.season },
+      bachelorProject: {
+        season: student.studentProfile.bachelorProject.season,
+        maxCore: MAX_CORE_WITH_PROJECT,
+        maxHumanities: MAX_HUMANITIES_WITH_PROJECT,
+      },
     }),
     extra: active.reduce(
       (sum, request) => sum + (request.requestedHours || 0),

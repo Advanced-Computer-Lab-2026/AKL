@@ -201,6 +201,8 @@ export interface OfferingOption {
   lectureHours: number;
   tutorialHours: number;
   labHours: number;
+  /** A humanities course (German, Seminar, …); every other course is core. */
+  isHumanities: boolean;
   slots: SlotOption[];
 }
 
@@ -215,7 +217,12 @@ export interface CreditHours {
   /** Hard ceiling, with or without extra hours. */
   maxHours: number;
   /** Present in the bachelor project's term: every course is then extra hours (`allowed` is 0). */
-  bachelorProject?: { season: "WINTER" | "SPRING" };
+  bachelorProject?: {
+    season: "WINTER" | "SPRING";
+    /** At most this many core and humanities courses with the project. */
+    maxCore: number;
+    maxHumanities: number;
+  };
   /** Probation or GPA >= 3.7: reduced allowance, no extra hours. */
   probation: boolean;
 }
@@ -255,6 +262,8 @@ export interface ValidationIssue {
   message: string;
   /** The course code the issue is about, when there is one. */
   course?: string;
+  /** What happens next, shown as bullets under the message. */
+  steps?: string[];
 }
 
 /** GET /extra-hours/students/:studentId/validation: everything blocking processing. */

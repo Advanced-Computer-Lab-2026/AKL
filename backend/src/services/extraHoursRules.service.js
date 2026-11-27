@@ -566,9 +566,8 @@ const DRAFT_SAVE_ALLOWED = Object.freeze(
     "DRAFT_INCOMPLETE",
     "OFFERING_UNAVAILABLE",
     "HOUR_LIMIT",
-    // With a bachelor project the course mix is reported by validation and blocks marking ready.
-    "BACHELOR_TOO_MANY_CORE",
-    "BACHELOR_TOO_MANY_HUMANITIES",
+    // With a bachelor project the draft may not hold more than two core and two humanities
+    // courses: that is refused on save (BACHELOR_TOO_MANY_*). Eligibility is reported by validation.
     "BACHELOR_NOT_ELIGIBLE",
     // Semesters 1-2 have no defined allowance: their drafts can still be
     // built and saved; the missing allowance blocks marking them ready.

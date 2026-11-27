@@ -8,6 +8,7 @@ import { formatShortDate } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { ResourceCard } from "./ResourceCard";
+import { FROM_DASHBOARD } from "@/lib/dashboardOrigin";
 
 const loadRecent = (token: string) => fetchNotifications(token, 1, 3);
 
@@ -53,6 +54,7 @@ export function NotificationsCard() {
           </ul>
           <Link
             to="/notifications"
+            state={FROM_DASHBOARD}
             className="mt-auto pt-4 text-sm font-semibold underline-offset-4 hover:underline"
           >
             See all notifications

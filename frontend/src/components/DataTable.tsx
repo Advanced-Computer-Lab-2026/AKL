@@ -25,6 +25,8 @@ interface DataTableProps<T> {
   getRowKey: (row: T) => string;
   /** Marks a row with an accent bar on its left (e.g. "this is one of my students"). */
   isRowAccented?: (row: T) => boolean;
+  /** Greys a row out a little, e.g. an option that can't be chosen. */
+  isRowMuted?: (row: T) => boolean;
   /** Tailwind min-width class for the table, so wide tables scroll instead of squeezing. */
   minWidthClass?: string;
   /** Fixes column widths to prevent column shifting across paginated pages. */
@@ -66,6 +68,7 @@ export function DataTable<T>({
   rows,
   getRowKey,
   isRowAccented,
+  isRowMuted,
   minWidthClass = "min-w-[40rem]",
   tableFixed = false,
 }: DataTableProps<T>) {
@@ -119,6 +122,7 @@ export function DataTable<T>({
                 className={cn(
                   "border-t border-border align-top motion-safe:animate-row-in",
                   CLICKABLE_ROW,
+                  isRowMuted?.(row) && "opacity-60",
                 )}
               >
                 {columns.map((column, index) => {
@@ -165,6 +169,7 @@ export function DataTable<T>({
             className={cn(
               "border-t border-border px-4 py-4 first:border-t-0 motion-safe:animate-row-in",
               CLICKABLE_ROW,
+              isRowMuted?.(row) && "opacity-60",
               isRowAccented &&
                 cn(
                   "border-l-4",

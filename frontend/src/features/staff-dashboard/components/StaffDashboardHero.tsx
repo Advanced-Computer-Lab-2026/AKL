@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABEL } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
+import { FROM_DASHBOARD } from "@/lib/dashboardOrigin";
 
 interface StaffDashboardHeaderProps {
   /** Optional term or context suffix, e.g. "2026-2027 · Winter". */
@@ -127,6 +128,7 @@ export function CompactStaffHero({
           <Link
             key={item.label}
             to={item.to}
+            state={FROM_DASHBOARD}
             className="group flex items-center justify-between gap-2 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 px-3.5 py-2.5 transition-colors outline-none hover:bg-primary-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <div className="min-w-0">

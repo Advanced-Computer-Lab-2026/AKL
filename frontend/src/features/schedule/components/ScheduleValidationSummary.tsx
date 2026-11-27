@@ -111,6 +111,19 @@ function IssueItem({ issue }: { issue: ValidationIssue }) {
       </li>
     );
   }
+  if (issue.steps?.length) {
+    return (
+      <li className="text-sm text-destructive">
+        <p>{issue.message}</p>
+        <p className="mt-1.5 font-semibold">Next steps</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          {issue.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ul>
+      </li>
+    );
+  }
   return <li className="text-sm text-destructive">{issue.message}</li>;
 }
 

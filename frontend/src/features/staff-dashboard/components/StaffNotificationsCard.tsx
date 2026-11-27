@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { formatShortDate } from "@/lib/dateTime";
 import { NOTIFICATIONS_ROUTE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { FROM_DASHBOARD } from "@/lib/dashboardOrigin";
 
 const loadStaffNotifications = (token: string) =>
   fetchNotifications(token, 1, 4);
@@ -99,6 +100,7 @@ export function StaffNotificationsCard({
                 <li key={notification._id}>
                   <Link
                     to={target}
+                    state={FROM_DASHBOARD}
                     className="group flex items-start gap-2.5 rounded-container px-1 py-0.5 transition-colors hover:bg-accent/40"
                   >
                     <span
@@ -128,6 +130,7 @@ export function StaffNotificationsCard({
 
         <Link
           to={NOTIFICATIONS_ROUTE}
+          state={FROM_DASHBOARD}
           className="mt-auto inline-flex items-center gap-1 pt-2.5 text-sm font-semibold text-primary underline-offset-4 hover:underline"
         >
           See all notifications
@@ -220,6 +223,7 @@ export function StaffNotificationsCard({
                 <li key={notification._id}>
                   <Link
                     to={target}
+                    state={FROM_DASHBOARD}
                     className="group flex w-full items-center justify-between gap-3 px-3.5 py-2.5 transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent/50"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -263,6 +267,7 @@ export function StaffNotificationsCard({
       <div className="flex items-center justify-end pt-0.5">
         <Link
           to={NOTIFICATIONS_ROUTE}
+          state={FROM_DASHBOARD}
           className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
         >
           See all notifications
