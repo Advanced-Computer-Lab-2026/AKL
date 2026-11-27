@@ -75,6 +75,7 @@ export function RequestDetails({
               ["APPROVED", "REJECTED"].map((decision) => (
                 <Button
                   key={decision}
+                  variant={decision === "APPROVED" ? "approve" : "destructive"}
                   disabled={busy || !note.trim()}
                   onClick={() => action(`/${id}/decision`, { decision, note })}
                 >

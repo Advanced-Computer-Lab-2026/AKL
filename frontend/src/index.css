@@ -33,6 +33,9 @@
     --color-unattended-foreground: var(--unattended-foreground);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
+    --color-approve: var(--approve);
+    --color-approve-foreground: var(--approve-foreground);
+    --color-approve-hover: var(--approve-hover);
     --font-heading: 'Fraunces Variable', Georgia, serif;
     --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -419,6 +422,10 @@
     /* Success actions, e.g. "Pay now": the brand's sage in every palette. */
     --success: var(--brand-sage);
     --success-foreground: var(--brand-espresso);
+    /* Approve and Accept decisions (Button variant="approve"): deep sage, light sage in dark mode. */
+    --approve: var(--jd-sage-600);
+    --approve-foreground: white;
+    --approve-hover: var(--jd-sage-700);
     /* Logo dot: tan on light surfaces, sage on dark ones (brand guide, "The mark"). */
     --logo-dot: var(--brand-tan);
     --sidebar-logo-dot: var(--brand-sage);
@@ -476,6 +483,9 @@
 
 /* Palette 4: dark mode. */
 [data-palette="dark"] {
+    --approve: var(--jd-sage-200);
+    --approve-foreground: var(--jd-sage-950);
+    --approve-hover: var(--jd-sage-300);
     --destructive: var(--brand-red-light);
     --failed: var(--brand-red-light);
     --failed-foreground: var(--brand-espresso);
