@@ -71,15 +71,6 @@ export function UpNextCard({
         >
           Course page
         </Link>
-        {/* No map or building data yet. */}
-        <button
-          type="button"
-          disabled
-          title="Directions aren't available yet"
-          className="h-10 cursor-not-allowed rounded-container border border-primary-foreground/60 px-4 text-sm font-semibold"
-        >
-          Directions
-        </button>
       </div>
     </section>
   );

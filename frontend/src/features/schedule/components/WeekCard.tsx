@@ -52,10 +52,10 @@ export function WeekCard({ schedule, summary }: WeekCardProps) {
               {DAY_LABEL[day]}
             </span>
             <span className="sr-only">
-              {schedule?.week[day].length ?? 0} classes
+              {schedule?.week[day]?.length ?? 0} classes
             </span>
             {schedule
-              ? schedule.week[day].map((session) => (
+              ? (schedule.week[day] ?? []).map((session) => (
                   <span
                     key={`${session.courseCode}-${session.type}-${session.startTime}`}
                     aria-hidden="true"

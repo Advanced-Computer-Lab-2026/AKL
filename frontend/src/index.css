@@ -767,6 +767,20 @@
 }
 
 /* The sleeping cat's one moment: a slow breath. Still for those who ask for less motion. */
+:root {
+  --streak-dark-outer: var(--jd-bark-700);
+  --streak-dark-core: var(--jd-bark-500);
+  --streak-alight-outer: var(--jd-apricot-500);
+  --streak-alight-inner: var(--jd-honey-300);
+  --streak-alight-core: var(--jd-honey-100);
+  --streak-red-outer: #dc2626;
+  --streak-red-inner: #f97316;
+  --streak-red-core: #fef08a;
+  --streak-blue-outer: #2563eb;
+  --streak-blue-inner: #06b6d4;
+  --streak-blue-core: #e0f2fe;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cat-breathe {
     transform-box: fill-box;
@@ -774,8 +788,138 @@
     animation: cat-breathe 4.5s ease-in-out infinite;
   }
 }
+
+.streak-flame-outer {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: streak-flame-outer 1.25s ease-in-out infinite;
+}
+
+.streak-flame-inner {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: streak-flame-inner 0.9s ease-in-out infinite;
+}
+
+.streak-flame-core {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: streak-flame-core 0.8s ease-in-out infinite;
+}
+
+.streak-spark-a {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: streak-spark-a 1.7s ease-out infinite;
+}
+
+.streak-spark-b {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: streak-spark-b 2.1s ease-out 0.65s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame-outer {
+    animation: streak-flame-calm 1.8s ease-in-out infinite;
+  }
+
+  .streak-flame-inner {
+    animation: streak-flame-calm 1.4s ease-in-out 0.3s infinite;
+  }
+
+  .streak-flame-core {
+    animation: streak-flame-calm 1.2s ease-in-out 0.5s infinite;
+  }
+
+  .streak-spark-a,
+  .streak-spark-b {
+    animation: icon-loader-calm 1.6s ease-in-out infinite;
+    opacity: 0.75;
+  }
+}
+
 @keyframes cat-breathe {
   50% {
     transform: scaleY(1.05);
+  }
+}
+@keyframes streak-flame-outer {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1) skewX(0deg);
+  }
+  28% {
+    transform: scaleY(1.12) scaleX(0.95) skewX(-4deg);
+  }
+  58% {
+    transform: scaleY(0.93) scaleX(1.05) skewX(4.5deg);
+  }
+  82% {
+    transform: scaleY(1.07) scaleX(0.97) skewX(-2deg);
+  }
+}
+@keyframes streak-flame-inner {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1) skewX(0deg) translateY(0);
+  }
+  35% {
+    transform: scaleY(1.14) scaleX(0.93) skewX(3.5deg) translateY(-1.5px);
+  }
+  70% {
+    transform: scaleY(0.91) scaleX(1.06) skewX(-4deg) translateY(0.5px);
+  }
+}
+@keyframes streak-flame-core {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.95;
+  }
+  45% {
+    transform: scaleY(1.12) scaleX(0.94);
+    opacity: 1;
+  }
+  80% {
+    transform: scaleY(0.92) scaleX(1.05);
+    opacity: 0.85;
+  }
+}
+@keyframes streak-flame-calm {
+  0%,
+  100% {
+    transform: scaleY(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scaleY(1.06);
+    opacity: 1;
+  }
+}
+@keyframes streak-spark-a {
+  0% {
+    opacity: 0;
+    transform: translate(0, 3px) scale(0.75);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -13px) scale(0.4);
+  }
+}
+@keyframes streak-spark-b {
+  0% {
+    opacity: 0;
+    transform: translate(0, 3px) scale(0.75);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, -14px) scale(0.4);
   }
 }

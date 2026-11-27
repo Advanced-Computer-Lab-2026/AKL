@@ -21,6 +21,8 @@ export interface StudentProfile {
   assignedAdvisor?: AssignedAdvisor | null;
   /** ADVISING students only: consecutive semesters spent on probation (Req 118) */
   consecutiveProbationSemesters?: number;
+  /** Consecutive days the student has successfully logged into the website */
+  loginStreak?: number;
 }
 
 export interface AuthUser {

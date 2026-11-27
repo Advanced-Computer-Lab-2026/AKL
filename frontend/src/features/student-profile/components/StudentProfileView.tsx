@@ -32,7 +32,6 @@ export function StudentProfileView({
 
   return (
     <ProfileLayout
-      isStudent
       description="Your details, academic record and preferences"
       identity={
         <IdentityCard

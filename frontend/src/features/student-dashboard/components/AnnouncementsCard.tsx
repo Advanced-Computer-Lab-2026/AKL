@@ -11,18 +11,18 @@ import { ResourceCard } from "./ResourceCard";
 
 const loadRecent = (token: string) => fetchNotifications(token, 1, 3);
 
-/** The student's latest notifications, in the draft's announcements style. */
-export function AnnouncementsCard() {
+/** The student's latest notifications. */
+export function NotificationsCard() {
   const { state, reload } = useApiResource(loadRecent);
 
   return (
-    <ResourceCard title="Announcements" state={state} onRetry={reload}>
+    <ResourceCard title="Notifications" state={state} onRetry={reload}>
       {({ items }) => (
         <>
           {items.length === 0 && (
             <ListEmptyState
               icon={BellOff}
-              message="No announcements yet."
+              message="No notifications yet."
               className="m-0"
             />
           )}
@@ -54,7 +54,7 @@ export function AnnouncementsCard() {
             to="/notifications"
             className="mt-auto pt-4 text-sm font-semibold underline-offset-4 hover:underline"
           >
-            See all announcements
+            See all notifications
           </Link>
         </>
       )}

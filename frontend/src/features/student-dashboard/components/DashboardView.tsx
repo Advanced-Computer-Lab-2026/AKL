@@ -1,32 +1,20 @@
-import type * as React from "react";
-
 import {
   nextSession,
   TodayTimeline,
   UpNextCard,
   useMySchedule,
-  WeekCard,
   type ScheduleView,
 } from "@/features/schedule";
-import { useApiResource, type ResourceState } from "@/hooks/useApiResource";
+import { useApiResource } from "@/hooks/useApiResource";
+import { useAuth } from "@/hooks/useAuth";
 
 import { fetchMyTerm } from "../api";
 import { isTeachingDay, teachingWeek } from "../teachingWeek";
-import type { NeedsYouItem, TermDates } from "../types";
-import { AnnouncementsCard } from "./AnnouncementsCard";
+import type { TermDates } from "../types";
+import { NotificationsCard } from "./AnnouncementsCard";
 import { DashboardHeader } from "./DashboardHeader";
-import { DueSoonList } from "./DueSoonList";
 import { ResourceCard } from "./ResourceCard";
-
-type NeedsState = ResourceState<{ items: NeedsYouItem[] }>;
-
-interface DashboardViewProps {
-  needs: NeedsState;
-  onRetryNeeds: () => void;
-  noScheduleMessage: string;
-  /** Under "Due soon". */
-  footer?: React.ReactNode;
-}
+import { StreakCard } from "./StreakCard";
 
 /** The next class, unless it falls outside the teaching period. */
 function taughtSession(term: TermDates | null, schedule: ScheduleView | null) {
@@ -50,23 +38,9 @@ function dateLine(term: TermDates | null) {
     : today;
 }
 
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
-
-function weekSummary(schedule: ScheduleView, needs: NeedsState) {
-  const classes = Object.values(schedule.week).flat().length;
-  if (needs.status !== "ready") return plural(classes, "class", "classes");
-  const deadlines = needs.data.items.filter((item) => item.deadline).length;
-  return `${plural(classes, "class", "classes")} · ${plural(deadlines, "deadline", "deadlines")}`;
-}
-
-/** The draft's layout: header, "Up next" and the week, then three cards. */
-export function DashboardView({
-  needs,
-  onRetryNeeds,
-  noScheduleMessage,
-  footer,
-}: DashboardViewProps) {
+/** Student dashboard layout: header, full-width "Up next", then three equal cards below. */
+export function DashboardView() {
+  const { user } = useAuth();
   const mine = useMySchedule();
   const term = useApiResource(fetchMyTerm);
 
@@ -92,32 +66,22 @@ export function DashboardView({
 
   const schedule = mine.state.status === "ready" ? mine.state.schedule : null;
   const dates = term.state.data;
+  const streak = user?.studentProfile?.loginStreak ?? 0;
 
   return (
-    <div className="flex min-h-full flex-col gap-5">
+    <div className="flex flex-1 flex-col gap-4">
       <DashboardHeader subtitle={dateLine(dates)} />
-      <div className="grid flex-1 gap-5 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
+      <div className="grid flex-1 gap-4 md:grid-cols-3 md:grid-rows-[minmax(12.5rem,0.85fr)_minmax(16.5rem,1.15fr)]">
         <UpNextCard
           upcoming={taughtSession(dates, schedule)}
           emptyMessage={
             schedule ? "No upcoming classes" : "No classes to show yet"
           }
-          className="lg:col-span-2"
-        />
-        <WeekCard
-          schedule={schedule}
-          summary={schedule ? weekSummary(schedule, needs) : noScheduleMessage}
+          className="md:col-span-3"
         />
         <TodayTimeline schedule={schedule} />
-        <ResourceCard title="Due soon" state={needs} onRetry={onRetryNeeds}>
-          {({ items }) => (
-            <>
-              <DueSoonList items={items} />
-              {footer}
-            </>
-          )}
-        </ResourceCard>
-        <AnnouncementsCard />
+        <NotificationsCard />
+        <StreakCard streak={streak} />
       </div>
     </div>
   );

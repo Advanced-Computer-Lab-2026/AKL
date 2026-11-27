@@ -95,4 +95,14 @@ module.exports = new Schema({
     ref: "AcademicTerm",
     default: null,
   },
+  /**
+   * Consecutive days the student has successfully logged into the website.
+   * @type {Number}
+   */
+  loginStreak: { type: Number, min: 0, default: 0 },
+  /**
+   * Calendar date ("YYYY-MM-DD") in the university timezone of the last counted login.
+   * @type {String|null}
+   */
+  lastLoginDate: { type: String, default: null },
 });

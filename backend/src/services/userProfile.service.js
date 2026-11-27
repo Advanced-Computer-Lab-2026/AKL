@@ -7,6 +7,7 @@
 const { AcademicTerm, Schedule, User } = require("../models");
 const { AdvisingWorkflowStatus, StudentType } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const { effectiveLoginStreak } = require("../utils/loginStreak");
 
 /**
  * Shown to a NORMAL student who has no schedule for the current term yet (the
@@ -90,6 +91,7 @@ const toUserProfile = (user, scheduleStatus) => {
     gpa: student.gpa ?? null,
     academicStanding: student.academicStanding,
     scheduleStatus,
+    loginStreak: effectiveLoginStreak(student),
   };
 
   if (student.studentType === StudentType.ADVISING) {
