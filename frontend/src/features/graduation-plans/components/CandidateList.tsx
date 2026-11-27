@@ -1,6 +1,5 @@
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
-import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 import { StatusPill } from "@/components/StatusPill";
 import { TransitionLink } from "@/components/TransitionLink";
 import { formatMajor } from "@/features/advising-students/labels";
@@ -36,11 +35,9 @@ export function CandidateList({
               sourceId={student.id}
               data-transition-source={student.id}
               data-row-action
-              className={`${ROW_ACTION_CLASS} font-semibold text-primary`}
+              className="inline-block rounded-sm text-left font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <RowActionLabel>
-                <Highlight text={student.fullName} search={search} />
-              </RowActionLabel>
+              <Highlight text={student.fullName} search={search} />
             </TransitionLink>
           ) : (
             <span className="font-semibold">
