@@ -78,7 +78,13 @@ export interface ScheduleView {
   /** Ready for Student Review and not yet processed: slot changes may be requested. */
   canRequestSlotChange?: boolean;
   /** The bachelor project on this schedule and the season it is taken in (Req 60). */
-  bachelorProject?: { season: "WINTER" | "SPRING"; addedAt: string } | null;
+  bachelorProject?: {
+    season: "WINTER" | "SPRING";
+    academicYear: string;
+    addedAt: string;
+    /** False when it is saved for a later term, which leaves this one unchanged. */
+    isThisTerm: boolean;
+  } | null;
   groupNumber: number | null;
   /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
   tutorial: string | null;
