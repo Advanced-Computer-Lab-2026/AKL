@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/auth-types";
 import { cn } from "@/lib/utils";
 
-import { getNotificationImportance } from "../labels";
+import { isWarningNotification } from "../labels";
 import type { Notification } from "../types";
 import { getNotificationTargetHref } from "../utils";
 
@@ -24,7 +24,7 @@ export function NotificationRow({
   onMarkRead,
 }: NotificationRowProps) {
   const navigate = useNavigate();
-  const importance = getNotificationImportance(n.type);
+  const isWarning = isWarningNotification(n.type);
   const targetHref = getNotificationTargetHref(n, role);
   const isClickable = Boolean(targetHref);
 
@@ -66,20 +66,12 @@ export function NotificationRow({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold">{n.title}</p>
-          {importance === "HIGH" && (
-            <AlertTriangle
-              className="size-4 shrink-0 text-destructive dark:text-red-400"
-              aria-label="High importance"
-            >
-              <title>High importance</title>
-            </AlertTriangle>
-          )}
-          {importance === "MEDIUM" && (
+          {isWarning && (
             <AlertTriangle
               className="size-4 shrink-0 text-amber-500 dark:text-amber-400"
-              aria-label="Medium importance"
+              aria-label="Warning"
             >
-              <title>Medium importance</title>
+              <title>Warning</title>
             </AlertTriangle>
           )}
         </div>

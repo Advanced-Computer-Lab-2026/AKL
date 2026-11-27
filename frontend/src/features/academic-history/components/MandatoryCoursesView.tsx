@@ -14,7 +14,13 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useClientPagination } from "@/hooks/useClientPagination";
 
 import { fetchMandatoryCourses, mandatoryCoursesPath } from "../api";
-import { GRADE_LABEL, SEASON_LABEL, STATUS_LABEL, formatTerm } from "../labels";
+import {
+  GRADE_LABEL,
+  SEASON_LABEL,
+  SITTING_LABEL,
+  STATUS_LABEL,
+  formatTerm,
+} from "../labels";
 import type { CourseAttempt, MandatoryCourse } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseStatusPill } from "./CourseStatusPill";
@@ -33,7 +39,8 @@ function AttemptList({ attempts }: { attempts: CourseAttempt[] }) {
           {attempt.result && (
             <span className="text-muted-foreground">
               {" "}
-              ({GRADE_LABEL[attempt.result.grade]})
+              ({GRADE_LABEL[attempt.result.grade]} ·{" "}
+              {SITTING_LABEL[attempt.result.sitting]})
             </span>
           )}
         </li>

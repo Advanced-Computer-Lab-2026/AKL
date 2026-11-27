@@ -28,7 +28,10 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "../api";
-import { getNotificationImportance } from "../labels";
+import {
+  getNotificationImportance,
+  isWarningNotification,
+} from "../labels";
 import type { Notification } from "../types";
 import {
   getNotificationTargetHref,
@@ -259,7 +262,7 @@ export function NotificationMenu({
               ) : (
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
                   {topFourUnread.map((n) => {
-                    const importance = getNotificationImportance(n.type);
+                    const isWarning = isWarningNotification(n.type);
                     const isBusy = busyItem === n._id;
 
                     return (
@@ -279,20 +282,12 @@ export function NotificationMenu({
                             <p className="text-sm font-semibold text-foreground line-clamp-1">
                               {n.title}
                             </p>
-                            {importance === "HIGH" && (
-                              <AlertTriangle
-                                className="size-3.5 shrink-0 text-destructive dark:text-red-400"
-                                aria-label="High importance"
-                              >
-                                <title>High importance</title>
-                              </AlertTriangle>
-                            )}
-                            {importance === "MEDIUM" && (
+                            {isWarning && (
                               <AlertTriangle
                                 className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
-                                aria-label="Medium importance"
+                                aria-label="Warning"
                               >
-                                <title>Medium importance</title>
+                                <title>Warning</title>
                               </AlertTriangle>
                             )}
                           </div>

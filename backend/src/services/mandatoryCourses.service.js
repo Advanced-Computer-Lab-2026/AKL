@@ -47,7 +47,7 @@ const loadRemovalRequests = async (studentId) => {
     throw err;
   }
   const requests = await MandatoryRemovalRequest.find({ student: studentId, term: term._id })
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .lean();
   const byCourse = new Map();
   for (const request of requests) {

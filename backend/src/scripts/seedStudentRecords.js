@@ -266,7 +266,8 @@ const generatedRemovals = async (student, index) => {
     .populate("course", "code")
     .lean();
   const mandatory = enrollments.filter((e) => e.course).sort((a, b) => a.course.code.localeCompare(b.course.code));
-  return [mandatory[0], mandatory[2]].filter(Boolean).map((enrollment, n) => {
+  const picks = mandatory.length >= 3 ? [mandatory[1], mandatory[2]] : [];
+  return picks.filter(Boolean).map((enrollment, n) => {
     const reason =
       enrollment.status === "FAILED"
         ? "MAKEUP_ELIGIBILITY"
@@ -336,7 +337,8 @@ const generateRecords = (student, curriculum) => {
   const assign = (kind) => {
     if (pool.length > 0) outcome.set(pool.splice(Math.floor(random() * pool.length), 1)[0], kind);
   };
-  for (let i = 0; i < failed; i += 1) assign(i % 2 ? "FAILED_TWICE" : "FAILED_ALL");
+  const FAILED_KINDS = ["FAILED_ONCE", "FAILED_TWICE", "FAILED_ALL"];
+  for (let i = 0; i < failed; i += 1) assign(FAILED_KINDS[i % FAILED_KINDS.length]);
   for (let i = 0; i < unattended; i += 1) assign("UNATTENDED");
   for (let i = 0; i < makeupPasses; i += 1) assign(i % 2 ? "PASSED_SECOND" : "PASSED_FIRST");
 
@@ -344,6 +346,8 @@ const generateRecords = (student, curriculum) => {
 
   return taken.map(({ code, termKey }, index) => {
     switch (outcome.get(index)) {
+      case "FAILED_ONCE":
+        return [code, termKey, "FAILED", [["REGULAR", "F"]]];
       case "FAILED_ALL":
         return [code, termKey, "FAILED", [["REGULAR", "F"], ["FIRST_MAKEUP", "F"], ["SECOND_MAKEUP", "F"]]];
       case "FAILED_TWICE":
