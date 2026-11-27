@@ -14,9 +14,8 @@ import { MAJOR_LABEL } from "@/lib/academic-enums";
 
 import { fetchCourseOffering } from "../api";
 import { getCourseHours } from "../curriculumHours";
-import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
 import type { CourseOffering, SlotGroup } from "../types";
-import { formatClockRange } from "@/lib/dateTime";
+import { SlotGroupList } from "./SlotGroupList";
 
 interface OfferingDetailsDialogProps {
   offering: CourseOffering | null;
@@ -160,51 +159,7 @@ export function OfferingDetailsDialog({
               className="m-0"
             />
           ) : (
-            <div className="max-h-56 overflow-y-auto rounded-lg border">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-muted/50 border-b">
-                  <tr>
-                    <th className="p-2 font-medium">Type</th>
-                    <th className="p-2 font-medium">Day</th>
-                    <th className="p-2 font-medium">Time</th>
-                    <th className="p-2 font-medium">Room</th>
-                    <th className="p-2 font-medium text-right">Capacity</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {displaySlots.map((s, idx) => {
-                    const remaining =
-                      s.remainingCapacity !== undefined
-                        ? s.remainingCapacity
-                        : Math.max(
-                            0,
-                            (s.maxCapacity || 0) - (s.assignedCount || 0),
-                          );
-                    return (
-                      <tr key={s.id || idx} className="hover:bg-muted/20">
-                        <td className="p-2 font-medium">
-                          {SLOT_TYPE_LABEL[s.type] || s.type}
-                        </td>
-                        <td className="p-2">{DAY_LABEL[s.day] || s.day}</td>
-                        <td className="p-2 font-mono">
-                          {formatClockRange(s.startTime, s.endTime)}
-                        </td>
-                        <td className="p-2 font-mono">{s.room}</td>
-                        <td className="p-2 text-right">
-                          <span className="font-semibold">
-                            {s.assignedCount || 0}
-                          </span>{" "}
-                          / {s.maxCapacity}{" "}
-                          <span className="text-muted-foreground">
-                            ({remaining} left)
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <SlotGroupList slots={displaySlots} />
           )}
         </div>
 

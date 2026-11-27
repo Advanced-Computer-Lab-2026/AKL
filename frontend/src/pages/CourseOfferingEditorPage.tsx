@@ -312,7 +312,7 @@ export function CourseOfferingEditorPage() {
                   ? "Saving..."
                   : editingSlot
                     ? "Update Slot"
-                    : "Add Slot"}
+                    : "Confirm"}
               </Button>
               <Button
                 type="button"
@@ -389,20 +389,23 @@ export function CourseOfferingEditorPage() {
           </div>
         )}
 
-        <SlotGroupList
-          slots={paginatedSlots}
-          onEdit={(slot) => {
-            setEditingSlot(slot);
-            setShowSlotForm(true);
-          }}
-          onDelete={(slotId) => {
-            if (isEditing) {
-              setPendingDelete({ kind: "slot", slotId });
-            } else {
-              handleDraftDeleteSlot(slotId);
-            }
-          }}
-        />
+        {/* While the form is open, an empty list would only say "none yet" beside it. */}
+        {(paginatedSlots.length > 0 || !showSlotForm) && (
+          <SlotGroupList
+            slots={paginatedSlots}
+            onEdit={(slot) => {
+              setEditingSlot(slot);
+              setShowSlotForm(true);
+            }}
+            onDelete={(slotId) => {
+              if (isEditing) {
+                setPendingDelete({ kind: "slot", slotId });
+              } else {
+                handleDraftDeleteSlot(slotId);
+              }
+            }}
+          />
+        )}
       </ListPanel>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -418,24 +421,29 @@ export function CourseOfferingEditorPage() {
           <span />
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate(backHref)}
-          >
-            Cancel
-          </Button>
-          <Button
-            form="course-offering-form"
-            type="submit"
-            disabled={isSavingOffering}
-          >
-            {isSavingOffering
-              ? "Saving..."
-              : isEditing
-                ? "Save Offering Changes"
-                : "Create Offering"}
-          </Button>
+          {isEditing && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate(backHref)}
+            >
+              Cancel
+            </Button>
+          )}
+          {/* A new offering can be created once it has at least one confirmed slot. */}
+          {(isEditing || displaySlots.length > 0) && (
+            <Button
+              form="course-offering-form"
+              type="submit"
+              disabled={isSavingOffering}
+            >
+              {isSavingOffering
+                ? "Saving..."
+                : isEditing
+                  ? "Save Offering Changes"
+                  : "Create Offering"}
+            </Button>
+          )}
         </div>
       </div>
 

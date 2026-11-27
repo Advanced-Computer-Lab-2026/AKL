@@ -1,12 +1,15 @@
 import { Alert } from "@/components/Alert";
-import { DetailTile } from "@/components/DetailTile";
 import { LastUpdated } from "@/components/LastUpdated";
+import { RecordField } from "@/components/RecordField";
 import { SectionCard } from "@/components/SectionCard";
 import { WorkflowStatusBadge } from "@/components/WorkflowStatusBadge";
 
 import type { AdvisingStudentDetails } from "../api";
 import { formatEnumLabel, formatTerm } from "../labels";
 import { BlockingStep } from "./BlockingStep";
+const ROW =
+  "grid gap-x-6 gap-y-5 border-b border-border py-5 first:pt-0 last:border-0 last:pb-0 sm:grid-cols-3";
+
 interface AdvisingInfoCardProps {
   student: AdvisingStudentDetails;
 }
@@ -37,50 +40,63 @@ export function AdvisingInfoCard({ student }: AdvisingInfoCardProps) {
             email sent to {student.email}).
           </Alert>
         )}
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailTile label="Advising reason">
-          {student.advisingReason ? (
-            formatEnumLabel(student.advisingReason)
-          ) : (
-            <span className="text-muted-foreground">Not specified</span>
-          )}
-        </DetailTile>
-        <DetailTile label="Academic standing">
-          {student.academicStanding ? (
-            formatEnumLabel(student.academicStanding)
-          ) : (
-            <span className="text-muted-foreground">Not available</span>
-          )}
-        </DetailTile>
-        <DetailTile label="Assigned advisor">
-          {student.assignedAdvisor ? (
-            <>
-              <span className="block font-semibold">
-                {student.isMine ? "You" : student.assignedAdvisor.fullName}
-              </span>
-              {student.assignedAdvisor.email && (
-                <a
-                  href={`mailto:${student.assignedAdvisor.email}`}
-                  className="text-sm underline-offset-4 hover:underline"
+        <div>
+          <dl className={ROW}>
+            <RecordField label="Advising reason">
+              {student.advisingReason
+                ? formatEnumLabel(student.advisingReason)
+                : "Not specified"}
+            </RecordField>
+            <RecordField label="Academic standing">
+              {student.academicStanding ? (
+                <span
+                  className={
+                    student.academicStanding === "PROBATION"
+                      ? "text-destructive"
+                      : undefined
+                  }
                 >
-                  {student.assignedAdvisor.email}
-                </a>
+                  {formatEnumLabel(student.academicStanding)}
+                </span>
+              ) : (
+                "Not available"
               )}
-            </>
-          ) : (
-            <span className="text-muted-foreground">Not assigned yet</span>
-          )}
-        </DetailTile>
-        <DetailTile label="Schedule status">
-          <WorkflowStatusBadge status={student.workflowStatus} />
-        </DetailTile>
-        <DetailTile label="Blocking step">
-          <BlockingStep step={student.blockingStep} isMine={student.isMine} />
-        </DetailTile>
-        <DetailTile label="Last updated">
-          <LastUpdated iso={student.lastUpdatedAt} />
-        </DetailTile>
-      </dl>
+            </RecordField>
+            <RecordField label="Assigned advisor">
+              {student.assignedAdvisor ? (
+                <>
+                  <span className="block">
+                    {student.isMine ? "You" : student.assignedAdvisor.fullName}
+                  </span>
+                  {student.assignedAdvisor.email && (
+                    <a
+                      href={`mailto:${student.assignedAdvisor.email}`}
+                      className="text-sm font-normal underline-offset-4 hover:underline"
+                    >
+                      {student.assignedAdvisor.email}
+                    </a>
+                  )}
+                </>
+              ) : (
+                "Not assigned yet"
+              )}
+            </RecordField>
+          </dl>
+          <dl className={ROW}>
+            <RecordField label="Schedule status">
+              <WorkflowStatusBadge status={student.workflowStatus} />
+            </RecordField>
+            <RecordField label="Blocking step">
+              <BlockingStep
+                step={student.blockingStep}
+                isMine={student.isMine}
+              />
+            </RecordField>
+            <RecordField label="Last updated">
+              <LastUpdated iso={student.lastUpdatedAt} />
+            </RecordField>
+          </dl>
+        </div>
       </div>
     </SectionCard>
   );

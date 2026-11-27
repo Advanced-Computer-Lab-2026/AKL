@@ -1,9 +1,7 @@
 import type * as React from "react";
-import { Link } from "react-router";
 
 import { Dialog } from "@/components/Dialog";
 import { StatusPill } from "@/components/StatusPill";
-import { Button } from "@/components/ui/button";
 import { MAJOR_LABEL, SEASON_LABEL } from "@/lib/academic-enums";
 
 import { COURSE_TYPE_LABEL, FACULTY_LABEL } from "../labels";
@@ -13,13 +11,11 @@ interface CourseDetailsDialogProps {
   /** The course to show; the dialog is closed while this is null. */
   course: CatalogueCourse | null;
   onClose: () => void;
-  editHref: (courseId: string) => string;
 }
 
 export function CourseDetailsDialog({
   course,
   onClose,
-  editHref,
 }: CourseDetailsDialogProps) {
   const rows: [string, React.ReactNode][] = course
     ? [
@@ -74,11 +70,6 @@ export function CourseDetailsDialog({
               </div>
             ))}
           </dl>
-          <div>
-            <Button render={<Link to={editHref(course.id)} />}>
-              Edit course
-            </Button>
-          </div>
         </div>
       )}
     </Dialog>

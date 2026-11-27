@@ -243,7 +243,7 @@ export function SlotGroupForm({
       {!hideActions && (
         <div className="flex gap-3 mt-2">
           <Button type="submit" disabled={isSaving}>
-            {isSaving ? "Saving..." : isEditing ? "Update Slot" : "Add Slot"}
+            {isSaving ? "Saving..." : isEditing ? "Update Slot" : "Confirm"}
           </Button>
           <Button
             type="button"

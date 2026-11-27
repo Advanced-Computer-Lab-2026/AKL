@@ -1,5 +1,6 @@
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Highlight } from "@/components/Highlight";
+import { ROW_ACTION_CLASS, RowActionLabel } from "@/components/RowActionLabel";
 import { StatusPill } from "@/components/StatusPill";
 import { TransitionLink } from "@/components/TransitionLink";
 import { formatMajor } from "@/features/advising-students/labels";
@@ -34,9 +35,12 @@ export function CandidateList({
               state={{ title: student.fullName }}
               sourceId={student.id}
               data-transition-source={student.id}
-              className="inline-block rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              data-row-action
+              className={`${ROW_ACTION_CLASS} font-semibold text-primary`}
             >
-              <Highlight text={student.fullName} search={search} />
+              <RowActionLabel>
+                <Highlight text={student.fullName} search={search} />
+              </RowActionLabel>
             </TransitionLink>
           ) : (
             <span className="font-semibold">
@@ -95,19 +99,10 @@ export function CandidateList({
       header: "Details",
       isHeaderHidden: true,
       className: "text-right text-sm whitespace-nowrap",
-      // A plan opens only once this term's schedule is finalized.
+      // The row opens the plan once this term's schedule is finalized; until
+      // then it stays shut, with this note.
       cell: (student) =>
-        student.scheduleProcessed ? (
-          <TransitionLink
-            to={getStudentHref(student.id)}
-            state={{ title: student.fullName }}
-            sourceId={student.id}
-            className="font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {student.plan ? "Open plan" : "Start plan"}
-            <span className="sr-only"> {student.fullName}</span>
-          </TransitionLink>
-        ) : (
+        student.scheduleProcessed ? null : (
           <span className="text-muted-foreground">Can't open yet</span>
         ),
     },

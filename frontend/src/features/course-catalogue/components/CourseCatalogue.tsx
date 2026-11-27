@@ -114,7 +114,6 @@ export function CourseCatalogue({
       <CourseDetailsDialog
         course={actions.viewing}
         onClose={() => actions.setViewing(null)}
-        editHref={getEditHref}
       />
       <ConfirmDialog
         open={actions.deleting !== null}

@@ -44,7 +44,7 @@ const staggerStyle = (rowIndex: number): React.CSSProperties => ({
  * Keyboard users keep using that element itself.
  */
 const CLICKABLE_ROW =
-  "transition-colors has-[[data-row-action]]:cursor-pointer has-[[data-row-action]]:hover:bg-muted has-[[data-row-action]]:focus-within:bg-muted [&:hover_[data-row-action]]:underline";
+  "transition-colors has-[[data-row-action]]:cursor-pointer has-[[data-row-action]]:hover:bg-muted has-[[data-row-action]:focus-visible]:bg-muted [&:hover_[data-row-action]]:underline";
 
 function openRow(event: React.MouseEvent<HTMLElement>) {
   const target = event.target as Element;
