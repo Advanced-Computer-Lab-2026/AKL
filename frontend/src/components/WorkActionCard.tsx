@@ -146,8 +146,8 @@ export function WorkActionCard({
             icon={CheckCircle2}
             message={emptyMessage}
             className={cn(
-              "m-0 rounded-xl bg-background/40",
-              compact ? "py-3" : "py-5",
+              "m-0 flex-1 rounded-xl bg-background/40",
+              compact ? "py-6" : "py-8",
             )}
           />
         ) : (
