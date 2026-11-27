@@ -68,6 +68,7 @@ const create = (actor, body) =>
     if (actor.role !== E.Role.ADVISOR)
       fail("Only advisors submit extra-hours requests.", "FORBIDDEN", 403);
     const student = await R.studentFor(body.studentId, session);
+    R.assertAssignedAdvisor(actor, student);
     const term = await R.termFor(body.termId, session);
     const schedule = await M.Schedule.findOne({
       student: student._id,

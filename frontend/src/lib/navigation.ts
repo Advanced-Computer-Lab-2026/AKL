@@ -15,7 +15,6 @@ import {
   History,
   Layers,
   LayoutDashboard,
-  MessageSquare,
   Replace,
   SlidersHorizontal,
   UserCheck,
@@ -117,7 +116,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       icon: ArrowLeftRight,
       normalOnly: true,
     },
-    { label: "Messages", icon: MessageSquare },
   ],
   ADVISOR: [
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
@@ -128,7 +126,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       to: GRADUATION_PLANS_PATH,
       icon: GraduationCap,
     },
-    { label: "Messages", icon: MessageSquare },
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
@@ -187,7 +184,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
     { label: "Finance", to: COORDINATOR_FINANCE_PATH, icon: Wallet },
-    { label: "Messages", icon: MessageSquare },
   ],
   ADMINISTRATOR: [
     { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR, icon: LayoutDashboard },
