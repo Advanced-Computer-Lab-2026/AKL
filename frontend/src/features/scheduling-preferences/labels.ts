@@ -58,5 +58,5 @@ export function formatPreferenceTerm(term: StudentPreferences["term"]) {
   return formatTerm(term);
 }
 
-/** "Today, 2:05 pm", "Yesterday, 9:00 am" or "9 Oct 2026, 2:05 pm" */
+/** "9 Oct 2026, 2:05 pm" */
 export { formatDateTime } from "@/lib/dateTime";

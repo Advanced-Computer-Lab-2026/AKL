@@ -52,5 +52,5 @@ export function formatSeats(seatsLeft: number, maxCapacity: number) {
   return `${seatsLeft} of ${maxCapacity}`;
 }
 
-/** "Today", "Yesterday" or "18 Nov 2026" */
+/** "18 Nov 2026" */
 export { formatDate } from "@/lib/dateTime";

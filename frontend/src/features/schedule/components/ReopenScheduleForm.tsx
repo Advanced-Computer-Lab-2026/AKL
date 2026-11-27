@@ -86,7 +86,7 @@ export function ReopenScheduleForm({
             id="reopen-reason"
             label="Reason"
             rows={4}
-            required
+            isRequired
             maxLength={MAX_REASON_LENGTH}
             value={reason}
             error={
@@ -108,7 +108,8 @@ export function ReopenScheduleForm({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSaving}>
+            {/* A reopening needs its reason, so the button stays dimmed until one is written. */}
+            <Button type="submit" disabled={isSaving || !reason.trim()}>
               {isSaving ? "Reopening…" : "Reopen schedule"}
             </Button>
           </div>

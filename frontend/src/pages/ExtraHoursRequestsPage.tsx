@@ -62,6 +62,7 @@ export function ExtraHoursRequestsPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
+      {/* The Finance page has its own heading above this list. */}
       {!financeView && (
         <PageHeader
           title="Extra Hours"
@@ -97,7 +98,8 @@ export function ExtraHoursRequestsPage({
         // New filters start again at the first page.
         key={JSON.stringify(filters)}
         filters={filters}
-        search={studentId}
+        search={filters.course}
+        studentSearch={studentId}
         canDecide={!financeView}
         canReverse={financeView}
         emptyMessage={

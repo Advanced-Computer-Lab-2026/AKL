@@ -17,7 +17,7 @@ import { formatEgp } from "../requestRules";
 import type { Settlement } from "../types";
 import { formatDate as formatDay } from "@/lib/dateTime";
 
-/** "Today", "Yesterday" or "12 Nov 2026"; a dash when there is none. */
+/** "12 Nov 2026"; a dash when there is none. */
 const formatDate = (iso: string | undefined) => (iso ? formatDay(iso) : "—");
 
 function Field({

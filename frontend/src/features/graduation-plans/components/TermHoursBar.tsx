@@ -23,13 +23,15 @@ interface TermHoursBarProps {
   /** On probation, the allowance is already 25% below the standard (Req 59). */
   isProbation: boolean;
   hours: number;
-  /** The most the term may hold (see termLimits). */
+  /** The most the term may hold when the plan is submitted (see termLimits). */
   limit: number | null;
+  /** The most a draft may hold and still be saved (see termSaveLimits). */
+  saveLimit: number | null;
 }
 
 /**
  * The selected term's hours against its limits (the shared HoursBar): marked
- * at the allowance when the last year allows more. The term in progress
+ * at the allowance when the graduation year allows more. The term in progress
  * follows its finalized schedule, so it never shows as over.
  */
 export function TermHoursBar({
@@ -37,15 +39,21 @@ export function TermHoursBar({
   isProbation,
   hours,
   limit,
+  saveLimit,
 }: TermHoursBarProps) {
   const isFixed = term.isCurrent;
+  // The bar ends at the term's own limit: brown within the allowance, apricot
+  // between the allowance and the limit (the last year), red above the limit.
+  // Above it the draft still saves, up to the save limit (34 h in a Winter or
+  // Spring), but the plan can't be submitted.
   const max = limit ?? Math.max(hours, 1);
   const allowed = term.allowedHours;
   const allowsMore = !isFixed && allowed !== null && allowed < max;
+  const cannotSave = saveLimit !== null && hours > saveLimit;
 
   const detail = [
     allowedText(term, isProbation),
-    allowsMore && `up to ${max} h in the plan's last year`,
+    allowsMore && `up to ${max} h in the graduation year`,
     isFixed && "from this term's finalized schedule",
   ]
     .filter(Boolean)
@@ -59,7 +67,11 @@ export function TermHoursBar({
       isFixed={isFixed}
       label={isFixed ? `${hours} of ${max} h` : `${hours} of ${max} h max`}
       detail={detail}
-      overMessage={`Over the ${max}-hour limit. The draft can't be saved.`}
+      overMessage={
+        cannotSave
+          ? `Over the ${saveLimit}-hour limit. The draft can't be saved.`
+          : `Over the ${max}-hour limit. The draft saves, but the plan can't be submitted.`
+      }
     />
   );
 }

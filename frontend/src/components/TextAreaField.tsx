@@ -10,6 +10,8 @@ interface TextAreaFieldProps extends Omit<
   label: string;
   value: string;
   error?: string;
+  /** Marks the field mandatory: a red asterisk after the label, and `required` for assistive tech. */
+  isRequired?: boolean;
 }
 
 /** A labelled multi-line input; shows a character count when `maxLength` is set. */
@@ -18,6 +20,7 @@ export function TextAreaField({
   label,
   value,
   error,
+  isRequired = false,
   maxLength,
   className,
   ...textareaProps
@@ -28,11 +31,20 @@ export function TextAreaField({
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
+        {isRequired && (
+          <>
+            <span aria-hidden="true" className="ml-0.5 text-destructive">
+              *
+            </span>
+            <span className="sr-only"> (required)</span>
+          </>
+        )}
       </label>
       <textarea
         id={id}
         value={value}
         maxLength={maxLength}
+        aria-required={isRequired || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         className={cn(

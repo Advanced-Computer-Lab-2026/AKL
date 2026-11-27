@@ -202,6 +202,7 @@ export function GraduationPlanReviewPage() {
             value={note}
             maxLength={1000}
             rows={4}
+            isRequired={outcome === "REJECTED"}
             error={noteError}
             onChange={(event) => {
               setNote(event.target.value);
@@ -221,7 +222,8 @@ export function GraduationPlanReviewPage() {
             </Button>
             <Button
               variant={outcome === "REJECTED" ? "destructive" : "default"}
-              disabled={isSaving}
+              // A rejection needs its note, so the button stays dimmed until one is written.
+              disabled={isSaving || (outcome === "REJECTED" && !note.trim())}
               onClick={decide}
               className={outcome === "ACCEPTED" ? ACCEPT_BUTTON : undefined}
             >
