@@ -647,8 +647,14 @@ const quote = async (student, term, schedule, entries, session) => {
   );
   const additions = checked.courses.filter((c) => requested.has(String(c._id)));
   if (!additions.length) fail("Choose the course to charge the extra hours to.");
-  // Only the hours over the allowance are paid for, at the rate of one course the advisor picks.
-  if (additions.length > 1)
+  // Req 64: in the bachelor project's term every course is extra hours, so the request covers all
+  // of them. Otherwise only the hours over the allowance are paid for, at one chosen course's rate.
+  if (withProject && additions.length !== checked.courses.length)
+    fail(
+      "With the bachelor project every course is extra hours, so choose all of the schedule's courses.",
+      "ALL_COURSES_REQUIRED",
+    );
+  if (!withProject && additions.length > 1)
     fail("Choose one course to charge the extra hours to.");
   const maximum =
     graduatingWithinYear || withProject ? 34 : Math.min(34, standard + 3);
@@ -677,7 +683,12 @@ const quote = async (student, term, schedule, entries, session) => {
         ),
     );
   // While the schedule holds a repeated course, the extra hours are charged to a repeated one.
-  if (checked.courses.some(isRepeated) && !additions.every(isRepeated))
+  // With the bachelor project each course carries its own hours, so this doesn't apply.
+  if (
+    !withProject &&
+    checked.courses.some(isRepeated) &&
+    !additions.every(isRepeated)
+  )
     fail(
       "The schedule has a repeated course, so charge the extra hours to a repeated course.",
       "REPEATED_COURSE_REQUIRED",
@@ -685,14 +696,16 @@ const quote = async (student, term, schedule, entries, session) => {
   const items = additions.map((c) => {
     const repeated = isRepeated(c);
     const rateCents = repeated ? 100000 : 80000;
+    // With the bachelor project each course is charged for its own hours, at its own rate.
+    const itemHours = withProject ? hours(c) : extraHours;
     return {
       course: c._id,
       code: c.code,
       name: c.name,
-      hours: extraHours,
+      hours: itemHours,
       repeated,
       rateCents,
-      amountCents: Math.round(extraHours * rateCents),
+      amountCents: Math.round(itemHours * rateCents),
     };
   });
   return {

@@ -55,6 +55,7 @@ export function ExtraHoursRequestForm({
           selectedId={request.selectedId}
           isDisabled={request.isSaving}
           overAllowance={request.overAllowance}
+          isBachelorTerm={request.isBachelorTerm}
           onToggle={request.toggle}
         />
       </SectionCard>

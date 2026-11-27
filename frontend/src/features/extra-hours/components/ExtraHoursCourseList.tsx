@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 
 import { StatusPill } from "@/components/StatusPill";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ interface CourseRowProps {
   isDisabled: boolean;
   /** False for a new course while the draft has a repeated one: it can't be picked. */
   isAllowed: boolean;
+  /** True in the bachelor term: every course is in the request and can't be unticked. */
+  isRequired: boolean;
   onSelect: () => void;
 }
 
@@ -20,6 +22,7 @@ function CourseRow({
   isSelected,
   isDisabled,
   isAllowed,
+  isRequired,
   onSelect,
 }: CourseRowProps) {
   const { offering, hours, isRepeated, rateCents } = course;
@@ -36,26 +39,33 @@ function CourseRow({
       {/* Styled like the graduation plan's tick boxes: a dashed box with a lock when it can't be picked. */}
       <span className="relative inline-grid size-5 shrink-0 place-items-center">
         <input
-          type="radio"
+          type={isRequired ? "checkbox" : "radio"}
           id={id}
           name="extra-hours-course"
           checked={isSelected}
-          disabled={isDisabled || !isAllowed}
+          disabled={isDisabled || !isAllowed || isRequired}
           onChange={onSelect}
           className={cn(
-            "size-5 cursor-pointer appearance-none rounded-full border-2 border-border bg-background transition-colors outline-none",
+            "size-5 cursor-pointer appearance-none border-2 border-border bg-background transition-colors outline-none",
+            isRequired ? "rounded-control" : "rounded-full",
             "checked:border-primary hover:border-primary/70",
             "focus-visible:ring-3 focus-visible:ring-ring/50",
             "disabled:cursor-not-allowed disabled:hover:border-border",
             !isAllowed && "border-dashed bg-muted",
           )}
         />
-        {isSelected && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute size-2.5 rounded-full bg-primary"
-          />
-        )}
+        {isSelected &&
+          (isRequired ? (
+            <Check
+              aria-hidden="true"
+              className="pointer-events-none absolute size-3.5 text-primary"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute size-2.5 rounded-full bg-primary"
+            />
+          ))}
         {!isAllowed && (
           <Lock
             aria-hidden="true"
@@ -88,6 +98,8 @@ interface ExtraHoursCourseListProps {
   isDisabled: boolean;
   /** How far the draft is over the allowance: the hours being paid for. */
   overAllowance: number;
+  /** The bachelor project's term: every course is extra hours and in the request (Req 64). */
+  isBachelorTerm: boolean;
   onToggle: (offeringId: string, isOn: boolean) => void;
 }
 
@@ -103,10 +115,12 @@ export function ExtraHoursCourseList({
   selectedId,
   isDisabled,
   overAllowance,
+  isBachelorTerm,
   onToggle,
 }: ExtraHoursCourseListProps) {
   // A repeated course in the draft must carry the extra hours: the new ones are greyed out.
-  const hasRepeated = courses.some((course) => course.isRepeated);
+  const hasRepeated =
+    !isBachelorTerm && courses.some((course) => course.isRepeated);
 
   return (
     <section
@@ -118,10 +132,20 @@ export function ExtraHoursCourseList({
           In the draft · {hoursText(overAllowance)} over the allowance
         </h3>
         <p className="text-sm text-muted-foreground">
-          Pick the course to charge the {hoursText(overAllowance)} to. Only
-          those hours are paid for, at that course&apos;s rate.
-          {hasRepeated &&
-            " The draft has a repeated course, so pick one of the repeated courses."}
+          {isBachelorTerm ? (
+            <>
+              With the bachelor project this term, every course is extra hours,
+              so all of them are in the request. Each is paid for its own hours,
+              at its own rate.
+            </>
+          ) : (
+            <>
+              Pick the course to charge the {hoursText(overAllowance)} to. Only
+              those hours are paid for, at that course&apos;s rate.
+              {hasRepeated &&
+                " The draft has a repeated course, so pick one of the repeated courses."}
+            </>
+          )}
         </p>
       </div>
       <ul className="flex flex-col gap-2">
@@ -129,9 +153,10 @@ export function ExtraHoursCourseList({
           <CourseRow
             key={course.offering._id}
             course={course}
-            isSelected={course.offering._id === selectedId}
+            isSelected={isBachelorTerm || course.offering._id === selectedId}
             isDisabled={isDisabled}
             isAllowed={!hasRepeated || course.isRepeated}
+            isRequired={isBachelorTerm}
             onSelect={() => onToggle(course.offering._id, true)}
           />
         ))}

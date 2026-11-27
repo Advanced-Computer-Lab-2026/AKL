@@ -21,6 +21,11 @@ export interface RequestCourse {
   rateCents: number;
 }
 
+/** A course the request covers, with the hours charged at its rate. */
+export interface ChargedCourse extends RequestCourse {
+  chargedHours: number;
+}
+
 interface UseExtraHoursRequestArgs {
   studentId: string;
   options: Options;
@@ -33,6 +38,8 @@ interface UseExtraHoursRequestArgs {
  * Selection, totals and submission of an advisor's extra-hours request (#83).
  * Only the hours the draft is over the allowance are paid for, at the rate of
  * one draft course the advisor picks (any of them, whatever its length).
+ * In the bachelor project's term every course is extra hours (Req 64), so the
+ * request covers all of them, each charged for its own hours at its own rate.
  */
 export function useExtraHoursRequest({
   studentId,
@@ -63,7 +70,7 @@ export function useExtraHoursRequest({
       a.offering.course.code.localeCompare(b.offering.course.code),
     );
 
-  const chosen = courses.filter((c) => c.offering._id === selectedId);
+  const isBachelorTerm = options.allowance.hasBachelorProject === true;
   const draftHours = courses.reduce((sum, c) => sum + c.hours, 0);
   const allowance = options.allowance.standard;
   const graduatingWithinYear = isGraduatingWithinYear(
@@ -72,8 +79,13 @@ export function useExtraHoursRequest({
   const limit = hourLimit(allowance, graduatingWithinYear);
   // The extra hours: how far the draft is over the allowance (never below 0).
   const overAllowance = Math.max(0, draftHours - allowance);
+  const chosen: ChargedCourse[] = isBachelorTerm
+    ? courses.map((c) => ({ ...c, chargedHours: c.hours }))
+    : courses
+        .filter((c) => c.offering._id === selectedId)
+        .map((c) => ({ ...c, chargedHours: overAllowance }));
   const amountCents = chosen.reduce(
-    (sum, c) => sum + overAllowance * c.rateCents,
+    (sum, c) => sum + c.chargedHours * c.rateCents,
     0,
   );
   const problem =
@@ -83,9 +95,10 @@ export function useExtraHoursRequest({
         ? "Choose the course to charge the extra hours to."
         : null;
 
-  /** Picks one course; picking it again clears the choice. */
-  const toggle = (offeringId: string, isOn: boolean) =>
-    setSelectedId(isOn ? offeringId : null);
+  /** Picks one course; picking it again clears the choice. All are fixed in the bachelor term. */
+  const toggle = (offeringId: string, isOn: boolean) => {
+    if (!isBachelorTerm) setSelectedId(isOn ? offeringId : null);
+  };
 
   const send = () => {
     if (!token || problem) return;
@@ -105,6 +118,7 @@ export function useExtraHoursRequest({
     courses,
     chosen,
     selectedId,
+    isBachelorTerm,
     toggle,
     note,
     setNote,
