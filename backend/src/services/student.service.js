@@ -24,6 +24,7 @@ const {
   MAX_LIMIT,
 } = require("../config/constants");
 const AppError = require("../utils/AppError");
+const { resolveStudyGroup } = require("../utils/studyGroup");
 const { REQUESTS_LOOKUP, calculatedStatusExpression } = require("../utils/workflowStatus");
 const {
   BLOCKING_PARTIES,
@@ -158,6 +159,7 @@ const studentProjection = {
   currentAdvisor: 1,
   workflowStatus: 1,
   lastUpdatedAt: 1,
+  scheduleGroup: 1,
 };
 
 /**
@@ -179,9 +181,21 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
               // Req 59: the status shown is calculated, not just the stored one (utils/workflowStatus.js).
               REQUESTS_LOOKUP,
               { $addFields: { calculatedStatus: calculatedStatusExpression() } },
+              // The tutorial the student is assigned to, for the study group shown.
+              {
+                $lookup: {
+                  from: "scheduleTemplates",
+                  localField: "template",
+                  foreignField: "_id",
+                  pipeline: [{ $project: { _id: 0, templateIdentifier: 1 } }],
+                  as: "templateDoc",
+                },
+              },
               {
                 $project: {
                   _id: 0,
+                  groupNumber: 1,
+                  tutorial: { $arrayElemAt: ["$templateDoc.templateIdentifier", 0] },
                   workflowStatus: "$calculatedStatus",
                   statusUpdatedAt: {
                     $cond: [
@@ -210,6 +224,10 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
         $ifNull: ["$currentSchedule.workflowStatus", DEFAULT_WORKFLOW_STATUS],
       },
       lastUpdatedAt: "$currentSchedule.statusUpdatedAt",
+      scheduleGroup: {
+        groupNumber: { $ifNull: ["$currentSchedule.groupNumber", null] },
+        tutorial: { $ifNull: ["$currentSchedule.tutorial", null] },
+      },
       currentAdvisorId: {
         $arrayElemAt: [
           {
@@ -277,6 +295,7 @@ const formatStudent = ({
   currentAdvisor,
   workflowStatus,
   lastUpdatedAt,
+  scheduleGroup,
 }) => ({
   id: String(_id),
   fullName,
@@ -284,6 +303,8 @@ const formatStudent = ({
   isActive,
   studentProfile: {
     ...studentProfile,
+    // The current schedule's group, which follows tutorial assignments and swaps; the stored value only until there is one.
+    studyGroup: resolveStudyGroup(scheduleGroup, studentProfile.studyGroup),
     gpa: studentProfile.gpa ?? null,
     advisingReason: studentProfile.advisingReason ?? null,
     ...(studentProfile.consecutiveProbationSemesters !== undefined
