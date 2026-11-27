@@ -1,4 +1,6 @@
 ﻿const M = require("../models");
+const { createHash } = require("node:crypto");
+const { parseTutorial, tutorialNumberOf, tutorialGroupNumberOf, resolveTutorialGroupNumber, invalidateOpenRequests } = require("./tutorialSwapState.service");
 const E = require("../models/enums");
 const AppError = require("../utils/AppError");
 const transaction = require("../utils/transaction");
@@ -15,7 +17,7 @@ const normal = (actor) => {
     actor.studentProfile?.studentType !== E.StudentType.NORMAL ||
     actor.isActive === false
   )
-    fail("Only normal students can swap schedules.", "FORBIDDEN", 403);
+    fail("Only normal students can swap tutorials.", "FORBIDDEN", 403);
 };
 const currentTerm = async (session) => {
   const term = await M.AcademicTerm.findOne({ termStart: { $lte: new Date() } })
@@ -31,12 +33,16 @@ const beforeDeadline = (term) => {
 };
 const snapshot = (s) => ({
   groupNumber: s.groupNumber,
+  tutorialNumber: s.tutorialNumber,
+  tutorialGroupNumber: tutorialGroupNumberOf(s),
   template: s.template,
   entries: s.entries.map((e) => (e.toObject ? e.toObject() : { ...e })),
 });
 const signature = (s) =>
   JSON.stringify({
     group: s.groupNumber,
+    tutorial: s.tutorialNumber,
+    tutorialGroup: tutorialGroupNumberOf(s),
     template: String(s.template || ""),
     entries: s.entries
       .map((e) => [
@@ -53,6 +59,15 @@ const fence = async (s, actor, session) => {
   await s.save({ session });
 };
 const expireOpen = async (session) => {
+  // A legacy group request must never become a tutorial request implicitly.
+  await M.ScheduleSwapRequest.updateMany(
+    { status: "OPEN", $or: [
+      { "current.tutorialNumber": { $exists: false } },
+      { "desiredTutorialAssignments.0": { $exists: false } },
+    ] },
+    { $set: { status: "DELETED", invalidationReason: "This group-swap or tutorial-only request did not specify an exact group and tutorial. Create a new request." } },
+    { session },
+  );
   const terms = await M.AcademicTerm.find({
     swapDeadline: { $lte: new Date() },
   })
@@ -86,6 +101,10 @@ const processed = async (schedule, session) => {
       "Both students must have processed schedules.",
       "SCHEDULE_NOT_PROCESSED",
     );
+  schedule.tutorialNumber = await tutorialNumberOf(schedule, session);
+  schedule.tutorialGroupNumber = await resolveTutorialGroupNumber(schedule, session);
+  if (!schedule.tutorialNumber)
+    fail("A confirmed tutorial number is required.", "SCHEDULE_NOT_PROCESSED");
   const courses = await M.Course.find({
     _id: { $in: schedule.entries.map((e) => e.course) },
   })
@@ -152,6 +171,8 @@ const processed = async (schedule, session) => {
   return { codes: [...codes].sort(), byId };
 };
 const view = async (s, session) => {
+  const tutorialNumber = await tutorialNumberOf(s, session);
+  const tutorialGroupNumber = await resolveTutorialGroupNumber(s, session);
   const courses = await M.Course.find({
     _id: { $in: s.entries.map((e) => e.course) },
   })
@@ -167,7 +188,10 @@ const view = async (s, session) => {
     .session(session)
     .lean();
   return {
-    groupNumber: s.groupNumber,
+    groupNumber: tutorialGroupNumber,
+    lectureGroupNumber: s.groupNumber,
+    tutorialNumber,
+    tutorial: tutorialNumber === null ? null : String(tutorialNumber),
     ...buildEntriesView(s.entries, {
       courseById: new Map(courses.map((c) => [String(c._id), c])),
       slotById: new Map(slots.map((s) => [String(s._id), s])),
@@ -176,56 +200,52 @@ const view = async (s, session) => {
 };
 const ownSchedule = (actor, term, session) =>
   M.Schedule.findOne({ student: actor._id, term: term._id }).session(session);
-const eligibleGroups = async (actor, term, schedule, codes, session) => {
-  const groups = await M.GroupSchedule.find({
-    term: term._id,
-    major: actor.studentProfile.major,
-    semester: actor.studentProfile.currentSemester,
-  })
-    .session(session)
-    .lean();
-  const templates = await M.ScheduleTemplate.find({
-    term: term._id,
-    publicationStatus: "PUBLISHED",
-    groupSchedule: { $in: groups.map((g) => g._id) },
-    ...(schedule.template && { _id: { $ne: schedule.template } }),
-  })
-    .session(session)
-    .lean();
-  const courses = await M.Course.find({
-    _id: { $in: templates.flatMap((t) => t.entries.map((e) => e.course)) },
-  })
-    .session(session)
-    .lean();
-  const codeById = new Map(courses.map((c) => [String(c._id), c.code]));
-  const valid = new Set(
-    templates
-      .filter(
-        (t) =>
-          t.entries.every((e) => codeById.has(String(e.course))) &&
-          codeSet(t.entries.map((e) => codeById.get(String(e.course)))) ===
-            codeSet(codes),
-      )
-      .map((t) => String(t.groupSchedule)),
-  );
-  return [
-    ...new Set(
-      groups.filter((g) => valid.has(String(g._id))).map((g) => g.groupNumber),
-    ),
-  ].sort((a, b) => a - b);
+// Preserve subjects, lecture group, lectures and labs. Only tutorial seats move.
+const tutorialEntries = (recipient, donor, recipientCourses, donorCourses) => {
+  const byCode = new Map(donor.entries.map((entry) => [
+    donorCourses.byId.get(String(entry.course)).code, entry,
+  ]));
+  return recipient.entries.map((entry) => {
+    const other = byCode.get(recipientCourses.byId.get(String(entry.course)).code);
+    if (!other || !sameId(entry.offering, other.offering))
+      fail("These tutorials use incompatible course offerings.", "SWAP_INELIGIBLE");
+    return {
+      ...(entry.toObject ? entry.toObject() : entry),
+      tutorialSlot: other.tutorialSlot ?? undefined,
+      tutorialSlot2: other.tutorialSlot2 ?? undefined,
+    };
+  });
 };
+// Requests may name any published tutorial this term except the student's own.
+// Course/slot compatibility is enforced for actual available pairs and confirmation.
+const tutorialGroups = async (term, schedule, session) => {
+  const groups = await M.GroupSchedule.find({ term: term._id }).session(session).lean();
+  const groupById = new Map(groups.map((group) => [String(group._id), group.groupNumber]));
+  const templates = await M.ScheduleTemplate.find({
+    term: term._id, publicationStatus: "PUBLISHED",
+    groupSchedule: { $in: groups.map((group) => group._id) },
+  }).session(session).lean();
+  const grouped = new Map();
+  for (const template of templates) {
+    const number = parseTutorial(template.templateIdentifier);
+    const groupNumber = groupById.get(String(template.groupSchedule));
+    if (!number || (number === schedule.tutorialNumber && groupNumber === tutorialGroupNumberOf(schedule))) continue;
+    if (!grouped.has(groupNumber)) grouped.set(groupNumber, new Set());
+    grouped.get(groupNumber).add(number);
+  }
+  return [...grouped].sort(([a], [b]) => a - b).map(([groupNumber, numbers]) => ({
+    groupNumber, tutorials: [...numbers].sort((a, b) => a - b),
+  }));
+};
+const tutorialNumbers = (groups) => [...new Set(groups.flatMap((group) => group.tutorials))].sort((a, b) => a - b);
 const context = async (actor) => {
   normal(actor);
   return transaction(async (session) => {
     await expireOpen(session);
     const term = await currentTerm(session),
       schedule = await ownSchedule(actor, term, session);
-    const { codes } = await processed(schedule, session);
-    const template = schedule.template
-      ? await M.ScheduleTemplate.findById(schedule.template)
-          .session(session)
-          .lean()
-      : null;
+    await processed(schedule, session);
+    const eligibleTutorialGroups = await tutorialGroups(term, schedule, session);
     return {
       term: {
         id: term._id,
@@ -236,19 +256,13 @@ const context = async (actor) => {
       canSubmit: new Date() < term.swapDeadline,
       current: {
         ...(await view(schedule, session)),
-        tutorial: template?.templateIdentifier ?? null,
       },
-      eligibleGroups: await eligibleGroups(
-        actor,
-        term,
-        schedule,
-        codes,
-        session,
-      ),
+      eligibleTutorialGroups,
+      eligibleTutorials: tutorialNumbers(eligibleTutorialGroups),
     };
   });
 };
-const create = async (actor, desiredGroups) => {
+const create = async (actor, desiredTutorials) => {
   normal(actor);
   return transaction(async (session) => {
     await expireOpen(session);
@@ -263,23 +277,17 @@ const create = async (actor, desiredGroups) => {
       }).session(session)
     )
       fail("You already have an open swap request.", "ACTIVE_SWAP_EXISTS");
-    const eligible = await eligibleGroups(
-      actor,
-      term,
-      schedule,
-      codes,
-      session,
-    );
-    if (
-      !Array.isArray(desiredGroups) ||
-      !desiredGroups.length ||
-      desiredGroups.some((g) => !eligible.includes(g))
-    )
-      fail(
-        "Select one or more eligible desired groups.",
-        "INVALID_DESIRED_GROUP",
-        400,
-      );
+    const available = (await tutorialGroups(term, schedule, session)).flatMap((group) =>
+      group.tutorials.map((tutorialNumber) => ({ groupNumber: group.groupNumber, tutorialNumber })));
+    const matches = (target, option) => target && typeof target === "object" &&
+      target.groupNumber === option.groupNumber && target.tutorialNumber === option.tutorialNumber;
+    if (!Array.isArray(desiredTutorials) || !desiredTutorials.length ||
+      desiredTutorials.some((target) => !available.some((option) => matches(target, option))))
+      fail("Select a published tutorial other than your current group and tutorial.", "INVALID_DESIRED_TUTORIAL", 400);
+    // All callers must name exact pairs. A tutorial number never selects other groups.
+    const desiredTutorialAssignments = [...new Map(desiredTutorials.flatMap((target) =>
+      available.filter((option) => matches(target, option)))
+      .map((target) => [target.groupNumber + ":" + target.tutorialNumber, target])).values()];
     beforeDeadline(term);
     const [r] = await M.ScheduleSwapRequest.create(
       [
@@ -288,7 +296,8 @@ const create = async (actor, desiredGroups) => {
           term: term._id,
           schedule: schedule._id,
           current: snapshot(schedule),
-          desiredGroups: [...new Set(desiredGroups)],
+          desiredTutorials: [...new Set(desiredTutorialAssignments.map((target) => target.tutorialNumber))],
+          desiredTutorialAssignments,
           courseCodes: codes,
           expiresAt: term.swapDeadline,
         },
@@ -300,18 +309,24 @@ const create = async (actor, desiredGroups) => {
     return {
       id: r._id,
       status: r.status,
-      desiredGroups: r.desiredGroups,
+      desiredTutorials: r.desiredTutorials,
+      desiredTutorialAssignments: r.desiredTutorialAssignments,
       current: await view(r.current, session),
     };
   });
 };
 const eligiblePair = async (actor, r, term, own, session) => {
+  if (own) {
+    own.tutorialNumber = await tutorialNumberOf(own, session);
+    own.tutorialGroupNumber = await resolveTutorialGroupNumber(own, session);
+  }
   if (
     !r ||
     r.status !== "OPEN" ||
     !sameId(r.term, term._id) ||
     sameId(r.student, actor._id) ||
-    !r.desiredGroups.includes(own?.groupNumber)
+    !r.desiredTutorialAssignments?.some((target) =>
+      target.groupNumber === tutorialGroupNumberOf(own) && target.tutorialNumber === own?.tutorialNumber)
   )
     fail("This swap request is no longer eligible.", "SWAP_INELIGIBLE");
   const peer = await M.User.findById(r.student).session(session);
@@ -325,16 +340,24 @@ const eligiblePair = async (actor, r, term, own, session) => {
   }).session(session);
   const a = await processed(own, session),
     b = await processed(theirs, session);
+  r.current.tutorialGroupNumber = await resolveTutorialGroupNumber(r.current, session);
   if (
     codeSet(a.codes) !== codeSet(b.codes) ||
     codeSet(a.codes) !== codeSet(r.courseCodes) ||
-    signature(theirs) !== signature(r.current)
+    signature(theirs) !== signature(r.current) ||
+    (own.tutorialNumber === theirs.tutorialNumber && tutorialGroupNumberOf(own) === tutorialGroupNumberOf(theirs))
   )
     fail(
       "Schedules or registered subjects no longer match.",
       "SWAP_INELIGIBLE",
     );
-  return { theirs, a, b };
+  const nextOwn = { ...own.toObject(), tutorialNumber: theirs.tutorialNumber, tutorialGroupNumber: tutorialGroupNumberOf(theirs),
+    entries: tutorialEntries(own, theirs, a, b) };
+  const nextTheirs = { ...theirs.toObject(), tutorialNumber: own.tutorialNumber, tutorialGroupNumber: tutorialGroupNumberOf(own),
+    entries: tutorialEntries(theirs, own, b, a) };
+  await processed(nextOwn, session);
+  await processed(nextTheirs, session);
+  return { theirs, a, b, nextOwn, nextTheirs };
 };
 const listOpen = async (actor) => {
   normal(actor);
@@ -353,7 +376,10 @@ const listOpen = async (actor) => {
       term: term._id,
       status: "OPEN",
       student: { $ne: actor._id },
-      desiredGroups: own.groupNumber,
+      desiredTutorialAssignments: { $elemMatch: {
+        groupNumber: tutorialGroupNumberOf(own), tutorialNumber: own.tutorialNumber,
+      } },
+      ignoredBy: { $ne: actor._id },
     }).session(session);
     const result = [];
     for (const r of candidates) {
@@ -367,68 +393,71 @@ const listOpen = async (actor) => {
       result.push({
         id: r._id,
         status: r.status,
-        desiredGroups: r.desiredGroups,
+        desiredTutorials: r.desiredTutorials,
+      desiredTutorialAssignments: r.desiredTutorialAssignments,
         current: await view(r.current, session),
       });
     }
     return result;
   });
 };
-const complete = async (actor, id) => {
+const comparisonVersion = (r, own, theirs) => createHash("sha256")
+  .update(JSON.stringify([String(r._id), signature(own), own.requestRevision,
+    signature(theirs), theirs.requestRevision])).digest("hex");
+const compare = async (actor, id) => {
   normal(actor);
   return transaction(async (session) => {
     const term = await currentTerm(session);
     beforeDeadline(term);
     const r = await M.ScheduleSwapRequest.findById(id).session(session);
     const own = await ownSchedule(actor, term, session);
-    const { theirs, a, b } = await eligiblePair(actor, r, term, own, session);
-    const priorOwn = snapshot(own),
-      priorTheirs = snapshot(theirs);
-    // Exchange every slot, retaining each student's registered Course references,
-    // even when catalogue records differ but their course codes are identical.
-    const exchange = (recipient, donor, recipientCourses, donorCourses) => {
-      const ownCourseByCode = new Map(
-        recipient.entries.map((e) => [
-          recipientCourses.byId.get(String(e.course)).code,
-          e.course,
-        ]),
-      );
-      recipient.entries = donor.entries.map((e) => ({
-        ...e,
-        course: ownCourseByCode.get(
-          donorCourses.byId.get(String(e.course)).code,
-        ),
-      }));
-      recipient.groupNumber = donor.groupNumber;
-      recipient.template = donor.template;
-      recipient.reservedSlots = [
-        ...new Set(
-          donor.entries.flatMap((e) =>
-            SLOT_FIELDS.map(([f]) => e[f])
-              .filter(Boolean)
-              .map(String),
-          ),
-        ),
-      ];
+    const { theirs } = await eligiblePair(actor, r, term, own, session);
+    return { id: r._id, mine: await view(own, session),
+      theirs: await view(theirs, session), comparisonVersion: comparisonVersion(r, own, theirs) };
+  });
+};
+const ignore = async (actor, id) => {
+  normal(actor);
+  return transaction(async (session) => {
+    const term = await currentTerm(session);
+    beforeDeadline(term);
+    const r = await M.ScheduleSwapRequest.findById(id).session(session);
+    const own = await ownSchedule(actor, term, session);
+    await eligiblePair(actor, r, term, own, session);
+    await M.ScheduleSwapRequest.updateOne({ _id: r._id, status: "OPEN" },
+      { $addToSet: { ignoredBy: actor._id } }, { session });
+    return { ignored: true };
+  });
+};
+const complete = async (actor, id, version) => {
+  normal(actor);
+  return transaction(async (session) => {
+    const term = await currentTerm(session);
+    beforeDeadline(term);
+    const r = await M.ScheduleSwapRequest.findById(id).session(session);
+    const own = await ownSchedule(actor, term, session);
+    const { theirs, nextOwn, nextTheirs } = await eligiblePair(actor, r, term, own, session);
+    if (version !== comparisonVersion(r, own, theirs))
+      fail("The schedules changed. Compare the latest schedules before confirming.", "SWAP_PREVIEW_CHANGED");
+    const priorOwn = snapshot(own);
+    beforeDeadline(term);
+    for (const [recipient, next] of [[own, nextOwn], [theirs, nextTheirs]]) {
+      recipient.entries = next.entries;
+      recipient.tutorialNumber = next.tutorialNumber;
+      recipient.tutorialGroupNumber = next.tutorialGroupNumber;
+      recipient.reservedSlots = [...new Set(next.entries.flatMap((entry) =>
+        SLOT_FIELDS.map(([field]) => entry[field]).filter(Boolean).map(String)))];
       recipient.workflowStatus = E.NormalWorkflowStatus.SWAP_COMPLETED;
-    };
-    beforeDeadline(term); // Recheck after all eligibility reads, immediately before writes.
-    exchange(own, priorTheirs, a, b);
-    exchange(theirs, priorOwn, b, a);
-    await fence(own, actor, session);
-    await fence(theirs, actor, session);
+      await fence(recipient, actor, session);
+    }
     r.status = "COMPLETED";
     r.completedBy = actor._id;
     r.completedAt = new Date();
     r.counterpart = priorOwn;
     await r.save({ session });
-    // The completing student may have their own open request: it is now stale.
-    await M.ScheduleSwapRequest.updateMany(
-      { student: actor._id, status: "OPEN" },
-      { $set: { status: "WITHDRAWN" } },
-      { session },
-    );
-    // Seat counts are unchanged: exactly one student leaves and enters every slot.
+    await invalidateOpenRequests([actor._id, r.student], term._id,
+      "A student involved in this request completed another tutorial swap.", session, r._id);
+    // Every tutorial seat is exchanged one-for-one; lecture/lab seats never move.
     return { id: r._id, status: r.status, current: await view(own, session) };
   });
 };
@@ -443,7 +472,8 @@ const withdraw = async (actor, id) => {
     if (!r) fail("Swap request not found.", "NOT_FOUND", 404);
     if (r.status !== "OPEN")
       fail("Only open requests can be withdrawn.", "SWAP_NOT_OPEN");
-    r.status = "WITHDRAWN";
+    r.status = "DELETED";
+    r.invalidationReason = "You deleted this request.";
     await r.save({ session });
     const schedule = await M.Schedule.findById(r.schedule).session(session);
     if (schedule?.workflowStatus === E.NormalWorkflowStatus.SWAP_REQUEST_OPEN) {
@@ -468,7 +498,9 @@ const history = async (actor) => {
         id: r._id,
         term: r.term,
         status: r.status,
-        desiredGroups: r.desiredGroups,
+        desiredTutorials: r.desiredTutorials,
+      desiredTutorialAssignments: r.desiredTutorialAssignments,
+        invalidationReason: r.invalidationReason ?? null,
         createdAt: r.createdAt,
         completedAt: r.completedAt,
         current: await view(r.current, session),
@@ -477,4 +509,4 @@ const history = async (actor) => {
     return result;
   });
 };
-module.exports = { context, create, listOpen, complete, withdraw, history };
+module.exports = { context, create, listOpen, compare, ignore, complete, withdraw, history };

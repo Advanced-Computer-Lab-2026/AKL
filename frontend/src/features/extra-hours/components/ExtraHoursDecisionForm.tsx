@@ -87,13 +87,14 @@ export function ExtraHoursDecisionForm({
       <div className="flex flex-wrap justify-end gap-2">
         {/* Both decisions need the response note, so they stay dimmed until one is written. */}
         <Button
-          variant="outline"
+          variant="destructive"
           disabled={isSaving || !note.trim()}
           onClick={() => decide("REJECTED")}
         >
           Reject
         </Button>
         <Button
+          variant="approve"
           disabled={isSaving || !note.trim()}
           onClick={() => decide("APPROVED")}
         >

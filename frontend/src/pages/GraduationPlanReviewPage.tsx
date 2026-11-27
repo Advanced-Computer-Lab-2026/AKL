@@ -25,9 +25,6 @@ import { COORDINATOR_GRADUATION_PLANS_PATH } from "@/lib/routes";
 type Outcome = "ACCEPTED" | "REJECTED";
 
 /** Accept in the palette's green (sage), like the "Accepted" pill and box. */
-const ACCEPT_BUTTON =
-  "bg-[var(--jd-sage-600)] text-white hover:bg-[var(--jd-sage-700)] dark:bg-[var(--jd-sage-200)] dark:text-[var(--jd-sage-950)] dark:hover:bg-[var(--jd-sage-300)]";
-
 /** Req 113: the coordinator reviews one submission of a plan and, while it awaits a decision, accepts or rejects it with a note. */
 export function GraduationPlanReviewPage() {
   const { submissionId = "" } = useParams();
@@ -161,9 +158,9 @@ export function GraduationPlanReviewPage() {
                 </Button>
                 <Button
                   type="button"
+                  variant="approve"
                   size="lg"
                   onClick={() => open("ACCEPTED")}
-                  className={ACCEPT_BUTTON}
                 >
                   <Check data-icon="inline-start" aria-hidden="true" />
                   Accept
@@ -221,11 +218,10 @@ export function GraduationPlanReviewPage() {
               Cancel
             </Button>
             <Button
-              variant={outcome === "REJECTED" ? "destructive" : "default"}
+              variant={outcome === "REJECTED" ? "destructive" : "approve"}
               // A rejection needs its note, so the button stays dimmed until one is written.
               disabled={isSaving || (outcome === "REJECTED" && !note.trim())}
               onClick={decide}
-              className={outcome === "ACCEPTED" ? ACCEPT_BUTTON : undefined}
             >
               {isSaving
                 ? "Working…"

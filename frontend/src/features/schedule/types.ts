@@ -86,14 +86,16 @@ export interface ScheduleView {
     isThisTerm: boolean;
   } | null;
   groupNumber: number | null;
-  /** A normal student's tutorial: their template ("T2"). null for advising schedules. */
+  /** Group of the tutorial assignment; lectures keep their original group. */
+  tutorialGroupNumber?: number | null;
+  /** The student's confirmed tutorial, independent of their lecture group. */
   tutorial: string | null;
   courses: { course: { id: string; code: string; name: string } }[];
   week: Record<Day, ScheduleSession[]>;
   daysOff: Day[];
 }
 
-/** One schedule a normal student could swap into (Req 34): a published template. */
+/** A published tutorial preview; lecture and lab slots remain the student's own. */
 export interface SwapOption {
   /** What a later swap request will reference. */
   templateId: string;

@@ -165,6 +165,8 @@ describe("REQ 41 / 42 slot-change history", () => {
 it("REQ 39 offers withdrawal only for an Open swap and refreshes history after confirmation", async () => {
   const snapshot = {
     groupNumber: 1,
+    tutorialNumber: 1,
+    tutorial: "1",
     courses: [],
     week: {
       SATURDAY: [],
@@ -188,15 +190,15 @@ it("REQ 39 offers withdrawal only for an Open swap and refreshes history after c
         swapDeadline: "2026-12-31",
         canSubmit: false,
         current: snapshot,
-        eligibleGroups: [],
+        eligibleTutorials: [],
       });
     if (String(url).endsWith("/open")) return reply([]);
     return reply(
       ["OPEN", "COMPLETED", "EXPIRED", "WITHDRAWN"].map((status, index) => ({
         id: `swap-${index}`,
-        status: status === "OPEN" && withdrawn ? "WITHDRAWN" : status,
+        status: status === "OPEN" && withdrawn ? "DELETED" : status,
         current: snapshot,
-        desiredGroups: [2],
+        desiredTutorials: [2],
       })),
     );
   });
@@ -204,23 +206,22 @@ it("REQ 39 offers withdrawal only for an Open swap and refreshes history after c
   const user = userEvent.setup();
   render(<SwapRequestsPanel onChanged={changed} />);
   const button = await screen.findByRole("button", {
-    name: "Withdraw request",
+    name: "Delete request",
   });
   expect(
-    screen.getAllByRole("button", { name: "Withdraw request" }),
+    screen.getAllByRole("button", { name: "Delete request" }),
   ).toHaveLength(1);
   await user.click(button);
   await user.click(
     within(screen.getByRole("dialog")).getByRole("button", {
-      name: "Withdraw request",
+      name: "Delete request",
     }),
   );
   await waitFor(() =>
-    expect(
-      screen.queryByRole("button", { name: "Withdraw request" }),
-    ).toBeNull(),
+    expect(screen.queryByRole("button", { name: "Delete request" })).toBeNull(),
   );
   await user.click(screen.getByRole("button", { name: /^History/ }));
-  expect(screen.getAllByText(/Withdrawn · Group 1/)).toHaveLength(2);
+  expect(screen.getByText("Deleted Request")).toBeTruthy();
+  expect(screen.getByText("Withdrawn")).toBeTruthy();
   expect(changed).toHaveBeenCalledTimes(1);
 });

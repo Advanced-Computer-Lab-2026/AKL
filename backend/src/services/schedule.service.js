@@ -9,7 +9,6 @@ const {
   User,
   Schedule,
   ScheduleTemplate,
-  ScheduleSwapRequest,
   GroupSchedule,
   SlotGroup,
   Course,
@@ -17,6 +16,8 @@ const {
 } = require("../models");
 const { Day, Role, StudentType, ScheduleType, AdvisingWorkflowStatus } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const transaction = require("../utils/transaction");
+const { parseTutorial, resolveTutorialGroupNumber, invalidateOpenRequests } = require("./tutorialSwapState.service");
 const { creditHoursOf } = require("../utils/creditHours");
 const { getCurrentTerm } = require("../utils/term");
 const { findClash } = require("./scheduleEntry.service");
@@ -39,9 +40,9 @@ const slotIdsOf = (entries) =>
 
 const notFound = () => new AppError("No schedule is available for this student yet.", 404, "SCHEDULE_NOT_FOUND");
 
-const releaseSlots = async (slotIds) => {
+const releaseSlots = async (slotIds, session) => {
   if (slotIds.length === 0) return;
-  await SlotGroup.updateMany({ _id: { $in: slotIds }, assignedCount: { $gt: 0 } }, { $inc: { assignedCount: -1 } });
+  await SlotGroup.updateMany({ _id: { $in: slotIds }, assignedCount: { $gt: 0 } }, { $inc: { assignedCount: -1 } }, { session });
 };
 
 /** Duplicate key or stale version: someone else changed the same schedule first. */
@@ -60,15 +61,16 @@ const audit = async (entry) => {
 };
 
 /** Takes one seat in each slot; undoes everything and throws 409 if any slot is full. */
-const takeSlots = async (slotIds) => {
+const takeSlots = async (slotIds, session) => {
   const taken = [];
   for (const id of slotIds) {
     const res = await SlotGroup.updateOne(
       { _id: id, $expr: { $lt: ["$assignedCount", "$maxCapacity"] } },
       { $inc: { assignedCount: 1 } },
+      { session },
     );
     if (res.modifiedCount !== 1) {
-      await releaseSlots(taken);
+      await releaseSlots(taken, session);
       throw new AppError(
         "One of the template's lecture, tutorial or lab groups is full, so the student cannot be assigned.",
         409,
@@ -89,10 +91,11 @@ const takeSlots = async (slotIds) => {
  * @returns {Promise<import("mongoose").Document>} The student's schedule.
  */
 const assignStudentToTemplate = async (actor, studentId, templateId) => {
+  const result = await transaction(async (session) => {
   if (!mongoose.isValidObjectId(studentId)) {
     throw new AppError("Invalid student ID.", 400, "INVALID_STUDENT_ID");
   }
-  const student = await User.findById(studentId);
+  const student = await User.findById(studentId).session(session);
   if (!student || student.role !== Role.STUDENT) {
     throw new AppError("Student not found.", 404, "STUDENT_NOT_FOUND");
   }
@@ -110,14 +113,14 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
   if (!mongoose.isValidObjectId(templateId)) {
     throw new AppError("Invalid template ID.", 400, "INVALID_TEMPLATE_ID");
   }
-  const template = await ScheduleTemplate.findOne({ _id: templateId, term: term._id });
+  const template = await ScheduleTemplate.findOne({ _id: templateId, term: term._id }).session(session);
   if (!template) {
     throw new AppError("Schedule template not found in the current term.", 404, "TEMPLATE_NOT_FOUND");
   }
   if (template.publicationStatus !== "PUBLISHED") {
     throw new AppError("This schedule template is not published yet.", 409, "TEMPLATE_NOT_PUBLISHED");
   }
-  const group = await GroupSchedule.findById(template.groupSchedule);
+  const group = await GroupSchedule.findById(template.groupSchedule).session(session);
   if (!group) throw new AppError("The template's group schedule no longer exists.", 404, "GROUP_NOT_FOUND");
   if (group.major !== major || group.semester !== currentSemester) {
     throw new AppError(
@@ -128,40 +131,45 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
   }
   const { groupNumber } = group;
 
-  const existing = await Schedule.findOne({ student: student._id, term: term._id });
-  if (existing && String(existing.template) === String(template._id)) return existing;
+  const existing = await Schedule.findOne({ student: student._id, term: term._id }).session(session);
+  const tutorialNumber = parseTutorial(template.templateIdentifier);
+  if (!tutorialNumber) throw new AppError("The template needs a valid tutorial number.", 409, "INVALID_TUTORIAL");
+  const fromGroup = existing?.groupNumber ?? null;
+  if (existing && String(existing.template) === String(template._id) &&
+      (existing.tutorialNumber == null || existing.tutorialNumber === tutorialNumber) &&
+      (existing.tutorialGroupNumber ?? existing.groupNumber) === groupNumber)
+    return { schedule: existing };
 
   const oldSlots = existing ? slotIdsOf(existing.entries) : [];
   const newSlots = slotIdsOf(template.entries);
   const taken = newSlots.filter((id) => !oldSlots.includes(id));
-  await takeSlots(taken);
+  await takeSlots(taken, session);
 
   const schedule = existing ?? new Schedule({ student: student._id, term: term._id, createdBy: actor._id });
   schedule.set({
     scheduleType: ScheduleType.STANDARD,
     template: template._id,
     groupNumber,
+    tutorialNumber,
+    tutorialGroupNumber: groupNumber,
     entries: template.entries,
+    reservedSlots: [...new Set(newSlots)],
+    requestRevision: (schedule.requestRevision ?? 0) + 1,
     workflowStatus: "SCHEDULE_ASSIGNED",
     statusUpdatedAt: new Date(),
     updatedBy: actor._id,
   });
   try {
-    await schedule.save();
+    await schedule.save({ session });
   } catch (err) {
-    await releaseSlots(taken); // the seats were taken for a schedule that was never saved
+    await releaseSlots(taken, session); // the seats were taken for a schedule that was never saved
     throw isConflict(err) ? conflict() : err;
   }
-  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)));
+  await releaseSlots(oldSlots.filter((id) => !newSlots.includes(id)), session);
+  await invalidateOpenRequests([student._id], undefined,
+    "The coordinator changed this student's tutorial or finalized schedule.", session);
 
-  // A swap request offers the old schedule, which is gone: withdraw it so the
-  // student isn't left with an open request that nobody can accept.
-  await ScheduleSwapRequest.updateMany(
-    { student: student._id, status: "OPEN" },
-    { $set: { status: "WITHDRAWN" } },
-  );
-
-  await audit({
+  return { schedule, audit: {
     actor: actor._id,
     actorSnapshot: { fullName: actor.fullName, email: actor.email, role: actor.role },
     action: "TEMPLATE_ASSIGNED",
@@ -169,10 +177,11 @@ const assignStudentToTemplate = async (actor, studentId, templateId) => {
     entityId: schedule._id,
     student: student._id,
     term: term._id,
-    details: { fromGroup: existing?.groupNumber ?? null, toGroup: groupNumber, template: template._id },
+    details: { fromGroup, toGroup: groupNumber, tutorialNumber, template: template._id },
+  } };
   });
-
-  return schedule;
+  if (result.audit) await audit(result.audit);
+  return result.schedule;
 };
 
 /**
@@ -300,7 +309,8 @@ const toView = async (schedule, student, term) => {
     // choice. The edit rules keep using `workflowStatus`.
     calculatedStatus: calculated.get(String(schedule._id))?.workflowStatus ?? schedule.workflowStatus,
     groupNumber: schedule.groupNumber ?? null,
-    tutorial: template?.templateIdentifier ?? null,
+    tutorialGroupNumber: await resolveTutorialGroupNumber(schedule) ?? null,
+    tutorial: schedule.tutorialNumber != null ? String(schedule.tutorialNumber) : template?.templateIdentifier ?? null,
     courses,
     // The student's bachelor project (this term's, or one saved for later), or null (Req 60).
     bachelorProject,

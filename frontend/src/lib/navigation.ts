@@ -110,7 +110,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "My Schedule", to: "/student/schedule", icon: Calendar },
     {
-      label: "Switch Groups",
+      label: "Switch Tutorials",
       to: MY_SWITCH_GROUPS_PATH,
       icon: ArrowLeftRight,
       normalOnly: true,

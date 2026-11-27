@@ -239,7 +239,7 @@ export function mountKhana(
     set("openL", OPEN[nextMode][0]);
     set("openR", OPEN[nextMode][1]);
     set("lidL", nextMode === "wrong" ? 9 : 0);
-    set("lidR", nextMode === "wrong" ? 9 : nextMode === "peek" ? 20 : 0);
+    set("lidR", nextMode === "wrong" ? 9 : nextMode === "peek" ? 4 : 0);
     set("sx", nextMode === "wrong" ? 1.04 : nextMode === "pet" ? 1.025 : 1);
     set(
       "sy",
@@ -255,7 +255,7 @@ export function mountKhana(
     svg.classList.toggle("k-petting", nextMode === "pet");
 
     if (nextMode === "password") look(-1, -0.25, 7);
-    if (nextMode === "peek") look(0.9, 0.55, -4);
+    if (nextMode === "peek") look(0.6, -0.8, -3);
     if (nextMode === "wrong") look(0, 0.9, 0);
     if (nextMode === "happy") look(0, -0.3, 0);
     if (nextMode === "idle" && prev !== "idle") look(0.3, 0.1, -1);

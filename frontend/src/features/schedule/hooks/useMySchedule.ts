@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
+import { useScheduleUpdates } from "@/lib/scheduleUpdates";
 
 import { fetchMySchedule } from "../api";
 import type { ScheduleView } from "../types";
@@ -22,6 +23,7 @@ export function useMySchedule() {
     status: "loading",
   });
   const [attempt, setAttempt] = React.useState(0);
+  useScheduleUpdates(() => setAttempt((current) => current + 1));
 
   React.useEffect(() => {
     if (!token) return;

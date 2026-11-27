@@ -17,10 +17,16 @@ interface DialogProps {
   returnFocusTo?: React.RefObject<HTMLElement | null>;
   /** Wide enough for a full-size table or calendar. */
   wide?: boolean;
+  /** Two full timetables, using the same grid as My Schedule. */
+  extraWide?: boolean;
+  /** Fit responsive content to the viewport without an inner scroll area. */
+  fitViewport?: boolean;
   /** Room for two columns of details side by side. */
   medium?: boolean;
   /** Less space above, below and between the lines, for short dialogs. */
   compact?: boolean;
+  /** Actions anchored below the scrolling content. */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -36,21 +42,30 @@ export function Dialog({
   subtitle,
   returnFocusTo,
   wide,
+  extraWide,
+  fitViewport,
   medium,
   compact,
+  footer,
   children,
 }: DialogProps) {
-  const maxWidth = wide ? "max-w-6xl" : medium ? "max-w-[58rem]" : "max-w-md";
+  const maxWidth = extraWide
+    ? "max-w-[110rem]"
+    : wide
+      ? "max-w-6xl"
+      : medium
+        ? "max-w-[58rem]"
+        : "max-w-md";
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-foreground/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
         <BaseDialog.Popup
           finalFocus={returnFocusTo}
-          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] ${maxWidth} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none`}
+          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] ${fitViewport ? "h-[calc(100svh-2rem)]" : ""} ${maxWidth} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground outline-none transition-[opacity,scale] duration-200 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none`}
         >
           <header
-            className={`border-b border-border pr-14 pl-6 ${compact ? "py-3" : "py-5"}`}
+            className={`shrink-0 border-b border-border pr-14 pl-6 ${compact ? "py-3" : "py-5"}`}
           >
             {overline && (
               <p className="text-sm font-semibold tracking-wide text-muted-foreground">
@@ -69,9 +84,16 @@ export function Dialog({
             )}
           </header>
 
-          <div className={`overflow-y-auto px-6 ${compact ? "py-3" : "py-5"}`}>
+          <div
+            className={`min-h-0 ${fitViewport ? "flex flex-1 flex-col overflow-hidden" : "overflow-y-auto"} px-6 ${compact ? "py-3" : "py-5"}`}
+          >
             {children}
           </div>
+          {footer && (
+            <footer className="shrink-0 border-t border-border px-6 py-4">
+              {footer}
+            </footer>
+          )}
 
           <BaseDialog.Close
             render={

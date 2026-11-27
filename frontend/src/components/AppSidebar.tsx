@@ -213,15 +213,15 @@ export function AppSidebar({
             title={`My Profile: ${name}, ${subtitle}`}
             className={({ isActive }) =>
               cn(
-                "flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-sm leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+                "group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-sm leading-tight transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
                 isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  ? "bg-sidebar-profile-active text-sidebar-profile-active-foreground"
                   : "hover:bg-sidebar-accent/50",
               )
             }
           >
             <div
-              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border"
+              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-accent-foreground ring-1 ring-sidebar-border group-aria-[current=page]:ring-sidebar-profile-active-foreground/40"
               aria-hidden="true"
             >
               {initials}
@@ -243,7 +243,7 @@ export function AppSidebar({
           </NavLink>
           <NotificationMenu
             side="right"
-            className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-accent"
+            className="border-transparent bg-transparent text-sidebar-foreground hover:bg-sidebar-icon-hover hover:text-sidebar-icon-hover-foreground data-popup-open:bg-sidebar-icon-hover data-popup-open:text-sidebar-icon-hover-foreground dark:hover:bg-sidebar-icon-hover dark:data-popup-open:bg-sidebar-icon-hover"
           />
           <LogoutButton
             iconOnly
@@ -258,15 +258,15 @@ export function AppSidebar({
             title={`My Profile: ${name}, ${subtitle}`}
             className={({ isActive }) =>
               cn(
-                "flex size-10 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
+                "group flex size-10 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring/50",
                 isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  ? "bg-sidebar-profile-active text-sidebar-profile-active-foreground"
                   : "hover:bg-sidebar-muted",
               )
             }
           >
             <div
-              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-foreground ring-1 ring-sidebar-border"
+              className="flex size-8 shrink-0 select-none items-center justify-center rounded-full bg-sidebar-accent font-heading text-xs font-semibold text-sidebar-accent-foreground ring-1 ring-sidebar-border group-aria-[current=page]:ring-sidebar-profile-active-foreground/40"
               aria-hidden="true"
             >
               {initials}

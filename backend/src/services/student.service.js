@@ -195,7 +195,8 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
                 $project: {
                   _id: 0,
                   groupNumber: 1,
-                  tutorial: { $arrayElemAt: ["$templateDoc.templateIdentifier", 0] },
+                  tutorialGroupNumber: { $ifNull: ["$tutorialGroupNumber", "$groupNumber"] },
+                  tutorial: { $ifNull: [{ $toString: "$tutorialNumber" }, { $arrayElemAt: ["$templateDoc.templateIdentifier", 0] }] },
                   workflowStatus: "$calculatedStatus",
                   statusUpdatedAt: {
                     $cond: [
@@ -226,6 +227,7 @@ const buildStudentPipeline = (match, termId, postMatch = {}) => [
       lastUpdatedAt: "$currentSchedule.statusUpdatedAt",
       scheduleGroup: {
         groupNumber: { $ifNull: ["$currentSchedule.groupNumber", null] },
+        tutorialGroupNumber: { $ifNull: ["$currentSchedule.tutorialGroupNumber", null] },
         tutorial: { $ifNull: ["$currentSchedule.tutorial", null] },
       },
       currentAdvisorId: {

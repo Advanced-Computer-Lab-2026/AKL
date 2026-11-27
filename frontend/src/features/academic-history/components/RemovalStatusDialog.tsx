@@ -104,13 +104,17 @@ export function RemovalStatusDialog({
               {error && <p className="text-sm text-destructive">{error}</p>}
               <div className="flex justify-end gap-2">
                 <Button
-                  variant="outline"
+                  variant="destructive"
                   disabled={isSaving}
                   onClick={() => decide("REJECTED")}
                 >
                   Reject
                 </Button>
-                <Button disabled={isSaving} onClick={() => decide("APPROVED")}>
+                <Button
+                  variant="approve"
+                  disabled={isSaving}
+                  onClick={() => decide("APPROVED")}
+                >
                   Approve
                 </Button>
               </div>

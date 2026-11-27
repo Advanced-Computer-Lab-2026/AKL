@@ -8,6 +8,10 @@
 
 @theme inline {
     --color-sidebar-muted: var(--sidebar-muted);
+    --color-sidebar-profile-active: var(--sidebar-profile-active);
+    --color-sidebar-profile-active-foreground: var(--sidebar-profile-active-foreground);
+    --color-sidebar-icon-hover: var(--sidebar-icon-hover);
+    --color-sidebar-icon-hover-foreground: var(--sidebar-icon-hover-foreground);
     --color-now: var(--now);
     --color-course-1: var(--course-1);
     --color-course-1-foreground: var(--course-1-foreground);
@@ -29,6 +33,9 @@
     --color-unattended-foreground: var(--unattended-foreground);
     --color-success: var(--success);
     --color-success-foreground: var(--success-foreground);
+    --color-approve: var(--approve);
+    --color-approve-foreground: var(--approve-foreground);
+    --color-approve-hover: var(--approve-hover);
     --font-heading: 'Fraunces Variable', Georgia, serif;
     --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -382,6 +389,12 @@
     --sidebar-border: var(--brand-card-brown);
     --sidebar-ring: var(--brand-sage);
     --sidebar-muted: var(--brand-card-brown);
+    /* The profile card in the sidebar footer while on the Profile page. */
+    --sidebar-profile-active: var(--brand-card-brown);
+    --sidebar-profile-active-foreground: var(--brand-cream);
+    /* Icon buttons in the sidebar footer (e.g. the bell) on hover: the reverse of the sidebar. */
+    --sidebar-icon-hover: var(--brand-cream);
+    --sidebar-icon-hover-foreground: var(--brand-espresso);
     --now: var(--brand-tan);
     --course-1: var(--brand-sage);
     --course-1-foreground: var(--brand-espresso);
@@ -409,6 +422,10 @@
     /* Success actions, e.g. "Pay now": the brand's sage in every palette. */
     --success: var(--brand-sage);
     --success-foreground: var(--brand-espresso);
+    /* Approve and Accept decisions (Button variant="approve"): deep sage, light sage in dark mode. */
+    --approve: var(--jd-sage-600);
+    --approve-foreground: white;
+    --approve-hover: var(--jd-sage-700);
     /* Logo dot: tan on light surfaces, sage on dark ones (brand guide, "The mark"). */
     --logo-dot: var(--brand-tan);
     --sidebar-logo-dot: var(--brand-sage);
@@ -432,6 +449,10 @@
     --sidebar-accent-foreground: var(--brand-cream);
     --sidebar-border: color-mix(in oklab, var(--brand-espresso) 13%, var(--brand-cream));
     --sidebar-muted: color-mix(in oklab, var(--brand-cream), var(--brand-espresso) 7%);
+    --sidebar-profile-active: var(--brand-cream-light);
+    --sidebar-profile-active-foreground: var(--brand-espresso);
+    --sidebar-icon-hover: var(--brand-espresso);
+    --sidebar-icon-hover-foreground: var(--brand-cream);
     --secondary: var(--brand-pale-sage);
     --pill: var(--brand-pale-sage);
 }
@@ -447,6 +468,10 @@
     --sidebar-accent-foreground: var(--brand-cream);
     --sidebar-border: color-mix(in oklab, var(--brand-sage), var(--brand-espresso) 12%);
     --sidebar-muted: color-mix(in oklab, var(--brand-sage), var(--brand-espresso) 10%);
+    --sidebar-profile-active: var(--brand-pale-sage);
+    --sidebar-profile-active-foreground: var(--brand-espresso);
+    --sidebar-icon-hover: var(--brand-espresso);
+    --sidebar-icon-hover-foreground: var(--brand-cream);
     --now: var(--brand-espresso);
     --course-1: var(--brand-espresso);
     --course-1-foreground: var(--brand-cream);
@@ -458,6 +483,9 @@
 
 /* Palette 4: dark mode. */
 [data-palette="dark"] {
+    --approve: var(--jd-sage-200);
+    --approve-foreground: var(--jd-sage-950);
+    --approve-hover: var(--jd-sage-300);
     --destructive: var(--brand-red-light);
     --failed: var(--brand-red-light);
     --failed-foreground: var(--brand-espresso);
@@ -492,6 +520,10 @@
     --sidebar-accent-foreground: var(--brand-cream);
     --sidebar-border: var(--brand-espresso);
     --sidebar-muted: var(--brand-espresso);
+    --sidebar-profile-active: var(--brand-espresso);
+    --sidebar-profile-active-foreground: var(--brand-cream);
+    --sidebar-icon-hover: var(--brand-cream);
+    --sidebar-icon-hover-foreground: var(--brand-espresso);
     --now: var(--brand-tan);
     --course-1: var(--brand-sage);
     --course-1-foreground: var(--brand-espresso);

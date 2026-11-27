@@ -12,6 +12,18 @@ const send = (work, status = 200) =>
   asyncHandler(async (req, res) =>
     res.status(status).json({ success: true, data: await work(req) }),
   );
+router.get("/schedules/me/updates", asyncHandler(authenticate), student, (req, res) => {
+  res.set({
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+    "X-Accel-Buffering": "no",
+  });
+  res.flushHeaders();
+  const unsubscribe = require("../services/scheduleUpdates.service").subscribe(res);
+  res.write("event: schedule-updated\ndata: {}\n\n");
+  const heartbeat = setInterval(() => res.write(": keep-alive\n\n"), 15000);
+  res.on("close", () => { clearInterval(heartbeat); unsubscribe(); });
+});
 router.use(
   [
     "/schedules/me/swap-requests",
@@ -39,13 +51,24 @@ router.post(
   "/schedules/me/swap-requests",
   student,
   validate(V.swap),
-  send((req) => swaps.create(req.user, req.body.desiredGroups), 201),
+  send((req) => swaps.create(req.user, req.body.desiredTutorialAssignments), 201),
+);
+router.get(
+  "/schedules/me/swap-requests/:requestId/compare",
+  student, validate(V.id, "params"),
+  send((req) => swaps.compare(req.user, req.params.requestId)),
+);
+router.post(
+  "/schedules/me/swap-requests/:requestId/ignore",
+  student, validate(V.id, "params"),
+  send((req) => swaps.ignore(req.user, req.params.requestId)),
 );
 router.post(
   "/schedules/me/swap-requests/:requestId/complete",
   student,
   validate(V.id, "params"),
-  send((req) => swaps.complete(req.user, req.params.requestId)),
+  validate(V.swapComplete),
+  send((req) => swaps.complete(req.user, req.params.requestId, req.body.comparisonVersion)),
 );
 router.post(
   "/schedules/me/swap-requests/:requestId/withdraw",

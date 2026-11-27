@@ -31,9 +31,6 @@ import { DEFAULT_LIST_PAGE_SIZE } from "@/lib/pagination";
 
 type Outcome = "APPROVED" | "REJECTED";
 
-/** Approve in the palette's green (sage), like the plan's Accept button. */
-const APPROVE_BUTTON =
-  "bg-[var(--jd-sage-600)] text-white hover:bg-[var(--jd-sage-700)] dark:bg-[var(--jd-sage-200)] dark:text-[var(--jd-sage-950)] dark:hover:bg-[var(--jd-sage-300)]";
 
 const columnsFor = (
   search: string,
@@ -242,9 +239,9 @@ function RequestDialog({
                   {isSaving && outcome === "REJECTED" ? "Working…" : "Reject"}
                 </Button>
                 <Button
+                  variant="approve"
                   disabled={isSaving}
                   onClick={() => decide("APPROVED")}
-                  className={APPROVE_BUTTON}
                 >
                   <Check data-icon="inline-start" aria-hidden="true" />
                   {isSaving && outcome === "APPROVED" ? "Working…" : "Approve"}

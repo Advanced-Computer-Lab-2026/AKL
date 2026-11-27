@@ -36,7 +36,9 @@ describe("REQ 39 / 42 withdrawal confirmation", () => {
         />,
       );
       await user.click(
-        screen.getByRole("button", { name: "Withdraw request" }),
+        screen.getByRole("button", {
+          name: kind === "swap" ? "Delete request" : "Withdraw request",
+        }),
       );
       expect(screen.getByRole("dialog")).toBeTruthy();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -61,11 +63,13 @@ describe("REQ 39 / 42 withdrawal confirmation", () => {
         />,
       );
       await user.click(
-        screen.getByRole("button", { name: "Withdraw request" }),
+        screen.getByRole("button", {
+          name: kind === "swap" ? "Delete request" : "Withdraw request",
+        }),
       );
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", {
-          name: "Withdraw request",
+          name: kind === "swap" ? "Delete request" : "Withdraw request",
         }),
       );
       await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
@@ -121,10 +125,10 @@ describe("REQ 39 / 42 withdrawal confirmation", () => {
         onWithdrawn={changed}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Withdraw request" }));
+    await user.click(screen.getByRole("button", { name: "Delete request" }));
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Withdraw request",
+        name: "Delete request",
       }),
     );
     await waitFor(() => expect(toast.error).toHaveBeenCalled());

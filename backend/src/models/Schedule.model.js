@@ -45,6 +45,9 @@ const scheduleSchema = new mongoose.Schema(
      * @type {Number}
      */
     groupNumber: Number,
+    // Tutorial assignment can change independently of the lecture group/template.
+    tutorialNumber: { type: Number, min: 1 },
+    tutorialGroupNumber: { type: Number, min: 1 },
     /**
      * List of final course entries assigned to the student.
      * @type {embedded.ScheduleEntry[]}

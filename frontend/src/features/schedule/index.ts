@@ -68,7 +68,7 @@ export type {
   ScheduleView,
   SlotChangeRequestList,
 } from "./types";
-export type { WholeScheduleSwapRequest } from "./swapRequestTypes";
+export type { TutorialSwapRequest } from "./swapRequestTypes";
 export {
   countActiveTemplateFilters,
   EMPTY_TEMPLATE_FILTERS,

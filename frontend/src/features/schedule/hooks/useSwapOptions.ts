@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
+import { useScheduleUpdates } from "@/lib/scheduleUpdates";
 
 import { fetchSwapOptions } from "../api";
 import type { SwapOptions } from "../types";
@@ -22,6 +23,7 @@ const FALLBACK_MESSAGE =
 export function useSwapOptions() {
   const { token } = useAuth();
   const [attempt, setAttempt] = React.useState(0);
+  useScheduleUpdates(() => setAttempt((current) => current + 1));
   const [result, setResult] = React.useState<{
     attempt: number;
     state: Exclude<SwapOptionsState, { status: "loading" }>;

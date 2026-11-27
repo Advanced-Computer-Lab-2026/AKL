@@ -8,9 +8,9 @@ import { WeekGrid } from "./WeekGrid";
 
 interface StudentScheduleViewProps {
   schedule: ScheduleView;
-  /** Buttons shown inside the card, opposite the status. */
+  /** Buttons in the card's top corner, e.g. Edit draft or Reassign (staff only). */
   actions?: React.ReactNode;
-  /** Credit hours used and the limit, shown opposite the days off. */
+  /** Credit hours used and the limit, shown opposite the days off when known. */
   hours?: { total: number; limit: number | null };
   /** Shown last inside the card, e.g. the validation summary and the next step. */
   footer?: React.ReactNode;
@@ -21,28 +21,37 @@ function formatStatus(status: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** A student's weekly calendar as staff see it. */
+/**
+ * The one schedule card everyone sees: the student on their own page, and
+ * advisors and coordinators on a student's Schedule tab, for normal and
+ * advising students alike. Only the buttons and the footer differ by role.
+ */
 export function StudentScheduleView({
   schedule,
   actions,
   hours,
   footer,
 }: StudentScheduleViewProps) {
+  const summary = [
+    scheduleGroupLabel(schedule),
+    // Req 59: staff see the calculated status (e.g. Pending approval); students get the stored one.
+    formatStatus(schedule.calculatedStatus ?? schedule.workflowStatus),
+    bachelorProjectLabel(schedule),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <SectionCard>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground">
-          {[
-            scheduleGroupLabel(schedule),
-            // Req 59: the status staff see is calculated, e.g. Pending approval.
-            formatStatus(schedule.calculatedStatus ?? schedule.workflowStatus),
-            bachelorProjectLabel(schedule),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-      </div>
+    <SectionCard
+      title="This week"
+      aside={
+        actions ? (
+          <div className="flex flex-wrap gap-2 print:hidden">{actions}</div>
+        ) : undefined
+      }
+    >
+      {/* Pulled up under the title, outside the heading so it isn't read as part of it. */}
+      <p className="-mt-2 mb-4 text-sm text-muted-foreground">{summary}</p>
       <WeekGrid schedule={schedule} />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p>

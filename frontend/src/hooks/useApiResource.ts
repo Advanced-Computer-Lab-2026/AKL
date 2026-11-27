@@ -49,5 +49,9 @@ export function useApiResource<T, A = undefined, B = undefined>(
     setAttempt((n) => n + 1);
   };
 
-  return { state, reload };
+  // Live updates retain the current view while replacing it with fresh data.
+  const refresh = () => setAttempt((n) => n + 1);
+  const update = (transform: (data: T) => T) => setState((current) =>
+    current.status === "ready" ? { status: "ready", data: transform(current.data) } : current);
+  return { state, reload, refresh, update };
 }

@@ -1,26 +1,23 @@
 import { CalendarOff, Users } from "lucide-react";
-import { useState } from "react";
 import { useSearchParams } from "react-router";
-
-import { ListEmptyState } from "@/components/ListEmptyState";
-import { ListPanel } from "@/components/ListPanel";
 import { Alert } from "@/components/Alert";
-import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { PageHeader } from "@/components/PageHeader";
 import {
+  SwapRequestsPanel,
   SwapCarousel,
   useSwapOptions,
-  SwapRequestsPanel,
 } from "@/features/schedule";
 import { useAuth } from "@/hooks/useAuth";
 
-function SwitchGroups() {
+function TutorialPreviews() {
   const { state, retry } = useSwapOptions();
   const [params, setParams] = useSearchParams();
 
   if (state.status === "loading") {
-    return <IconLoader label="Loading the groups you can switch to" />;
+    return <IconLoader label="Loading the tutorials you can switch to" />;
   }
 
   if (state.status === "error") {
@@ -40,7 +37,7 @@ function SwitchGroups() {
         size="compact"
         icon={CalendarOff}
         title="You don't have a schedule yet"
-        message="Groups to switch to appear once a schedule is assigned to you."
+        message="Tutorials to switch to appear once a schedule is assigned to you."
         className="m-0"
       />
     );
@@ -52,7 +49,7 @@ function SwitchGroups() {
         size="compact"
         icon={CalendarOff}
         title="No term is in progress"
-        message="Groups to switch to appear once the current term starts."
+        message="Tutorials to switch to appear once the current term starts."
         className="m-0"
       />
     );
@@ -71,8 +68,8 @@ function SwitchGroups() {
         <ListEmptyState
           size="compact"
           icon={Users}
-          title="No groups match your courses"
-          message="No other published schedule has exactly your courses, so there's no group to switch to right now."
+          title="No tutorial previews match your courses"
+          message="No published tutorial preview matches your registered courses right now."
           className="m-0"
         />
       ) : (
@@ -88,36 +85,21 @@ function SwitchGroups() {
   );
 }
 
-/**
- * Req 34: a normal student's whole-schedule swap options. Every schedule here
- * has exactly the student's courses; each shows its complete week.
- */
 export function SwitchGroupsPage() {
-  const [revision, setRevision] = useState(0);
   const { user } = useAuth();
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
-        title="Switch groups"
-        description="Exchange your complete timetable with another student, or send a request for the groups you want."
+        title="Switch tutorials"
+        description="Find an anonymous match and exchange tutorial sessions. Your subjects, group, lectures and labs stay the same."
       />
       {user?.studentProfile?.studentType === "NORMAL" ? (
-        <SwapRequestsPanel
-          onChanged={() => setRevision((n) => n + 1)}
-          browse={<SwitchGroups key={revision} />}
-        />
+        <SwapRequestsPanel browse={<TutorialPreviews />} />
       ) : (
-        <ListPanel
-          title="Switch groups"
-          isTitleVisible={false}
-          className="flex-1"
-        >
-          <ListEmptyState
-            size="page"
-            message="Switching groups is for normal students. Advising students' schedules are built with their advisor."
-          />
-        </ListPanel>
+        <ListEmptyState
+          size="page"
+          message="Tutorial swapping is for normal students. Advising students arrange schedule changes with their advisor."
+        />
       )}
     </div>
   );
