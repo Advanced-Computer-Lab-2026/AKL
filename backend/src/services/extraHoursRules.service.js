@@ -54,6 +54,25 @@ const assertStaff = async (actor, session) => {
       fail("Advisor is not active.", "FORBIDDEN", 403);
   }
 };
+/** True when `actor` is a coordinator or the advisor currently assigned to `student`. */
+const isAssignedAdvisor = (actor, student) => {
+  if (actor.role !== E.Role.ADVISOR) return true;
+  return (student?.studentProfile?.advisorHistory ?? []).some(
+    (entry) =>
+      !entry.endedAt &&
+      String(entry.advisor?._id ?? entry.advisor) === String(actor._id),
+  );
+};
+/** Rejects advisors trying to modify records of students they are not currently advising. */
+const assertAssignedAdvisor = (actor, student) => {
+  if (!isAssignedAdvisor(actor, student)) {
+    fail(
+      "Only the advisor currently assigned to this student can make changes.",
+      "NOT_ASSIGNED_ADVISOR",
+      403,
+    );
+  }
+};
 const studentFor = async (studentId, session) => {
   const student = await M.User.findById(studentId).session(session);
   if (
@@ -680,6 +699,8 @@ module.exports = {
   ids,
   transaction,
   assertStaff,
+  isAssignedAdvisor,
+  assertAssignedAdvisor,
   studentFor,
   termFor,
   allowance,

@@ -66,6 +66,7 @@ const options = async (actor, studentId) => {
     allowance: withProject(R.allowance(student.studentProfile), student, term),
     assessment,
     installments,
+    isMine: R.isAssignedAdvisor(actor, student),
     offerings: offerings.filter((o) => o.course),
     slots,
   };

@@ -2,14 +2,50 @@ import { SearchX } from "lucide-react";
 import { useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { ListEmptyState } from "@/components/ListEmptyState";
+import { MultiSelectField } from "@/components/MultiSelectField";
 import { Button } from "@/components/ui/button";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 import { ROLE_HOME } from "@/lib/auth-types";
 import { useExtraHours } from "../hooks/useExtraHours";
+import {
+  DECISION_LABEL,
+  SETTLEMENT_OPTION_LABEL,
+  SETTLEMENT_STATUS_LABEL,
+} from "../labels";
 import { RequestDetails } from "./RequestDetails";
 import { StudentActions } from "./StudentActions";
 import { money } from "../types";
 import { formatDate } from "@/lib/dateTime";
+
+const DECISION_OPTIONS = [
+  { value: "PENDING", label: DECISION_LABEL.PENDING },
+  { value: "APPROVED", label: DECISION_LABEL.APPROVED },
+  { value: "REJECTED", label: DECISION_LABEL.REJECTED },
+  { value: "WITHDRAWN", label: DECISION_LABEL.WITHDRAWN },
+  { value: "CANCELLED", label: DECISION_LABEL.CANCELLED },
+];
+
+const OPTION_OPTIONS = [
+  { value: "NONE", label: SETTLEMENT_OPTION_LABEL.NONE },
+  { value: "WALLET", label: SETTLEMENT_OPTION_LABEL.WALLET },
+  { value: "GATEWAY", label: SETTLEMENT_OPTION_LABEL.GATEWAY },
+  { value: "INSTALLMENT", label: SETTLEMENT_OPTION_LABEL.INSTALLMENT },
+];
+
+const STATUS_OPTIONS = [
+  { value: "NOT_APPLICABLE", label: SETTLEMENT_STATUS_LABEL.NOT_APPLICABLE },
+  {
+    value: "AWAITING_PAYMENT_CHOICE",
+    label: SETTLEMENT_STATUS_LABEL.AWAITING_PAYMENT_CHOICE,
+  },
+  { value: "PROCESSING", label: SETTLEMENT_STATUS_LABEL.PROCESSING },
+  { value: "PAID", label: SETTLEMENT_STATUS_LABEL.PAID },
+  { value: "DEFERRED", label: SETTLEMENT_STATUS_LABEL.DEFERRED },
+  { value: "FAILED", label: SETTLEMENT_STATUS_LABEL.FAILED },
+  { value: "CANCELLED", label: SETTLEMENT_STATUS_LABEL.CANCELLED },
+  { value: "REFUNDED", label: SETTLEMENT_STATUS_LABEL.REFUNDED },
+];
+
 export function ExtraHoursWorkspace() {
   const state = useExtraHours();
   const goBack = useBackNavigation(
@@ -17,18 +53,18 @@ export function ExtraHoursWorkspace() {
   );
   const [studentId, setStudentId] = useState("");
   const [advisor, setAdvisor] = useState("");
-  const [decision, setDecision] = useState("");
-  const [method, setMethod] = useState("");
-  const [status, setStatus] = useState("");
+  const [decision, setDecision] = useState<string[]>([]);
+  const [method, setMethod] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const filter = (nextPage: number) => {
     const q = new URLSearchParams({ page: String(nextPage) });
     for (const [key, value] of Object.entries({
       studentId,
       requestedBy: advisor,
-      decision,
-      settlementOption: method,
-      settlementStatus: status,
+      decision: decision.join(","),
+      settlementOption: method.join(","),
+      settlementStatus: status.join(","),
     }))
       if (value) q.set(key, value);
     state.setQuery(q.toString());
@@ -80,56 +116,36 @@ export function ExtraHoursWorkspace() {
             onChange={(e) => setAdvisor(e.target.value)}
           />
         </label>
-        <label>
-          Decision
-          <select
-            className="block rounded border p-2"
+        <div className="min-w-48">
+          <MultiSelectField
+            id="workspace-decision"
+            label="Decision"
+            placeholder="All decisions"
             value={decision}
-            onChange={(e) => setDecision(e.target.value)}
-          >
-            <option value="">All</option>
-            {["PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "CANCELLED"].map(
-              (v) => (
-                <option key={v}>{v}</option>
-              ),
-            )}
-          </select>
-        </label>
-        <label>
-          Settlement option
-          <select
-            className="block rounded border p-2"
+            options={DECISION_OPTIONS}
+            onChange={setDecision}
+          />
+        </div>
+        <div className="min-w-48">
+          <MultiSelectField
+            id="workspace-method"
+            label="Settlement option"
+            placeholder="All options"
             value={method}
-            onChange={(e) => setMethod(e.target.value)}
-          >
-            <option value="">All</option>
-            {["NONE", "WALLET", "GATEWAY", "INSTALLMENT"].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Settlement status
-          <select
-            className="block rounded border p-2"
+            options={OPTION_OPTIONS}
+            onChange={setMethod}
+          />
+        </div>
+        <div className="min-w-52">
+          <MultiSelectField
+            id="workspace-status"
+            label="Settlement status"
+            placeholder="All statuses"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="">All</option>
-            {[
-              "NOT_APPLICABLE",
-              "AWAITING_PAYMENT_CHOICE",
-              "PROCESSING",
-              "PAID",
-              "DEFERRED",
-              "FAILED",
-              "CANCELLED",
-              "REFUNDED",
-            ].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
+            options={STATUS_OPTIONS}
+            onChange={setStatus}
+          />
+        </div>
         <Button type="submit" disabled={state.busy}>
           Search / filter
         </Button>

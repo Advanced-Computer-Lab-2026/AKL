@@ -1,3 +1,4 @@
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { formatClock, formatClockRange } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,16 @@ export function TodayTimeline({ schedule }: TodayTimelineProps) {
   const next = sessions.find((session) => session.endTime > now);
 
   return (
-    <SectionCard title="Today">
-      <ol className="flex flex-col">
-        {schedule &&
-          sessions.map((session) => (
+    <SectionCard title="Today" className="flex flex-col">
+      {!schedule || sessions.length === 0 ? (
+        <ListEmptyState
+          size="compact"
+          message="No classes today."
+          className="m-0 flex-1 py-2"
+        />
+      ) : (
+        <ol className="flex flex-col">
+          {sessions.map((session) => (
             <li
               key={`${session.courseCode}-${session.type}-${session.startTime}`}
               className="flex gap-3.5"
@@ -60,14 +67,17 @@ export function TodayTimeline({ schedule }: TodayTimelineProps) {
               </span>
             </li>
           ))}
-        <li className="flex items-center gap-3.5">
-          <span
-            aria-hidden="true"
-            className="mx-0.5 size-2.5 shrink-0 rotate-45 bg-pill-urgent"
-          />
-          <span className="text-base font-semibold">{freeLabel(sessions)}</span>
-        </li>
-      </ol>
+          <li className="flex items-center gap-3.5">
+            <span
+              aria-hidden="true"
+              className="mx-0.5 size-2.5 shrink-0 rotate-45 bg-pill-urgent"
+            />
+            <span className="text-base font-semibold">
+              {freeLabel(sessions)}
+            </span>
+          </li>
+        </ol>
+      )}
     </SectionCard>
   );
 }

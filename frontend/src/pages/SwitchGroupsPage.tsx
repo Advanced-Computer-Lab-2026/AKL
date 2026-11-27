@@ -37,6 +37,7 @@ function SwitchGroups() {
   if (state.status === "no-schedule") {
     return (
       <ListEmptyState
+        size="compact"
         icon={CalendarOff}
         title="You don't have a schedule yet"
         message="Groups to switch to appear once a schedule is assigned to you."
@@ -48,6 +49,7 @@ function SwitchGroups() {
   if (state.status === "no-term") {
     return (
       <ListEmptyState
+        size="compact"
         icon={CalendarOff}
         title="No term is in progress"
         message="Groups to switch to appear once the current term starts."
@@ -67,6 +69,7 @@ function SwitchGroups() {
     <div className="flex min-h-0 flex-col gap-4">
       {options.length === 0 ? (
         <ListEmptyState
+          size="compact"
           icon={Users}
           title="No groups match your courses"
           message="No other published schedule has exactly your courses, so there's no group to switch to right now."

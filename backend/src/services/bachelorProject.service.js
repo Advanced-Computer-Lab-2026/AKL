@@ -148,6 +148,7 @@ const setBachelorProject = async (actor, studentId, season) => {
   await R.transaction(async (session) => {
     await R.assertStaff(actor, session);
     const student = await R.studentFor(studentId, session);
+    R.assertAssignedAdvisor(actor, student);
     const term = await getCurrentTerm();
     let schedule = await findSchedule(student, term, session);
 
@@ -208,6 +209,7 @@ const removeBachelorProject = async (actor, studentId) => {
   await R.transaction(async (session) => {
     await R.assertStaff(actor, session);
     const student = await R.studentFor(studentId, session);
+    R.assertAssignedAdvisor(actor, student);
     const project = student.studentProfile.bachelorProject;
     if (!project?.season) {
       fail("This student has no bachelor project.", "NO_BACHELOR_PROJECT", 404);

@@ -40,6 +40,13 @@ const seedExtraHours = async (password) => {
                 gpa: 2,
                 studyGroup: "T1",
                 advisingReason: E.AdvisingReason.TRANSFER,
+                advisorHistory: [
+                  {
+                    advisor: users.advisor._id,
+                    assignedAt: new Date(),
+                    assignedBy: users.coordinator._id,
+                  },
+                ],
               },
             }
           : {}),

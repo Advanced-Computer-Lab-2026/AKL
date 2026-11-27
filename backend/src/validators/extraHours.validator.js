@@ -59,7 +59,7 @@ module.exports = {
     student: id.optional(),
     // Part of a course's code or name, e.g. "csen 5" or "data".
     course: z.string().trim().min(1).max(100).optional(),
-    requestedBy: id.optional(),
+    requestedBy: z.preprocess(toArray, z.array(id).min(1).optional()),
     term: id.optional(),
     decision: z.preprocess(toArray, z.array(z.enum(Object.values(E.ExtraHoursDecision))).min(1).optional()),
     settlementOption: z.preprocess(toArray, z.array(z.enum(Object.values(E.SettlementOption))).min(1).optional()),

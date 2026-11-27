@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarRange,
-  ClipboardList,
   ClockPlus,
   FileCheck,
   FileMinus,
@@ -15,7 +14,6 @@ import {
   History,
   Layers,
   LayoutDashboard,
-  MessageSquare,
   Replace,
   SlidersHorizontal,
   UserCheck,
@@ -117,7 +115,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       icon: ArrowLeftRight,
       normalOnly: true,
     },
-    { label: "Messages", icon: MessageSquare },
   ],
   ADVISOR: [
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
@@ -128,57 +125,44 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       to: GRADUATION_PLANS_PATH,
       icon: GraduationCap,
     },
-    { label: "Messages", icon: MessageSquare },
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
     { label: "Students", to: "/coordinator/students", icon: Users },
     {
-      label: "Schedule",
-      icon: Calendar,
-      children: [
-        {
-          label: "Group Schedules",
-          to: "/coordinator/group-schedules",
-          icon: CalendarDays,
-        },
-        {
-          label: "Template Schedules",
-          to: "/coordinator/schedule-templates",
-          icon: CalendarRange,
-        },
-        {
-          label: "Schedule History",
-          to: COORDINATOR_SCHEDULE_HISTORY_PATH,
-          icon: History,
-        },
-      ],
+      label: "Group Schedules",
+      to: "/coordinator/group-schedules",
+      icon: CalendarDays,
     },
     {
-      label: "Requests",
-      icon: ClipboardList,
-      children: [
-        {
-          label: "Course Removal",
-          to: "/coordinator/removal-requests",
-          icon: FileMinus,
-        },
-        {
-          label: "Exit Exams",
-          to: COORDINATOR_EXIT_EXAMS_PATH,
-          icon: FileCheck,
-        },
-        {
-          label: "Extra Hours",
-          to: COORDINATOR_EXTRA_HOURS_ROUTE,
-          icon: ClockPlus,
-        },
-        {
-          label: "Slot Changes",
-          to: slotChangesPath("COORDINATOR"),
-          icon: Replace,
-        },
-      ],
+      label: "Template Schedules",
+      to: "/coordinator/schedule-templates",
+      icon: CalendarRange,
+    },
+    {
+      label: "Schedule History",
+      to: COORDINATOR_SCHEDULE_HISTORY_PATH,
+      icon: History,
+    },
+    {
+      label: "Course Removal",
+      to: "/coordinator/removal-requests",
+      icon: FileMinus,
+    },
+    {
+      label: "Exit Exams",
+      to: COORDINATOR_EXIT_EXAMS_PATH,
+      icon: FileCheck,
+    },
+    {
+      label: "Extra Hours",
+      to: COORDINATOR_EXTRA_HOURS_ROUTE,
+      icon: ClockPlus,
+    },
+    {
+      label: "Slot Changes",
+      to: slotChangesPath("COORDINATOR"),
+      icon: Replace,
     },
     {
       label: "Graduation Plans",
@@ -187,7 +171,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
     { label: "Finance", to: COORDINATOR_FINANCE_PATH, icon: Wallet },
-    { label: "Messages", icon: MessageSquare },
   ],
   ADMINISTRATOR: [
     { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR, icon: LayoutDashboard },

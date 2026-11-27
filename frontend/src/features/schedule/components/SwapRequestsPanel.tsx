@@ -21,6 +21,7 @@ import { scheduleGroupLabel } from "../utils";
 import { SwapRequestForm } from "./SwapRequestForm";
 import { WeekGrid } from "./WeekGrid";
 import { formatDate } from "@/lib/dateTime";
+import { cn } from "@/lib/utils";
 
 const path = "/schedules/me/swap-requests";
 async function load(token: string) {
@@ -112,7 +113,7 @@ export function SwapRequestsPanel({
     { id: "history", title: "History", count: past.length },
   ];
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       {c && (
         <SectionCard className="gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -193,7 +194,10 @@ export function SwapRequestsPanel({
         />
       )}
       {view === "available" && (
-        <SectionCard title="Accept a swap that matches your courses">
+        <SectionCard
+          title="Accept a swap that matches your courses"
+          className={cn(!open.length && "flex flex-1 flex-col")}
+        >
           <p className="mb-5 text-sm text-muted-foreground">
             These students want your group. Review the timetable, then confirm
             to exchange your entire schedule immediately. You do not need to
@@ -201,10 +205,11 @@ export function SwapRequestsPanel({
           </p>
           {!open.length && (
             <ListEmptyState
+              size="compact"
               icon={ArrowLeftRight}
               title="No matching swaps right now"
               message="Send your own request and wait for another student to accept it."
-              className="m-0"
+              className="m-0 my-auto"
             >
               <Button onClick={() => setChosenView("request")}>
                 Choose desired groups
@@ -248,12 +253,16 @@ export function SwapRequestsPanel({
         </SectionCard>
       )}
       {view === "history" && (
-        <SectionCard title="My swap history">
+        <SectionCard
+          title="My swap history"
+          className={cn(!past.length && "flex flex-1 flex-col")}
+        >
           {!past.length && (
             <ListEmptyState
+              size="compact"
               icon={History}
               message="No completed, withdrawn, or expired requests yet. Your open request appears under My request."
-              className="m-0"
+              className="m-0 my-auto"
             />
           )}
           <div className="flex flex-col gap-4">

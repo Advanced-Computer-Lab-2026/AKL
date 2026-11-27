@@ -10,6 +10,10 @@ import {
   mandatoryCoursesPath,
 } from "@/features/academic-history";
 import {
+  useAdvisingStudent,
+  type AdvisingStudentDetails,
+} from "@/features/advising-students";
+import {
   DraftScheduleForm,
   fetchCourseEligibility,
   fetchCreditHours,
@@ -24,9 +28,15 @@ import { useAuth } from "@/hooks/useAuth";
 
 const EDITABLE = new Set(["NOT_STARTED", "DRAFT", "REOPENED"]);
 
-/** Where an advisor or coordinator builds an advising student's draft. */
-export function DraftSchedulePage() {
-  const { studentId = "" } = useParams();
+const NO_DIRECTORY_STUDENT = async () => null;
+
+function DraftScheduleEditor({
+  studentId,
+  advisingStudent,
+}: {
+  studentId: string;
+  advisingStudent?: AdvisingStudentDetails;
+}) {
   const { user } = useAuth();
   const options = useApiResource(fetchScheduleOptions);
   const current = useApiResource(fetchStudentSchedule, studentId);
@@ -36,7 +46,20 @@ export function DraftSchedulePage() {
   );
   const creditHours = useApiResource(fetchCreditHours, studentId);
   const eligibility = useApiResource(fetchCourseEligibility, studentId);
-  const student = useApiResource(fetchDirectoryStudent, studentId);
+  const student = useApiResource(
+    advisingStudent ? NO_DIRECTORY_STUDENT : fetchDirectoryStudent,
+    studentId,
+  );
+  const studentName = advisingStudent
+    ? advisingStudent.fullName
+    : student.state.status === "ready" && student.state.data
+      ? student.state.data.fullName
+      : undefined;
+  const studentInfo = advisingStudent
+    ? `${advisingStudent.major ?? ""} · Semester ${advisingStudent.currentSemester ?? ""}`
+    : student.state.status === "ready" && student.state.data
+      ? `${student.state.data.studentProfile.major} · Semester ${student.state.data.studentProfile.currentSemester}`
+      : undefined;
   const doneHref = `/${user?.role === "ADVISOR" ? "advisor" : "coordinator"}/students/${studentId}/schedule`;
   // For the loading / locked header below; the form has its own.
   const leave = useLeaveEditor(doneHref);
@@ -60,14 +83,8 @@ export function DraftSchedulePage() {
         <DraftScheduleForm
           options={options.state.data}
           studentId={studentId}
-          studentName={
-            student.state.status === "ready" ? student.state.data.fullName : undefined
-          }
-          studentInfo={
-            student.state.status === "ready"
-              ? `${student.state.data.studentProfile.major} · Semester ${student.state.data.studentProfile.currentSemester}`
-              : undefined
-          }
+          studentName={studentName}
+          studentInfo={studentInfo}
           entries={schedule?.entries ?? []}
           heldSlotIds={schedule?.reservedSlots ?? []}
           scheduledCourses={schedule?.courses ?? []}
@@ -135,4 +152,50 @@ export function DraftSchedulePage() {
       )}
     </div>
   );
+}
+
+function AdvisorDraftScheduleGuard({ studentId }: { studentId: string }) {
+  const { status, student, errorMessage } = useAdvisingStudent(studentId);
+  const doneHref = `/advisor/students/${studentId}/schedule`;
+  const leave = useLeaveEditor(doneHref);
+
+  if (status === "loading") {
+    return <IconLoader label="Loading student" />;
+  }
+  if (status === "error" || !student) {
+    return <Alert>{errorMessage ?? "Couldn't load this student."}</Alert>;
+  }
+  if (!student.isMine) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-6">
+        <PageHeader
+          title="Student draft schedule"
+          description="Only the student's assigned advisor can edit their draft schedule."
+          onBack={leave}
+          backLabel="Back to schedule"
+        />
+        <ListPanel
+          title="Student draft schedule"
+          isTitleVisible={false}
+          className="flex-1"
+        >
+          <ListEmptyState
+            size="page"
+            message="Only the student's assigned advisor can edit their draft schedule."
+          />
+        </ListPanel>
+      </div>
+    );
+  }
+  return <DraftScheduleEditor studentId={studentId} advisingStudent={student} />;
+}
+
+/** Where an advisor or coordinator builds an advising student's draft. */
+export function DraftSchedulePage() {
+  const { studentId = "" } = useParams();
+  const { user } = useAuth();
+  if (user?.role === "ADVISOR") {
+    return <AdvisorDraftScheduleGuard studentId={studentId} />;
+  }
+  return <DraftScheduleEditor studentId={studentId} />;
 }

@@ -65,8 +65,8 @@ export function ExtraHoursRequestsPage({
       {/* The Finance page has its own heading above this list. */}
       {!financeView && (
         <PageHeader
-          title="Extra-hours Requests"
-          description="Advisor requests for credit hours above a student's allowance."
+          title="Extra Hours"
+          description="Advisors' requests for extra credit hours above a student's allowance."
         />
       )}
       <SearchFilterBar

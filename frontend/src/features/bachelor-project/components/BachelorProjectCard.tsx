@@ -8,6 +8,8 @@ import { BachelorProjectForm } from "./BachelorProjectForm";
 interface BachelorProjectCardProps {
   /** The advising student's user id. */
   studentId: string;
+  /** False when viewing a student assigned to another advisor (read-only). */
+  canEdit?: boolean;
   /** Called after the project changed, so the page can refresh the hour limits. */
   onChanged?: () => void;
 }
@@ -19,6 +21,7 @@ interface BachelorProjectCardProps {
  */
 export function BachelorProjectCard({
   studentId,
+  canEdit = true,
   onChanged,
 }: BachelorProjectCardProps) {
   const resource = useApiResource(fetchBachelorProject, studentId);
@@ -48,6 +51,7 @@ export function BachelorProjectCard({
               }
               studentId={studentId}
               state={state}
+              canEdit={canEdit}
               onChanged={() => {
                 resource.reload();
                 onChanged?.();
