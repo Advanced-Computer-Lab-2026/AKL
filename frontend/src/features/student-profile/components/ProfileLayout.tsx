@@ -7,7 +7,6 @@ interface ProfileLayoutProps {
   identity: React.ReactNode;
   /** The detail cards under the identity card, side by side. */
   children: React.ReactNode;
-  isStudent?: boolean;
 }
 
 /** The profile page every role shares: identity, detail cards and preferences. */
@@ -15,7 +14,6 @@ export function ProfileLayout({
   description,
   identity,
   children,
-  isStudent = false,
 }: ProfileLayoutProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -28,7 +26,7 @@ export function ProfileLayout({
           {identity}
           <div className="grid flex-1 gap-6 md:grid-cols-2">{children}</div>
         </div>
-        <ProfilePreferencesCard isStudent={isStudent} />
+        <ProfilePreferencesCard />
       </div>
     </div>
   );

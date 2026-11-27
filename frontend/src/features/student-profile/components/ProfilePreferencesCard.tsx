@@ -15,8 +15,8 @@ const SIDEBAR_MODE_LABEL: Record<SidebarMode, string> = {
   minimized: "Collapsed",
 };
 
-/** Theme, sidebar and popups work; reminders and the email have nothing behind them yet. */
-export function ProfilePreferencesCard({ isStudent }: { isStudent: boolean }) {
+/** Theme, sidebar mode, and popup preferences for all user roles. */
+export function ProfilePreferencesCard() {
   const popups = useNotificationPopups();
   const sidebar = useSidebarMode();
 
@@ -44,12 +44,6 @@ export function ProfilePreferencesCard({ isStudent }: { isStudent: boolean }) {
           isOn={popups.enabled}
           onToggle={popups.toggle}
         />
-        {isStudent && (
-          <>
-            <SwitchRow label="Class reminders" />
-            <SwitchRow label="Weekly summary email" />
-          </>
-        )}
       </div>
     </SectionCard>
   );
