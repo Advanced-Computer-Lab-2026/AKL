@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  UserRound,
   ArrowLeftRight,
   BookOpen,
   Calendar,
@@ -119,7 +118,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       normalOnly: true,
     },
     { label: "Messages", icon: MessageSquare },
-    { label: "Profile", to: "/profile", icon: UserRound },
   ],
   ADVISOR: [
     { label: "Dashboard", to: ROLE_HOME.ADVISOR, icon: LayoutDashboard },
