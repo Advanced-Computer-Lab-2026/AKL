@@ -3,7 +3,10 @@ const M = require("../models");
 const E = require("../models/enums");
 const AppError = require("../utils/AppError");
 const { SLOT_FIELDS, findClash } = require("./scheduleEntry.service");
-const { bachelorCourseIssues } = require("../utils/bachelorProject");
+const {
+  bachelorCourseIssues,
+  projectInTerm,
+} = require("../utils/bachelorProject");
 const {
   isOnProbation,
   probationAllowanceFor,
@@ -85,15 +88,15 @@ const allowance = (profile) => {
     probation,
   };
 };
-/** Whether the schedule has a bachelor project (Req 60). */
-const hasBachelorProject = (schedule) =>
-  Boolean(schedule?.bachelorProject?.season);
+/** Whether the student takes the bachelor project in this term (Req 60). */
+const hasBachelorProject = (student, term) =>
+  Boolean(projectInTerm(student, term));
 /**
  * The hours a student may take beyond the project: none. The project takes the whole allowance, so
  * every other course is extra hours and goes through the extra-hours approval and payment flow.
  */
-const allowanceWithProject = (allowed, schedule) =>
-  allowed !== null && hasBachelorProject(schedule) ? 0 : allowed;
+const allowanceWithProject = (allowed, student, term) =>
+  allowed !== null && hasBachelorProject(student, term) ? 0 : allowed;
 const audit = async (actor, request, action, note, session) => {
   request.history.push({ actor: actor._id, action, note, at: new Date() });
   await M.ActivityLog.create(
@@ -591,8 +594,8 @@ const quote = async (student, term, schedule, entries, session) => {
     );
   // With a bachelor project every other course is extra hours: the allowance is used up and the
   // +3 cap doesn't apply (the course mix below limits what can be taken instead).
-  const withProject = hasBachelorProject(schedule);
-  const standard = allowanceWithProject(profileStandard, schedule);
+  const withProject = hasBachelorProject(student, term);
+  const standard = allowanceWithProject(profileStandard, student, term);
   const assessment = await M.AdvisingAssessment.findOne({
     student: student._id,
     term: term._id,
