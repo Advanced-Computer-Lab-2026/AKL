@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 20 350 250" width="700" height="500">
+  <title>Bored student studying at a desk</title>
+  <defs>
+    <style>
+      .ink{stroke:#45362D;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .o{stroke:#45362D;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+    </style>
+  </defs>
+
+  <!-- ===== wall ===== -->
+  <!-- weekly timetable, pinned with the jeem diamond -->
+  <rect class="o" x="254" y="36" width="46" height="52" rx="3" fill="#F7F2E0"/>
+  <path class="o" d="M254 46 V39 Q254 36 257 36 H297 Q300 36 300 39 V46 Z" fill="#DDE5B6"/>
+  <rect x="260" y="52" width="10" height="12" rx="1.5" fill="#ADC178"/>
+  <rect x="260" y="70" width="10" height="10" rx="1.5" fill="#DDE5B6"/>
+  <rect x="274" y="56" width="10" height="14" rx="1.5" fill="#45362D"/>
+  <rect x="274" y="75" width="10" height="8" rx="1.5" fill="#ADC178"/>
+  <rect x="288" y="50" width="7" height="10" rx="1.5" fill="#DDE5B6"/>
+  <rect x="288" y="66" width="7" height="14" rx="1.5" fill="#ADC178"/>
+  <path d="M256 66 H298" stroke="#A98467" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M277 31 L281.5 35.5 L277 40 L272.5 35.5 Z" fill="#A98467" stroke="#45362D" stroke-width="1.2" stroke-linejoin="round"/>
+
+  <!-- clock -->
+  <circle class="o" cx="336" cy="60" r="17" fill="#A98467"/>
+  <circle cx="336" cy="60" r="12" fill="#F7F2E0"/>
+  <path class="ink" stroke-width="2" d="M336 60 V52 M336 60 L342 63"/>
+  <circle cx="336" cy="60" r="1.6" fill="#45362D"/>
+
+  <!-- boredom scribble -->
+  <path class="ink" stroke-width="1.6" d="M207 60 C213 47 197 43 200 52 C203 61 220 53 214 43 C209 34 226 30 231 38 C235 45 226 47 228 40 C230 33 240 32 243 37"/>
+
+  <!-- floor -->
+  <path class="ink" stroke-width="2" d="M45 260 H368"/>
+
+  <!-- ===== chair ===== -->
+  <path class="ink" stroke-width="5" d="M102 186 L96 132"/>
+  <rect x="83" y="108" width="17" height="42" rx="8" transform="rotate(-7 92 130)" fill="#45362D"/>
+  <path class="ink" stroke-width="4" d="M123 192 V238"/>
+  <path class="ink" stroke-width="3" d="M100 250 L123 238 L146 250"/>
+  <circle class="o" cx="100" cy="255" r="4" fill="#F7F2E0"/>
+  <circle class="o" cx="146" cy="255" r="4" fill="#F7F2E0"/>
+
+  <!-- ===== desk legs + drawer (behind the person) ===== -->
+  <path class="ink" stroke-width="3" d="M214 168 V260 M346 168 V260"/>
+  <rect class="o" x="288" y="166" width="56" height="20" rx="2" fill="#DDE5B6"/>
+  <path class="ink" stroke-width="2.5" d="M309 177 H323"/>
+
+  <!-- ===== far arm (behind body) ===== -->
+  <path d="M158 116 L187 150 L230 153" fill="none" stroke="#45362D" stroke-width="14.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M158 116 L187 150 L230 153" fill="none" stroke="#9a5a3a" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- ===== legs ===== -->
+  <path class="o" d="M120 160 L192 160 Q199 160 199 168 L197 246 L178 246 L176 185 L124 187 Q111 186 112 173 Q113 160 120 160 Z" fill="#ADC178"/>
+  <path class="ink" stroke-width="1.4" d="M177 189 Q181 192 177 197"/>
+  <path class="ink" stroke-width="1.4" d="M178 240 H196"/>
+
+  <!-- chair seat -->
+  <rect x="92" y="185" width="62" height="7" rx="3.5" fill="#45362D"/>
+
+  <!-- sneaker -->
+  <path class="o" d="M176 245 H198 Q214 246 217 255 V258 Q217 260 215 260 H178 Q176 260 176 258 Z" fill="#F7F2E0"/>
+  <path class="ink" stroke-width="2" d="M176 255 H217"/>
+  <path class="ink" stroke-width="1.4" d="M186 247 L190 251 M192 247 L196 251"/>
+
+  <!-- ===== torso: slouched t-shirt ===== -->
+  <path class="o" d="M117 171 C111 144 126 115 153 103 C167 98 179 102 183 112 C177 132 169 151 162 171 Q140 173 117 171 Z" fill="#F7F2E0"/>
+  <path class="ink" stroke-width="1.4" d="M134 124 C137 138 138 152 136 166"/>
+  <path class="ink" stroke-width="1.6" d="M168 103 Q174 110 183 106"/>
+
+  <!-- ===== desk top + props ===== -->
+  <rect class="o" x="166" y="160" width="194" height="9" rx="2" fill="#DDE5B6"/>
+
+  <!-- open book -->
+  <path class="o" d="M220 160 Q238 148 257 157 Q276 148 294 160 Z" fill="#F7F2E0"/>
+  <path class="ink" stroke-width="1.5" d="M257 157 V160"/>
+  <path class="ink" stroke-width="1" d="M240 155 Q247 153 252 155.5 M262 155.5 Q268 153 276 154 M264 158 Q272 156 282 157.5"/>
+  <path class="o" stroke-width="1.2" d="M270 152 L270 164 L273 161 L276 164 L276 151" fill="#A98467"/>
+
+  <!-- pencil + far hand -->
+  <path d="M237 149 L254 138" stroke="#45362D" stroke-width="5" stroke-linecap="round"/>
+  <path d="M237 149 L252 139" stroke="#A98467" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse class="o" cx="235" cy="152" rx="7.5" ry="6" fill="#9a5a3a"/>
+
+  <!-- mug with sage band -->
+  <path d="M298 144 H311 V157 Q311 160 308 160 H301 Q298 160 298 157 Z" fill="#F7F2E0"/>
+  <rect x="298" y="149" width="13" height="4.5" fill="#ADC178"/>
+  <path class="o" d="M298 144 H311 V157 Q311 160 308 160 H301 Q298 160 298 157 Z" fill="none"/>
+  <path class="ink" stroke-width="2" d="M298 148 Q292 149 293 153 Q294 156 298 155"/>
+  <path class="ink" stroke-width="1.4" d="M303 139 Q300 134 304 130 Q307 126 304 122"/>
+
+  <!-- book stack with a little plant -->
+  <rect class="o" x="318" y="154" width="36" height="6" rx="1" fill="#A98467"/>
+  <rect class="o" x="322" y="148" width="31" height="6" rx="1" fill="#F7F2E0"/>
+  <rect class="o" x="316" y="142" width="34" height="6" rx="1" fill="#DDE5B6"/>
+  <path class="o" d="M334 129 C327 121 326 112 330 105 C337 111 338 121 334 129 Z" fill="#ADC178"/>
+  <path class="o" d="M334 129 C339 120 345 115 351 115 C350 123 343 128 334 129 Z" fill="#ADC178"/>
+  <path class="o" d="M334 129 C329 125 322 123 318 125 C322 130 329 131 334 129 Z" fill="#DDE5B6"/>
+  <path class="o" d="M325 128 H343 L340 142 H328 Z" fill="#A98467"/>
+
+  <!-- ===== neck + head ===== -->
+  <path d="M175 105 L183 97" stroke="#45362D" stroke-width="12" stroke-linecap="round"/>
+  <path d="M175 105 L183 97" stroke="#b06a45" stroke-width="8" stroke-linecap="round"/>
+
+  <g transform="rotate(14 192 86)">
+    <circle class="o" cx="192" cy="84" r="15" fill="#b06a45"/>
+    <!-- hair -->
+    <path d="M177 90 C170 74 180 62 194 62 C206 62 212 70 209 79 C204 74 198 73 194 76 C190 78 189 83 187 86 C184 88 181 90 177 90 Z" fill="#45362D"/>
+    <!-- ear -->
+    <ellipse class="o" stroke-width="1.6" cx="186" cy="89" rx="3" ry="4" fill="#b06a45"/>
+    <path class="ink" stroke-width="1.1" d="M186.5 87.5 Q185 89 186.5 90.5"/>
+    <!-- heavy-lidded eye -->
+    <path class="ink" stroke-width="2" d="M196.5 82 H203.5"/>
+    <path class="ink" stroke-width="1.3" d="M197 84.5 Q200 86.5 203 84.5"/>
+    <!-- nose + squished mouth -->
+    <path class="ink" stroke-width="1.6" d="M197 93 Q200 92 202.5 93.8"/>
+  </g>
+
+  <!-- ===== near arm: elbow on desk, hand propping the cheek ===== -->
+  <path d="M170 112 L203 152 L207 106" fill="none" stroke="#45362D" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 112 L203 152 L207 106" fill="none" stroke="#b06a45" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="o" d="M162 119 C160 106 172 99 181 105 L195 125 L181 137 Z" fill="#F7F2E0"/>
+  <ellipse class="o" cx="207" cy="100" rx="7.5" ry="9" transform="rotate(-12 207 100)" fill="#b06a45"/>
+  <path class="ink" stroke-width="1.4" d="M201 96 Q204 94 207 95 M201 100 Q204 98 207 99"/>
+</svg>
