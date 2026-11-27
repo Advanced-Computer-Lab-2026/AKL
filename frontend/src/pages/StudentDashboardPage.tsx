@@ -21,6 +21,6 @@ export function StudentDashboardPage() {
   return profile.studentType === "NORMAL" ? (
     <NormalDashboard />
   ) : (
-    <AdvisingDashboard profile={profile} />
+    <AdvisingDashboard />
   );
 }
