@@ -165,7 +165,7 @@ export function StudentDirectoryPage() {
           searchValue={searchTerm}
           onSearch={changeSearch}
           searchLabel="Search students"
-          placeholder="Search by student ID, full name or GUC email"
+          placeholder="Search by student ID, name or GUC email"
           filters={{
             activeCount,
             onClear: clearAll,

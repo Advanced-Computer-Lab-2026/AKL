@@ -143,11 +143,12 @@ export function CourseOfferingList({
       cell: (o) => {
         const id = o.id || (o as unknown as Record<string, string>)._id;
         return (
-          <div className="flex items-center justify-end gap-3 text-sm">
+          <div className="flex items-center justify-end gap-1 text-sm">
             <Button
               variant="ghost"
               size="icon-sm"
               title="Edit"
+              className="hover:bg-muted"
               render={
                 <TransitionLink
                   to={getEditHref(id)}
@@ -163,7 +164,7 @@ export function CourseOfferingList({
               variant="ghost"
               size="icon-sm"
               title="Delete"
-              className="text-destructive"
+              className="text-destructive hover:bg-muted"
               onClick={() => onDelete(o)}
             >
               <Trash2 />

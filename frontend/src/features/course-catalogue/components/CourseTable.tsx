@@ -86,11 +86,12 @@ export function CourseTable({
       isHeaderHidden: true,
       className: "text-right",
       cell: (course) => (
-        <div className="flex items-center justify-end gap-3">
+        <div className="flex items-center justify-end gap-1">
           <Button
             variant="ghost"
             size="icon-sm"
             title="Edit"
+            className="hover:bg-muted"
             render={
               <TransitionLink
                 to={getEditHref(course.id)}
@@ -106,7 +107,7 @@ export function CourseTable({
               variant="ghost"
               size="icon-sm"
               title="Delete"
-              className="text-destructive"
+              className="text-destructive hover:bg-muted"
               onClick={() => onDelete(course)}
             >
               <Trash2 />
