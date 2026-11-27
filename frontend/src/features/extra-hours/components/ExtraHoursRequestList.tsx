@@ -82,9 +82,8 @@ function requestColumns({
             onDecided={onDecided}
           >
             <span className={showStudent ? undefined : "font-semibold"}>
-              {request.items.map((item, index) => (
+              {request.items.slice(0, 1).map((item) => (
                 <React.Fragment key={item.course}>
-                  {index > 0 && ", "}
                   <Highlight text={item.code} search={search} />
                   {/* The name is shown only when it is what matched. */}
                   {nameMatches(item, search) && (
@@ -95,6 +94,7 @@ function requestColumns({
                   )}
                 </React.Fragment>
               ))}
+              {request.items.length > 1 && ", ..."}
             </span>
           </ExtraHoursRequestDialog>{" "}
           <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
