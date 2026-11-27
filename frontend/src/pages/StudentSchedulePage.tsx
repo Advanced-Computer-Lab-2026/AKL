@@ -13,22 +13,21 @@ import {
   MarkReadyForm,
   ProcessScheduleForm,
   ReopenScheduleForm,
-  ScheduleValidationCard,
+  ScheduleValidationSummary,
   StudentScheduleView,
   SlotChangeRequestsPanel,
-  type ScheduleValidation,
   type ScheduleView,
 } from "@/features/schedule";
 import { fetchDirectoryStudent } from "@/features/student-directory/api";
-import { useApiResource, type ResourceState } from "@/hooks/useApiResource";
+import { useApiResource } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { RequestExtraHoursButton } from "@/features/extra-hours";
 
-interface ReviewPanelProps {
+interface ValidatedScheduleProps {
   studentId: string;
-  validation: ResourceState<ScheduleValidation>;
-  onRecheck: () => void;
+  schedule: ScheduleView;
+  actions: React.ReactNode;
   /** A draft (not yet released) can be marked ready. */
   canMarkReady: boolean;
   /** Ready for Student Review: can be processed. */
@@ -37,74 +36,52 @@ interface ReviewPanelProps {
   onChanged: () => void;
 }
 
-/** Validation issues, and the next step (mark ready / process) enabled only once there are none. */
-function ReviewPanel({
+/**
+ * The schedule with its credit hours, ending in its validation: the issues, and
+ * the next step (mark ready / process), enabled only once there are none.
+ */
+function ValidatedSchedule({
   studentId,
-  validation,
-  onRecheck,
+  schedule,
+  actions,
   canMarkReady,
   canProcess,
   onChanged,
-}: ReviewPanelProps) {
-  return (
-    <>
-      <ScheduleValidationCard
-        state={validation}
-        onRecheck={onRecheck}
-        footer={
-          canMarkReady ? (
-            <MarkReadyForm
-              embedded
-              studentId={studentId}
-              validation={validation}
-              onMarked={onChanged}
-            />
-          ) : canProcess ? (
-            <ProcessScheduleForm
-              embedded
-              studentId={studentId}
-              validation={validation}
-              onProcessed={onChanged}
-            />
-          ) : undefined
-        }
-      />
-    </>
-  );
-}
-
-interface ValidatedScheduleProps extends Omit<
-  ReviewPanelProps,
-  "validation" | "onRecheck"
-> {
-  schedule: ScheduleView;
-  actions: React.ReactNode;
-}
-
-/** The schedule with its credit hours, followed by the validation card. */
-function ValidatedSchedule({
-  schedule,
-  actions,
-  ...panel
 }: ValidatedScheduleProps) {
-  const validation = useApiResource(fetchScheduleValidation, panel.studentId);
+  const validation = useApiResource(fetchScheduleValidation, studentId);
+  const nextStep = canMarkReady ? (
+    <MarkReadyForm
+      embedded
+      studentId={studentId}
+      validation={validation.state}
+      onMarked={onChanged}
+    />
+  ) : canProcess ? (
+    <ProcessScheduleForm
+      embedded
+      studentId={studentId}
+      validation={validation.state}
+      onProcessed={onChanged}
+    />
+  ) : undefined;
+
   return (
-    <>
-      <StudentScheduleView
-        schedule={schedule}
-        actions={actions}
-        hours={
-          validation.state.status === "ready"
-            ? validation.state.data.hours
-            : undefined
-        }
-      />
-      <ReviewPanel
-        {...panel}
-        validation={validation.state}
-        onRecheck={validation.reload}
-      />
-    </>
+    <StudentScheduleView
+      schedule={schedule}
+      actions={actions}
+      hours={
+        validation.state.status === "ready"
+          ? validation.state.data.hours
+          : undefined
+      }
+      footer={
+        <ScheduleValidationSummary
+          state={validation.state}
+          onRecheck={validation.reload}
+          action={nextStep}
+        />
+      }
+    />
   );
 }
 
