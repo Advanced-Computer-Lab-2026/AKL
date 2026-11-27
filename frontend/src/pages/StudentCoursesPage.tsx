@@ -19,6 +19,7 @@ import {
 } from "@/features/student-courses";
 import { useClientPagination } from "@/hooks/useClientPagination";
 import { formatTerm } from "@/lib/terms";
+import { cn } from "@/lib/utils";
 
 const NOT_FINALIZED_MESSAGE = "Your schedule hasn't been finalized yet.";
 const NOT_ASSIGNED_MESSAGE = "Your schedule hasn't been assigned yet.";
@@ -48,7 +49,7 @@ export function StudentCoursesPage() {
   };
 
   return (
-    <div className="flex max-h-full min-h-0 flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       <PageHeader
         title="Courses"
         description="The courses you're registered for this term."
@@ -66,6 +67,11 @@ export function StudentCoursesPage() {
         title="Registered Courses"
         isTitleVisible={false}
         isBusy={state.status === "loading"}
+        className={cn(
+          state.status === "ready" &&
+            (courses.length === 0 || filteredCourses.length === 0) &&
+            "flex-1",
+        )}
         aside={
           state.status === "ready" && courses.length > 0 ? (
             <p className="font-heading text-xl font-semibold">
@@ -103,6 +109,7 @@ export function StudentCoursesPage() {
 
         {state.status === "ready" && courses.length === 0 && (
           <ListEmptyState
+            size="page"
             icon={BookOpen}
             message={EMPTY_MESSAGES[state.data.emptyReason ?? "EMPTY"]}
           />
@@ -114,6 +121,7 @@ export function StudentCoursesPage() {
               <CoursesTable courses={pageItems} />
             ) : (
               <ListEmptyState
+                size="page"
                 icon={SearchX}
                 message={
                   isSearching

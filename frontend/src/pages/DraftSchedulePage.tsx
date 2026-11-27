@@ -1,6 +1,8 @@
 import { useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
 import {
@@ -102,7 +104,7 @@ export function DraftSchedulePage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Student draft schedule"
         description="Build the courses and slots for an advising student."
@@ -120,10 +122,16 @@ export function DraftSchedulePage() {
         <Alert>{current.state.message}</Alert>
       )}
       {isLocked && (
-        <Alert variant="info">
-          This schedule has been released and can no longer be edited as a
-          draft.
-        </Alert>
+        <ListPanel
+          title="Student draft schedule"
+          isTitleVisible={false}
+          className="flex-1"
+        >
+          <ListEmptyState
+            size="page"
+            message="This schedule has been released and can no longer be edited as a draft."
+          />
+        </ListPanel>
       )}
     </div>
   );

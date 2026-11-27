@@ -144,7 +144,7 @@ export function CourseOfferingsPage() {
   const selectedTerm = terms.find((t) => t.id === selectedTermId);
 
   return (
-    <div className="flex min-h-0 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Course Offerings"
         description="Term offerings linking catalogue courses to schedules, timetables, and available slots."
@@ -217,6 +217,11 @@ export function CourseOfferingsPage() {
         title="Term Course Offerings"
         isTitleVisible={false}
         isBusy={loadingOfferings}
+        className={
+          !loadingOfferings && filteredOfferings.length === 0
+            ? "flex-1"
+            : undefined
+        }
         description={
           searchQuery
             ? `${filteredOfferings.length} of ${offerings.length} offerings match`
@@ -236,6 +241,7 @@ export function CourseOfferingsPage() {
           <IconLoader label="Loading course offerings" />
         ) : filteredOfferings.length === 0 ? (
           <ListEmptyState
+            size="page"
             icon={BookOpen}
             message={
               searchQuery

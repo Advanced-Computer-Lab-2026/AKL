@@ -91,8 +91,13 @@ export function CourseCatalogue({
               />
             </ListPanel>
           ) : (
-            <ListPanel title="Courses" isTitleVisible={false}>
+            <ListPanel
+              title="Courses"
+              isTitleVisible={false}
+              className="flex-1"
+            >
               <ListEmptyState
+                size="page"
                 icon={BookOpen}
                 message={
                   hasActiveFilters(list.filters)

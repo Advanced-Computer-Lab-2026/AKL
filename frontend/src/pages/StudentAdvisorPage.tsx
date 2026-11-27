@@ -7,7 +7,7 @@ export function StudentAdvisorPage() {
   const goBack = useBackNavigation(ROLE_HOME.STUDENT);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="My assigned advisor"
         description="View the advisor assigned to your academic profile."
@@ -15,7 +15,7 @@ export function StudentAdvisorPage() {
         backLabel="Back"
       />
 
-      <div>
+      <div className="flex flex-1 flex-col">
         <AssignedAdvisorCard />
       </div>
     </div>

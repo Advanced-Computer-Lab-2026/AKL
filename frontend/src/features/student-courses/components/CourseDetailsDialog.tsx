@@ -32,6 +32,7 @@ function AssignedSlots({ data }: { data: CourseDetails }) {
   if (sections.length === 0) {
     return (
       <ListEmptyState
+        size="compact"
         icon={CalendarOff}
         message="No lecture, tutorial or lab is assigned for this course."
         className="m-0"

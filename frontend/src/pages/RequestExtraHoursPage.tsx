@@ -1,8 +1,9 @@
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
-import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { ResourceContent } from "@/components/ResourceContent";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export function RequestExtraHoursPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Request extra hours"
         description={
@@ -77,27 +78,38 @@ export function RequestExtraHoursPage() {
             !DRAFT_STATUSES.has(data.schedule.workflowStatus)
           ) {
             return (
-              <div className="flex flex-col items-start gap-4">
-                <Alert variant="info">
-                  Extra hours are requested for a draft schedule. Create or
-                  reopen this student&apos;s draft first.
-                </Alert>
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  render={<Link to={schedulePath} />}
+              <ListPanel
+                title="Request extra hours"
+                isTitleVisible={false}
+                className="flex-1"
+              >
+                <ListEmptyState
+                  size="page"
+                  message="Extra hours are requested for a draft schedule. Create or reopen this student's draft first."
                 >
-                  Go to schedule
-                </Button>
-              </div>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link to={schedulePath} />}
+                  >
+                    Go to schedule
+                  </Button>
+                </ListEmptyState>
+              </ListPanel>
             );
           }
           if (data.allowance.probation) {
             return (
-              <Alert variant="info">
-                {data.student.fullName} is on probation (or has a GPA of 3.7 or
-                higher), so they can&apos;t receive extra hours.
-              </Alert>
+              <ListPanel
+                title="Request extra hours"
+                isTitleVisible={false}
+                className="flex-1"
+              >
+                <ListEmptyState
+                  size="page"
+                  message={`${data.student.fullName} is on probation (or has a GPA of 3.7 or higher), so they can't receive extra hours.`}
+                />
+              </ListPanel>
             );
           }
           const pending =
@@ -106,11 +118,16 @@ export function RequestExtraHoursPage() {
               : 0;
           if (pending > 0) {
             return (
-              <Alert variant="info">
-                This student already has an open request for {pending} extra{" "}
-                {pending === 1 ? "hour" : "hours"}. Only one can be open at a
-                time.
-              </Alert>
+              <ListPanel
+                title="Request extra hours"
+                isTitleVisible={false}
+                className="flex-1"
+              >
+                <ListEmptyState
+                  size="page"
+                  message={`This student already has an open request for ${pending} extra ${pending === 1 ? "hour" : "hours"}. Only one can be open at a time.`}
+                />
+              </ListPanel>
             );
           }
           return (

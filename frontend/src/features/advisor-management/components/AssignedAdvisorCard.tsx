@@ -45,9 +45,10 @@ export function AssignedAdvisorCard() {
   if (!state.advisor) {
     return (
       <ListEmptyState
+        size="page"
         icon={UserX}
         message="No advisor has been assigned to you yet."
-        className="m-0"
+        className="m-0 rounded-2xl border border-border bg-card"
       />
     );
   }

@@ -2,6 +2,7 @@ import { RefreshCw, Clock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
 
@@ -23,12 +24,17 @@ export function MyExtraHoursView() {
     >
       {(records) =>
         records.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-card">
+          <ListPanel
+            title="Extra hours"
+            isTitleVisible={false}
+            className="flex-1"
+          >
             <ListEmptyState
+              size="page"
               icon={Clock}
               message="You have no extra-hours requests yet."
             />
-          </div>
+          </ListPanel>
         ) : (
           <div className="flex flex-col gap-4">
             <Button

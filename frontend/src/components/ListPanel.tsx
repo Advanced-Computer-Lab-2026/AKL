@@ -42,7 +42,7 @@ export function ListPanel({
       aria-label={title}
       aria-busy={isBusy}
       className={cn(
-        "scroll-mt-4 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground",
+        "flex flex-col scroll-mt-4 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground",
         className,
       )}
     >

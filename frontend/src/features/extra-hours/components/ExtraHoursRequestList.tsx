@@ -186,6 +186,7 @@ export function ExtraHoursRequestList({
         <ListPanel
           title="Extra-hours requests"
           isTitleVisible={false}
+          className={requests.length === 0 ? "flex-1" : undefined}
           description={`${meta.total} ${meta.total === 1 ? "request" : "requests"}`}
           footer={
             meta.total > 0 ? (
@@ -201,7 +202,7 @@ export function ExtraHoursRequestList({
           }
         >
           {requests.length === 0 ? (
-            <ListEmptyState icon={Inbox} message={emptyMessage} />
+            <ListEmptyState size="page" icon={Inbox} message={emptyMessage} />
           ) : (
             <DataTable
               caption="Extra-hours requests"

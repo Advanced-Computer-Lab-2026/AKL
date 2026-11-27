@@ -198,7 +198,7 @@ export function ExtraHoursFinancialRecordsList() {
     Number(Boolean(filters.from || filters.to));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       <SearchFilterBar
         searchValue={filters.q}
         onSearch={setSearch}
@@ -270,6 +270,7 @@ export function ExtraHoursFinancialRecordsList() {
         {({ items, meta }) => (
           <ListPanel
             title="Extra-hours financial records"
+            className={items.length === 0 ? "flex-1" : undefined}
             description={`${meta.total} ${meta.total === 1 ? "record" : "records"}`}
             aside={
               <Popover.Root
@@ -338,6 +339,7 @@ export function ExtraHoursFinancialRecordsList() {
             {exportError && <Alert>{exportError}</Alert>}
             {items.length === 0 ? (
               <ListEmptyState
+                size="page"
                 icon={ReceiptText}
                 message={
                   activeFilterCount > 0

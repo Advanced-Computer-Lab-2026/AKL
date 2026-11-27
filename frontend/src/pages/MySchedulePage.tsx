@@ -48,7 +48,7 @@ export function MySchedulePage() {
       : "Your weekly timetable.";
 
   return (
-    <div className="flex flex-col gap-6 print:gap-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 print:gap-1.5">
       <header className="flex flex-wrap items-start justify-between gap-4 print:items-baseline print:gap-2">
         <div className="print:flex print:flex-wrap print:items-baseline print:gap-x-2.5 print:gap-y-0">
           <h2 className="font-heading text-2xl font-semibold print:text-sm print:leading-tight">
@@ -99,10 +99,11 @@ export function MySchedulePage() {
 
       {state.status === "empty" && (
         <ListEmptyState
+          size="page"
           icon={CalendarOff}
           title="No schedule yet"
           message="No schedule has been assigned to you yet. It will appear here as soon as one is."
-          className="m-0"
+          className="m-0 rounded-2xl border border-border bg-card"
         />
       )}
 

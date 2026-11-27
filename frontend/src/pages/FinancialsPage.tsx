@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { RecordTabs } from "@/components/RecordTabs";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,19 +20,22 @@ const TABS = [
 export function FinancialsPage() {
   const { user } = useAuth();
 
-  if (user?.studentProfile?.studentType !== "ADVISING") {
-    return (
-      <Alert variant="info">
-        Financials are available to advising students.
-      </Alert>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader title="Financials" />
-      <RecordTabs label="Financials" tabs={TABS} />
-      <Outlet />
+      {user?.studentProfile?.studentType !== "ADVISING" ? (
+        <ListPanel title="Financials" isTitleVisible={false} className="flex-1">
+          <ListEmptyState
+            size="page"
+            message="Financials are available to advising students."
+          />
+        </ListPanel>
+      ) : (
+        <>
+          <RecordTabs label="Financials" tabs={TABS} />
+          <Outlet />
+        </>
+      )}
     </div>
   );
 }

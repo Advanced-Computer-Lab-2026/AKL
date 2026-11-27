@@ -139,7 +139,7 @@ function ScheduleBody({
   ) : null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       {/* Assigning is an action, so it sits above the schedule. */}
       {canAssign && !isAdvising && state.status !== "loading" && (
         <AssignTemplateForm
@@ -195,9 +195,10 @@ function ScheduleBody({
       {state.status === "error" &&
         (state.code === "SCHEDULE_NOT_FOUND" ? (
           <ListEmptyState
+            size="page"
             icon={CalendarOff}
             message={state.message}
-            className="m-0"
+            className="m-0 rounded-2xl border border-border bg-card"
           />
         ) : (
           <Alert>{state.message}</Alert>

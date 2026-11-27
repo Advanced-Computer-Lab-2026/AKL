@@ -2,6 +2,7 @@ import { CalendarOff, SlidersHorizontal } from "lucide-react";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useApiResource } from "@/hooks/useApiResource";
+import { cn } from "@/lib/utils";
 
 import { fetchStudentPreferences, studentPreferencesPath } from "../api";
 import { PreferenceList } from "./PreferenceList";
@@ -9,6 +10,8 @@ import { PreferenceList } from "./PreferenceList";
 interface StudentPreferencesViewProps {
   /** Database id of the advising student */
   studentId: string;
+  /** True when rendered as the full Preferences tab rather than inside a drawer. */
+  fullPage?: boolean;
 }
 
 /**
@@ -17,10 +20,16 @@ interface StudentPreferencesViewProps {
  */
 export function StudentPreferencesView({
   studentId,
+  fullPage = false,
 }: StudentPreferencesViewProps) {
   const { state, reload } = useApiResource(
     fetchStudentPreferences,
     studentPreferencesPath(studentId),
+  );
+  const emptySize = fullPage ? "page" : "section";
+  const emptyClass = cn(
+    "m-0",
+    fullPage && "rounded-2xl border border-border bg-card",
   );
 
   return (
@@ -33,9 +42,10 @@ export function StudentPreferencesView({
         if (!term) {
           return (
             <ListEmptyState
+              size={emptySize}
               icon={CalendarOff}
               message="No term is in progress, so there are no preferences to show."
-              className="m-0"
+              className={emptyClass}
             />
           );
         }
@@ -47,9 +57,10 @@ export function StudentPreferencesView({
           />
         ) : (
           <ListEmptyState
+            size={emptySize}
             icon={SlidersHorizontal}
             message={`${student.fullName} hasn't submitted preferences for this term. They can still receive a schedule.`}
-            className="m-0"
+            className={emptyClass}
           />
         );
       }}

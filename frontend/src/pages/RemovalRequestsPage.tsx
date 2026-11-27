@@ -137,7 +137,7 @@ export function RemovalRequestsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Removal Requests"
         description="Advisor requests to remove a mandatory course this term."
@@ -202,6 +202,7 @@ export function RemovalRequestsPage() {
           <ListPanel
             title="Removal requests"
             isTitleVisible={false}
+            className={requests.length === 0 ? "flex-1" : undefined}
             description={`${meta.total} ${meta.total === 1 ? "request" : "requests"}`}
             footer={
               meta.total > 0 ? (
@@ -218,6 +219,7 @@ export function RemovalRequestsPage() {
           >
             {requests.length === 0 ? (
               <ListEmptyState
+                size="page"
                 icon={Inbox}
                 message="No removal requests match."
               />

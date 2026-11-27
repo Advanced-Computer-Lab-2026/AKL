@@ -135,7 +135,7 @@ export function NotificationsPage() {
   const hasUnread = items.some((item) => !item.isRead);
 
   return (
-    <div className="flex min-h-0 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="mb-2">
@@ -190,6 +190,9 @@ export function NotificationsPage() {
             <ListPanel
               title="Notifications"
               isTitleVisible={false}
+              className={
+                items.length === 0 && !isCorrectingPage ? "flex-1" : undefined
+              }
               description={`${meta.total} ${
                 meta.total === 1 ? "notification" : "notifications"
               }`}
@@ -209,6 +212,7 @@ export function NotificationsPage() {
             >
               {items.length === 0 && !isCorrectingPage ? (
                 <ListEmptyState
+                  size="page"
                   icon={BellOff}
                   message="You don't have any notifications yet."
                 />

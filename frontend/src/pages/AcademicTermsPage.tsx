@@ -60,7 +60,7 @@ export function AcademicTermsPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       <PageHeader
         title="Academic Terms"
         description="Each term's dates and the deadlines that block advising and schedule swaps."
@@ -96,6 +96,7 @@ export function AcademicTermsPage() {
           <ListPanel
             title="All terms"
             isTitleVisible={false}
+            className={filteredTerms.length === 0 ? "flex-1" : undefined}
             description={
               isFiltering
                 ? `${filteredTerms.length} of ${terms.length} terms match`
@@ -119,6 +120,7 @@ export function AcademicTermsPage() {
               />
             ) : (
               <ListEmptyState
+                size="page"
                 icon={CalendarDays}
                 message={
                   isFiltering

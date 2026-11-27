@@ -1,4 +1,5 @@
-import { Alert } from "@/components/Alert";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
 import {
   AcademicHistoryView,
@@ -22,18 +23,21 @@ interface MyRecordsPageProps {
 export function MyRecordsPage({ page }: MyRecordsPageProps) {
   const { user } = useAuth();
 
-  if (user?.studentProfile?.studentType !== "ADVISING") {
-    return (
-      <Alert variant="info">
-        Academic history and transcripts are available to advising students.
-      </Alert>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader title={TITLES[page]} />
-      {page === "academic-history" ? (
+      {user?.studentProfile?.studentType !== "ADVISING" ? (
+        <ListPanel
+          title={TITLES[page]}
+          isTitleVisible={false}
+          className="flex-1"
+        >
+          <ListEmptyState
+            size="page"
+            message="Academic history and transcripts are available to advising students."
+          />
+        </ListPanel>
+      ) : page === "academic-history" ? (
         <AcademicHistoryView target={{ kind: "self" }} />
       ) : (
         <TranscriptView target={{ kind: "self" }} />

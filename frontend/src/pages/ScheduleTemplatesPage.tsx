@@ -71,7 +71,7 @@ export function ScheduleTemplatesPage() {
       : [];
 
   return (
-    <div className="flex min-h-0 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
       <PageHeader
         title="Template Schedules"
         description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."
@@ -90,7 +90,7 @@ export function ScheduleTemplatesPage() {
         {({ items, meta }) => {
           const filteredItems = filterTemplates(items, searchTerm, filters);
           return (
-            <div className="flex flex-col gap-4">
+            <div className="flex min-h-0 flex-1 flex-col gap-4">
               <SearchFilterBar
                 searchValue={searchTerm}
                 onSearch={setSearchTerm}
@@ -114,7 +114,7 @@ export function ScheduleTemplatesPage() {
                 }}
               />
 
-              {meta.total > 0 ? (
+              {meta.total > 0 && filteredItems.length > 0 ? (
                 <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
                   <div className="flex min-h-0 flex-col gap-3">
                     <TemplateTable
@@ -151,9 +151,14 @@ export function ScheduleTemplatesPage() {
                 </div>
               ) : (
                 <ListEmptyState
+                  size="page"
                   icon={CalendarDays}
-                  message="No templates yet for the current term. Create a group schedule first, then add its templates."
-                  className="m-0"
+                  message={
+                    meta.total > 0
+                      ? "No templates match your search or filters."
+                      : "No templates yet for the current term. Create a group schedule first, then add its templates."
+                  }
+                  className="m-0 rounded-2xl border border-border bg-card"
                 />
               )}
             </div>

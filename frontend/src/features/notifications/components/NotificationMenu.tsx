@@ -254,10 +254,11 @@ export function NotificationMenu({
                 </div>
               ) : topFourUnread.length === 0 ? (
                 <ListEmptyState
+                  size="compact"
                   icon={BellOff}
                   title="You’re all caught up!"
                   message="No unread notifications at the moment."
-                  className="m-0 py-5"
+                  className="m-0 py-4"
                 />
               ) : (
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">

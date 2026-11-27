@@ -82,9 +82,10 @@ export function StaffNotificationsCard({
 
         {state.status === "ready" && items.length === 0 && (
           <ListEmptyState
+            size="compact"
             icon={BellOff}
             message="No notifications yet."
-            className="m-0 flex-1 justify-center py-4"
+            className="m-0 flex-1 py-2"
           />
         )}
 
@@ -202,9 +203,10 @@ export function StaffNotificationsCard({
 
         {state.status === "ready" && items.length === 0 && (
           <ListEmptyState
+            size="compact"
             icon={BellOff}
             message="No notifications yet."
-            className="m-0 bg-background/40 py-6"
+            className="m-0 rounded-xl bg-background/40 py-4"
           />
         )}
 

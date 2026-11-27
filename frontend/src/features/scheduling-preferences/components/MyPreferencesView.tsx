@@ -59,9 +59,10 @@ export function MyPreferencesView() {
         if (!term) {
           return (
             <ListEmptyState
+              size="page"
               icon={CalendarOff}
               message="No term is in progress, so there are no preferences to submit yet."
-              className="m-0"
+              className="m-0 rounded-2xl border border-border bg-card"
             />
           );
         }

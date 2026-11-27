@@ -60,7 +60,7 @@ export function StudentExtraHoursView({
     all.state.status === "ready" && all.state.data.meta.total > 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {/* Nothing to search or filter until the student has a request. */}
       {hasRequests ? (
         // The action sits after the filter, the same height as it.
