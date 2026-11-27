@@ -2,17 +2,24 @@ import type * as React from "react";
 
 import { SectionCard } from "@/components/SectionCard";
 import { initials } from "@/lib/initials";
+import { cn } from "@/lib/utils";
 
 interface IdentityCardProps {
   name: string;
   subtitle: string;
   /** Chips under the subtitle. */
   children?: React.ReactNode;
+  className?: string;
 }
 
-export function IdentityCard({ name, subtitle, children }: IdentityCardProps) {
+export function IdentityCard({
+  name,
+  subtitle,
+  children,
+  className,
+}: IdentityCardProps) {
   return (
-    <SectionCard>
+    <SectionCard className={cn("justify-center md:col-span-2", className)}>
       <div className="flex flex-wrap items-center gap-5">
         <span
           aria-hidden="true"

@@ -14,7 +14,7 @@ interface ProfileCardProps {
 export function ProfileCard({ title, rows }: ProfileCardProps) {
   return (
     <SectionCard title={title}>
-      <dl className="flex flex-col gap-4">
+      <dl className="flex flex-1 flex-col justify-evenly gap-4">
         {rows.map((row) => (
           <div key={row.label} className="flex flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">{row.label}</dt>
