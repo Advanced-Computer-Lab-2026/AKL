@@ -65,7 +65,7 @@ const expireOpen = async (session) => {
       { "current.tutorialNumber": { $exists: false } },
       { "desiredTutorialAssignments.0": { $exists: false } },
     ] },
-    { $set: { status: "DELETED", invalidationReason: "This group-swap or tutorial-only request did not specify an exact group and tutorial. Create a new request." } },
+    { $set: { status: "WITHDRAWN", invalidationReason: "This group-swap or tutorial-only request did not specify an exact group and tutorial. Create a new request." } },
     { session },
   );
   const terms = await M.AcademicTerm.find({
@@ -416,6 +416,59 @@ const compare = async (actor, id) => {
       theirs: await view(theirs, session), comparisonVersion: comparisonVersion(r, own, theirs) };
   });
 };
+/**
+ * The checks made immediately before a swap completes (Req 39), one by one and without
+ * writing anything, so the student can see each pass before confirming. `complete` still
+ * revalidates all of it atomically, so this is a preview, never the authority.
+ */
+const verify = async (actor, id) => {
+  normal(actor);
+  return transaction(async (session) => {
+    const term = await currentTerm(session);
+    const r = await M.ScheduleSwapRequest.findById(id).session(session);
+    const own = await ownSchedule(actor, term, session);
+    const check = async (key, label, run, message) => {
+      try {
+        return { key, label, passed: (await run()) === true, message };
+      } catch (err) {
+        if (err instanceof AppError) return { key, label, passed: false, message: err.message };
+        throw err;
+      }
+    };
+    if (own) {
+      own.tutorialNumber = await tutorialNumberOf(own, session);
+      own.tutorialGroupNumber = await resolveTutorialGroupNumber(own, session);
+    }
+    let a = null;
+    let b = null;
+    const theirs = r
+      ? await M.Schedule.findOne({ _id: r.schedule, student: r.student, term: term._id }).session(session)
+      : null;
+    const checks = [
+      await check("deadline", "The swap deadline has not passed", async () => new Date() < term.swapDeadline,
+        "The swap deadline has passed."),
+      await check("status", "The request is still open", async () => r?.status === "OPEN",
+        "This request is no longer open."),
+      await check("membership", "Your group and tutorial are among the requester's desired options", async () =>
+        Boolean(r) && !sameId(r.student, actor._id) &&
+        Boolean(r.desiredTutorialAssignments?.some((target) =>
+          target.groupNumber === tutorialGroupNumberOf(own) && target.tutorialNumber === own?.tutorialNumber)),
+        "Your group and tutorial are not among this request's desired options."),
+      await check("term", "Both schedules are in the current term", async () =>
+        Boolean(r) && sameId(r.term, term._id) && Boolean(own) && sameId(own.term, term._id),
+        "This request or your schedule belongs to another term."),
+      await check("processed", "Both students' schedules are processed", async () => {
+        a = await processed(own, session);
+        b = await processed(theirs, session);
+        return true;
+      }, "Both students must have processed schedules."),
+      await check("subjects", "Both students have exactly the same registered subjects", async () =>
+        Boolean(a && b && r) && codeSet(a.codes) === codeSet(b.codes) && codeSet(a.codes) === codeSet(r.courseCodes),
+        "The two students no longer have exactly the same registered subjects."),
+    ];
+    return { passed: checks.every((item) => item.passed), checks };
+  });
+};
 const ignore = async (actor, id) => {
   normal(actor);
   return transaction(async (session) => {
@@ -472,8 +525,7 @@ const withdraw = async (actor, id) => {
     if (!r) fail("Swap request not found.", "NOT_FOUND", 404);
     if (r.status !== "OPEN")
       fail("Only open requests can be withdrawn.", "SWAP_NOT_OPEN");
-    r.status = "DELETED";
-    r.invalidationReason = "You deleted this request.";
+    r.status = "WITHDRAWN";
     await r.save({ session });
     const schedule = await M.Schedule.findById(r.schedule).session(session);
     if (schedule?.workflowStatus === E.NormalWorkflowStatus.SWAP_REQUEST_OPEN) {
@@ -509,4 +561,4 @@ const history = async (actor) => {
     return result;
   });
 };
-module.exports = { context, create, listOpen, compare, ignore, complete, withdraw, history };
+module.exports = { context, create, listOpen, compare, verify, ignore, complete, withdraw, history };

@@ -255,6 +255,21 @@ test("ignore is private, persistent, and a genuinely new request becomes visible
   expect(await swaps.listOpen(f.users.bob)).toHaveLength(1);
 });
 
+test("verify lists each pre-completion check, passes for an eligible request, and writes nothing", async () => {
+  const r = await createSwap();
+  const before = await M.Schedule.find().sort({_id:1}).lean();
+  const result = await swaps.verify(f.users.bob, r.id);
+  expect(result.passed).toBe(true);
+  expect(result.checks.map((c) => c.key)).toEqual(["deadline", "status", "membership", "term", "processed", "subjects"]);
+  expect(result.checks.every((c) => c.passed)).toBe(true);
+  expect(await M.Schedule.find().sort({_id:1}).lean()).toEqual(before);
+  // A withdrawn request no longer passes, and says which check failed.
+  await swaps.withdraw(f.users.alice, r.id);
+  const after = await swaps.verify(f.users.bob, r.id);
+  expect(after.passed).toBe(false);
+  expect(after.checks.find((c) => c.key === "status")).toMatchObject({ passed: false });
+});
+
 test("comparison is anonymous, includes both complete schedules, and makes no writes", async () => {
   const r = await createSwap();
   const before = await M.Schedule.find().sort({_id:1}).lean();
@@ -297,9 +312,9 @@ test("completion invalidates the acceptor's other request, preserves history and
   const stale=await swaps.compare(f.users.alice,own.id);
   await confirm(f.users.bob,other.id);
   const deleted=await M.ScheduleSwapRequest.findById(own.id);
-  expect(deleted.status).toBe('DELETED');expect(deleted.invalidationReason).toContain('another tutorial swap');
+  expect(deleted.status).toBe('WITHDRAWN');expect(deleted.invalidationReason).toContain('another tutorial swap');
   expect((await M.ScheduleSwapRequest.findById(other.id)).status).toBe('COMPLETED');
-  expect((await swaps.history(f.users.bob)).map(r=>r.status).sort()).toEqual(['COMPLETED','DELETED']);
+  expect((await swaps.history(f.users.bob)).map(r=>r.status).sort()).toEqual(['COMPLETED','WITHDRAWN']);
   await expect(swaps.complete(f.users.alice,own.id,stale.comparisonVersion)).rejects.toMatchObject({code:'SWAP_INELIGIBLE'});
 });
 
@@ -349,7 +364,7 @@ test("coordinator reassignment atomically invalidates requests and updates tutor
   const own=await createSwap();
   const preview=await swaps.compare(f.users.bob,own.id);
   await require('../src/services/schedule.service').assignStudentToTemplate(f.users.coordinator,String(f.users.alice._id),String(f.templates[3]._id));
-  expect((await M.ScheduleSwapRequest.findById(own.id)).status).toBe('DELETED');
+  expect((await M.ScheduleSwapRequest.findById(own.id)).status).toBe('WITHDRAWN');
   expect((await swaps.history(f.users.alice))[0].invalidationReason).toContain('coordinator');
   expect((await swaps.context(f.users.alice)).current.tutorialNumber).toBe(3);
   expect(await swaps.listOpen(f.users.bob)).toEqual([]);
@@ -361,7 +376,7 @@ test("coordinator can restore the original template after a tutorial-only swap",
   const own=await swaps.create(f.users.alice, [{groupNumber:1,tutorialNumber:1}]);
   await require('../src/services/schedule.service').assignStudentToTemplate(f.users.coordinator,String(f.users.alice._id),String(f.templates[1]._id));
   expect((await swaps.context(f.users.alice)).current.tutorialNumber).toBe(1);
-  expect((await M.ScheduleSwapRequest.findById(own.id)).status).toBe('DELETED');
+  expect((await M.ScheduleSwapRequest.findById(own.id)).status).toBe('WITHDRAWN');
 });
 
 test("stale comparison versions and direct confirmation without comparison are rejected", async () => {
@@ -435,7 +450,7 @@ test("legacy group requests become Deleted Request history instead of confirmabl
     desiredGroups:[2],courseCodes:[f.course.code],status:'OPEN',expiresAt:f.term.swapDeadline,createdAt:new Date()});
   expect(await swaps.listOpen(f.users.bob)).toEqual([]);
   const history=await swaps.history(f.users.alice);
-  expect(history[0].status).toBe('DELETED');expect(history[0].invalidationReason).toContain('group-swap');
+  expect(history[0].status).toBe('WITHDRAWN');expect(history[0].invalidationReason).toContain('group-swap');
   expect(await M.ScheduleSwapRequest.countDocuments({_id:legacyId})).toBe(1);
   await swaps.create(f.users.alice, [{groupNumber:2,tutorialNumber:2}]);
 });
@@ -514,7 +529,7 @@ test("ambiguous older number-only requests cannot be listed, compared or confirm
   await expect(swaps.complete(f.users.bob,r.id,'a'.repeat(64))).rejects.toMatchObject({code:'SWAP_INELIGIBLE'});
   expect(await swaps.listOpen(f.users.bob)).toEqual([]);
   const history=await swaps.history(f.users.alice);
-  expect(history[0].status).toBe('DELETED');
+  expect(history[0].status).toBe('WITHDRAWN');
   expect(history[0].invalidationReason).toContain('exact group and tutorial');
   expect(await M.ScheduleSwapRequest.countDocuments({_id:r.id})).toBe(1);
 });

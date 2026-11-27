@@ -36,7 +36,7 @@ export function WithdrawScheduleRequestButton({
       setIsOpen(false);
       toast.success(
         kind === "swap"
-          ? "Swap request deleted."
+          ? "Swap request withdrawn."
           : "Slot-change request withdrawn.",
       );
       onWithdrawn();
@@ -64,7 +64,7 @@ export function WithdrawScheduleRequestButton({
         disabled={disabled || isSaving}
         onClick={() => setIsOpen(true)}
       >
-        {kind === "swap" ? "Delete request" : "Withdraw request"}
+        Withdraw request
       </Button>
       <ConfirmDialog
         open={isOpen}
@@ -73,7 +73,7 @@ export function WithdrawScheduleRequestButton({
         }}
         title={
           kind === "swap"
-            ? "Delete this swap request?"
+            ? "Withdraw this swap request?"
             : "Withdraw this slot-change request?"
         }
         description={
@@ -81,7 +81,7 @@ export function WithdrawScheduleRequestButton({
             ? "Your current schedule will stay the same. Other students will no longer be able to complete this request."
             : "Your assigned slot will stay the same. Your advisor or coordinator will no longer need to respond to this request."
         }
-        confirmLabel={kind === "swap" ? "Delete request" : "Withdraw request"}
+        confirmLabel="Withdraw request"
         cancelLabel="Keep request"
         isBusy={isSaving}
         onConfirm={() => void withdraw()}

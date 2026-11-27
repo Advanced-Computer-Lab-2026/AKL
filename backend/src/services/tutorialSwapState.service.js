@@ -47,7 +47,7 @@ const invalidateOpenRequests = (students, term, reason, session, except) =>
       $or: [{ student: { $in: students } }, { completedBy: { $in: students } }],
       ...(except ? { _id: { $ne: except } } : {}),
     },
-    { $set: { status: "DELETED", invalidationReason: reason } },
+    { $set: { status: "WITHDRAWN", invalidationReason: reason } },
     { session },
   );
 

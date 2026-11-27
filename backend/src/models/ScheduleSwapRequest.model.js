@@ -24,7 +24,7 @@ const schema = new mongoose.Schema(
     courseCodes: { type: [String], required: true },
     status: {
       type: String,
-      enum: ["OPEN", "COMPLETED", "WITHDRAWN", "EXPIRED", "DELETED"],
+      enum: ["OPEN", "COMPLETED", "WITHDRAWN", "EXPIRED"],
       default: "OPEN",
     },
     expiresAt: { type: Date, required: true },

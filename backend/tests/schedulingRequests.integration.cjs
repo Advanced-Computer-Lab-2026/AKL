@@ -634,7 +634,7 @@ describe("REQ 35-38 tutorial swaps", () => {
       { $set: { swapDeadline: new Date(Date.now() - 1) } },
     );
     let h = await swaps.history(f.users.alice);
-    expect(h.map((r) => r.status).sort()).toEqual(["DELETED", "EXPIRED"]);
+    expect(h.map((r) => r.status).sort()).toEqual(["EXPIRED", "WITHDRAWN"]);
     await M.AcademicTerm.updateOne(
       { _id: f.term._id },
       { $set: { swapDeadline: new Date(Date.now() + 86400000) } },
@@ -657,9 +657,9 @@ describe("REQ 39 withdraw my own open swap request", () => {
     const seats = await M.SlotGroup.find().sort({ _id: 1 }).lean();
     const response = await post(f.users.alice, `${url}/${r.id}/withdraw`, {});
     expect(response.status).toBe(200);
-    expect(response.body.data.status).toBe("DELETED");
+    expect(response.body.data.status).toBe("WITHDRAWN");
     expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(
-      "DELETED",
+      "WITHDRAWN",
     );
     const after = await M.Schedule.findById(before._id).lean();
     expect(after.workflowStatus).toBe("SWAP_WITHDRAWN");
@@ -672,7 +672,7 @@ describe("REQ 39 withdraw my own open swap request", () => {
     ).toEqual(seats.map((s) => s.assignedCount));
   });
 
-  for (const status of ["COMPLETED", "DELETED", "EXPIRED"]) {
+  for (const status of ["COMPLETED", "WITHDRAWN", "EXPIRED"]) {
     test(`rejects withdrawal of a ${status} swap`, async () => {
       const r = await createSwap();
       await M.ScheduleSwapRequest.updateOne(
@@ -737,7 +737,7 @@ describe("REQ 39 withdraw my own open swap request", () => {
     );
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     expect((await M.ScheduleSwapRequest.findById(r.id)).status).toBe(
-      "DELETED",
+      "WITHDRAWN",
     );
   });
 });
@@ -1312,7 +1312,7 @@ test("37 completing a request invalidates the completer's stale open request", a
     other = await createSwap();
   await confirmSwap(f.users.bob, other.id);
   expect((await M.ScheduleSwapRequest.findById(own.id)).status).toBe(
-    "DELETED",
+    "WITHDRAWN",
   );
   expect((await M.Schedule.findById(f.schedules.bob._id)).workflowStatus).toBe(
     "SWAP_COMPLETED",

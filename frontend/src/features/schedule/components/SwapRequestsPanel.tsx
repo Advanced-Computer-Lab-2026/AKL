@@ -23,8 +23,15 @@ import type {
   TutorialTarget,
 } from "../swapRequestTypes";
 import { SwapRequestForm } from "./SwapRequestForm";
-import { formatSwapTargets, tutorialTargetKey } from "../swapRequestTypes";
-import { SwapComparisonDialog, SwapSchedule } from "./SwapComparisonDialog";
+import {
+  formatSwapGroup,
+  groupSwapTargets,
+  tutorialTargetKey,
+} from "../swapRequestTypes";
+import {
+  SwapComparisonDialog,
+  SwapHistoryDialog,
+} from "./SwapComparisonDialog";
 import { formatDate } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +54,7 @@ async function load(token: string) {
   return { history, open, context };
 }
 const label = (status: string) =>
-  status === "DELETED"
-    ? "Deleted Request"
-    : status.charAt(0) + status.slice(1).toLowerCase();
+  status.charAt(0) + status.slice(1).toLowerCase();
 type View = "available" | "request" | "history";
 
 export function SwapRequestsPanel({
@@ -65,6 +70,7 @@ export function SwapRequestsPanel({
   const [selected, setSelected] = useState<TutorialTarget[]>([]);
   const [chosenView, setChosenView] = useState<View | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<TutorialSwapRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const inFlight = useRef(false);
@@ -272,7 +278,7 @@ export function SwapRequestsPanel({
           )}
           {open.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[32rem] border-collapse text-left text-base">
+              <table className="w-full min-w-[44rem] border-collapse text-left text-base">
                 <caption className="sr-only">
                   Available tutorial swap requests
                 </caption>
@@ -282,6 +288,7 @@ export function SwapRequestsPanel({
                       "Request",
                       "Group number",
                       "Tutorial number",
+                      "Desired group options",
                       "Action",
                     ].map((heading) => (
                       <th
@@ -310,12 +317,35 @@ export function SwapRequestsPanel({
                         {request.current.tutorialNumber}
                       </td>
                       <td className="px-5 py-4">
+                        <div className="flex flex-wrap gap-1.5">
+                          {(request.desiredTutorialAssignments ?? []).map(
+                            (target) => {
+                              // The option that is the viewer's own group and tutorial is what makes the swap possible.
+                              const isMine =
+                                target.groupNumber === c?.current.groupNumber &&
+                                target.tutorialNumber ===
+                                  c?.current.tutorialNumber;
+                              return (
+                                <StatusPill
+                                  key={tutorialTargetKey(target)}
+                                  tone={isMine ? "on" : "default"}
+                                  className="tabular-nums"
+                                >
+                                  Group {target.groupNumber} / Tutorial{" "}
+                                  {target.tutorialNumber}
+                                  {isMine && " (yours)"}
+                                </StatusPill>
+                              );
+                            },
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
                         <Button
-                          variant="secondary"
                           disabled={busy}
                           onClick={() => setReviewing(request.id)}
                         >
-                          Compare &amp; Custom
+                          Compare
                         </Button>
                       </td>
                     </tr>
@@ -335,7 +365,7 @@ export function SwapRequestsPanel({
             <ListEmptyState
               size="compact"
               icon={History}
-              message="No past requests yet. Completed and deleted requests will be kept here."
+              message="No past requests yet. Completed and withdrawn requests will be kept here."
               className="m-0 my-auto"
             />
           )}
@@ -345,15 +375,33 @@ export function SwapRequestsPanel({
                 key={request.id}
                 className="rounded-xl border border-border p-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="font-semibold">
-                    Tutorial{" "}
-                    {request.current.tutorialNumber ??
-                      request.current.tutorial ??
-                      "—"}{" "}
-                    · Requested:{" "}
-                    {formatSwapTargets(request) || "Previous group request"}
-                  </h3>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-2">
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Offered</span>
+                      <StatusPill className="tabular-nums">
+                        Group {request.current.groupNumber ?? "—"} / Tutorial{" "}
+                        {request.current.tutorialNumber ??
+                          request.current.tutorial ??
+                          "—"}
+                      </StatusPill>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Wanted</span>
+                      {groupSwapTargets(request).length > 0 ? (
+                        groupSwapTargets(request).map((group) => (
+                          <StatusPill
+                            key={group.groupNumber}
+                            className="tabular-nums"
+                          >
+                            {formatSwapGroup(group)}
+                          </StatusPill>
+                        ))
+                      ) : (
+                        <span>Previous group request</span>
+                      )}
+                    </div>
+                  </div>
                   <StatusPill
                     tone={request.status === "COMPLETED" ? "on" : "muted"}
                   >
@@ -365,27 +413,22 @@ export function SwapRequestsPanel({
                     {request.invalidationReason}
                   </p>
                 )}
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-semibold">
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setViewing(request)}
+                  >
                     View saved schedules
-                  </summary>
-                  <div className="mt-4 space-y-5">
-                    <SwapSchedule
-                      title="Requested schedule"
-                      schedule={request.current}
-                    />
-                    {request.counterpart && (
-                      <SwapSchedule
-                        title="Exchanged tutorial"
-                        schedule={request.counterpart}
-                      />
-                    )}
-                  </div>
-                </details>
+                  </Button>
+                </div>
               </article>
             ))}
           </div>
         </SectionCard>
+      )}
+      {viewing && (
+        <SwapHistoryDialog request={viewing} onClose={() => setViewing(null)} />
       )}
       {reviewing && (
         <SwapComparisonDialog

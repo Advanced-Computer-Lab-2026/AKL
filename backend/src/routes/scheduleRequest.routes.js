@@ -59,6 +59,11 @@ router.get(
   send((req) => swaps.compare(req.user, req.params.requestId)),
 );
 router.post(
+  "/schedules/me/swap-requests/:requestId/verify",
+  student, validate(V.id, "params"),
+  send((req) => swaps.verify(req.user, req.params.requestId)),
+);
+router.post(
   "/schedules/me/swap-requests/:requestId/ignore",
   student, validate(V.id, "params"),
   send((req) => swaps.ignore(req.user, req.params.requestId)),

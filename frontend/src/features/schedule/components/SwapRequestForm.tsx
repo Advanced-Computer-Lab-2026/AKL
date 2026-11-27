@@ -1,5 +1,6 @@
-import { Users } from "lucide-react";
+import { Minus, Plus, Users } from "lucide-react";
 import { useState } from "react";
+import { Checkbox } from "@/components/Checkbox";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
@@ -37,8 +38,18 @@ export function SwapRequestForm({
     return (
       <SectionCard
         title="Your request is open"
-        className="flex flex-1 flex-col"
-        aside={<StatusPill tone="active">Waiting for a match</StatusPill>}
+        className="gap-0"
+        aside={
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusPill tone="active">Waiting for a match</StatusPill>
+            <WithdrawScheduleRequestButton
+              kind="swap"
+              requestId={active.id}
+              disabled={busy}
+              onWithdrawn={onWithdrawn}
+            />
+          </div>
+        }
       >
         <p>
           You want to move from{" "}
@@ -48,29 +59,19 @@ export function SwapRequestForm({
           </strong>{" "}
           to <strong>{formatSwapTargets(active)}</strong>.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Another eligible student can accept your request. Your timetable stays
-          the same until the swap is completed.
+          the same until the swap is completed. Withdraw it if you want to
+          choose different tutorials.
         </p>
-        <details className="my-5">
+        <details className="mt-3">
           <summary className="cursor-pointer text-sm font-semibold">
             View the schedule in this request
           </summary>
-          <div className="mt-4">
+          <div className="mt-3">
             <WeekGrid schedule={active.current} />
           </div>
         </details>
-        <div className="flex flex-wrap items-center gap-3">
-          <WithdrawScheduleRequestButton
-            kind="swap"
-            requestId={active.id}
-            disabled={busy}
-            onWithdrawn={onWithdrawn}
-          />
-          <span className="text-sm text-muted-foreground">
-            Delete it if you want to choose different tutorials.
-          </span>
-        </div>
       </SectionCard>
     );
   if (!context)
@@ -148,7 +149,11 @@ export function SwapRequestForm({
                         }
                       >
                         <span>Group {group.groupNumber}</span>
-                        <span aria-hidden="true">{expanded ? "?" : "+"}</span>
+                        {expanded ? (
+                          <Minus aria-hidden="true" className="size-4" />
+                        ) : (
+                          <Plus aria-hidden="true" className="size-4" />
+                        )}
                       </Button>
                       {expanded && (
                         <div
@@ -163,8 +168,7 @@ export function SwapRequestForm({
                               })}
                               className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 ${selected.some((target) => target.groupNumber === group.groupNumber && target.tutorialNumber === number) ? "border-primary bg-muted" : "border-border"}`}
                             >
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 checked={selected.some(
                                   (target) =>
                                     target.groupNumber === group.groupNumber &&
@@ -198,11 +202,11 @@ export function SwapRequestForm({
               />
             )}
           </fieldset>
-          <p className="text-sm text-muted-foreground">
-            {selected.length
-              ? `Your request offers Group ${context.current.groupNumber} / Tutorial ${context.current.tutorialNumber} for ${selected.map((target) => `Group ${target.groupNumber} / Tutorial ${target.tutorialNumber}`).join(" or ")}.`
-              : "You can choose more than one tutorial."}
-          </p>
+          {!selected.length && (
+            <p className="text-sm text-muted-foreground">
+              You can choose more than one tutorial.
+            </p>
+          )}
           <Button
             className="self-start"
             type="submit"
