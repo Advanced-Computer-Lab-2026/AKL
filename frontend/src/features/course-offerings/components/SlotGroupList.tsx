@@ -1,8 +1,7 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { CalendarOff, Pencil, Trash2 } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
-import { Pagination } from "@/components/Pagination";
-import { useClientPagination } from "@/hooks/useClientPagination";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { Button } from "@/components/ui/button";
 
 import { DAY_LABEL, SLOT_TYPE_LABEL } from "../labels";
@@ -12,12 +11,13 @@ import { formatClockRange } from "@/lib/dateTime";
 interface SlotGroupListProps {
   slots: readonly SlotGroup[];
   onEdit?: (slot: SlotGroup) => void;
-  onDelete: (slotId: string) => void;
+  /** Without edit and delete, the list is read-only and has no Actions column. */
+  onDelete?: (slotId: string) => void;
 }
 
 export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
-  const { pageItems, meta, setPage, setPageSize } = useClientPagination(slots);
-  const columns: DataTableColumn<SlotGroup>[] = [
+  const isEditable = Boolean(onEdit || onDelete);
+  const allColumns: DataTableColumn<SlotGroup>[] = [
     {
       key: "type",
       header: "Type",
@@ -101,7 +101,7 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
                   ? `Cannot delete: ${s.assignedCount} student(s) currently assigned (Req 26)`
                   : "Delete slot"
               }
-              onClick={() => onDelete(id)}
+              onClick={() => onDelete?.(id)}
             >
               <Trash2 />
               <span className="sr-only">Delete slot</span>
@@ -111,21 +111,27 @@ export function SlotGroupList({ slots, onEdit, onDelete }: SlotGroupListProps) {
       },
     },
   ];
+  const columns = allColumns.filter(
+    (column) => isEditable || column.key !== "actions",
+  );
 
+  if (slots.length === 0) {
+    return (
+      <ListEmptyState
+        icon={CalendarOff}
+        message="No timetable slots yet. Add one to get started."
+      />
+    );
+  }
+
+  // The page already pages the slots and shows the pager in the panel's footer.
   return (
-    <div className="flex flex-col gap-3">
-      <DataTable
-        caption="Course Timetable Slots"
-        columns={columns}
-        rows={pageItems}
-        getRowKey={(s) => s.id || (s as unknown as Record<string, string>)._id}
-        tableFixed
-      />
-      <Pagination
-        meta={meta}
-        onPageChange={setPage}
-        onPageSizeChange={setPageSize}
-      />
-    </div>
+    <DataTable
+      caption="Course Timetable Slots"
+      columns={columns}
+      rows={slots}
+      getRowKey={(s) => s.id || (s as unknown as Record<string, string>)._id}
+      tableFixed
+    />
   );
 }

@@ -59,7 +59,6 @@ function ActionButton({
       className={isDisabled ? "cursor-not-allowed" : undefined}
     >
       <Button
-        variant="outline"
         size="lg"
         aria-disabled={isDisabled || isBusy}
         aria-label={
@@ -68,7 +67,7 @@ function ActionButton({
         onClick={() => {
           if (!isDisabled && !isBusy) onClick();
         }}
-        className="bg-card aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
       >
         {isBusy ? <Loader2 className="animate-spin" /> : <Icon />}
         {isBusy ? "Preparing…" : label}

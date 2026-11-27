@@ -1,9 +1,11 @@
 import * as React from "react";
 import { Alert } from "@/components/Alert";
+import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Dialog } from "@/components/Dialog";
+import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import { IconLoader } from "@/components/IconLoader";
-import { SectionCard } from "@/components/SectionCard";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { AdvisorAssignmentForm } from "@/features/advisor-management";
 import { useAuth } from "@/hooks/useAuth";
@@ -88,7 +90,12 @@ export function StudentAssignmentPage() {
     const term = search.trim().toLowerCase();
     return students
       .filter((student) => student.studentType !== "NORMAL")
-      .filter((student) => student.fullName.toLowerCase().includes(term));
+      .filter((student) => student.fullName.toLowerCase().includes(term))
+      .sort(
+        (a, b) =>
+          Number(isAssigned(a)) - Number(isAssigned(b)) ||
+          a.fullName.localeCompare(b.fullName),
+      );
   }, [students, search]);
 
   const {
@@ -160,6 +167,47 @@ export function StudentAssignmentPage() {
     currentAdvisor?.email ?? currentAdvisor?.fullName ?? undefined;
   const reason = selectedStudent?.advisingReason ?? detail?.advisingReason;
 
+  const columns: DataTableColumn<StudentRow>[] = [
+    {
+      key: "name",
+      header: "Full name",
+      isRowHeader: true,
+      cell: (student) => (
+        <span className="font-semibold">{student.fullName}</span>
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      cell: (student) => student.email,
+    },
+    {
+      key: "advisor",
+      header: "Advisor",
+      cell: (student) =>
+        isAssigned(student) ? (
+          <span className="font-semibold">Assigned</span>
+        ) : (
+          <span className="text-muted-foreground">Not assigned</span>
+        ),
+    },
+    {
+      key: "action",
+      header: "Action",
+      className: "text-right",
+      isCardAside: true,
+      cell: (student) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleSelectStudent(student.id)}
+        >
+          {isAssigned(student) ? "Reassign" : "Assign"}
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       {status === "loading" && <IconLoader label="Loading students" />}
@@ -171,77 +219,48 @@ export function StudentAssignmentPage() {
       )}
 
       {status === "ready" && (
-        <SectionCard title="Students">
-          <div className="mb-4">
-            <SearchFilterBar
-              searchValue={search}
-              onSearch={(value) => {
-                setSearch(value);
-                resetPage();
-              }}
-              searchLabel="Search by student name"
-              placeholder="Search by student name"
-            />
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-y border-border bg-muted text-xs font-semibold uppercase">
-                  <th className="px-3 py-2">Full Name</th>
-                  <th className="px-3 py-2">Email</th>
-                  <th className="px-3 py-2">Advisor</th>
-                  <th className="px-3 py-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleStudents.map((student) => (
-                  <tr
-                    key={student.id}
-                    className="border-b border-border last:border-b-0 hover:bg-muted/50"
-                  >
-                    <td className="px-3 py-2">{student.fullName}</td>
-                    <td className="px-3 py-2">{student.email}</td>
-                    <td className="px-3 py-2">
-                      {isAssigned(student) ? (
-                        <span className="font-semibold">Assigned</span>
-                      ) : (
-                        <span className="text-muted-foreground">
-                          Not assigned
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleSelectStudent(student.id)}
-                      >
-                        {isAssigned(student) ? "Reassign" : "Assign"}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {visibleList.length === 0 && (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-              {search.trim()
-                ? "No students match your search."
-                : "No students need an advisor."}
-            </p>
-          )}
-
-          {visibleList.length > 0 && (
-            <Pagination
-              meta={meta}
-              onPageChange={setPage}
-              onPageSizeChange={setPageSize}
-            />
-          )}
-        </SectionCard>
+        <>
+          <SearchFilterBar
+            searchValue={search}
+            onSearch={(value) => {
+              setSearch(value);
+              resetPage();
+            }}
+            searchLabel="Search by student name"
+            placeholder="Search by student name"
+          />
+          <ListPanel
+            title="Students"
+            isTitleVisible={false}
+            description={`${visibleList.length} ${visibleList.length === 1 ? "student" : "students"}`}
+            footer={
+              visibleList.length > 0 ? (
+                <Pagination
+                  meta={meta}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                />
+              ) : undefined
+            }
+          >
+            {visibleList.length > 0 ? (
+              <DataTable
+                caption="Students who need an advisor"
+                columns={columns}
+                rows={visibleStudents}
+                getRowKey={(student) => student.id}
+              />
+            ) : (
+              <ListEmptyState
+                message={
+                  search.trim()
+                    ? "No students match your search."
+                    : "No students need an advisor."
+                }
+              />
+            )}
+          </ListPanel>
+        </>
       )}
 
       {selectedStudent && (

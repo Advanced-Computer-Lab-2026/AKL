@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router";
 import { Alert } from "@/components/Alert";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
+import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { IconLoader } from "@/components/IconLoader";
@@ -48,6 +49,10 @@ export function StudentCoursesPage() {
 
   return (
     <div className="flex max-h-full min-h-0 flex-col gap-5">
+      <PageHeader
+        title="Courses"
+        description="The courses you're registered for this term."
+      />
       {state.status === "ready" && courses.length > 0 && (
         <SearchFilterBar
           searchValue={searchTerm}
@@ -59,6 +64,7 @@ export function StudentCoursesPage() {
 
       <ListPanel
         title="Registered Courses"
+        isTitleVisible={false}
         isBusy={state.status === "loading"}
         aside={
           state.status === "ready" && courses.length > 0 ? (

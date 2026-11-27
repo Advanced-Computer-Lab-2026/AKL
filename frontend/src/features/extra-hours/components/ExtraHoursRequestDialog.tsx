@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import * as React from "react";
 
 import { Dialog } from "@/components/Dialog";
@@ -56,23 +55,18 @@ export function ExtraHoursRequestDialog({
 
   return (
     <>
-      {/* Styled like the course names on Registered courses. */}
+      {/* Underlines on hover only, like the names in every other list. */}
       <button
         type="button"
         aria-haspopup="dialog"
         data-row-action
         onClick={() => setIsOpen(true)}
-        className="group/open -mx-1 inline rounded-md px-1 text-left underline decoration-border decoration-2 underline-offset-4 transition-colors outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
+        className="-mx-1 inline rounded-md px-1 text-left decoration-2 underline-offset-4 transition-colors outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60 motion-reduce:transition-none"
       >
         {children}
         <span className="sr-only">
           , open {student.fullName}&apos;s request
         </span>
-        <ChevronRight
-          aria-hidden="true"
-          // Inline, so it follows the last course when the codes wrap.
-          className="ms-1 inline size-4 align-[-0.2em] text-muted-foreground transition-transform group-hover/open:translate-x-0.5 group-hover/open:text-foreground motion-reduce:transition-none"
-        />
       </button>
       <Dialog
         medium

@@ -13,7 +13,8 @@ interface TodayCardProps {
 
 export function TodayCard({ schedule }: TodayCardProps) {
   const day = todayKey();
-  const sessions = day ? schedule.week[day] : [];
+  // The week has no Friday entry unless a class is held then.
+  const sessions = (day && schedule.week[day]) || [];
 
   return (
     <SectionCard title="Today">
