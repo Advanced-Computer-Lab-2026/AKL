@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import type { HistoryTarget } from "../api";
 import { useAcademicHistory } from "../hooks/useAcademicHistory";
 import type { AcademicHistory } from "../types";
+import { AcademicRecordSidebar } from "./AcademicRecordSidebar";
 import { AcademicSummaryCard } from "./AcademicSummaryCard";
 import { CompletedCoursesList } from "./CompletedCoursesList";
 import { CourseViewSwitcher } from "./CourseViewSwitcher";
@@ -80,6 +81,21 @@ export function AcademicHistoryView({ target }: AcademicHistoryViewProps) {
           <RotateCw />
           Try again
         </Button>
+      </div>
+    );
+  }
+
+  // Staff see the student's summary on the Details tab, so their view uses the
+  // same two-column layout as Details instead of repeating the summary card.
+  if (target.kind === "student") {
+    return (
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[999_1_36rem] flex-col gap-6">
+          <CoursesCard history={history} />
+        </div>
+        <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-6">
+          <AcademicRecordSidebar history={history} />
+        </div>
       </div>
     );
   }
