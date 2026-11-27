@@ -271,7 +271,7 @@ describe("GET /api/advising-students: filters", () => {
     const res = await list(nada, "?advisor=me");
 
     expect(names(res)).toEqual(["Tamer Wael", "Youssef Ali"]);
-    expect(res.body.meta.filters.advisor).toBe("me");
+    expect(res.body.meta.filters.advisor).toEqual(["me"]);
   });
 
   test("'me' is whoever is logged in", async () => {
@@ -380,11 +380,25 @@ describe("GET /api/advising-students: validation", () => {
     expect(res.body.error.details.fieldErrors[field]).toBeDefined();
   });
 
-  test("a repeated parameter is a 400, not a crash", async () => {
+  test("a repeated filter means any of its values", async () => {
     const res = await list(nada, "?major=CS&major=DMET");
+
+    expect(res.status).toBe(200);
+    expect(res.body.meta.filters.major).toEqual(["CS", "DMET"]);
+  });
+
+  test("a bad value among several is a 400", async () => {
+    const res = await list(nada, "?major=CS&major=LAW");
 
     expect(res.status).toBe(400);
     expect(res.body.error.details.fieldErrors.major).toBeDefined();
+  });
+
+  test("a repeated single-value parameter is a 400, not a crash", async () => {
+    const res = await list(nada, "?q=tamer&q=youssef");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.fieldErrors.q).toBeDefined();
   });
 
   test("pendingRequestType rejects unknown types", async () => {

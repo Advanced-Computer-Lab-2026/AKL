@@ -52,9 +52,6 @@ export function AdvisorDashboardView({ token }: { token: string }) {
 
   React.useEffect(() => {
     let isCancelled = false;
-    setLoadingStudents(true);
-    setLoadingSlotChanges(true);
-    setLoadingCandidates(true);
 
     fetchAdvisingStudents(token, {
       filters: { ...NO_FILTERS, advisor: ["me"] },

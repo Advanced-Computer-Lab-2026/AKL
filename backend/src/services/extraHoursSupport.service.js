@@ -63,18 +63,18 @@ const options = async (actor, studentId) => {
     },
     term,
     schedule,
-    allowance: withProject(R.allowance(student.studentProfile), schedule),
+    allowance: withProject(R.allowance(student.studentProfile), student, term),
     assessment,
     installments,
     offerings: offerings.filter((o) => o.course),
     slots,
   };
 };
-/** With a bachelor project the allowance is used up, so every course is extra hours (Req 60). */
-const withProject = (allowance, schedule) => ({
+/** In the bachelor project's term every course is extra hours, so the usable allowance is 0 (Req 60). */
+const withProject = (allowance, student, term) => ({
   ...allowance,
-  standard: R.allowanceWithProject(allowance.standard, schedule),
-  hasBachelorProject: R.hasBachelorProject(schedule),
+  standard: R.allowanceWithProject(allowance.standard, student, term),
+  hasBachelorProject: R.hasBachelorProject(student, term),
 });
 const assess = async (actor, studentId, body) => {
   if (actor.role !== E.Role.COORDINATOR)

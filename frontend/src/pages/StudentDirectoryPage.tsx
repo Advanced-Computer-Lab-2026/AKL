@@ -79,12 +79,15 @@ export function StudentDirectoryPage() {
   const total = filteredStudents.length;
 
   // Synchronize state when URL query parameters change (e.g. navigation from dashboard)
-  React.useEffect(() => {
+  const urlQuery = searchParams.toString();
+  const [syncedQuery, setSyncedQuery] = React.useState(urlQuery);
+  if (syncedQuery !== urlQuery) {
     const { q, parsedFilters } = parseParams();
+    setSyncedQuery(urlQuery);
     setSearchTerm(q);
     setFilters(parsedFilters);
     resetPage();
-  }, [parseParams, resetPage]);
+  }
 
   const syncParamsToUrl = (newFilters: DirectoryFilters, newSearch: string) => {
     const nextParams = new URLSearchParams();

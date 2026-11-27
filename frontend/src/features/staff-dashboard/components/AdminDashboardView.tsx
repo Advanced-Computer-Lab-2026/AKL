@@ -54,10 +54,6 @@ export function AdminDashboardView({ token }: { token: string }) {
 
   React.useEffect(() => {
     let isCancelled = false;
-    setLoadingTerms(true);
-    setLoadingOfferings(true);
-    setLoadingStudents(true);
-    setLoadingFinancials(true);
 
     fetchTerms(token)
       .catch((): AcademicTerm[] => [])

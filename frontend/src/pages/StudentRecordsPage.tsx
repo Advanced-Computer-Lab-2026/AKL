@@ -16,7 +16,6 @@ import type { Role } from "@/lib/auth-types";
 import {
   isStudentViewerRole,
   type StudentRecordPage,
-  type StudentViewerRole,
 } from "@/lib/routes";
 
 /**

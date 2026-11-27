@@ -319,20 +319,22 @@ After `npm run seed` and `npm run seed:records`: Yasmin Hosny (one failed course
 
 ## Bachelor project (Req 60)
 
-An Advisor or Coordinator adds the bachelor project to an eligible advising student's schedule and chooses whether it is taken in Winter or Spring (Req 59 decides who is eligible). The project is a marker on the schedule (`schedules.bachelorProject`, see `backend/docs/SchemaPlan.md`, section 7.2), not a course: it holds no slot or seat.
+An Advisor or Coordinator adds the bachelor project to an eligible advising student's schedule and chooses whether it is taken in Winter or Spring (Req 59 decides who is eligible). The choice names one term, the next one of that season counting the current term, and is stored on the student (`users.studentProfile.bachelorProject`, see `backend/docs/SchemaPlan.md`, section 7.2). It is not a course: it holds no slot or seat.
+
+**Only the chosen term is affected.** Choosing the current term applies the rules below to its schedule straight away. Choosing a later one only records it (the schedule header says "Bachelor project planned for Spring 2027"): this term keeps its normal allowance and courses, and the rules start when that term becomes the current one. Once its term is over the project shows as "Taken in ..." and affects nothing.
 
 ### Rules
 
-- **Who and when:** only an eligible student (Req 59), and only while the schedule is a draft (not started, draft or reopened) within the advising period. A student with no schedule yet gets a draft that holds just the project, and a schedule with only the project is valid: it can be marked ready and processed ("up to four courses" includes none). Choosing another season changes it; choosing the same one changes nothing. It can be removed again while the schedule is a draft. Every change is in the audit log.
-- **Extra hours:** the project uses the student's whole credit-hour allowance, so every other course is extra hours and follows the existing approval and payment flow. The schedule's usable hours are the settled extra hours (never more than 34), and an extra-hours request isn't limited to allowance + 3. Approval alone adds nothing; the hours become usable once the student pays or defers. Probation students can't receive extra hours at all.
+- **Who and when:** only an eligible student (Req 59). Giving this term the project, or taking it away, needs this term's schedule to be a draft (not started, draft or reopened), and adding it also needs the advising period to be open. Planning, changing or removing a later term's project is allowed whatever this term's schedule status. A student with no schedule who takes it this term gets a draft that holds just the project, and a schedule with only the project is valid: it can be marked ready and processed ("up to four courses" includes none). A project planned earlier has no draft when its term starts; choosing that term again in the card makes one. Every change is in the audit log.
+- **Extra hours:** in the project's term every course on that term's schedule is extra hours and follows the existing approval and payment flow; the usable allowance shows as 0. The schedule's usable hours are the settled extra hours (never more than 34), and an extra-hours request isn't limited to allowance + 3. Req 60 says the courses taken with the project are treated as extra hours; counting courses added before the project, and skipping Req 83's three-hour limit, are our readings of what it leaves unsaid. Approval alone adds nothing; the hours become usable once the student pays or defers. Probation students can't receive extra hours at all.
 - **Course mix:** at most two core courses and two humanities, so at most four courses with the project. Humanities are German courses (`DE ...`), Seminar, Introduction to Management and Project Management; any other course counts as core. A schedule that breaks this can be saved while drafting, but validation lists it and blocks marking it ready, and an extra-hours request that breaks it is refused.
 
 ### API (Advisor and Coordinator)
 
 | Endpoint | Description |
 |---|---|
-| `GET /api/students/:studentId/bachelor-project` | `{ project, eligibility, seasons, limits, workflowStatus, canEdit, editBlock }` |
-| `PUT /api/students/:studentId/bachelor-project` | Body `{ season: "WINTER" \| "SPRING" }`. Adds the project or changes its season. |
+| `GET /api/students/:studentId/bachelor-project` | `{ project: { season, academicYear, addedAt, timing: "THIS_TERM" \| "UPCOMING" \| "PAST" }, term, eligibility, options: [{ season, academicYear, isThisTerm, canChoose }], limits, workflowStatus, canRemove, editBlock }` |
+| `PUT /api/students/:studentId/bachelor-project` | Body `{ season: "WINTER" \| "SPRING" }`. Adds the project, or moves it, to the next term of that season. |
 | `DELETE /api/students/:studentId/bachelor-project` | Takes it off. |
 
 | Status | Code | When |
@@ -340,15 +342,17 @@ An Advisor or Coordinator adds the bachelor project to an eligible advising stud
 | 400 | `VALIDATION_ERROR` / `INVALID_STUDENT_ID` | The season isn't Winter or Spring, or a bad id |
 | 404 | `STUDENT_NOT_FOUND` / `NO_BACHELOR_PROJECT` | Not an advising student, or nothing to remove |
 | 409 | `NOT_ELIGIBLE` | The student isn't eligible; the message lists what is missing |
-| 409 | `INVALID_WORKFLOW_STATE` / `ADVISING_CLOSED` | The schedule isn't a draft (reopen it first), or the advising period is closed |
+| 409 | `INVALID_WORKFLOW_STATE` / `ADVISING_CLOSED` | The change affects this term and its schedule isn't a draft (reopen it first), or the advising period is closed |
 
-**Checked again, and recorded:** eligibility is re-checked whenever the schedule is validated, so a student who stops being eligible after the project was added gets a `BACHELOR_NOT_ELIGIBLE` issue that blocks marking ready and processing (drafts can still be saved; removing the project clears it). The project has no course to enroll in, so the student hears of it in the Ready for Student Review and Processed notifications ("with your bachelor project in Spring"), sees it on My Schedule once the schedule is released, and the processing audit entry records the season.
+**Checked again, and recorded:** eligibility is re-checked whenever a schedule in the project's term is validated, so a student who stops being eligible after the project was added gets a `BACHELOR_NOT_ELIGIBLE` issue that blocks marking ready and processing (drafts can still be saved; removing the project clears it). The project has no course to enroll in, so the student hears of it in the Ready for Student Review and Processed notifications ("with your bachelor project in Spring"), sees it on My Schedule once the schedule is released, and the processing audit entry records the season.
 
-The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject` and `calculatedStatus`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` while it is on the schedule, and validation adds a `BACHELOR_PROJECT` category.
+The schedule view (`GET /api/students/:studentId/schedule`) carries `bachelorProject` (`{ season, academicYear, addedAt, isThisTerm }`, or null) and `calculatedStatus`, the credit-hours payload shows `allowed: 0` with a `bachelorProject` in the project's term, and validation adds a `BACHELOR_PROJECT` category.
+
+Projects saved before this change were stored on a schedule (`schedules.bachelorProject`), which is no longer read. Move them to the students once, from `backend/`: `npm run migrate:bachelor-projects` previews what would change, and `npm run migrate:bachelor-projects -- --apply` makes the changes. It uses the database in `MONGODB_URI`, and never brings back a project that was changed or removed since.
 
 ### Frontend
 
-A "Bachelor project" card on an advising student's Schedule tab (`/advisor/students/:studentId/schedule`, `/coordinator/students/:studentId/schedule`): eligibility with what is missing, a season picker with "Add to schedule", and "Change season" / "Remove project" once it is on. The schedule header says which season, the hours summary notes that other courses are extra hours, and the validation card lists the new checks.
+A "Bachelor project" card on an advising student's Schedule tab (`/advisor/students/:studentId/schedule`, `/coordinator/students/:studentId/schedule`): eligibility with what is missing, a term picker ("Winter 2026 (this term)", "Spring 2027") with a line saying what the choice does, "Add to schedule" or "Save for later", and "Change term" / "Remove project" once it is saved. The schedule header names the project's term; in that term the hours summary notes that other courses are extra hours, and the validation card lists the new checks.
 
 ### Try it
 

@@ -18,7 +18,7 @@ function eligibilityChecks(request: ExtraHoursRequestRow) {
   return [
     "Not on probation.",
     hasBachelorProject
-      ? "The bachelor project uses the allowance, so every course is extra hours."
+      ? "With the bachelor project, every course is extra hours."
       : `${totalHours} h is above the ${standardAllowance} h allowance.`,
     graduatingWithinYear
       ? `${totalHours} h is within the ${limit} h limit (graduating within a year).`

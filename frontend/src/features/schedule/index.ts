@@ -75,7 +75,7 @@ export {
   filterTemplates,
   type TemplateFilters,
 } from "./templateFilters";
-export { ChangeTutorialButton } from "./components/ChangeTutorialButton";
+export { ReassignStudentButton } from "./components/ReassignStudentButton";
 export { TodayTimeline } from "./components/TodayTimeline";
 export { WeekCard } from "./components/WeekCard";
 export { UpNextCard } from "./components/UpNextCard";

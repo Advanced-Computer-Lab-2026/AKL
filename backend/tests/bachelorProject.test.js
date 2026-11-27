@@ -11,7 +11,13 @@ jest.mock("../src/services/bachelorProject.service", () => ({
   removeBachelorProject: jest.fn().mockResolvedValue({ project: null }),
 }));
 
-const { bachelorCourseIssues, isHumanitiesCourse } = require("../src/utils/bachelorProject");
+const {
+  bachelorCourseIssues,
+  isHumanitiesCourse,
+  projectAcademicYear,
+  projectInTerm,
+  projectTiming,
+} = require("../src/utils/bachelorProject");
 const { setBachelorProjectSchema } = require("../src/validators/bachelorProject.validator");
 const { allowanceWithProject, hasBachelorProject } = require("../src/services/extraHoursRules.service");
 
@@ -65,15 +71,50 @@ describe("the courses taken with the project: at most two core and two humanitie
   });
 });
 
+const term = (season, academicYear = "2026-2027") => ({ season, academicYear });
+const withProject = (season, academicYear) => ({ studentProfile: { bachelorProject: term(season, academicYear) } });
+
+describe("which term the project is taken in", () => {
+  test.each([
+    ["WINTER", term("WINTER"), "2026-2027"],
+    ["SPRING", term("WINTER"), "2026-2027"],
+    ["SPRING", term("SPRING"), "2026-2027"],
+    ["WINTER", term("SPRING"), "2027-2028"],
+    ["WINTER", term("SUMMER"), "2027-2028"],
+    ["SPRING", term("SUMMER"), "2027-2028"],
+  ])("the next %s counted from %o is in %s", (season, current, academicYear) => {
+    expect(projectAcademicYear(season, current)).toBe(academicYear);
+  });
+
+  test.each([
+    [term("WINTER"), term("WINTER"), "THIS_TERM"],
+    [term("SPRING"), term("WINTER"), "UPCOMING"],
+    [term("WINTER", "2027-2028"), term("SPRING"), "UPCOMING"],
+    [term("WINTER"), term("SPRING"), "PAST"],
+    [term("SPRING", "2025-2026"), term("WINTER"), "PAST"],
+  ])("%o seen from %o is %s", (project, current, timing) => {
+    expect(projectTiming(project, current)).toBe(timing);
+  });
+
+  test("it counts only in its own term: same season and same academic year", () => {
+    const student = withProject("SPRING", "2026-2027");
+    expect(projectInTerm(student, term("SPRING"))).toMatchObject({ season: "SPRING" });
+    expect(projectInTerm(student, term("WINTER"))).toBeNull();
+    expect(projectInTerm(student, term("SPRING", "2027-2028"))).toBeNull();
+    expect(projectInTerm({ studentProfile: {} }, term("SPRING"))).toBeNull();
+  });
+});
+
 describe("the allowance with a bachelor project", () => {
-  test("the project uses the whole allowance", () => {
-    expect(hasBachelorProject({ bachelorProject: { season: "SPRING" } })).toBe(true);
-    expect(hasBachelorProject({})).toBe(false);
-    expect(hasBachelorProject(null)).toBe(false);
-    expect(allowanceWithProject(28, { bachelorProject: { season: "WINTER" } })).toBe(0);
-    expect(allowanceWithProject(28, {})).toBe(28);
+  test("no allowance is usable, in the project's term only", () => {
+    const student = withProject("WINTER", "2026-2027");
+    expect(hasBachelorProject(student, term("WINTER"))).toBe(true);
+    expect(hasBachelorProject(student, term("SPRING"))).toBe(false);
+    expect(allowanceWithProject(28, student, term("WINTER"))).toBe(0);
+    expect(allowanceWithProject(28, student, term("SPRING"))).toBe(28);
+    expect(allowanceWithProject(28, { studentProfile: {} }, term("WINTER"))).toBe(28);
     // No allowance (semesters 1-2) stays undefined.
-    expect(allowanceWithProject(null, { bachelorProject: { season: "WINTER" } })).toBeNull();
+    expect(allowanceWithProject(null, student, term("WINTER"))).toBeNull();
   });
 });
 

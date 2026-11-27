@@ -1,10 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  useParams,
-  useNavigate,
-  useSearchParams,
-  useLocation,
-} from "react-router";
+import { useParams, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { IconLoader } from "@/components/IconLoader";
@@ -41,9 +36,6 @@ import { useClientPagination } from "@/hooks/useClientPagination";
 import { ADMIN_OFFERINGS_ROUTE } from "@/lib/navigation";
 
 export function CourseOfferingEditorPage() {
-  // The title the list passed along, shown until the offering loads.
-  const pendingTitle = (useLocation().state as { title?: string } | null)
-    ?.title;
   const { offeringId } = useParams<{ offeringId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
