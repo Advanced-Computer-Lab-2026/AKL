@@ -46,68 +46,63 @@ export function NotificationCornerBell() {
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(true);
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const hasLoadedOnce = React.useRef(false);
 
   // Load and sort unread notifications
-  const loadNotifications = React.useCallback(async () => {
+  const loadNotifications = React.useCallback(() => {
     if (!token || !user) return;
-    try {
-      if (!hasLoadedOnce.current) {
-        setIsLoading(true);
-      }
-      const res = await fetchNotifications(token, 1, 30, true);
-      hasLoadedOnce.current = true;
-      const items = res.items || [];
-      const total = res.meta?.total ?? items.length;
-      setUnreadCount(total);
+    fetchNotifications(token, 1, 30, true)
+      .then((res) => {
+        const items = res.items || [];
+        const total = res.meta?.total ?? items.length;
+        setUnreadCount(total);
 
-      // Sort with unread always above read, regardless of priority and date
-      const sorted = sortNotificationsUnreadFirst(items);
-      setUnreadNotifications(sorted);
+        // Sort with unread always above read, regardless of priority and date
+        const sorted = sortNotificationsUnreadFirst(items);
+        setUnreadNotifications(sorted);
 
-      // Requirement 3: Check for high-importance notifications received while logged out
-      if (user?.id && getNotificationPopupsEnabled()) {
-        const lastLogout = getLastLogout(user.id);
-        const offlineHighImportance = sorted.filter((n) => {
-          if (getNotificationImportance(n.type) !== "HIGH") return false;
-          if (n.isRead) return false;
-          if (hasBeenToastedInSession(user.id, n._id)) return false;
+        // Requirement 3: Check for high-importance notifications received while logged out
+        if (user?.id && getNotificationPopupsEnabled()) {
+          const lastLogout = getLastLogout(user.id);
+          const offlineHighImportance = sorted.filter((n) => {
+            if (getNotificationImportance(n.type) !== "HIGH") return false;
+            if (n.isRead) return false;
+            if (hasBeenToastedInSession(user.id, n._id)) return false;
 
-          // Received while user was offline (after last logout, or unread high importance)
-          if (lastLogout) {
-            return new Date(n.createdAt) >= lastLogout;
-          }
-          return true;
-        });
-
-        // Trigger toast for up to 3 offline high-importance notifications
-        offlineHighImportance.slice(0, 3).forEach((n) => {
-          markAsToastedInSession(user.id, n._id);
-          const targetHref = getNotificationTargetHref(n, user.role);
-
-          toast.warning(n.title, {
-            description: n.message,
-            duration: 8000,
-            action: targetHref
-              ? {
-                  label: "View",
-                  onClick: () => {
-                    navigate(targetHref);
-                  },
-                }
-              : undefined,
+            // Received while user was offline (after last logout, or unread high importance)
+            if (lastLogout) {
+              return new Date(n.createdAt) >= lastLogout;
+            }
+            return true;
           });
-        });
-      }
-    } catch {
-      // Background poll failure is non-blocking
-    } finally {
-      setIsLoading(false);
-    }
+
+          // Trigger toast for up to 3 offline high-importance notifications
+          offlineHighImportance.slice(0, 3).forEach((n) => {
+            markAsToastedInSession(user.id, n._id);
+            const targetHref = getNotificationTargetHref(n, user.role);
+
+            toast.warning(n.title, {
+              description: n.message,
+              duration: 8000,
+              action: targetHref
+                ? {
+                    label: "View",
+                    onClick: () => {
+                      navigate(targetHref);
+                    },
+                  }
+                : undefined,
+            });
+          });
+        }
+      })
+      .catch(() => {
+        // Background poll failure is non-blocking
+      })
+      .finally(() => setIsLoading(false));
   }, [token, user, navigate]);
 
   React.useEffect(() => {
-    void loadNotifications();
+    loadNotifications();
     const interval = setInterval(loadNotifications, POLL_MS);
     window.addEventListener(NOTIFICATIONS_CHANGED, loadNotifications);
 
@@ -153,7 +148,7 @@ export function NotificationCornerBell() {
       await markNotificationAsRead(token, id);
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
     } catch {
-      void loadNotifications();
+      loadNotifications();
     }
   };
 
