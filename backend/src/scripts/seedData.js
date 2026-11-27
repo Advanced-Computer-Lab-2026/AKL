@@ -1166,7 +1166,7 @@ const MOCK_COURSES = [
     code: "CSEN 7152",
     name: "Seminar",
     lectureHours: 2,
-    tutorialHours: 2,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 10,
     majors: CSEN_MAJOR,
@@ -1175,7 +1175,7 @@ const MOCK_COURSES = [
     code: "DMET 8491",
     name: "Seminar",
     lectureHours: 2,
-    tutorialHours: 2,
+    tutorialHours: 0,
     labHours: 0,
     recommendedSemester: 10,
     majors: DMET_MAJOR,
@@ -1611,35 +1611,35 @@ const MOCK_SCHEDULES = {
   // their registered ones and are not "remaining". Every schedule is within the student's hour allowance
   // (24 from semester 8, 18 on probation) and has no clash (seniorSlots). What is left over for the
   // next term is what the graduation plan has to place.
-  // Ahmed (CS, 10): 20h now; left: CSEN 9045 + HUMA 1001 = 8h.
+  // Ahmed (CS, 10): 18h now; left: CSEN 9045 + HUMA 1001 = 8h.
   "ahmed.tawfik@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "nada.fawzy@guc.edu.eg",
     courses: CS_SEMESTER_10_COURSES.slice(0, 5),
   },
-  // Yasmin (CS, 10): 24h now; left: HUMA 1001 and the failed CSEN 502 (one failed course, for the exit exam).
+  // Yasmin (CS, 10): 22h now; left: HUMA 1001 and the failed CSEN 502 (one failed course, for the exit exam).
   "yasmin.hosny@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "omar.sherif@guc.edu.eg",
     courses: CS_SEMESTER_10_COURSES,
   },
-  // Tarek (CS, 9, probation): 16h now of his 18h; all of semester 10 (28h) is left, far over his limit.
+  // Tarek (CS, 9, probation): 16h now of his 18h; all of semester 10 (26h) is left, far over his limit.
   "tarek.elsayed@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "nada.fawzy@guc.edu.eg",
     courses: CS_SEMESTER_9_COURSES,
   },
-  // Nermine (DMET, 10): 24h now; left: HUMA 1001 and three failed semester 5 courses (too many for an exit exam).
+  // Nermine (DMET, 10): 22h now; left: HUMA 1001 and three failed semester 5 courses (too many for an exit exam).
   "nermine.salah@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,
     processedByEmail: "omar.sherif@guc.edu.eg",
     courses: DMET_SEMESTER_10_COURSES,
   },
-  // Lina (DMET, 10): 20h now; left: DMET 8491, HUMA 1001 and the unattended DMET 601 = 12h.
+  // Lina (DMET, 10): 20h now; left: DMET 8491, HUMA 1001 and the unattended DMET 601 = 10h.
   "lina.farouk@student.guc.edu.eg": {
     scheduleType: ScheduleType.ADVISING,
     workflowStatus: AdvisingWorkflowStatus.PROCESSED,

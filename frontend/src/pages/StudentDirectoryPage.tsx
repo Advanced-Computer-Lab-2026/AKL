@@ -79,12 +79,15 @@ export function StudentDirectoryPage() {
   const total = filteredStudents.length;
 
   // Synchronize state when URL query parameters change (e.g. navigation from dashboard)
-  React.useEffect(() => {
+  const urlQuery = searchParams.toString();
+  const [syncedQuery, setSyncedQuery] = React.useState(urlQuery);
+  if (syncedQuery !== urlQuery) {
     const { q, parsedFilters } = parseParams();
+    setSyncedQuery(urlQuery);
     setSearchTerm(q);
     setFilters(parsedFilters);
     resetPage();
-  }, [parseParams, resetPage]);
+  }
 
   const syncParamsToUrl = (newFilters: DirectoryFilters, newSearch: string) => {
     const nextParams = new URLSearchParams();
@@ -150,7 +153,7 @@ export function StudentDirectoryPage() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       <header>
         <h1 className="font-heading text-3xl font-semibold">
           Student Directory
@@ -347,6 +350,7 @@ export function StudentDirectoryPage() {
         <ListPanel
           title="GUC students"
           isTitleVisible={false}
+          className={total === 0 ? "flex-1" : undefined}
           description={
             isFiltering
               ? `${total} of ${state.students.length} students match`
@@ -370,6 +374,7 @@ export function StudentDirectoryPage() {
             />
           ) : (
             <ListEmptyState
+              size="page"
               icon={Users}
               message={
                 isFiltering

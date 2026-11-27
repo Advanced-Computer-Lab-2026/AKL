@@ -5,7 +5,7 @@
  */
 
 const { mongoose } = require("../models/modelUtils");
-const { Course, MandatoryRemovalRequest, Schedule } = require("../models");
+const { Course, CourseEnrollment, MandatoryRemovalRequest, Schedule } = require("../models");
 const {
   AdvisingWorkflowStatus,
   EnrollmentStatus,
@@ -20,6 +20,7 @@ const AppError = require("../utils/AppError");
 const { DEFAULT_LIMIT, DEFAULT_PAGE, MAX_LIMIT } = require("../config/constants");
 const { getCurrentTerm } = require("../utils/term");
 const { findAdvisingStudent } = require("./academicHistory.service");
+const { findEligibleOfferings } = require("./eligibleCourses.service");
 const { getMandatoryCourses } = require("./mandatoryCourses.service");
 const { assertCoursesUnchanged } = require("./graduationPlanLock.service");
 const { notifyCoordinators } = require("./notification.service");
@@ -27,8 +28,24 @@ const { notifyCoordinators } = require("./notification.service");
 const HOURS_FOR_DEFERRAL = 157;
 const MAX_FAILED_FOR_SECOND_MAKEUP = 2;
 
-/** "MATH 301" -> "MATH": courses of one subject can't share a term. */
-const subjectOf = (code) => code.match(/^[A-Za-z]+/)?.[0].toUpperCase() ?? code;
+/** Restricted-pair deferral applies only to CS, Math, or Physics courses. */
+const RESTRICTED_SUBJECT_BY_PREFIX = Object.freeze({
+  CSEN: "CS",
+  CS: "CS",
+  MATH: "MATH",
+  PHYS: "PHYS",
+});
+const SUBJECT_LABEL = Object.freeze({
+  CS: "CS",
+  MATH: "Math",
+  PHYS: "Physics",
+});
+
+/** "CSEN 301" -> "CS", "MATH 301" -> "MATH", "PHYS 101" -> "PHYS", other prefixes -> null. */
+const restrictedSubjectOf = (code) => {
+  const prefix = String(code ?? "").match(/^[A-Za-z]+/)?.[0]?.toUpperCase() ?? "";
+  return RESTRICTED_SUBJECT_BY_PREFIX[prefix] ?? null;
+};
 
 /** The id of the advisor currently assigned to the student (advisorHistory entry that hasn't ended), or null. */
 const currentAdvisorId = (student) => {
@@ -39,6 +56,111 @@ const currentAdvisorId = (student) => {
 const notAllowed = (message) => new AppError(message, 400, "REMOVAL_NOT_ALLOWED");
 
 /**
+ * Counts unpassed failed courses for second-makeup eligibility (1 or 2 failed courses).
+ * Falls back to `mandatoryCourses` when disconnected (e.g. unit tests) and never undercounts
+ * if another failed course already received an approved removal request earlier this term.
+ */
+const countFailedCourses = async (student, mandatoryCourses) => {
+  const mandatoryFailed = mandatoryCourses.filter((c) => c.latestStatus === EnrollmentStatus.FAILED).length;
+  if (mongoose.connection.readyState !== 1) return mandatoryFailed;
+  const enrollments = await CourseEnrollment.find({ student: student._id }).select("course status").lean();
+  const cleared = new Set(
+    enrollments
+      .filter((e) => e.status === EnrollmentStatus.PASSED || e.status === EnrollmentStatus.IN_PROGRESS)
+      .map((e) => String(e.course)),
+  );
+  const failedIds = new Set(
+    enrollments
+      .filter((e) => e.status === EnrollmentStatus.FAILED && !cleared.has(String(e.course)))
+      .map((e) => String(e.course)),
+  );
+  return Math.max(mandatoryFailed, failedIds.size);
+};
+
+/** Evaluates makeup eligibility for one mandatory course. */
+const evaluateMakeupEligibility = (target, failedCount) => {
+  if (target.latestStatus !== EnrollmentStatus.FAILED) {
+    return { allowed: false, hint: "Only a failed course can be eligible for a makeup exam." };
+  }
+  const sitting = target.attempts?.at(-1)?.result?.sitting ?? null;
+  if (sitting === ExamSitting.SECOND_MAKEUP) {
+    return { allowed: false, hint: "The student has already sat both makeup exams for this course." };
+  }
+  if (sitting === ExamSitting.FIRST_MAKEUP) {
+    if (failedCount < 1 || failedCount > MAX_FAILED_FOR_SECOND_MAKEUP) {
+      return { allowed: false, hint: "A second makeup is only available to a student with one or two failed courses." };
+    }
+    return {
+      allowed: true,
+      hint: `Eligible for a second makeup exam (${failedCount} failed ${failedCount === 1 ? "course" : "courses"}).`,
+    };
+  }
+  return { allowed: true, hint: "Eligible for a first makeup exam." };
+};
+
+/** Evaluates >157 completed credit hours deferral eligibility. */
+const evaluateHoursDeferral = (student) => {
+  const hours = student.studentProfile?.completedCreditHours ?? 0;
+  if (hours <= HOURS_FOR_DEFERRAL) {
+    return {
+      allowed: false,
+      hint: `The student has completed ${hours} credit hours (must be more than ${HOURS_FOR_DEFERRAL}).`,
+    };
+  }
+  return {
+    allowed: true,
+    hint: `Eligible for deferral (${hours} completed credit hours > ${HOURS_FOR_DEFERRAL}).`,
+  };
+};
+
+/** Evaluates restricted CS / Math / Physics pair deferral against other courses in the student's term. */
+const evaluateRestrictedPairFromPool = (target, termPool) => {
+  const subject = restrictedSubjectOf(target.courseCode);
+  if (!subject) {
+    return {
+      allowed: false,
+      hint: "Restricted-pair deferral applies only to CS, Math, or Physics courses.",
+    };
+  }
+  const label = SUBJECT_LABEL[subject];
+  const matches = [
+    ...new Set(
+      termPool
+        .filter((item) => item.courseId !== target.courseId && restrictedSubjectOf(item.code) === subject)
+        .map((item) => item.code),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  if (matches.length === 0) {
+    return {
+      allowed: false,
+      hint: `No other ${label} course is in the student's term, so there is no restricted pair.`,
+    };
+  }
+  return {
+    allowed: true,
+    hint: `Forms a restricted ${label} pair this term with ${matches.join(", ")}.`,
+  };
+};
+
+/** Loads drafted courses in the student's current-term schedule. */
+const loadDraftedTermCourses = async (student, term) => {
+  if (!term) return [];
+  const schedule = await Schedule.findOne({ student: student._id, term: term._id }).select("entries.course").lean();
+  if (!schedule?.entries?.length) return [];
+  const courses = await Course.find({ _id: { $in: schedule.entries.map((e) => e.course) } }).select("code").lean();
+  return courses.map((c) => ({ courseId: String(c._id), code: c.code }));
+};
+
+/** Loads eligible offerings in the student's current term when profile + term metadata are present. */
+const loadEligibleTermCourses = async (student, term) => {
+  if (!term?.season || !student.studentProfile?.major || !student.studentProfile?.currentSemester) {
+    return [];
+  }
+  const offerings = await findEligibleOfferings(student, term);
+  return offerings.map(({ course }) => ({ courseId: String(course._id), code: course.code }));
+};
+
+/**
  * Throws REMOVAL_NOT_ALLOWED unless the reason holds for this student and course.
  *
  * @param {Object} target - The course's entry from getMandatoryCourses.
@@ -46,43 +168,80 @@ const notAllowed = (message) => new AppError(message, 400, "REMOVAL_NOT_ALLOWED"
  */
 const assertReason = async (reason, { student, term, target, mandatoryCourses }) => {
   if (reason === MandatoryRemovalReason.MAKEUP_ELIGIBILITY) {
-    if (target.latestStatus !== EnrollmentStatus.FAILED) {
-      throw notAllowed("Only a failed course can be eligible for a makeup exam.");
-    }
-    const sitting = target.attempts.at(-1).result?.sitting;
-    if (sitting === ExamSitting.SECOND_MAKEUP) {
-      throw notAllowed("The student has already sat both makeup exams for this course.");
-    }
-    // Everyone gets a first makeup; the second only goes to a student with one or two failed courses.
-    if (sitting === ExamSitting.FIRST_MAKEUP) {
-      const failed = mandatoryCourses.filter((c) => c.latestStatus === EnrollmentStatus.FAILED).length;
-      if (failed < 1 || failed > MAX_FAILED_FOR_SECOND_MAKEUP) {
-        throw notAllowed("A second makeup is only available to a student with one or two failed courses.");
-      }
-    }
+    const failedCount = await countFailedCourses(student, mandatoryCourses);
+    const check = evaluateMakeupEligibility(target, failedCount);
+    if (!check.allowed) throw notAllowed(check.hint);
     return;
   }
 
   if (reason === MandatoryRemovalReason.DEFERRAL_OVER_157_HOURS) {
-    if ((student.studentProfile.completedCreditHours ?? 0) <= HOURS_FOR_DEFERRAL) {
+    if ((student.studentProfile?.completedCreditHours ?? 0) <= HOURS_FOR_DEFERRAL) {
       throw notAllowed(`The student has not completed more than ${HOURS_FOR_DEFERRAL} credit hours.`);
     }
     return;
   }
 
-  // DEFERRAL_RESTRICTED_PAIR: another mandatory or already-drafted course of the same subject.
-  const schedule = await Schedule.findOne({ student: student._id, term: term._id }).select("entries.course").lean();
-  const drafted = schedule?.entries?.length
-    ? await Course.find({ _id: { $in: schedule.entries.map((e) => e.course) } }).select("code").lean()
-    : [];
-  const others = [
-    ...mandatoryCourses.filter((c) => c.courseId !== target.courseId).map((c) => c.courseCode),
-    ...drafted.filter((c) => String(c._id) !== target.courseId).map((c) => c.code),
-  ];
-  const subject = subjectOf(target.courseCode);
-  if (!others.some((code) => subjectOf(code) === subject)) {
-    throw notAllowed(`No other ${subject} course is in the student's term, so there is no restricted pair.`);
+  // DEFERRAL_RESTRICTED_PAIR: CS, Math, or Physics course paired with another mandatory,
+  // already-drafted, or current-term eligible course of the same restricted subject.
+  const subject = restrictedSubjectOf(target.courseCode);
+  if (!subject) {
+    throw notAllowed("Restricted-pair deferral applies only to CS, Math, or Physics courses.");
   }
+  const drafted = await loadDraftedTermCourses(student, term);
+  const basePool = [
+    ...mandatoryCourses.map((c) => ({ courseId: c.courseId, code: c.courseCode })),
+    ...drafted,
+  ];
+  let check = evaluateRestrictedPairFromPool(target, basePool);
+  if (!check.allowed) {
+    const eligible = await loadEligibleTermCourses(student, term);
+    if (eligible.length > 0) {
+      check = evaluateRestrictedPairFromPool(target, [...basePool, ...eligible]);
+    }
+  }
+  if (!check.allowed) throw notAllowed(check.hint);
+};
+
+/**
+ * Returns the student's mandatory courses enriched with per-reason removal eligibility
+ * so the advisor UI can pre-select valid reasons and explain inapplicable ones.
+ */
+const getMandatoryCoursesWithEligibility = async (studentId) => {
+  const [student, base] = await Promise.all([
+    findAdvisingStudent(studentId),
+    getMandatoryCourses(studentId),
+  ]);
+  let term = null;
+  try {
+    term = await getCurrentTerm();
+  } catch (err) {
+    if (err.code !== "NO_ACTIVE_TERM") throw err;
+  }
+
+  const [failedCount, drafted, eligible] = await Promise.all([
+    countFailedCourses(student, base.mandatoryCourses),
+    loadDraftedTermCourses(student, term),
+    loadEligibleTermCourses(student, term),
+  ]);
+  const termPool = [
+    ...base.mandatoryCourses.map((c) => ({ courseId: c.courseId, code: c.courseCode })),
+    ...drafted,
+    ...eligible,
+  ];
+  const hoursCheck = evaluateHoursDeferral(student);
+
+  return {
+    ...base,
+    completedCreditHours: student.studentProfile?.completedCreditHours ?? 0,
+    mandatoryCourses: base.mandatoryCourses.map((course) => ({
+      ...course,
+      reasonEligibility: {
+        [MandatoryRemovalReason.MAKEUP_ELIGIBILITY]: evaluateMakeupEligibility(course, failedCount),
+        [MandatoryRemovalReason.DEFERRAL_OVER_157_HOURS]: hoursCheck,
+        [MandatoryRemovalReason.DEFERRAL_RESTRICTED_PAIR]: evaluateRestrictedPairFromPool(course, termPool),
+      },
+    })),
+  };
 };
 
 /**
@@ -236,12 +395,14 @@ const listRemovalRequests = async ({ q, advisor, status, from, to, page, limit }
   if (start || end) query.createdAt = { ...(start && { $gte: start }), ...(end && { $lte: end }) };
 
   let requests = await MandatoryRemovalRequest.find(query)
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .populate("student", "fullName studentProfile.studentId")
     .populate("course", "code name")
     .populate("requestedBy", "fullName email")
     .populate("decidedBy", "fullName")
     .lean();
+
+  requests = requests.filter((r) => r.student && r.course);
 
   // ponytail: text search runs in memory over the current term's requests; move to a query if that grows large
   const needle = q?.trim().toLowerCase();
@@ -274,4 +435,9 @@ const listRemovalRequests = async ({ q, advisor, status, from, to, page, limit }
   };
 };
 
-module.exports = { createRemovalRequest, decideRemovalRequest, listRemovalRequests };
+module.exports = {
+  createRemovalRequest,
+  decideRemovalRequest,
+  getMandatoryCoursesWithEligibility,
+  listRemovalRequests,
+};

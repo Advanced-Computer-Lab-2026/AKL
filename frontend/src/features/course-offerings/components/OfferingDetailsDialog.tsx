@@ -154,6 +154,7 @@ export function OfferingDetailsDialog({
             <IconLoader label="Loading slots" size="sm" />
           ) : !displaySlots || displaySlots.length === 0 ? (
             <ListEmptyState
+              size="compact"
               icon={CalendarOff}
               message="No slots scheduled for this offering yet."
               className="m-0"

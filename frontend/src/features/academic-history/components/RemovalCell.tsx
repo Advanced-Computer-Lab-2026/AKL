@@ -29,7 +29,7 @@ export function RemovalCell({
   onChanged,
 }: RemovalCellProps) {
   const { token, user } = useAuth();
-  const { isSaving, submit } = useFormSubmit();
+  const { isSaving, error, submit } = useFormSubmit();
   const [isOpen, setIsOpen] = React.useState(false);
   const request = course.removalRequest;
 
@@ -44,7 +44,7 @@ export function RemovalCell({
             ? caught.message
             : "Could not save the decision.",
         );
-        return;
+        throw caught;
       }
       toast.success(
         decision === "APPROVED" ? "Removal approved." : "Removal rejected.",
@@ -59,6 +59,11 @@ export function RemovalCell({
         <span className="text-sm">
           Removal pending: {REMOVAL_REASON_LABEL[request.reason]}
         </span>
+        {error && (
+          <span role="alert" className="text-xs text-destructive">
+            {error}
+          </span>
+        )}
         {user?.role === "COORDINATOR" && (
           <div className="flex gap-2">
             <Button
@@ -87,6 +92,11 @@ export function RemovalCell({
       {request?.status === "REJECTED" && (
         <span className="text-sm text-muted-foreground">
           Last request rejected
+        </span>
+      )}
+      {user?.role === "ADVISOR" && !canRequest && (
+        <span className="text-xs text-muted-foreground">
+          Assigned advisor only
         </span>
       )}
       {user?.role === "ADVISOR" && canRequest && (

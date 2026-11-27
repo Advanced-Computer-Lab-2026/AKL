@@ -62,9 +62,10 @@ export function TranscriptView({ target }: TranscriptViewProps) {
         if (options.length === 0) {
           return (
             <ListEmptyState
+              size="page"
               icon={FileText}
               message="There's no transcript yet. It appears once exam results are recorded."
-              className="m-0"
+              className="m-0 rounded-2xl border border-border bg-card"
             />
           );
         }

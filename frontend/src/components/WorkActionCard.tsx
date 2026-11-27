@@ -142,11 +142,12 @@ export function WorkActionCard({
           </div>
         ) : previewItems.length === 0 ? (
           <ListEmptyState
+            size="compact"
             icon={CheckCircle2}
             message={emptyMessage}
             className={cn(
-              "m-0 bg-background/40",
-              compact ? "py-4" : "py-6",
+              "m-0 rounded-xl bg-background/40",
+              compact ? "py-3" : "py-5",
             )}
           />
         ) : (

@@ -14,8 +14,8 @@ interface BachelorProjectCardProps {
 
 /**
  * Req 60: the bachelor project of an advising student, for the Advisor or
- * Coordinator building their draft. While it is on the schedule it uses the
- * student's allowance, so every other course is extra hours.
+ * Coordinator building their draft. In the term it is taken, the courses taken
+ * with it are extra hours.
  */
 export function BachelorProjectCard({
   studentId,
@@ -33,15 +33,19 @@ export function BachelorProjectCard({
         {(state) => (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-              The project uses the student&apos;s whole credit-hour allowance.
-              With it they may take at most {state.limits.maxCore} core courses
-              and {state.limits.maxHumanities} humanities (German, Seminar,
-              Introduction to Management, Project Management), all as extra
-              hours: they need the coordinator&apos;s approval and a payment
-              choice.
+              In the term the project is taken, the student may take at most{" "}
+              {state.limits.maxCore} core courses and{" "}
+              {state.limits.maxHumanities} humanities (German, Seminar,
+              Introduction to Management, Project Management) with it. These
+              courses are extra hours: they need the coordinator&apos;s
+              approval and a payment choice.
             </p>
             <BachelorProjectForm
-              key={state.project?.season ?? "none"}
+              key={
+                state.project
+                  ? `${state.project.season} ${state.project.academicYear}`
+                  : "none"
+              }
               studentId={studentId}
               state={state}
               onChanged={() => {

@@ -6,6 +6,8 @@ jest.mock("../src/models", () => ({
   CourseEnrollment: { find: jest.fn() },
   AcademicTerm: { findOne: jest.fn() },
   MandatoryRemovalRequest: { find: jest.fn() },
+  // The list also looks at this term's draft, for the removal reasons.
+  Schedule: { findOne: jest.fn() },
 }));
 
 /** Chainable stand-in for a Mongoose query that resolves to `result`. */
@@ -100,6 +102,7 @@ beforeEach(() => {
   );
   models.AcademicTerm.findOne.mockImplementation(() => query({ _id: "t-current" }));
   models.MandatoryRemovalRequest.find.mockImplementation(() => query(removals));
+  models.Schedule.findOne.mockImplementation(() => query(null));
 });
 
 const as = (who, path) =>
@@ -175,6 +178,11 @@ describe("GET /api/students/:studentId/mandatory-courses: content", () => {
               { term: { academicYear: "2025-2026", season: "SPRING" }, status: "UNATTENDED", result: null },
             ],
             removalRequest: null,
+            reasonEligibility: {
+              MAKEUP_ELIGIBILITY: { allowed: false, hint: "Only a failed course can be eligible for a makeup exam." },
+              DEFERRAL_OVER_157_HOURS: { allowed: false, hint: "The student has completed 0 credit hours (must be more than 157)." },
+              DEFERRAL_RESTRICTED_PAIR: { allowed: false, hint: "No other Math course is in the student's term, so there is no restricted pair." },
+            },
           },
           {
             courseId: "p1",
@@ -192,9 +200,15 @@ describe("GET /api/students/:studentId/mandatory-courses: content", () => {
               },
             ],
             removalRequest: null,
+            reasonEligibility: {
+              MAKEUP_ELIGIBILITY: { allowed: true, hint: "Eligible for a first makeup exam." },
+              DEFERRAL_OVER_157_HOURS: { allowed: false, hint: "The student has completed 0 credit hours (must be more than 157)." },
+              DEFERRAL_RESTRICTED_PAIR: { allowed: false, hint: "No other Physics course is in the student's term, so there is no restricted pair." },
+            },
           },
         ],
         totalCreditHours: 10,
+        completedCreditHours: 0,
       },
     });
   });

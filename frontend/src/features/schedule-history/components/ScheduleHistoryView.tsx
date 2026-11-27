@@ -203,7 +203,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       {!studentId && (
         <PageHeader
           title="Schedule History"
@@ -265,6 +265,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
           <ListPanel
             title="Schedule history"
             isTitleVisible={Boolean(studentId)}
+            className={items.length === 0 ? "flex-1" : undefined}
             description={`${meta.total} ${meta.total === 1 ? "action" : "actions"}`}
             aside={
               <Popover.Root
@@ -337,6 +338,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
             )}
             {items.length === 0 ? (
               <ListEmptyState
+                size="page"
                 icon={History}
                 message="No schedule processing or reopening history yet."
               />

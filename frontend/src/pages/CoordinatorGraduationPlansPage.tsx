@@ -164,6 +164,7 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
         <ListPanel
           title="Graduation plan submissions"
           isTitleVisible={false}
+          className={plans.length === 0 ? "flex-1" : undefined}
           description={`${meta.total} ${meta.total === 1 ? "submission" : "submissions"}`}
           footer={
             meta.total > 0 ? (
@@ -179,7 +180,11 @@ function PlanList({ filters, emptyMessage }: PlanListProps) {
           }
         >
           {plans.length === 0 ? (
-            <ListEmptyState icon={GraduationCap} message={emptyMessage} />
+            <ListEmptyState
+              size="page"
+              icon={GraduationCap}
+              message={emptyMessage}
+            />
           ) : (
             <DataTable
               caption="Graduation plan submissions"
@@ -248,7 +253,7 @@ export function CoordinatorGraduationPlansPage() {
     setValues({ ...values, [key]: value });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Graduation Plans"
         description="Graduation plans advisors submitted for their advising students."

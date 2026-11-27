@@ -20,6 +20,7 @@ export function TodayCard({ schedule }: TodayCardProps) {
     <SectionCard title="Today">
       {sessions.length === 0 ? (
         <ListEmptyState
+          size="compact"
           icon={CalendarOff}
           message="No classes today."
           className="m-0"

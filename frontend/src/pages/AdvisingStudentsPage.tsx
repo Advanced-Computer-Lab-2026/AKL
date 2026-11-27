@@ -148,7 +148,7 @@ export function AdvisingStudentsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       <div>
         <h2 className="font-heading text-2xl font-semibold">
           Advising Students
@@ -199,6 +199,13 @@ export function AdvisingStudentsPage() {
         ref={panelRef}
         title="Students"
         isTitleVisible={false}
+        className={
+          (status === "ready" || status === "refreshing") &&
+          meta &&
+          students.length === 0
+            ? "flex-1"
+            : undefined
+        }
         isBusy={status === "loading" || status === "refreshing"}
         description={
           meta
@@ -241,6 +248,7 @@ export function AdvisingStudentsPage() {
           meta &&
           (students.length === 0 ? (
             <ListEmptyState
+              size="page"
               icon={Users}
               message={
                 isFiltering

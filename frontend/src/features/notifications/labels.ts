@@ -166,3 +166,12 @@ export function getNotificationImportanceWeight(type: string): number {
   }
 }
 
+const WARNING_NOTIFICATION_TYPES = new Set<string>([
+  "ADVISING_DEADLINE_REMINDER",
+]);
+
+/** Only true warnings (e.g. deadline reminders) should display a warning icon. */
+export function isWarningNotification(type: string): boolean {
+  return WARNING_NOTIFICATION_TYPES.has(type);
+}
+

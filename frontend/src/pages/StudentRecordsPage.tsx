@@ -16,7 +16,6 @@ import type { Role } from "@/lib/auth-types";
 import {
   isStudentViewerRole,
   type StudentRecordPage,
-  type StudentViewerRole,
 } from "@/lib/routes";
 
 /**
@@ -62,7 +61,7 @@ function RecordContent({
     case "exit-exam":
       return <ExitExamView studentId={studentId} />;
     case "preferences":
-      return <StudentPreferencesView studentId={studentId} />;
+      return <StudentPreferencesView studentId={studentId} fullPage />;
     case "extra-hours":
       return <ExtraHoursTab role={role} studentId={studentId} />;
   }

@@ -119,6 +119,11 @@ export type RemovalReason =
   | "DEFERRAL_OVER_157_HOURS"
   | "DEFERRAL_RESTRICTED_PAIR";
 
+export interface RemovalReasonEligibility {
+  allowed: boolean;
+  hint: string;
+}
+
 /** An advisor's request to drop a mandatory course; only an approved one removes it. */
 export interface RemovalRequest {
   id: string;
@@ -159,12 +164,15 @@ export interface MandatoryCourse extends CourseSummary {
   attempts: CourseAttempt[];
   /** The latest request this term (pending or rejected); null if none. */
   removalRequest: RemovalRequest | null;
+  /** Per-reason eligibility and explanation computed for this student and term. */
+  reasonEligibility?: Record<RemovalReason, RemovalReasonEligibility>;
 }
 
 export interface MandatoryCourses {
   student: TranscriptStudent;
   /** The student's current advisor: the only one who may request removals. */
   advisorId: string | null;
+  completedCreditHours?: number;
   mandatoryCourses: MandatoryCourse[];
   totalCreditHours: number;
 }

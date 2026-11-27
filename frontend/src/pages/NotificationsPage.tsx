@@ -39,38 +39,45 @@ export function NotificationsPage() {
   const [errorMessage, setErrorMessage] = React.useState("");
 
   const loadNotifications = React.useCallback(
-    async (p: number, ps: number, isInitial = false) => {
+    (p: number, ps: number) => {
       if (!token) return;
-      if (isInitial) {
-        setStatus("loading");
-      }
-      setErrorMessage("");
-      try {
-        const res = await fetchNotifications(token, p, ps, false);
-        setItems(sortNotificationsUnreadFirst(res.items || []));
-        setMeta(res.meta);
-        setStatus("ready");
-      } catch (err: unknown) {
-        setErrorMessage(
-          err instanceof Error ? err.message : "Failed to load notifications.",
-        );
-        setStatus("error");
-      }
+      fetchNotifications(token, p, ps, false)
+        .then((res) => {
+          setItems(sortNotificationsUnreadFirst(res.items || []));
+          setMeta(res.meta);
+          setErrorMessage("");
+          setStatus("ready");
+        })
+        .catch((err: unknown) => {
+          setErrorMessage(
+            err instanceof Error
+              ? err.message
+              : "Failed to load notifications.",
+          );
+          setStatus("error");
+        });
     },
     [token],
   );
 
+  // Another page or page size shows the loading state until it arrives.
+  const requested = `${page}:${pageSize}`;
+  const [lastRequested, setLastRequested] = React.useState(requested);
+  if (lastRequested !== requested) {
+    setLastRequested(requested);
+    setStatus("loading");
+  }
+
   React.useEffect(() => {
-    void loadNotifications(page, pageSize, true);
+    loadNotifications(page, pageSize);
   }, [loadNotifications, page, pageSize]);
 
   // Adjust page if out of bounds
-  React.useEffect(() => {
-    if (!meta) return;
+  if (meta) {
     const pageCount = Math.max(1, Math.ceil(meta.total / meta.limit));
     const validPage = Math.min(Math.max(page, 1), pageCount);
     if (page !== validPage) setPage(validPage);
-  }, [page, meta]);
+  }
 
   const handleMarkOneRead = async (id: string) => {
     if (!token) return;
@@ -135,7 +142,7 @@ export function NotificationsPage() {
   const hasUnread = items.some((item) => !item.isRead);
 
   return (
-    <div className="flex min-h-0 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="mb-2">
@@ -172,7 +179,10 @@ export function NotificationsPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => void loadNotifications(page, pageSize, true)}
+            onClick={() => {
+              setStatus("loading");
+              loadNotifications(page, pageSize);
+            }}
           >
             Try again
           </Button>
@@ -190,6 +200,9 @@ export function NotificationsPage() {
             <ListPanel
               title="Notifications"
               isTitleVisible={false}
+              className={
+                items.length === 0 && !isCorrectingPage ? "flex-1" : undefined
+              }
               description={`${meta.total} ${
                 meta.total === 1 ? "notification" : "notifications"
               }`}
@@ -209,6 +222,7 @@ export function NotificationsPage() {
             >
               {items.length === 0 && !isCorrectingPage ? (
                 <ListEmptyState
+                  size="page"
                   icon={BellOff}
                   message="You don't have any notifications yet."
                 />

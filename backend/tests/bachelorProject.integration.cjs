@@ -1,6 +1,6 @@
 /**
  * Req 60 against a real replica set: adding the bachelor project, its season, the eligibility gate,
- * and what a project does to the schedule (the allowance is used up, so other courses are extra
+ * and what a project does to the schedule (no allowance is usable, so its courses are extra
  * hours, at most two core and two humanities).
  *
  * Runs on a disposable MongoDB replica set from mongodb-memory-server (`npm run
@@ -23,6 +23,7 @@ const lifecycle = require("../src/services/advisingLifecycle.service");
 const bachelor = require("../src/services/bachelorProject.service");
 const { getCreditHours } = require("../src/services/creditHours.service");
 const { recordTransaction } = require("../src/services/walletTransaction.service");
+const { moveBachelorProjects } = require("../src/scripts/moveBachelorProjects");
 
 let repl;
 let f;
@@ -161,6 +162,35 @@ beforeEach(async () => {
 });
 
 const scheduleOf = (student) => M.Schedule.findOne({ student: student._id, term: f.term._id });
+const projectOf = async (student) => (await M.User.findById(student._id).lean()).studentProfile.bachelorProject;
+/** Makes Spring 2026-2027 the term in progress, with a published offering of each course given. */
+const startSpring = async (...courses) => {
+  const now = Date.now();
+  const spring = await M.AcademicTerm.create({
+    academicYear: "2026-2027",
+    season: E.Season.SPRING,
+    termStart: new Date(now - 3600000),
+    termEnd: new Date(now + 200 * 86400000),
+    teachingStart: new Date(now),
+    teachingEnd: new Date(now + 90 * 86400000),
+    advisingDeadline: new Date(now + 30 * 86400000),
+    swapDeadline: new Date(now + 30 * 86400000),
+    createdBy: f.coordinator._id,
+  });
+  const entries = [];
+  for (const course of courses) {
+    await M.Course.updateOne({ _id: course._id }, { $addToSet: { offeringSeasons: E.Season.SPRING } });
+    const offering = await M.CourseOffering.create({
+      course: course._id,
+      term: spring._id,
+      eligibleGroups: [{ major: "CS", semester: 7 }],
+      publicationStatus: E.PublicationStatus.PUBLISHED,
+      createdBy: f.coordinator._id,
+    });
+    entries.push({ offering: String(offering._id) });
+  }
+  return { spring, entries };
+};
 const rejects = (promise, code) => expect(promise).rejects.toMatchObject({ code });
 const draft = (student, ...keys) => lifecycle.saveDraft(f.advisor, String(student._id), keys.map((k) => f.open[k].entry));
 const issueCodes = async (student) => (await lifecycle.issues(f.advisor, String(student._id))).issues.map((i) => i.code);
@@ -168,16 +198,25 @@ const issueCodes = async (student) => (await lifecycle.issues(f.advisor, String(
 test("an eligible student gets the project with its season, and a draft to hold it", async () => {
   expect(await scheduleOf(f.eligible)).toBeNull();
   const before = await bachelor.getBachelorProject(f.advisor, String(f.eligible._id));
-  expect(before).toMatchObject({ project: null, canEdit: true, seasons: ["WINTER", "SPRING"], limits: { maxCore: 2, maxHumanities: 2 } });
+  expect(before).toMatchObject({
+    project: null,
+    editBlock: null,
+    options: [
+      { season: "WINTER", academicYear: "2026-2027", isThisTerm: true, canChoose: true },
+      { season: "SPRING", academicYear: "2026-2027", isThisTerm: false, canChoose: true },
+    ],
+    limits: { maxCore: 2, maxHumanities: 2 },
+  });
   expect(before.eligibility.isEligible).toBe(true);
 
-  const after = await bachelor.setBachelorProject(f.advisor, String(f.eligible._id), "SPRING");
-  expect(after.project).toMatchObject({ season: "SPRING" });
+  const after = await bachelor.setBachelorProject(f.advisor, String(f.eligible._id), "WINTER");
+  expect(after.project).toMatchObject({ season: "WINTER", academicYear: "2026-2027", timing: "THIS_TERM" });
   expect(after.workflowStatus).toBe("DRAFT");
   const schedule = await scheduleOf(f.eligible);
   expect(schedule).toMatchObject({ scheduleType: "ADVISING", workflowStatus: "DRAFT" });
-  expect(schedule.bachelorProject).toMatchObject({ season: "SPRING" });
-  expect(String(schedule.bachelorProject.addedBy)).toBe(String(f.advisor._id));
+  const saved = await projectOf(f.eligible);
+  expect(saved).toMatchObject({ season: "WINTER", academicYear: "2026-2027" });
+  expect(String(saved.addedBy)).toBe(String(f.advisor._id));
   expect(await M.ActivityLog.countDocuments({ action: "BACHELOR_PROJECT_SET", entityId: schedule._id })).toBe(1);
 });
 
@@ -201,7 +240,7 @@ test("a student who isn't eligible can't get it, and is told why", async () => {
   expect(await scheduleOf(f.ineligible)).toBeNull();
 });
 
-test("it can only change while the schedule is a draft", async () => {
+test("this term's project can only change while the schedule is a draft", async () => {
   const id = String(f.eligible._id);
   await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   for (const status of ["READY_FOR_STUDENT_REVIEW", "PROCESSED", "PENDING_APPROVAL"]) {
@@ -209,10 +248,16 @@ test("it can only change while the schedule is a draft", async () => {
     await rejects(bachelor.setBachelorProject(f.advisor, id, "SPRING"), "INVALID_WORKFLOW_STATE");
     await rejects(bachelor.removeBachelorProject(f.advisor, id), "INVALID_WORKFLOW_STATE");
     const view = await bachelor.getBachelorProject(f.advisor, id);
-    expect(view).toMatchObject({ canEdit: false, project: { season: "WINTER" } });
+    // This term already has the project, so neither term can be chosen and it can't be removed.
+    expect(view).toMatchObject({ canRemove: false, project: { season: "WINTER", timing: "THIS_TERM" } });
+    expect(view.options.map((o) => o.canChoose)).toEqual([false, false]);
+    expect(view.editBlock).toMatch(/this term's bachelor project/i);
   }
   await M.Schedule.updateOne({ student: f.eligible._id }, { $set: { workflowStatus: "REOPENED" } });
   expect((await bachelor.setBachelorProject(f.advisor, id, "SPRING")).project.season).toBe("SPRING");
+  // Moving it out leaves the status alone; taking it this term makes the reopened schedule a draft.
+  expect((await scheduleOf(f.eligible)).workflowStatus).toBe("REOPENED");
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   expect((await scheduleOf(f.eligible)).workflowStatus).toBe("DRAFT");
 });
 
@@ -222,12 +267,88 @@ test("removing it frees the allowance again, and there must be one to remove", a
   await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   const removed = await bachelor.removeBachelorProject(f.advisor, id);
   expect(removed.project).toBeNull();
-  expect((await scheduleOf(f.eligible)).bachelorProject).toBeUndefined();
+  expect(await projectOf(f.eligible)).toBeUndefined();
   expect(await M.ActivityLog.countDocuments({ action: "BACHELOR_PROJECT_REMOVED" })).toBe(1);
   await rejects(bachelor.removeBachelorProject(f.advisor, id), "NO_BACHELOR_PROJECT");
 });
 
-test("the project uses the whole allowance, so other courses need approved and settled extra hours", async () => {
+test("a later term is only recorded: this term keeps its hours, courses and messages", async () => {
+  const id = String(f.eligible._id);
+  const saved = await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  expect(saved.project).toMatchObject({ season: "SPRING", academicYear: "2026-2027", timing: "UPCOMING" });
+  // No draft is made just to hold a later term's project; the change is logged on the student.
+  expect(await scheduleOf(f.eligible)).toBeNull();
+  const log = await M.ActivityLog.findOne({ action: "BACHELOR_PROJECT_SET" });
+  expect(log.entityType).toBe("users");
+  expect(String(log.entityId)).toBe(id);
+
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
+  expect((await getCreditHours(f.advisor, id)).bachelorProject).toBeUndefined();
+  // Three core courses: fine this term, since the project's course mix doesn't apply yet.
+  await draft(f.eligible, "core1", "core2", "core3");
+  const codes = await issueCodes(f.eligible);
+  expect(codes.filter((code) => code === "HOUR_LIMIT" || code.startsWith("BACHELOR_"))).toEqual([]);
+  const view = await request(app).get(`/api/students/${id}/schedule`).set(auth(f.advisor));
+  expect(view.body.data.bachelorProject).toMatchObject({ season: "SPRING", isThisTerm: false });
+  const options = await request(app).get(`/api/extra-hours/students/${id}/options`).set(auth(f.advisor));
+  expect(options.body.data.allowance).toMatchObject({ standard: 28, hasBachelorProject: false });
+});
+
+test("a processed schedule still allows planning a later term, but not taking the project now", async () => {
+  const id = String(f.eligible._id);
+  await draft(f.eligible, "core1");
+  await M.Schedule.updateOne({ student: f.eligible._id }, { $set: { workflowStatus: "PROCESSED" } });
+  const before = await bachelor.getBachelorProject(f.advisor, id);
+  expect(before.options.map((o) => [o.season, o.canChoose])).toEqual([["WINTER", false], ["SPRING", true]]);
+  await rejects(bachelor.setBachelorProject(f.advisor, id, "WINTER"), "INVALID_WORKFLOW_STATE");
+
+  const planned = await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  expect(planned).toMatchObject({ canRemove: true, project: { timing: "UPCOMING" } });
+  expect((await scheduleOf(f.eligible)).workflowStatus).toBe("PROCESSED");
+  expect((await bachelor.removeBachelorProject(f.advisor, id)).project).toBeNull();
+  expect((await scheduleOf(f.eligible)).workflowStatus).toBe("PROCESSED");
+});
+
+test("moving this term's project to a later term gives this term its allowance back", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 0 });
+  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
+});
+
+test("a project saved for Spring applies once Spring is the current term", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  const { entries } = await startSpring(...["core1", "core2", "core3"].map((key) => f.open[key].course));
+
+  // Before Spring has a schedule, the rules are already in force.
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 0, bachelorProject: { season: "SPRING" } });
+  const carried = await bachelor.getBachelorProject(f.advisor, id);
+  expect(carried).toMatchObject({ workflowStatus: "NOT_STARTED", project: { timing: "THIS_TERM" } });
+  // Choosing it again makes the draft that holds a project-only schedule.
+  expect((await bachelor.setBachelorProject(f.advisor, id, "SPRING")).workflowStatus).toBe("DRAFT");
+
+  await lifecycle.saveDraft(f.advisor, id, entries);
+  const codes = await issueCodes(f.eligible);
+  expect(codes).toContain("HOUR_LIMIT");
+  expect(codes).toContain("BACHELOR_TOO_MANY_CORE");
+});
+
+test("during Spring, Winter means next year, and last term's project no longer counts", async () => {
+  const id = String(f.eligible._id);
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  await startSpring();
+  const past = await bachelor.getBachelorProject(f.advisor, id);
+  expect(past).toMatchObject({ canRemove: true, project: { season: "WINTER", academicYear: "2026-2027", timing: "PAST" } });
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
+
+  const next = await bachelor.setBachelorProject(f.advisor, id, "WINTER");
+  expect(next.project).toMatchObject({ season: "WINTER", academicYear: "2027-2028", timing: "UPCOMING" });
+  expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
+});
+
+test("in the project's term, courses need approved and settled extra hours", async () => {
   const id = String(f.eligible._id);
   expect(await getCreditHours(f.advisor, id)).toMatchObject({ allowed: 28 });
   await bachelor.setBachelorProject(f.advisor, id, "WINTER");
@@ -299,14 +420,49 @@ test("extra-hours requests with a project: no +3 cap, the same course mix, and t
   const { hours, issues } = await lifecycle.issues(f.advisor, id);
   expect(hours).toMatchObject({ total: 8, allowed: 0, extra: 8, limit: 8 });
   expect(issues.map((i) => i.code)).not.toContain("HOUR_LIMIT");
-  expect((await scheduleOf(f.eligible)).bachelorProject.season).toBe("WINTER");
+  expect((await projectOf(f.eligible)).season).toBe("WINTER");
 });
 
 test("a probation student may have the project but still can't get extra hours for other courses", async () => {
   const id = String(f.probation._id);
-  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   const schedule = await scheduleOf(f.probation);
   await rejects(R.quote(await M.User.findById(id), f.term, schedule, [f.open.core1.entry]), "PROBATION_EXTRA_HOURS");
+});
+
+test("old choices saved on a schedule move to the student, once, without undoing newer changes", async () => {
+  const addedAt = new Date("2026-11-01T10:00:00Z");
+  const saveOld = async (student, season) => {
+    const schedule = await M.Schedule.create({
+      student: student._id,
+      term: f.term._id,
+      scheduleType: E.ScheduleType.ADVISING,
+      workflowStatus: E.AdvisingWorkflowStatus.DRAFT,
+      createdBy: f.advisor._id,
+    });
+    await M.Schedule.collection.updateOne(
+      { _id: schedule._id },
+      { $set: { bachelorProject: { season, addedBy: f.advisor._id, addedAt } } },
+    );
+  };
+  const oldFields = () => M.Schedule.collection.countDocuments({ bachelorProject: { $exists: true } });
+
+  await saveOld(f.eligible, "SPRING");
+  // This one was removed with the new storage, so its old copy must not bring it back.
+  await bachelor.setBachelorProject(f.advisor, String(f.other._id), "SPRING");
+  await bachelor.removeBachelorProject(f.advisor, String(f.other._id));
+  await saveOld(f.other, "WINTER");
+
+  const preview = await moveBachelorProjects();
+  expect(preview.map((r) => r.action).sort()).toEqual(["DROP", "MOVE"]);
+  expect(await oldFields()).toBe(2);
+  expect(await projectOf(f.eligible)).toBeUndefined();
+
+  await moveBachelorProjects({ apply: true });
+  expect(await projectOf(f.eligible)).toMatchObject({ season: "SPRING", academicYear: "2026-2027", addedAt });
+  expect(await projectOf(f.other)).toBeUndefined();
+  expect(await oldFields()).toBe(0);
+  expect(await moveBachelorProjects({ apply: true })).toEqual([]);
 });
 
 test("HTTP: who may use it, validation, and the payloads", async () => {
@@ -341,33 +497,33 @@ test("HTTP: who may use it, validation, and the payloads", async () => {
 
 test("the schedule view and the extra-hours options carry the project", async () => {
   const id = String(f.eligible._id);
-  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   const view = await request(app).get(`/api/students/${id}/schedule`).set(auth(f.advisor));
-  expect(view.body.data.bachelorProject).toMatchObject({ season: "SPRING" });
+  expect(view.body.data.bachelorProject).toMatchObject({ season: "WINTER", academicYear: "2026-2027", isThisTerm: true });
   const options = await request(app).get(`/api/extra-hours/students/${id}/options`).set(auth(f.advisor));
   expect(options.body.data.allowance).toMatchObject({ standard: 0, hasBachelorProject: true, probation: false });
 });
 
 test("a schedule with only the project can be marked ready and processed; the student hears of it and it is recorded", async () => {
   const id = String(f.eligible._id);
-  await bachelor.setBachelorProject(f.advisor, id, "SPRING");
+  await bachelor.setBachelorProject(f.advisor, id, "WINTER");
   // "Up to four courses" includes none: an empty schedule is fine with the project.
   expect(await issueCodes(f.eligible)).not.toContain("DRAFT_INCOMPLETE");
 
   await lifecycle.change(f.advisor, id, "ready");
   const ready = await M.Notification.findOne({ recipient: f.eligible._id, type: "ADVISING_SCHEDULE_READY_FOR_REVIEW" });
-  expect(ready.message).toContain("with your bachelor project in Spring");
+  expect(ready.message).toContain("with your bachelor project in Winter");
   // The student sees it on their own schedule once it is released.
   const released = await request(app).get("/api/schedules/me").set(auth(f.eligible));
-  expect(released.body.data.bachelorProject).toMatchObject({ season: "SPRING" });
+  expect(released.body.data.bachelorProject).toMatchObject({ season: "WINTER", isThisTerm: true });
 
   await lifecycle.change(f.advisor, id, "process");
   const processed = await M.Notification.findOne({ recipient: f.eligible._id, type: "SCHEDULE_PROCESSED" });
-  expect(processed.message).toContain("with your bachelor project in Spring");
+  expect(processed.message).toContain("with your bachelor project in Winter");
   const schedule = await scheduleOf(f.eligible);
   expect(schedule.workflowStatus).toBe("PROCESSED");
   const log = await M.ActivityLog.findOne({ action: "SCHEDULE_PROCESS", entityId: schedule._id });
-  expect(log.details.bachelorProject).toBe("SPRING");
+  expect(log.details.bachelorProject).toBe("WINTER");
 
   // Without the project an empty schedule is still refused.
   const without = await bachelor.setBachelorProject(f.advisor, String(f.other._id), "WINTER");

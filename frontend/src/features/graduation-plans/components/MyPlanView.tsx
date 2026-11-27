@@ -151,8 +151,9 @@ export function MyPlanView() {
     >
       {({ plan }) =>
         plan === null ? (
-          <ListPanel title="Your graduation plan">
+          <ListPanel title="Your graduation plan" className="flex-1">
             <ListEmptyState
+              size="page"
               icon={GraduationCap}
               message="You don't have an accepted graduation plan yet. Your advisor makes it, and it appears here once the coordinator accepts it."
             />

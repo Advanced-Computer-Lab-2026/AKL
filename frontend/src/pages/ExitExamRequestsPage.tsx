@@ -278,7 +278,7 @@ export function ExitExamRequestsPage() {
   const resource = useApiResource(fetchExitExamRequests, query);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Exit Exams"
         description="Exit-exam requests advisors sent for an advising student's one remaining failed course."
@@ -326,6 +326,7 @@ export function ExitExamRequestsPage() {
           <ListPanel
             title="Exit-exam requests"
             isTitleVisible={false}
+            className={items.length === 0 ? "flex-1" : undefined}
             description={`${meta.total} ${meta.total === 1 ? "request" : "requests"}`}
             footer={
               meta.total > 0 ? (
@@ -342,6 +343,7 @@ export function ExitExamRequestsPage() {
           >
             {items.length === 0 ? (
               <ListEmptyState
+                size="page"
                 icon={Inbox}
                 message={
                   search.trim() || status.length > 0

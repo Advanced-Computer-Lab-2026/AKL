@@ -19,8 +19,6 @@ interface AssignTemplateFormProps {
   /** Only tutorials of this major and semester are offered. */
   major?: string;
   semester?: number;
-  /** The student already has a schedule, so this moves them to another tutorial. */
-  isReassign?: boolean;
   /** Called after the student has been assigned, so the schedule can reload. */
   onAssigned: () => void;
 }
@@ -29,7 +27,6 @@ export function AssignTemplateForm({
   studentId,
   major,
   semester,
-  isReassign = false,
   onAssigned,
 }: AssignTemplateFormProps) {
   const { token } = useAuth();
@@ -57,14 +54,7 @@ export function AssignTemplateForm({
       : [];
 
   return (
-    <SectionCard
-      title={
-        isReassign
-          ? "Reassign to a schedule tutorial"
-          : "Assign to a schedule tutorial"
-      }
-      className="shrink-0"
-    >
+    <SectionCard title="Assign to a schedule tutorial" className="shrink-0">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           Gives the student a published tutorial as their schedule, with its
@@ -104,13 +94,7 @@ export function AssignTemplateForm({
         <div aria-live="polite">{error && <Alert>{error}</Alert>}</div>
         <div>
           <Button type="submit" disabled={isSaving || templateId === ""}>
-            {isSaving
-              ? isReassign
-                ? "Reassigning…"
-                : "Assigning…"
-              : isReassign
-                ? "Reassign"
-                : "Assign"}
+            {isSaving ? "Assigning…" : "Assign"}
           </Button>
         </div>
       </form>

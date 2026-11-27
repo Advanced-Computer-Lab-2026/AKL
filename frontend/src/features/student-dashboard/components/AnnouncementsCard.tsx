@@ -21,9 +21,10 @@ export function NotificationsCard() {
         <>
           {items.length === 0 && (
             <ListEmptyState
+              size="compact"
               icon={BellOff}
               message="No notifications yet."
-              className="m-0"
+              className="m-0 flex-1 py-2"
             />
           )}
           <ul className="flex flex-col gap-4">

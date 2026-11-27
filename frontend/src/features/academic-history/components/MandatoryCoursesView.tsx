@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { Pagination } from "@/components/Pagination";
 import {
@@ -12,9 +13,16 @@ import { ResourceContent } from "@/components/ResourceContent";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useClientPagination } from "@/hooks/useClientPagination";
+import { cn } from "@/lib/utils";
 
 import { fetchMandatoryCourses, mandatoryCoursesPath } from "../api";
-import { GRADE_LABEL, SEASON_LABEL, STATUS_LABEL, formatTerm } from "../labels";
+import {
+  GRADE_LABEL,
+  SEASON_LABEL,
+  SITTING_LABEL,
+  STATUS_LABEL,
+  formatTerm,
+} from "../labels";
 import type { CourseAttempt, MandatoryCourse } from "../types";
 import { CourseName } from "./CourseName";
 import { CourseStatusPill } from "./CourseStatusPill";
@@ -33,7 +41,8 @@ function AttemptList({ attempts }: { attempts: CourseAttempt[] }) {
           {attempt.result && (
             <span className="text-muted-foreground">
               {" "}
-              ({GRADE_LABEL[attempt.result.grade]})
+              ({GRADE_LABEL[attempt.result.grade]} ·{" "}
+              {SITTING_LABEL[attempt.result.sitting]})
             </span>
           )}
         </li>
@@ -152,6 +161,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
         <ListPanel
           title="Mandatory Courses"
           isTitleVisible={false}
+          className={cn(mandatoryCourses.length === 0 && "flex-1")}
           description={
             <span className="inline-flex items-center gap-2">
               {mandatoryCourses.length}{" "}
@@ -173,10 +183,15 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
             </span>
           }
         >
-          {mandatoryCourses.length > 0 && (
+          {mandatoryCourses.length > 0 ? (
             <MandatoryTable
               courses={mandatoryCourses}
               columns={columnsFor(advisorId)}
+            />
+          ) : (
+            <ListEmptyState
+              size="page"
+              message="No mandatory courses for this term."
             />
           )}
         </ListPanel>

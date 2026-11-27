@@ -28,7 +28,10 @@ import {
   markAllNotificationsAsRead,
   markNotificationAsRead,
 } from "../api";
-import { getNotificationImportance } from "../labels";
+import {
+  getNotificationImportance,
+  isWarningNotification,
+} from "../labels";
 import type { Notification } from "../types";
 import {
   getNotificationTargetHref,
@@ -65,65 +68,59 @@ export function NotificationMenu({
   const [markingAll, setMarkingAll] = React.useState(false);
   const [busyItem, setBusyItem] = React.useState<string | null>(null);
 
-  const hasLoadedOnce = React.useRef(false);
-
-  const loadNotifications = React.useCallback(async () => {
+  const loadNotifications = React.useCallback(() => {
     if (!token || !user) return;
-    try {
-      if (!hasLoadedOnce.current) {
-        setIsLoading(true);
-      }
-      const res = await fetchNotifications(token, 1, 30, true);
-      hasLoadedOnce.current = true;
-      const items = res.items || [];
-      const total = res.meta?.total ?? items.length;
-      setUnreadCount(total);
+    fetchNotifications(token, 1, 30, true)
+      .then((res) => {
+        const items = res.items || [];
+        const total = res.meta?.total ?? items.length;
+        setUnreadCount(total);
 
-      // Sort with unread always above read, regardless of priority and date
-      const sorted = sortNotificationsUnreadFirst(items);
-      setUnreadNotifications(sorted);
+        // Sort with unread always above read, regardless of priority and date
+        const sorted = sortNotificationsUnreadFirst(items);
+        setUnreadNotifications(sorted);
 
-      // Offline high-importance notifications toast
-      if (user?.id && getNotificationPopupsEnabled()) {
-        const lastLogout = getLastLogout(user.id);
-        const offlineHighImportance = sorted.filter((n) => {
-          if (getNotificationImportance(n.type) !== "HIGH") return false;
-          if (n.isRead) return false;
-          if (hasBeenToastedInSession(user.id, n._id)) return false;
+        // Offline high-importance notifications toast
+        if (user?.id && getNotificationPopupsEnabled()) {
+          const lastLogout = getLastLogout(user.id);
+          const offlineHighImportance = sorted.filter((n) => {
+            if (getNotificationImportance(n.type) !== "HIGH") return false;
+            if (n.isRead) return false;
+            if (hasBeenToastedInSession(user.id, n._id)) return false;
 
-          if (lastLogout) {
-            return new Date(n.createdAt) >= lastLogout;
-          }
-          return true;
-        });
-
-        offlineHighImportance.slice(0, 3).forEach((n) => {
-          markAsToastedInSession(user.id, n._id);
-          const targetHref = getNotificationTargetHref(n, user.role);
-
-          toast.warning(n.title, {
-            description: n.message,
-            duration: 8000,
-            action: targetHref
-              ? {
-                  label: "View",
-                  onClick: () => {
-                    navigate(targetHref);
-                  },
-                }
-              : undefined,
+            if (lastLogout) {
+              return new Date(n.createdAt) >= lastLogout;
+            }
+            return true;
           });
-        });
-      }
-    } catch {
-      // Non-blocking
-    } finally {
-      setIsLoading(false);
-    }
+
+          offlineHighImportance.slice(0, 3).forEach((n) => {
+            markAsToastedInSession(user.id, n._id);
+            const targetHref = getNotificationTargetHref(n, user.role);
+
+            toast.warning(n.title, {
+              description: n.message,
+              duration: 8000,
+              action: targetHref
+                ? {
+                    label: "View",
+                    onClick: () => {
+                      navigate(targetHref);
+                    },
+                  }
+                : undefined,
+            });
+          });
+        }
+      })
+      .catch(() => {
+        // Non-blocking
+      })
+      .finally(() => setIsLoading(false));
   }, [token, user, navigate]);
 
   React.useEffect(() => {
-    void loadNotifications();
+    loadNotifications();
     const interval = setInterval(loadNotifications, POLL_MS);
     window.addEventListener(NOTIFICATIONS_CHANGED, loadNotifications);
 
@@ -143,7 +140,7 @@ export function NotificationMenu({
       await markNotificationAsRead(token, id);
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
     } catch {
-      void loadNotifications();
+      loadNotifications();
     } finally {
       setBusyItem(null);
     }
@@ -251,15 +248,16 @@ export function NotificationMenu({
                 </div>
               ) : topFourUnread.length === 0 ? (
                 <ListEmptyState
+                  size="compact"
                   icon={BellOff}
                   title="You’re all caught up!"
                   message="No unread notifications at the moment."
-                  className="m-0 py-5"
+                  className="m-0 py-4"
                 />
               ) : (
                 <ul className="divide-y divide-border/60 min-h-[105px] -mx-1 px-1">
                   {topFourUnread.map((n) => {
-                    const importance = getNotificationImportance(n.type);
+                    const isWarning = isWarningNotification(n.type);
                     const isBusy = busyItem === n._id;
 
                     return (
@@ -279,20 +277,12 @@ export function NotificationMenu({
                             <p className="text-sm font-semibold text-foreground line-clamp-1">
                               {n.title}
                             </p>
-                            {importance === "HIGH" && (
-                              <AlertTriangle
-                                className="size-3.5 shrink-0 text-destructive dark:text-red-400"
-                                aria-label="High importance"
-                              >
-                                <title>High importance</title>
-                              </AlertTriangle>
-                            )}
-                            {importance === "MEDIUM" && (
+                            {isWarning && (
                               <AlertTriangle
                                 className="size-3.5 shrink-0 text-amber-500 dark:text-amber-400"
-                                aria-label="Medium importance"
+                                aria-label="Warning"
                               >
-                                <title>Medium importance</title>
+                                <title>Warning</title>
                               </AlertTriangle>
                             )}
                           </div>

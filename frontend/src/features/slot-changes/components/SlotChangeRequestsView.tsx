@@ -69,7 +69,7 @@ export function SlotChangeRequestsView({
       : "Loading…";
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5">
       <SearchFilterBar
         searchValue={filters.search}
         onSearch={handleSearch}
@@ -95,6 +95,7 @@ export function SlotChangeRequestsView({
         ref={panelRef}
         title="Slot-change requests"
         isTitleVisible={false}
+        className={hasResult && requests.length === 0 ? "flex-1" : undefined}
         isBusy={status === "loading" || status === "refreshing"}
         description={description}
         footer={
@@ -128,6 +129,7 @@ export function SlotChangeRequestsView({
         {hasResult &&
           (requests.length === 0 ? (
             <ListEmptyState
+              size="page"
               icon={ArrowLeftRight}
               message={
                 isFiltering

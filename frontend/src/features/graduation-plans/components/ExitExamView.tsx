@@ -15,6 +15,7 @@ import { CourseName } from "@/features/academic-history";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
+import { cn } from "@/lib/utils";
 
 import {
   fetchStudentExitExam,
@@ -246,9 +247,10 @@ export function ExitExamView({ studentId }: { studentId: string }) {
         ];
 
         return (
-          <div className="flex flex-col gap-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-5">
             <ListPanel
               title="Failed courses"
+              className={cn(failedCourses.length === 0 && "flex-1")}
               description={
                 failedCourses.length > 0
                   ? "One exit exam per student, for the failed course that can't be repeated before graduation. The others need a term in the graduation plan."
@@ -264,6 +266,7 @@ export function ExitExamView({ studentId }: { studentId: string }) {
             >
               {failedCourses.length === 0 ? (
                 <ListEmptyState
+                  size="page"
                   icon={CheckCircle2}
                   message="No failed courses, so an exit exam doesn't apply."
                 />

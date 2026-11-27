@@ -88,7 +88,7 @@ export function Select({
         <SelectPrimitive.Positioner
           sideOffset={4}
           alignItemWithTrigger={false}
-          className="z-50"
+          className="z-[60]"
         >
           <SelectPrimitive.Popup className="max-h-64 min-w-(--anchor-width) overflow-y-auto rounded-container border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
             {options.map((option) => (

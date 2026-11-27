@@ -5,6 +5,7 @@
 
 const { Schema, values } = require("./schemaUtils");
 const AdvisorAssignment = require("./advisorAssignment.schema");
+const BachelorProject = require("./bachelorProject.schema");
 
 // SchemaPlan.md embedded type: StudentProfile.
 /**
@@ -67,6 +68,12 @@ module.exports = new Schema({
    * @type {String}
    */
   advisingReason: { type: String, enum: values("AdvisingReason") },
+  /**
+   * The bachelor project and the term it is taken in (Req 60, SchemaPlan.md section 7.2);
+   * absent when the student has none.
+   * @type {BachelorProject}
+   */
+  bachelorProject: { type: BachelorProject },
   /**
    * History of advisors assigned to the student.
    * @type {AdvisorAssignment[]}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { ListEmptyState } from "@/components/ListEmptyState";
+import { ListPanel } from "@/components/ListPanel";
 import { Alert } from "@/components/Alert";
 import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
@@ -93,7 +94,7 @@ export function SwitchGroupsPage() {
   const { user } = useAuth();
 
   return (
-    <div className="flex min-h-0 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
         title="Switch groups"
         description="Exchange your complete timetable with another student, or send a request for the groups you want."
@@ -104,10 +105,16 @@ export function SwitchGroupsPage() {
           browse={<SwitchGroups key={revision} />}
         />
       ) : (
-        <Alert variant="info">
-          Switching groups is for normal students. Advising students' schedules
-          are built with their advisor.
-        </Alert>
+        <ListPanel
+          title="Switch groups"
+          isTitleVisible={false}
+          className="flex-1"
+        >
+          <ListEmptyState
+            size="page"
+            message="Switching groups is for normal students. Advising students' schedules are built with their advisor."
+          />
+        </ListPanel>
       )}
     </div>
   );

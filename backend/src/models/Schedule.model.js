@@ -51,12 +51,6 @@ const scheduleSchema = new mongoose.Schema(
      */
     entries: { type: [embedded.ScheduleEntry], default: [] },
     /**
-     * The bachelor project added to this schedule and the season it will be taken in
-     * (SchemaPlan.md section 7.2); absent when there is none.
-     * @type {embedded.BachelorProject}
-     */
-    bachelorProject: embedded.BachelorProject,
-    /**
      * The current state of the schedule in the workflow process.
      * @type {String}
      */

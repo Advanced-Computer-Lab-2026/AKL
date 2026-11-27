@@ -39,6 +39,7 @@ export function RequestHistory({ request }: RequestHistoryProps) {
   if (request.history.length === 0) {
     return (
       <ListEmptyState
+        size="compact"
         icon={History}
         message="No history yet."
         className="m-0"
