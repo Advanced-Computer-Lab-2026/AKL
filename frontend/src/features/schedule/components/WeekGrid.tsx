@@ -108,7 +108,8 @@ export function WeekGrid({
 
         <div className="mt-2 flex flex-1 flex-col gap-1">
           {days.map((day) => {
-            const lanes = layoutLanes(schedule.week[day]);
+            const daySessions = schedule.week[day] ?? [];
+            const lanes = layoutLanes(daySessions);
             const laneCount = Math.max(
               1,
               ...[...lanes.values()].map((l) => l.count),
@@ -135,7 +136,7 @@ export function WeekGrid({
                   }}
                   className="relative flex-1"
                 >
-                  {schedule.week[day].map((session) => {
+                  {daySessions.map((session) => {
                     const from = periodPosition(toHours(session.startTime));
                     const length =
                       periodPosition(toHours(session.endTime)) - from;
@@ -143,7 +144,7 @@ export function WeekGrid({
                     const short = count > 1;
                     const isOverlap =
                       highlightOverlaps &&
-                      schedule.week[day].some(
+                      daySessions.some(
                         (other) =>
                           other !== session && slotsOverlap(session, other),
                       );

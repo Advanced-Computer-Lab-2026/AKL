@@ -13,7 +13,7 @@ interface TodayCardProps {
 
 export function TodayCard({ schedule }: TodayCardProps) {
   const day = todayKey();
-  const sessions = day ? schedule.week[day] : [];
+  const sessions = (day && schedule.week[day]) ?? [];
 
   return (
     <SectionCard title="Today">
