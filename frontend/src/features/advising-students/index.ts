@@ -10,5 +10,6 @@ export {
   NO_FILTERS,
   type AdvisingFilterValues,
   type AdvisingStudent,
+  type AdvisingStudentDetails,
 } from "./api";
 export { formatTerm } from "./labels";

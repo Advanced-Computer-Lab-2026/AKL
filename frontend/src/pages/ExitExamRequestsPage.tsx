@@ -80,7 +80,7 @@ const columnsFor = (
           <Highlight text={course.courseCode ?? "—"} search={search} />
         </span>
         <p className="text-sm text-muted-foreground">
-          <Highlight text={course.name} search={search} />
+          <Highlight text={course.name ?? "—"} search={search} />
         </p>
       </div>
     ),
