@@ -70,7 +70,7 @@ const options = async (actor, studentId) => {
     slots,
   };
 };
-/** In the bachelor project's term the allowance is used up, so every course is extra hours (Req 60). */
+/** In the bachelor project's term every course is extra hours, so the usable allowance is 0 (Req 60). */
 const withProject = (allowance, student, term) => ({
   ...allowance,
   standard: R.allowanceWithProject(allowance.standard, student, term),

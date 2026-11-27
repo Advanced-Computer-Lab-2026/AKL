@@ -212,7 +212,7 @@ export interface CreditHours {
   pendingExtra: number;
   /** Hard ceiling, with or without extra hours. */
   maxHours: number;
-  /** Present while the schedule has a bachelor project: it uses the allowance up (`allowed` is 0). */
+  /** Present in the bachelor project's term: every course is then extra hours (`allowed` is 0). */
   bachelorProject?: { season: "WINTER" | "SPRING" };
   /** Probation or GPA >= 3.7: reduced allowance, no extra hours. */
   probation: boolean;

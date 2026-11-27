@@ -63,11 +63,6 @@ export function CoordinatorDashboardView({ token }: { token: string }) {
 
   React.useEffect(() => {
     let isCancelled = false;
-    setLoadingStudents(true);
-    setLoadingRemovals(true);
-    setLoadingExtraHours(true);
-    setLoadingSlotChanges(true);
-    setLoadingPlans(true);
 
     fetchDirectoryStudents(token)
       .catch((): DirectoryStudent[] => [])

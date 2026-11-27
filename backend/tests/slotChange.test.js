@@ -35,7 +35,15 @@ describe("list query (Reqs 44, 45)", () => {
       page: "2",
       limit: "5",
     });
-    expect(parsed).toMatchObject({ q: "64-12345", status: "APPROVED", advisor: ID, course: OTHER_ID, page: 2, limit: 5 });
+    expect(parsed).toMatchObject({ q: "64-12345", status: ["APPROVED"], advisor: [ID], course: [OTHER_ID], page: 2, limit: 5 });
+  });
+
+  test("a filter takes several values, comma-separated or repeated", () => {
+    expect(listQuerySchema.parse({ status: "APPROVED,REJECTED", course: [ID, OTHER_ID] })).toMatchObject({
+      status: ["APPROVED", "REJECTED"],
+      course: [ID, OTHER_ID],
+    });
+    expect(listQuerySchema.safeParse({ status: "APPROVED,MAYBE" }).success).toBe(false);
   });
 
   test.each([

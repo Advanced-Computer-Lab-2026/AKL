@@ -45,7 +45,7 @@ export const limitExplanation = (
   graduatingWithinYear
     ? `Graduating within a year, so the limit is the ${MAX_TOTAL_HOURS} h maximum.`
     : allowance === 0
-      ? `The bachelor project uses the allowance, so every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
+      ? `With the bachelor project, every course is extra hours and the limit is the ${MAX_TOTAL_HOURS} h maximum.`
       : `The limit is the allowance plus ${MAX_EXTRA_HOURS} h, at most ${MAX_TOTAL_HOURS} h.`;
 
 /**

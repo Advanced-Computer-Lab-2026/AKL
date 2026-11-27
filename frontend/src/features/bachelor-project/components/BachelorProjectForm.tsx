@@ -23,6 +23,10 @@ const PROJECT_STATUS: Record<
   PAST: { text: "Taken in", tone: "muted" },
 };
 
+/** What this term gets back when its project is moved away or removed. */
+const LIFTED_RULES =
+  "gets its normal credit-hour allowance back, without the project's course limit. Courses and extra-hours requests already made stay as they are.";
+
 interface BachelorProjectFormProps {
   studentId: string;
   state: BachelorProjectState;
@@ -57,8 +61,12 @@ export function BachelorProjectForm({
     isSaved && choice.isThisTerm && state.workflowStatus === "NOT_STARTED";
   const isMove = project !== null && !needsDraft;
   const canSave = Boolean(choice?.canChoose) && (!isSaved || needsDraft);
+  // Moving this term's project to a later term lifts its rules here, so it is confirmed first.
+  const leavesThisTerm =
+    project?.timing === "THIS_TERM" && choice !== undefined && !choice.isThisTerm;
   const [isSaving, setIsSaving] = React.useState(false);
   const [isRemoving, setIsRemoving] = React.useState(false);
+  const [isConfirmingMove, setIsConfirmingMove] = React.useState(false);
 
   const run = async (action: () => Promise<unknown>, success: string) => {
     setIsSaving(true);
@@ -66,6 +74,7 @@ export function BachelorProjectForm({
       await action();
       toast.success(success);
       setIsRemoving(false);
+      setIsConfirmingMove(false);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Couldn't save the change.",
@@ -139,7 +148,11 @@ export function BachelorProjectForm({
               ))}
             </SelectField>
           </div>
-          <Button size="lg" disabled={isSaving || !canSave} onClick={save}>
+          <Button
+            size="lg"
+            disabled={isSaving || !canSave}
+            onClick={leavesThisTerm ? () => setIsConfirmingMove(true) : save}
+          >
             {isSaving
               ? "Saving…"
               : isMove
@@ -165,7 +178,9 @@ export function BachelorProjectForm({
         <p className="text-sm text-muted-foreground">
           {choice.isThisTerm
             ? "The project's rules apply to this term's schedule."
-            : `The project's rules start in ${formatTerm(choice)}. This term's hours and courses don't change.`}
+            : leavesThisTerm
+              ? `The project's rules move to ${formatTerm(choice)}. This term gets its normal credit-hour allowance back, without the project's course limit.`
+              : `The project's rules start in ${formatTerm(choice)}. This term's hours and courses don't change.`}
         </p>
       )}
 
@@ -174,12 +189,23 @@ export function BachelorProjectForm({
       )}
 
       <ConfirmDialog
+        open={isConfirmingMove}
+        onOpenChange={setIsConfirmingMove}
+        title={`Move the project to ${choice ? formatTerm(choice) : "a later term"}?`}
+        description={`This term ${LIFTED_RULES}`}
+        confirmLabel="Move project"
+        confirmVariant="default"
+        isBusy={isSaving}
+        onConfirm={save}
+      />
+
+      <ConfirmDialog
         open={isRemoving}
         onOpenChange={setIsRemoving}
         title="Remove the bachelor project?"
         description={
           project?.timing === "THIS_TERM"
-            ? "The student's credit-hour allowance is theirs again. Courses already added as extra hours stay on the schedule."
+            ? `This term ${LIFTED_RULES}`
             : "This term's schedule doesn't change."
         }
         confirmLabel="Remove project"

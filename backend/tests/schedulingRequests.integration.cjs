@@ -1059,8 +1059,10 @@ describe("REQ 40 advising slot change", () => {
     const listing = await request(app)
       .get(changeUrl)
       .set(auth(f.users.advising));
-    expect(listing.body.data.canRequest).toBe(false);
+    // Another slot can still get its own request; the same slot can't get a second one.
+    expect(listing.body.data.canRequest).toBe(true);
     expect(listing.body.data.requests).toHaveLength(1);
+    expect((await post(f.users.advising, changeUrl, changeBody())).body.error.code).toBe("DUPLICATE_REQUEST");
   });
   test("enforces role, review status, deadline, and actual assigned slot server-side", async () => {
     expect((await post(f.users.alice, changeUrl, changeBody())).status).toBe(

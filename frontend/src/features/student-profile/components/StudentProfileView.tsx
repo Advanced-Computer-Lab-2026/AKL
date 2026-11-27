@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/PageHeader";
 import { useRegisteredCourses } from "@/features/student-courses";
 import type { AuthUser, StudentProfile } from "@/lib/auth-types";
 
@@ -19,11 +18,7 @@ interface StudentProfileViewProps {
   onBack?: () => void;
 }
 
-export function StudentProfileView({
-  user,
-  profile,
-  onBack,
-}: StudentProfileViewProps) {
+export function StudentProfileView({ user, profile }: StudentProfileViewProps) {
   const courses = useRegisteredCourses();
   const thisTerm =
     courses.state.status === "ready"

@@ -60,7 +60,7 @@ const getCreditHours = async (actor, studentId) => {
 
   const hasProject = R.hasBachelorProject(student, term);
   return {
-    // With a bachelor project the allowance is used up: every other course is extra hours (Req 60).
+    // With a bachelor project every course is extra hours, so none of the allowance is usable (Req 60).
     allowed: R.allowanceWithProject(allowed, student, term),
     ...(hasProject && {
       bachelorProject: { season: student.studentProfile.bachelorProject.season },

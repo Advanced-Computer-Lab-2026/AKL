@@ -3,8 +3,8 @@
  * @description Req 60: an Advisor or Coordinator adds the bachelor project to an eligible advising
  * student's schedule and chooses whether it is taken in Winter or Spring. The choice names one term
  * and is stored on the student (SchemaPlan.md section 7.2); the project is not a course and holds no
- * slot or seat. In that term the student's allowance is used up, so every other course is extra
- * hours and goes through the extra-hours approval and payment flow (extraHoursRules.service.js,
+ * slot or seat. In that term the courses taken with it are extra hours (the usable allowance is 0)
+ * and go through the extra-hours approval and payment flow (extraHoursRules.service.js,
  * advisingLifecycle.service.js). In any other term the schedule is not affected.
  */
 

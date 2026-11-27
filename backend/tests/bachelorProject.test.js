@@ -106,7 +106,7 @@ describe("which term the project is taken in", () => {
 });
 
 describe("the allowance with a bachelor project", () => {
-  test("the project uses the whole allowance in its term only", () => {
+  test("no allowance is usable, in the project's term only", () => {
     const student = withProject("WINTER", "2026-2027");
     expect(hasBachelorProject(student, term("WINTER"))).toBe(true);
     expect(hasBachelorProject(student, term("SPRING"))).toBe(false);
