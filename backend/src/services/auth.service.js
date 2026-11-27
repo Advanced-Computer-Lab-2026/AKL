@@ -10,7 +10,9 @@ const { User, PasswordResetOtp } = require("../models");
 const { sendMail } = require("./email.service");
 const env = require("../config/env");
 const AppError = require("../utils/AppError");
+const { Role } = require("../models/enums");
 const { isEmailAllowedForRole } = require("../utils/emailDomain");
+const { nextLoginStreakState } = require("../utils/loginStreak");
 const { getUserProfile } = require("./userProfile.service");
 
 /**
@@ -53,6 +55,21 @@ const login = async ({ email, password }) => {
 
   if (!user.isActive) {
     throw new AppError("Account is deactivated. Contact the administration.", 403, "ACCOUNT_INACTIVE");
+  }
+
+  if (user.role === Role.STUDENT && user.studentProfile) {
+    const nextStreak = nextLoginStreakState(user.studentProfile);
+    if (nextStreak.changed) {
+      await User.updateOne(
+        { _id: user._id },
+        {
+          $set: {
+            "studentProfile.loginStreak": nextStreak.loginStreak,
+            "studentProfile.lastLoginDate": nextStreak.lastLoginDate,
+          },
+        },
+      );
+    }
   }
 
   const token = jwt.sign(

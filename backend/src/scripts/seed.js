@@ -26,6 +26,7 @@ const {
   Role,
   SlotType,
 } = require("../models/enums");
+const { dayKey, shiftDay } = require("../utils/loginStreak");
 const {
   SEED_DATE,
   STAFF,
@@ -320,11 +321,17 @@ const seed = async () => {
     advisorsByEmail[advisor.email] = advisor;
   }
 
-  for (const { advisorEmail, studentProfile, ...data } of STUDENTS) {
+  const today = dayKey();
+  for (const { advisorEmail, streak, studentProfile, ...data } of STUDENTS) {
     const advisor = advisorEmail ? advisorsByEmail[advisorEmail] : null;
     if (advisorEmail && !advisor) {
       throw new Error(`Unknown advisor ${advisorEmail} for ${data.email}`);
     }
+    const loginStreak = streak?.days ?? 0;
+    const lastLoginDate =
+      streak && streak.days > 0
+        ? shiftDay(today, -(streak.daysAgo ?? 0))
+        : null;
 
     record(
       await upsertUser(
@@ -333,6 +340,8 @@ const seed = async () => {
           role: Role.STUDENT,
           studentProfile: {
             ...studentProfile,
+            loginStreak,
+            lastLoginDate,
             advisorHistory: advisor
               ? [
                   {

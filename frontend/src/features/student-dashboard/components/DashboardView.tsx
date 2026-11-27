@@ -6,6 +6,7 @@ import {
   type ScheduleView,
 } from "@/features/schedule";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useAuth } from "@/hooks/useAuth";
 
 import { fetchMyTerm } from "../api";
 import { isTeachingDay, teachingWeek } from "../teachingWeek";
@@ -13,6 +14,7 @@ import type { TermDates } from "../types";
 import { NotificationsCard } from "./AnnouncementsCard";
 import { DashboardHeader } from "./DashboardHeader";
 import { ResourceCard } from "./ResourceCard";
+import { StreakCard } from "./StreakCard";
 
 /** The next class, unless it falls outside the teaching period. */
 function taughtSession(term: TermDates | null, schedule: ScheduleView | null) {
@@ -36,8 +38,9 @@ function dateLine(term: TermDates | null) {
     : today;
 }
 
-/** Student dashboard layout: header, full-width "Up next", then two equal cards below. */
+/** Student dashboard layout: header, full-width "Up next", then three equal cards below. */
 export function DashboardView() {
+  const { user } = useAuth();
   const mine = useMySchedule();
   const term = useApiResource(fetchMyTerm);
 
@@ -63,20 +66,22 @@ export function DashboardView() {
 
   const schedule = mine.state.status === "ready" ? mine.state.schedule : null;
   const dates = term.state.data;
+  const streak = user?.studentProfile?.loginStreak ?? 0;
 
   return (
     <div className="flex min-h-full flex-col gap-5">
       <DashboardHeader subtitle={dateLine(dates)} />
-      <div className="grid flex-1 gap-5 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+      <div className="grid flex-1 gap-5 md:grid-cols-3 md:grid-rows-[auto_1fr]">
         <UpNextCard
           upcoming={taughtSession(dates, schedule)}
           emptyMessage={
             schedule ? "No upcoming classes" : "No classes to show yet"
           }
-          className="md:col-span-2"
+          className="md:col-span-3"
         />
         <TodayTimeline schedule={schedule} />
         <NotificationsCard />
+        <StreakCard streak={streak} />
       </div>
     </div>
   );

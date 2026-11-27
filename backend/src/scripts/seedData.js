@@ -52,6 +52,7 @@ const STUDENTS = [
   {
     fullName: "Sara Ahmed",
     email: "sara.ahmed@student.guc.edu.eg",
+    streak: { days: 2, daysAgo: 0 },
     studentProfile: {
       studentId: "58-12345",
       studentType: StudentType.NORMAL,
@@ -66,6 +67,7 @@ const STUDENTS = [
     fullName: "Youssef Ali",
     email: "youssef.ali@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 12, daysAgo: 0 },
     studentProfile: {
       studentId: "55-4321",
       studentType: StudentType.ADVISING,
@@ -80,6 +82,7 @@ const STUDENTS = [
   {
     fullName: "Laila Mahmoud",
     email: "laila.mahmoud@student.guc.edu.eg",
+    streak: { days: 9, daysAgo: 0 },
     studentProfile: {
       studentId: "61-23456",
       studentType: StudentType.ADVISING,
@@ -95,6 +98,7 @@ const STUDENTS = [
     fullName: "Hana Tarek",
     email: "hana.tarek@student.guc.edu.eg",
     isActive: false,
+    streak: { days: 0 },
     studentProfile: {
       studentId: "63-10987",
       studentType: StudentType.NORMAL,
@@ -108,6 +112,7 @@ const STUDENTS = [
   {
     fullName: "Mariam Abouelnaga",
     email: "mariam.abouelnaga@student.guc.edu.eg",
+    streak: { days: 15, daysAgo: 0 },
     studentProfile: {
       studentId: "58-20001",
       studentType: StudentType.NORMAL,
@@ -123,6 +128,7 @@ const STUDENTS = [
   {
     fullName: "Omar Khaled",
     email: "omar.khaled@student.guc.edu.eg",
+    streak: { days: 5, daysAgo: 0 },
     studentProfile: {
       studentId: "58-20111",
       studentType: StudentType.NORMAL,
@@ -136,6 +142,7 @@ const STUDENTS = [
   {
     fullName: "Mariam Saeed",
     email: "mariam.saeed@student.guc.edu.eg",
+    streak: { days: 1, daysAgo: 0 },
     studentProfile: {
       studentId: "61-20222",
       studentType: StudentType.NORMAL,
@@ -149,6 +156,7 @@ const STUDENTS = [
   {
     fullName: "Adam Mostafa",
     email: "adam.mostafa@student.guc.edu.eg",
+    streak: { days: 3, daysAgo: 0 },
     studentProfile: {
       studentId: "58-20333",
       studentType: StudentType.NORMAL,
@@ -162,6 +170,7 @@ const STUDENTS = [
   {
     fullName: "Dina Fathy",
     email: "dina.fathy@student.guc.edu.eg",
+    streak: { days: 7, daysAgo: 0 },
     studentProfile: {
       studentId: "61-20444",
       studentType: StudentType.NORMAL,
@@ -175,6 +184,7 @@ const STUDENTS = [
   {
     fullName: "Ziad Hossam",
     email: "ziad.hossam@student.guc.edu.eg",
+    streak: { days: 0 },
     studentProfile: {
       studentId: "62-20555",
       studentType: StudentType.NORMAL,
@@ -188,6 +198,7 @@ const STUDENTS = [
   {
     fullName: "Nour Sherif",
     email: "nour.sherif@student.guc.edu.eg",
+    streak: { days: 4, daysAgo: 4 },
     studentProfile: {
       studentId: "61-20666",
       studentType: StudentType.NORMAL,
@@ -203,6 +214,7 @@ const STUDENTS = [
     fullName: "Farida Samir",
     email: "farida.samir@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 4, daysAgo: 0 },
     studentProfile: {
       studentId: "59-30111",
       studentType: StudentType.ADVISING,
@@ -218,6 +230,7 @@ const STUDENTS = [
     fullName: "Tamer Wael",
     email: "tamer.wael@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 6, daysAgo: 0 },
     studentProfile: {
       studentId: "56-30222",
       studentType: StudentType.ADVISING,
@@ -233,6 +246,7 @@ const STUDENTS = [
     fullName: "Yara Magdy",
     email: "yara.magdy@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 3, daysAgo: 0 },
     studentProfile: {
       studentId: "57-30333",
       studentType: StudentType.ADVISING,
@@ -248,6 +262,7 @@ const STUDENTS = [
     fullName: "Hassan Ibrahim",
     email: "hassan.ibrahim@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 5, daysAgo: 1 },
     studentProfile: {
       studentId: "55-30444",
       studentType: StudentType.ADVISING,
@@ -262,6 +277,7 @@ const STUDENTS = [
   {
     fullName: "Malak Nabil",
     email: "malak.nabil@student.guc.edu.eg",
+    streak: { days: 0 },
     studentProfile: {
       studentId: "60-30555",
       studentType: StudentType.ADVISING,
@@ -279,6 +295,7 @@ const STUDENTS = [
     fullName: "Salma Adel",
     email: "salma.adel@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 2, daysAgo: 0 },
     studentProfile: {
       studentId: "58-40111",
       studentType: StudentType.ADVISING,
@@ -294,6 +311,7 @@ const STUDENTS = [
     fullName: "Mostafa Hany",
     email: "mostafa.hany@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 7, daysAgo: 1 },
     studentProfile: {
       studentId: "57-40222",
       studentType: StudentType.ADVISING,
@@ -309,6 +327,7 @@ const STUDENTS = [
     fullName: "Nadine Kamal",
     email: "nadine.kamal@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 1, daysAgo: 0 },
     studentProfile: {
       studentId: "59-40333",
       studentType: StudentType.ADVISING,
@@ -324,6 +343,7 @@ const STUDENTS = [
     fullName: "Seif Hamdy",
     email: "seif.hamdy@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 4, daysAgo: 0 },
     studentProfile: {
       studentId: "56-40444",
       studentType: StudentType.ADVISING,
@@ -338,6 +358,7 @@ const STUDENTS = [
   {
     fullName: "Habiba Ashraf",
     email: "habiba.ashraf@student.guc.edu.eg",
+    streak: { days: 0 },
     studentProfile: {
       studentId: "60-40555",
       studentType: StudentType.ADVISING,
@@ -353,6 +374,7 @@ const STUDENTS = [
     fullName: "Ali Mansour",
     email: "ali.mansour@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 10, daysAgo: 0 },
     studentProfile: {
       studentId: "58-40666",
       studentType: StudentType.ADVISING,
@@ -368,6 +390,7 @@ const STUDENTS = [
     fullName: "Jana Wagdy",
     email: "jana.wagdy@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 3, daysAgo: 1 },
     studentProfile: {
       studentId: "61-40777",
       studentType: StudentType.ADVISING,
@@ -383,6 +406,7 @@ const STUDENTS = [
     fullName: "Khaled Fouad",
     email: "khaled.fouad@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 8, daysAgo: 0 },
     studentProfile: {
       studentId: "55-40888",
       studentType: StudentType.ADVISING,
@@ -398,6 +422,7 @@ const STUDENTS = [
     fullName: "Rana Said",
     email: "rana.said@student.guc.edu.eg",
     isActive: false,
+    streak: { days: 0 },
     studentProfile: {
       studentId: "62-40999",
       studentType: StudentType.ADVISING,
@@ -413,6 +438,7 @@ const STUDENTS = [
     fullName: "Hoda Samy",
     email: "hoda.samy@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 14, daysAgo: 0 },
     studentProfile: {
       studentId: "59-41000",
       studentType: StudentType.ADVISING,
@@ -432,6 +458,7 @@ const STUDENTS = [
     fullName: "Ahmed Tawfik",
     email: "ahmed.tawfik@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 21, daysAgo: 0 },
     studentProfile: {
       studentId: "56-50101",
       studentType: StudentType.ADVISING,
@@ -447,6 +474,7 @@ const STUDENTS = [
     fullName: "Yasmin Hosny",
     email: "yasmin.hosny@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 5, daysAgo: 0 },
     studentProfile: {
       studentId: "56-50102",
       studentType: StudentType.ADVISING,
@@ -462,6 +490,7 @@ const STUDENTS = [
     fullName: "Tarek El-Sayed",
     email: "tarek.elsayed@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 2, daysAgo: 0 },
     studentProfile: {
       studentId: "57-50103",
       studentType: StudentType.ADVISING,
@@ -477,6 +506,7 @@ const STUDENTS = [
     fullName: "Nermine Salah",
     email: "nermine.salah@student.guc.edu.eg",
     advisorEmail: "omar.sherif@guc.edu.eg",
+    streak: { days: 11, daysAgo: 0 },
     studentProfile: {
       studentId: "56-50104",
       studentType: StudentType.ADVISING,
@@ -492,6 +522,7 @@ const STUDENTS = [
     fullName: "Lina Farouk",
     email: "lina.farouk@student.guc.edu.eg",
     advisorEmail: "nada.fawzy@guc.edu.eg",
+    streak: { days: 7, daysAgo: 0 },
     studentProfile: {
       studentId: "56-50105",
       studentType: StudentType.ADVISING,
