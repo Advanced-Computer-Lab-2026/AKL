@@ -182,7 +182,9 @@ export function App() {
           >
             <Route index element={<AdvisingStudentDetailsPage />} />
             <Route path="schedule" element={<StudentSchedulePage />} />
-            {STUDENT_RECORD_PAGES.map((page) => (
+            {STUDENT_RECORD_PAGES.filter(
+              (page) => page !== "extra-hours",
+            ).map((page) => (
               <Route
                 key={page}
                 path={page}
@@ -246,6 +248,12 @@ export function App() {
                         element={<StudentRecordsPage page={page} />}
                       />
                     ))}
+                  {role === "ADMINISTRATOR" && (
+                    <Route
+                      path="extra-hours"
+                      element={<StudentRecordsPage page="extra-hours" />}
+                    />
+                  )}
                 </Route>
               </>
             )}
