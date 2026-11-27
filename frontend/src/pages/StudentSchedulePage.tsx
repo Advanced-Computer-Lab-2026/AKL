@@ -135,11 +135,14 @@ function ScheduleBody({
     (isDraft ||
       (state.status === "error" && state.code === "SCHEDULE_NOT_FOUND"));
 
+  // The schedule card's header button: edit a draft, or reopen a processed schedule (Req 82).
   // #83: extra-hours requests are made from the student's Extra Hours tab.
   const editActions = canEditDraft ? (
     <Button nativeButton={false} render={<Link to="edit" />}>
       {isDraft ? "Edit draft" : "Create draft"}
     </Button>
+  ) : canReopen ? (
+    <ReopenScheduleForm studentId={studentId} onReopened={refresh} />
   ) : null;
   // Req 30: a normal student who has a schedule is moved from its card.
   const scheduleActions =
@@ -239,10 +242,6 @@ function ScheduleBody({
             onChanged={refresh}
           />
         )}
-
-      {canReopen && (
-        <ReopenScheduleForm studentId={studentId} onReopened={refresh} />
-      )}
     </div>
   );
 }
