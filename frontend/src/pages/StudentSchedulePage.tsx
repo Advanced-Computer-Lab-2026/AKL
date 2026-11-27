@@ -22,7 +22,6 @@ import { fetchDirectoryStudent } from "@/features/student-directory/api";
 import { useApiResource } from "@/hooks/useApiResource";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { RequestExtraHoursButton } from "@/features/extra-hours";
 
 interface ValidatedScheduleProps {
   studentId: string;
@@ -132,16 +131,11 @@ function ScheduleBody({
     (isDraft ||
       (state.status === "error" && state.code === "SCHEDULE_NOT_FOUND"));
 
+  // #83: extra-hours requests are made from the student's Extra Hours tab.
   const editActions = canEditDraft ? (
-    <>
-      {/* #83: only advisors submit extra-hours requests, for a draft. */}
-      {user?.role === "ADVISOR" && isDraft && (
-        <RequestExtraHoursButton studentId={studentId} />
-      )}
-      <Button nativeButton={false} render={<Link to="edit" />}>
-        {isDraft ? "Edit draft" : "Create draft"}
-      </Button>
-    </>
+    <Button nativeButton={false} render={<Link to="edit" />}>
+      {isDraft ? "Edit draft" : "Create draft"}
+    </Button>
   ) : null;
 
   return (

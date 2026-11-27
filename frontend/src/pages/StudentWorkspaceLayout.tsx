@@ -75,12 +75,33 @@ interface StudentTabsProps {
 }
 
 /**
- * Details and Schedule for every student; for advising students, one tab each
- * for Academic history, Transcript, Mandatory courses, Exit exam, Preferences and Extra hours, and only
- * for the roles allowed to read them (not the administrator).
+ * Details and Schedule for every student. Advising students also get record
+ * tabs for their role: admins see Extra hours, and coordinators and advisors
+ * see all of them (advisors request extra hours from that tab, #83).
  */
 function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
-  const canSeeRecords = isStudentViewerRole(role) && isAdvising;
+  const recordPages =
+    role === "COORDINATOR" || role === "ADVISOR"
+      ? STUDENT_RECORD_PAGES
+      : role === "ADMINISTRATOR"
+        ? (["extra-hours"] as const)
+        : [];
+  const recordTabs =
+    isAdvising && isStudentViewerRole(role)
+      ? recordPages.map((page) => ({
+          label: RECORD_TAB_LABEL[page],
+          to: studentRecordPath(role, page, studentId),
+        }))
+      : [];
+  const adminRecordTabs =
+    isAdvising && role === "ADMINISTRATOR"
+      ? [
+          {
+            label: RECORD_TAB_LABEL["extra-hours"],
+            to: `${studentPagePath(role, studentId)}/extra-hours`,
+          },
+        ]
+      : [];
 
   return (
     <RecordTabs
@@ -99,12 +120,8 @@ function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
               },
             ]
           : []),
-        ...(canSeeRecords
-          ? STUDENT_RECORD_PAGES.map((page) => ({
-              label: RECORD_TAB_LABEL[page],
-              to: studentRecordPath(role, page, studentId),
-            }))
-          : []),
+        ...recordTabs,
+        ...adminRecordTabs,
       ]}
     />
   );

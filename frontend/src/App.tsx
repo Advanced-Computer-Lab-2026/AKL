@@ -182,6 +182,7 @@ export function App() {
           >
             <Route index element={<AdvisingStudentDetailsPage />} />
             <Route path="schedule" element={<StudentSchedulePage />} />
+            {/* Advisors get every record tab, Extra hours included: it is where they request extra hours (#83). */}
             {STUDENT_RECORD_PAGES.map((page) => (
               <Route
                 key={page}
@@ -246,6 +247,12 @@ export function App() {
                         element={<StudentRecordsPage page={page} />}
                       />
                     ))}
+                  {role === "ADMINISTRATOR" && (
+                    <Route
+                      path="extra-hours"
+                      element={<StudentRecordsPage page="extra-hours" />}
+                    />
+                  )}
                 </Route>
               </>
             )}

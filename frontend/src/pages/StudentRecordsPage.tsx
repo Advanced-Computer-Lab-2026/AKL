@@ -12,6 +12,7 @@ import {
 import { ExitExamView } from "@/features/graduation-plans";
 import { StudentPreferencesView } from "@/features/scheduling-preferences";
 import { useAuth } from "@/hooks/useAuth";
+import type { Role } from "@/lib/auth-types";
 import {
   isStudentViewerRole,
   type StudentRecordPage,
@@ -26,7 +27,7 @@ function ExtraHoursTab({
   role,
   studentId,
 }: {
-  role: StudentViewerRole;
+  role: Role;
   studentId: string;
 }) {
   return (
@@ -48,7 +49,7 @@ function RecordContent({
   studentId,
 }: {
   page: StudentRecordPage;
-  role: StudentViewerRole;
+  role: Role;
   studentId: string;
 }) {
   switch (page) {
@@ -71,12 +72,17 @@ interface StudentRecordsPageProps {
   page: StudentRecordPage;
 }
 
-/** Advisors and coordinators viewing an advising student's records. */
+/** Staff viewing advising-student records allowed for their role. */
 export function StudentRecordsPage({ page }: StudentRecordsPageProps) {
   const { user } = useAuth();
   const { studentId = "" } = useParams();
 
-  if (!user || !isStudentViewerRole(user.role)) return null;
+  if (
+    !user ||
+    (!isStudentViewerRole(user.role) &&
+      !(user.role === "ADMINISTRATOR" && page === "extra-hours"))
+  )
+    return null;
 
   return <RecordContent page={page} role={user.role} studentId={studentId} />;
 }

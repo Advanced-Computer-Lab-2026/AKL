@@ -57,7 +57,8 @@ export function CourseOfferingsPage() {
         setTerms(data);
         if (data.length > 0) {
           const found = data.find((t) => t.id === currentTermQuery);
-          const initialId = found ? found.id : data[0].id;
+          const current = data.find((t) => t.status === "CURRENT");
+          const initialId = found?.id ?? current?.id ?? data[0].id;
           setSelectedTermId(initialId);
           if (initialId !== currentTermQuery) {
             setSearchParams({ term: initialId }, { replace: true });

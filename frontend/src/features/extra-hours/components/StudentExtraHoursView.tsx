@@ -22,8 +22,8 @@ interface StudentExtraHoursViewProps {
 
 /**
  * One advising student's extra-hours requests, as the "Extra hours" tab of
- * their page shows them to advisors and coordinators: the same table and
- * filters as the coordinator's list, without the student column.
+ * their page shows them to staff: the same table and filters as the
+ * coordinator's list, without the student column.
  */
 export function StudentExtraHoursView({
   studentId,
