@@ -4,13 +4,7 @@
  */
 
 export type KhanaMode =
-  | "idle"
-  | "email"
-  | "password"
-  | "peek"
-  | "wrong"
-  | "happy"
-  | "pet";
+  "idle" | "email" | "password" | "peek" | "wrong" | "happy" | "pet";
 
 type MouthKind = "smile" | "smirk" | "frown" | "flat" | "wide" | "bliss";
 type MouthPoints = readonly [number, number, number, number, number, number];
@@ -49,7 +43,7 @@ interface SpringState {
 const SVG_MARKUP = `
 <svg class="khana" viewBox="30 6 300 296" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
   <g class="k-lean"><g class="k-pose"><g class="k-fx"><g class="k-breathe">
-    <rect class="k-body" x="105" y="96" width="150" height="270" rx="36" shape-rendering="geometricPrecision"/>
+    <rect class="k-body" x="105" y="96" width="150" height="370" rx="36" shape-rendering="geometricPrecision"/>
     <g class="k-face">
       <g class="k-eyeL">
         <g class="k-ball"><circle class="k-eye" cx="155" cy="160" r="15"/><circle class="k-ink k-pupil" cx="155" cy="160" r="7"/></g>
@@ -125,6 +119,11 @@ const DOT: Record<KhanaMode, readonly [number, number, number]> = {
   pet: [180, 42, 0],
 };
 
+/** How far Khana stretches up, in SVG units, to keep its face above the error popup. */
+const WRONG_RISE = 84;
+/** Outlasts the popup (4s by default), so Khana never shrinks back behind it. */
+const WRONG_HOLD_MS = 4300;
+
 const HEART =
   "M0 4 C-8 -3 -8 -10 -3.4 -10 C-1.4 -10 0 -8.6 0 -7.2 C0 -8.6 1.4 -10 3.4 -10 C8 -10 8 -3 0 4 Z";
 
@@ -146,6 +145,7 @@ const INITIAL_SPRINGS: readonly (readonly [string, number, number, number])[] =
     ["dx", 180, 110, 13],
     ["dy", 50, 110, 13],
     ["dr", 0, 110, 12],
+    ["rise", 0, 200, 18],
   ];
 
 export function mountKhana(
@@ -240,23 +240,15 @@ export function mountKhana(
     set("openR", OPEN[nextMode][1]);
     set("lidL", nextMode === "wrong" ? 9 : 0);
     set("lidR", nextMode === "wrong" ? 9 : nextMode === "peek" ? 4 : 0);
-    set("sx", nextMode === "wrong" ? 1.04 : nextMode === "pet" ? 1.025 : 1);
-    set(
-      "sy",
-      nextMode === "wrong"
-        ? 0.93
-        : nextMode === "password"
-          ? 0.98
-          : nextMode === "pet"
-            ? 0.96
-            : 1,
-    );
+    set("sx", nextMode === "pet" ? 1.025 : 1);
+    set("sy", nextMode === "password" ? 0.98 : nextMode === "pet" ? 0.96 : 1);
+    set("rise", nextMode === "wrong" ? WRONG_RISE : 0);
     MOUTH[MOUTH_FOR[nextMode]].forEach((v, i) => set(`m${i}`, v));
     svg.classList.toggle("k-petting", nextMode === "pet");
 
     if (nextMode === "password") look(-1, -0.25, 7);
     if (nextMode === "peek") look(0.6, -0.8, -3);
-    if (nextMode === "wrong") look(0, 0.9, 0);
+    if (nextMode === "wrong") look(0, 1.2, 0);
     if (nextMode === "happy") look(0, -0.3, 0);
     if (nextMode === "idle" && prev !== "idle") look(0.3, 0.1, -1);
 
@@ -307,7 +299,10 @@ export function mountKhana(
     }
     const cs = getComputedStyle(input);
     measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const upto = input.value.slice(0, input.selectionStart ?? input.value.length);
+    const upto = input.value.slice(
+      0,
+      input.selectionStart ?? input.value.length,
+    );
     const pad = parseFloat(cs.paddingLeft) || 0;
     const caretOffset = Math.min(
       measureCtx.measureText(upto).width,
@@ -383,10 +378,13 @@ export function mountKhana(
     setMode("happy");
   }
 
-  function wrong(ms = 2400) {
+  function wrong(ms = WRONG_HOLD_MS) {
     if (hold !== null) window.clearTimeout(hold);
     happyLock = false;
     setMode("wrong");
+    // The popup is pinned to the window, Khana to the page: on a short window its
+    // bottom is off-screen, and the popup would land on its face.
+    svg.scrollIntoView({ block: "end", behavior: "smooth" });
     hold = window.setTimeout(() => {
       hold = null;
       settle();
@@ -492,7 +490,10 @@ export function mountKhana(
     lastDir = 0;
   });
   on(head, "pointerdown", (e) => {
-    if (e.pointerType !== "mouse" && typeof head.setPointerCapture === "function") {
+    if (
+      e.pointerType !== "mouse" &&
+      typeof head.setPointerCapture === "function"
+    ) {
       head.setPointerCapture(e.pointerId);
     }
   });
@@ -554,7 +555,10 @@ export function mountKhana(
     nextBlink -= dt;
     if (
       nextBlink <= 0 &&
-      (mode === "idle" || mode === "email" || mode === "wrong" || mode === "peek")
+      (mode === "idle" ||
+        mode === "email" ||
+        mode === "wrong" ||
+        mode === "peek")
     ) {
       blinkT = 0.16;
       nextBlink = 2.4 + Math.random() * 3.2;
@@ -564,7 +568,7 @@ export function mountKhana(
 
     const S = (n: string) => springs[n]?.x ?? 0;
     lean.style.transform = `skewX(${S("lean")}deg)`;
-    pose.style.transform = `scale(${S("sx")},${S("sy")})`;
+    pose.style.transform = `translateY(${-S("rise")}px) scale(${S("sx")},${S("sy")})`;
     face.style.transform = `translate(${S("fx")}px,${S("fy")}px)`;
     eyes.forEach((e, i) => {
       const open =

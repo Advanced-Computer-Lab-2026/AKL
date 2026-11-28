@@ -63,7 +63,7 @@ function TutorialPreviews() {
   const index = requested >= 0 ? requested : 0;
 
   return (
-    <div className="flex min-h-0 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       {options.length === 0 ? (
         <ListEmptyState
           size="compact"
@@ -90,7 +90,7 @@ export function SwitchGroupsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
-        title="Switch tutorials"
+        title="Switch Tutorials"
         description="Find an anonymous match and exchange tutorial sessions. Your subjects, group, lectures and labs stay the same."
       />
       {user?.studentProfile?.studentType === "NORMAL" ? (

@@ -211,9 +211,11 @@ export function SwapRequestsPanel({
               <Dialog
                 open={isPreviewOpen}
                 onOpenChange={setIsPreviewOpen}
-                title="Tutorial timetables"
+                title="Tutorial Timetables"
                 subtitle="Preview tutorial sessions while keeping your registered subjects, lectures and labs."
                 wide
+                compact
+                fitViewport
               >
                 {isPreviewOpen && browse}
               </Dialog>

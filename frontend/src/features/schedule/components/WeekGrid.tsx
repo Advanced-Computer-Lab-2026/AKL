@@ -77,6 +77,8 @@ interface WeekGridProps {
   highlightOverlaps?: boolean;
   /** Fit comparison popups while keeping the same calendar and course colours. */
   fit?: boolean;
+  /** With `fit`, keeps the text inside the slots at its normal size. */
+  fullText?: boolean;
 }
 
 /** Days run down the side and hours across the top. */
@@ -84,7 +86,9 @@ export function WeekGrid({
   schedule,
   highlightOverlaps = false,
   fit = false,
+  fullText = false,
 }: WeekGridProps) {
+  const smallText = fit && !fullText;
   const today = todayKey();
   const days = visibleScheduleDays(schedule);
 
@@ -194,7 +198,8 @@ export function WeekGrid({
                         title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${formatClockRange(session.startTime, session.endTime)}${fit ? ` · ${session.courseName}` : ""}`}
                         className={cn(
                           "absolute flex flex-col overflow-hidden rounded-lg",
-                          fit ? "px-1 py-0.5" : "px-2 py-1.5",
+                          smallText ? "px-1 py-0.5" : "px-2",
+                          !smallText && (fit ? "py-0.5" : "py-1.5"),
                           SLOT_CLASS[courseSlot(schedule, session.courseCode)],
                           isOverlap &&
                             "ring-2 ring-inset ring-destructive outline-2 outline-destructive",
@@ -209,22 +214,30 @@ export function WeekGrid({
                         <span
                           className={cn(
                             "font-semibold",
-                            fit
+                            smallText
                               ? "truncate text-[10px] leading-3 sm:text-[11px]"
                               : "text-[13px]",
                           )}
                         >
                           {session.courseCode}
                         </span>
-                        {!short && !fit && (
-                          <span className="line-clamp-2 text-xs">
+                        {!short && !smallText && (
+                          <span
+                            className={cn(
+                              "text-xs",
+                              // A fitted row has room for one line, none on very short windows.
+                              fit
+                                ? "shrink-0 truncate [@media(max-height:650px)]:hidden"
+                                : "line-clamp-2",
+                            )}
+                          >
                             {session.courseName}
                           </span>
                         )}
                         <span
                           className={cn(
                             "truncate",
-                            fit
+                            smallText
                               ? "text-[9px] leading-3 sm:text-[10px]"
                               : "text-xs",
                           )}

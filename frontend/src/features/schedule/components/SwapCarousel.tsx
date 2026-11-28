@@ -101,6 +101,57 @@ export function SwapCarousel({
     step(dx < 0);
   };
 
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="w-60">
+        <SelectField
+          id="swap-option"
+          label="Jump to a group"
+          isLabelHidden
+          className="h-9 text-sm"
+          value={current.templateId}
+          onChange={(event) =>
+            go(
+              options.findIndex(
+                (option) => option.templateId === event.target.value,
+              ),
+            )
+          }
+        >
+          {options.map((option) => (
+            <option key={option.templateId} value={option.templateId}>
+              {labelOf(option)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={() => go(index - 1)}
+        disabled={index === 0}
+        aria-label="Previous group"
+      >
+        <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+      </Button>
+      <p
+        aria-live="polite"
+        className="min-w-12 text-center text-sm font-semibold tabular-nums"
+      >
+        {index + 1} of {count}
+      </p>
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={() => go(index + 1)}
+        disabled={index === count - 1}
+        aria-label="Next group"
+      >
+        <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
+      </Button>
+    </div>
+  );
+
   return (
     <section
       ref={regionRef}
@@ -110,66 +161,15 @@ export function SwapCarousel({
       onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="flex min-h-0 flex-col gap-4 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex min-h-0 flex-1 flex-col rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="w-full sm:w-72">
-          <SelectField
-            id="swap-option"
-            label="Jump to a group"
-            value={current.templateId}
-            onChange={(event) =>
-              go(
-                options.findIndex(
-                  (option) => option.templateId === event.target.value,
-                ),
-              )
-            }
-          >
-            {options.map((option) => (
-              <option key={option.templateId} value={option.templateId}>
-                {labelOf(option)}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon-lg"
-            onClick={() => go(index - 1)}
-            disabled={index === 0}
-            aria-label="Previous group"
-          >
-            <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
-          </Button>
-          <p
-            aria-live="polite"
-            className="min-w-16 text-center text-sm font-semibold tabular-nums"
-          >
-            {index + 1} of {count}
-          </p>
-          <Button
-            variant="outline"
-            size="icon-lg"
-            onClick={() => go(index + 1)}
-            disabled={index === count - 1}
-            aria-label="Next group"
-          >
-            <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-
       <div
-        key={current.templateId}
         role="group"
         aria-roledescription="slide"
         aria-label={`${index + 1} of ${count}: ${labelOf(current)}`}
-        className="flex min-h-0 flex-col motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <SwapOptionCard option={current} />
+        <SwapOptionCard option={current} controls={controls} />
       </div>
     </section>
   );

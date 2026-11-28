@@ -6,7 +6,7 @@
 const { rateLimit } = require("express-rate-limit");
 const AppError = require("../utils/AppError");
 
-const LOGIN_WINDOW_MINUTES = 15;
+const LOGIN_WINDOW_MINUTES = 5;
 const LOGIN_MAX_ATTEMPTS = 10;
 
 /**
