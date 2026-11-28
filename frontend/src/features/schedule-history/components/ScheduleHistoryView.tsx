@@ -274,7 +274,7 @@ export function ScheduleHistoryView({ studentId }: ScheduleHistoryViewProps) {
       >
         {({ items, meta }) => (
           <ListPanel
-            title="Schedule history"
+            title="Schedule History"
             isTitleVisible={Boolean(studentId)}
             className={items.length === 0 ? "flex-1" : undefined}
             description={`${meta.total} ${meta.total === 1 ? "action" : "actions"}`}

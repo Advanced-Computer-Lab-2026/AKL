@@ -115,7 +115,7 @@ function StudentTabs({ role, studentId, isAdvising }: StudentTabsProps) {
         ...((role === "COORDINATOR" || role === "ADMINISTRATOR") && isAdvising
           ? [
               {
-                label: "Schedule history",
+                label: "Schedule History",
                 to: studentPagePath(role, studentId, "schedule-history"),
               },
             ]

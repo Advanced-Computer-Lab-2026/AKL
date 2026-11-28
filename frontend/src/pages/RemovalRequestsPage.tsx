@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
 import * as React from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
@@ -27,6 +27,8 @@ import { formatDate } from "@/lib/dateTime";
 /** Coordinator: search, filter and decide this term's mandatory-course removal requests. */
 export function RemovalRequestsPage() {
   const [searchParams] = useSearchParams();
+  // Set only by a "Review request" link; arriving from the sidebar has none.
+  const from = (useLocation().state as { from?: string } | null)?.from;
   const [filters, setFilters] = React.useState(() => ({
     q: (searchParams.get("q") ?? "").trim(),
     advisor: (searchParams.get("advisor") ?? "")
@@ -141,6 +143,8 @@ export function RemovalRequestsPage() {
       <PageHeader
         title="Removal Requests"
         description="Advisor requests to remove a mandatory course this term."
+        backHref={from}
+        backLabel="Back to mandatory courses"
       />
       <SearchFilterBar
         searchValue={q}

@@ -1,11 +1,9 @@
 import * as React from "react";
-import { toast } from "sonner";
+import { Link, useLocation } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { useFormSubmit } from "@/hooks/useFormSubmit";
 
-import { decideMandatoryRemoval } from "../api";
 import type { MandatoryCourse } from "../types";
 import {
   REMOVAL_REASON_LABEL,
@@ -14,75 +12,50 @@ import {
 
 interface RemovalCellProps {
   studentId: string;
+  /** GUC student ID, to find the request on the removal requests page. */
+  gucId: string;
   course: MandatoryCourse;
   /** Only the student's assigned advisor may request (or resubmit) a removal. */
   canRequest: boolean;
-  /** Reloads the list after a request or a decision. */
+  /** Reloads the list after a request. */
   onChanged: () => void;
 }
 
-/** A course's removal state: advisors request it, coordinators decide a pending one. */
+/** A course's removal state: advisors request it, coordinators go review a pending one. */
 export function RemovalCell({
   studentId,
+  gucId,
   course,
   canRequest,
   onChanged,
 }: RemovalCellProps) {
-  const { token, user } = useAuth();
-  const { isSaving, error, submit } = useFormSubmit();
+  const { user } = useAuth();
+  const location = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);
   const request = course.removalRequest;
-
-  const decide = (decision: "APPROVED" | "REJECTED") => {
-    if (!token || !request) return;
-    void submit(async () => {
-      try {
-        await decideMandatoryRemoval(token, studentId, request.id, decision);
-      } catch (caught) {
-        toast.error(
-          caught instanceof Error
-            ? caught.message
-            : "Could not save the decision.",
-        );
-        throw caught;
-      }
-      toast.success(
-        decision === "APPROVED" ? "Removal approved." : "Removal rejected.",
-      );
-      onChanged();
-    });
-  };
 
   if (request?.status === "PENDING") {
     return (
       <div className="flex flex-col items-start gap-2 md:items-center">
-        <span className="text-sm">
-          Removal pending: {REMOVAL_REASON_LABEL[request.reason]}
-        </span>
-        {error && (
-          <span role="alert" className="text-xs text-destructive">
-            {error}
+        {user?.role !== "COORDINATOR" ? (
+          <span className="text-sm">
+            Removal pending: {REMOVAL_REASON_LABEL[request.reason]}
           </span>
-        )}
-        {user?.role === "COORDINATOR" && (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="approve"
-              disabled={isSaving}
-              onClick={() => decide("APPROVED")}
-            >
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={isSaving}
-              onClick={() => decide("REJECTED")}
-            >
-              Reject
-            </Button>
-          </div>
+        ) : (
+          <Button
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link
+                to={`/coordinator/removal-requests?${new URLSearchParams({ q: gucId })}`}
+                // Only this link sets `from`, so only then does the page show Back.
+                state={{ from: location.pathname + location.search }}
+              />
+            }
+          >
+            Review request
+            <span className="sr-only"> for {course.courseCode}</span>
+          </Button>
         )}
       </div>
     );

@@ -70,6 +70,19 @@ export async function fetchAllTranscripts(token: string, yearsPath: string) {
   );
 }
 
+/**
+ * The transcript page's data. The GPA is the recorded one from the academic
+ * history. `basePath` is studentBasePath(target).
+ */
+export async function fetchTranscriptPage(token: string, basePath: string) {
+  const [transcripts, history] = await Promise.all([
+    fetchAllTranscripts(token, `${basePath}/transcripts`),
+    apiRequest<AcademicHistory>(`${basePath}/academic-history`, { token }),
+  ]);
+  const { gpa, completedCreditHours } = history.student;
+  return { transcripts, gpa, completedCreditHours };
+}
+
 /** GET …/transcripts/:academicYear/pdf: the PDF the backend generates. */
 export function downloadTranscriptPdf(
   target: HistoryTarget,

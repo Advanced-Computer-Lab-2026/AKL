@@ -7,13 +7,15 @@ import { SelectField } from "@/components/SelectField";
 import { useApiResource } from "@/hooks/useApiResource";
 
 import {
-  fetchAllTranscripts,
-  transcriptYearsPath,
+  fetchTranscriptPage,
+  studentBasePath,
   type HistoryTarget,
 } from "../api";
-import { SEASON_LABEL, formatAcademicYear } from "../labels";
+import { cumulativeGpa, termCreditHours } from "../gpa";
+import { SEASON_LABEL, formatAcademicYear, formatTerm } from "../labels";
 import type { Transcript, TranscriptTerm } from "../types";
 import { DownloadTranscriptButton } from "./DownloadTranscriptButton";
+import { TranscriptStats } from "./TranscriptStats";
 import { TranscriptTermSection } from "./TranscriptTermSection";
 
 interface TranscriptViewProps {
@@ -46,8 +48,8 @@ function listTerms(transcripts: Transcript[]): TermOption[] {
  */
 export function TranscriptView({ target }: TranscriptViewProps) {
   const { state, reload } = useApiResource(
-    fetchAllTranscripts,
-    transcriptYearsPath(target),
+    fetchTranscriptPage,
+    studentBasePath(target),
   );
   const [params, setParams] = useSearchParams();
 
@@ -57,7 +59,7 @@ export function TranscriptView({ target }: TranscriptViewProps) {
       onRetry={reload}
       loadingLabel="Loading transcript"
     >
-      {(transcripts) => {
+      {({ transcripts, gpa, completedCreditHours }) => {
         const options = listTerms(transcripts);
         if (options.length === 0) {
           return (
@@ -74,6 +76,11 @@ export function TranscriptView({ target }: TranscriptViewProps) {
         const selected =
           options.find((option) => option.id === params.get("term")) ??
           options[0];
+        // options are newest first; the GPA needs oldest first.
+        const termsThroughSelected = options
+          .slice(options.indexOf(selected))
+          .reverse()
+          .map((option) => option.term);
 
         return (
           <div className="flex flex-col gap-6">
@@ -104,11 +111,26 @@ export function TranscriptView({ target }: TranscriptViewProps) {
               </div>
             </div>
 
-            <TranscriptTermSection
-              key={selected.id}
-              term={selected.term}
-              academicYear={selected.academicYear}
-            />
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+              <div className="min-w-0">
+                <TranscriptTermSection
+                  key={selected.id}
+                  term={selected.term}
+                  academicYear={selected.academicYear}
+                />
+              </div>
+
+              <TranscriptStats
+                gpa={gpa}
+                completedCreditHours={completedCreditHours}
+                gpaThroughTerm={cumulativeGpa(termsThroughSelected)}
+                termName={formatTerm({
+                  season: selected.term.season,
+                  academicYear: selected.academicYear,
+                })}
+                hours={termCreditHours(selected.term)}
+              />
+            </div>
           </div>
         );
       }}

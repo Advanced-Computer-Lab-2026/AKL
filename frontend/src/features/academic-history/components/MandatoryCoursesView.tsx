@@ -131,7 +131,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
     mandatoryCoursesPath(studentId),
   );
   const { user } = useAuth();
-  const columnsFor = (advisorId: string | null) => [
+  const columnsFor = (advisorId: string | null, gucId: string) => [
     ...BASE_COLUMNS,
     {
       key: "removal",
@@ -142,6 +142,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
       cell: (course: MandatoryCourse) => (
         <RemovalCell
           studentId={studentId}
+          gucId={gucId}
           course={course}
           // Only the assigned advisor may request removals.
           canRequest={user?.id === advisorId}
@@ -157,7 +158,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
       onRetry={reload}
       loadingLabel="Loading mandatory courses"
     >
-      {({ mandatoryCourses, totalCreditHours, advisorId }) => (
+      {({ student, mandatoryCourses, totalCreditHours, advisorId }) => (
         <ListPanel
           title="Mandatory Courses"
           isTitleVisible={false}
@@ -189,7 +190,7 @@ export function MandatoryCoursesView({ studentId }: MandatoryCoursesViewProps) {
           {mandatoryCourses.length > 0 ? (
             <MandatoryTable
               courses={mandatoryCourses}
-              columns={columnsFor(advisorId)}
+              columns={columnsFor(advisorId, student.studentId)}
             />
           ) : (
             <ListEmptyState
