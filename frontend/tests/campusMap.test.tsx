@@ -1,9 +1,12 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { RoomLink } from "@/components/RoomLink";
 import { CAMPUS, lookUpRoom } from "@/features/campus-map/campusData";
+import { WeekGrid } from "@/features/schedule/components/WeekGrid";
+import type { ScheduleSession, ScheduleView } from "@/features/schedule/types";
 import { campusMapPath, floorLabel, parseRoomCode } from "@/lib/campusRooms";
 
 describe("parseRoomCode", () => {
@@ -100,5 +103,85 @@ describe("RoomLink", () => {
     );
     expect(screen.getByText("Physics Lab 1")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+function weekWith(...sessions: ScheduleSession[]) {
+  const week = {
+    SATURDAY: [],
+    SUNDAY: [],
+    MONDAY: [],
+    TUESDAY: [],
+    WEDNESDAY: [],
+    THURSDAY: [],
+    FRIDAY: [],
+  } as unknown as ScheduleView["week"];
+  for (const session of sessions) week[session.day].push(session);
+  return {
+    week,
+    courses: sessions.map((s) => ({
+      course: { id: s.courseCode, code: s.courseCode, name: s.courseName },
+    })),
+  };
+}
+
+const TUTORIAL: ScheduleSession = {
+  courseCode: "MATH 501",
+  courseName: "Mathematics V",
+  type: "TUTORIAL",
+  groupNumber: 1,
+  day: "TUESDAY",
+  startTime: "15:45",
+  endTime: "17:15",
+  room: "C3.205",
+};
+
+const LAB: ScheduleSession = {
+  ...TUTORIAL,
+  courseCode: "PHYS 101",
+  courseName: "Physics I",
+  type: "LAB",
+  day: "MONDAY",
+  room: "Physics Lab 1",
+};
+
+describe("WeekGrid with locateRooms", () => {
+  it("opens a View location button to the class's room", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <WeekGrid schedule={weekWith(TUTORIAL)} locateRooms />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: /MATH 501/ }));
+    expect(
+      (await screen.findByRole("link", { name: "View location" })).getAttribute(
+        "href",
+      ),
+    ).toBe(campusMapPath("C3.205"));
+  });
+
+  it("says so when the room isn't on the map", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <WeekGrid schedule={weekWith(LAB)} locateRooms />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole("button", { name: /PHYS 101/ }));
+    expect(
+      await screen.findByText("Physics Lab 1 isn't on the campus map yet."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "View location" })).toBeNull();
+  });
+
+  it("keeps classes plain without it, as staff and swap previews show them", () => {
+    render(
+      <MemoryRouter>
+        <WeekGrid schedule={weekWith(TUTORIAL)} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: /MATH 501/ })).toBeNull();
+    expect(screen.getByText("MATH 501")).toBeTruthy();
   });
 });
