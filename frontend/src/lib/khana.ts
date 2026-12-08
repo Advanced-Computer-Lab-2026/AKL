@@ -1,32 +1,56 @@
 /**
  * Khana — the Jadwal mascot (TypeScript port of SVG + spring physics + login
  * wiring, zero external dependencies). Styles live in `src/index.css`.
+ * The login page calls it Khana; the assistant dock shows the same character as No'ta.
  */
 
 export type KhanaMode =
-  "idle" | "email" | "password" | "peek" | "wrong" | "happy" | "pet";
+  | "idle"
+  | "email"
+  | "password"
+  | "peek"
+  | "wrong"
+  | "happy"
+  | "pet"
+  | "think"
+  | "hum";
 
-type MouthKind = "smile" | "smirk" | "frown" | "flat" | "wide" | "bliss";
+type MouthKind =
+  "smile" | "smirk" | "frown" | "flat" | "wide" | "bliss" | "hmm";
 type MouthPoints = readonly [number, number, number, number, number, number];
 
 export interface KhanaLoginFields {
   email: HTMLInputElement;
-  password: HTMLInputElement;
+  /** Left out when only one text field is watched, as in the assistant dock. */
+  password?: HTMLInputElement | null;
   toggle?: HTMLElement | null;
 }
 
 export interface KhanaMountOptions {
   followPointer?: boolean;
+  /**
+   * On a wrong answer, stretch up and scroll into view so the login error popup
+   * never covers the face. Off for the assistant dock, which is pinned on screen.
+   */
+  liftOnWrong?: boolean;
+  /**
+   * With `followPointer`, how long (ms) the eyes stay on the caret after the last
+   * keystroke before they follow the pointer again. Unset: they stay on the caret.
+   */
+  caretFocusMs?: number;
 }
 
 export interface KhanaInstance {
   readonly el: SVGSVGElement;
   readonly mode: KhanaMode;
   setMode: (mode: KhanaMode) => void;
-  success: () => void;
+  /** Happy pose: for `ms`, or until `reset()` when no time is given. */
+  success: (ms?: number) => void;
   wrong: (ms?: number) => void;
   reset: () => void;
   pet: () => void;
+  /** Hum for `ms` (eyes up and to the side, a note floating away), then settle. */
+  hum: (ms?: number) => void;
   lookAt: (x: number, y: number) => void;
   bindLogin: (fields: KhanaLoginFields) => void;
   destroy: () => void;
@@ -57,12 +81,17 @@ const SVG_MARKUP = `
       <path data-f="closedR" class="k-stroke k-t" d="M214 152 L200 160 L214 168"/>
       <path data-f="happyEyes" class="k-stroke k-t" d="M142 166 Q155 149 168 166 M192 166 Q205 149 218 166"/>
       <path data-f="brows" class="k-stroke k-t" d="M139 141 L162 134 M221 141 L198 134"/>
+      <path data-f="thinkBrow" class="k-stroke k-t" d="M191 137 Q205 127 220 135"/>
       <path data-f="mouthLine" class="k-stroke k-t k-mouth" d="M168 194 Q180 204 192 194"/>
       <g data-f="blush" class="k-t"><ellipse class="k-blush" cx="139" cy="184" rx="9" ry="5"/><ellipse class="k-blush" cx="221" cy="184" rx="9" ry="5"/></g>
       <circle data-f="mouthO" class="k-ink k-t" cx="180" cy="197" r="5.5"/>
       <g data-f="mouthOpen" class="k-t"><path class="k-ink k-mouth-open-fill" d="M164 189 Q180 217 196 189 Z"/><ellipse class="k-dotfill" cx="180" cy="202" rx="6" ry="3.4"/></g>
       <rect class="k-head" x="100" y="84" width="160" height="96" rx="30" fill="transparent" pointer-events="all"/>
       <g data-f="note" class="k-t"><g class="k-float"><ellipse class="k-note k-note-head" cx="158" cy="192" rx="4.5" ry="3.5" transform="rotate(-20 158 192)"/><path class="k-note k-note-stem" d="M162 191 V176 L169 179"/></g></g>
+    </g>
+    <g data-f="thoughts" class="k-t k-thought">
+      <circle class="k-tb" cx="116" cy="86" r="3.6"/><circle class="k-tb" cx="103" cy="70" r="5.6"/>
+      <g><circle class="k-tb" cx="78" cy="40" r="19"/><circle class="k-tdot" cx="70" cy="40" r="2.6"/><circle class="k-tdot" cx="78" cy="40" r="2.6"/><circle class="k-tdot" cx="86" cy="40" r="2.6"/></g>
     </g>
   </g></g></g>
   <g class="k-dot"><g class="k-dotbob"><g class="k-dotspin"><rect class="k-dotfill" x="-16" y="-16" width="32" height="32" rx="6" transform="rotate(45)"/></g></g></g>
@@ -78,6 +107,8 @@ const SHOW: Record<KhanaMode, readonly string[]> = {
   wrong: ["brows", "mouthLine"],
   happy: ["happyEyes", "mouthOpen", "blush"],
   pet: ["happyEyes", "mouthLine", "blush"],
+  think: ["thinkBrow", "mouthLine", "thoughts"],
+  hum: ["mouthO", "note"],
 };
 
 const OPEN: Record<KhanaMode, readonly [number, number]> = {
@@ -88,6 +119,8 @@ const OPEN: Record<KhanaMode, readonly [number, number]> = {
   wrong: [1, 1],
   happy: [0, 0],
   pet: [0, 0],
+  think: [1, 1],
+  hum: [1, 1],
 };
 
 const MOUTH_FOR: Record<KhanaMode, MouthKind> = {
@@ -98,6 +131,8 @@ const MOUTH_FOR: Record<KhanaMode, MouthKind> = {
   wrong: "frown",
   happy: "wide",
   pet: "bliss",
+  think: "hmm",
+  hum: "flat",
 };
 
 const MOUTH: Record<MouthKind, MouthPoints> = {
@@ -107,6 +142,7 @@ const MOUTH: Record<MouthKind, MouthPoints> = {
   flat: [171, 197, 180, 197, 189, 197],
   wide: [164, 192, 180, 208, 196, 192],
   bliss: [165, 193, 180, 207, 195, 193],
+  hmm: [171, 199, 181, 195, 192, 198],
 };
 
 const DOT: Record<KhanaMode, readonly [number, number, number]> = {
@@ -117,12 +153,18 @@ const DOT: Record<KhanaMode, readonly [number, number, number]> = {
   happy: [180, 30, 0],
   wrong: [292, 278, 28],
   pet: [180, 42, 0],
+  think: [206, 52, 0],
+  hum: [170, 52, -12],
 };
 
 /** How far Khana stretches up, in SVG units, to keep its face above the error popup. */
 const WRONG_RISE = 84;
 /** Outlasts the popup (4s by default), so Khana never shrinks back behind it. */
 const WRONG_HOLD_MS = 4300;
+
+const THINK_DART_S = 1.25;
+/** One float of the music note: how long `hum()` lasts by default. */
+export const KHANA_HUM_MS = 1600;
 
 const HEART =
   "M0 4 C-8 -3 -8 -10 -3.4 -10 C-1.4 -10 0 -8.6 0 -7.2 C0 -8.6 1.4 -10 3.4 -10 C8 -10 8 -3 0 4 Z";
@@ -153,6 +195,9 @@ export function mountKhana(
   options: KhanaMountOptions = {},
 ): KhanaInstance {
   const followPointer = options.followPointer ?? true;
+  const liftOnWrong = options.liftOnWrong ?? true;
+  const { caretFocusMs } = options;
+  let lastTypedAt = 0;
   container.insertAdjacentHTML("beforeend", SVG_MARKUP);
   const svg = container.lastElementChild as SVGSVGElement;
 
@@ -217,6 +262,9 @@ export function mountKhana(
   let hold: number | null = null;
   let happyLock = false;
   let fields: KhanaLoginFields | null = null;
+  // Thinking: the eyes dart between two spots every THINK_DART_S seconds.
+  let thinkT = 0;
+  let thinkDir = 1;
 
   function replay(el: SVGElement, cls: string) {
     el.classList.remove("k-jump", "k-shake", "k-spin");
@@ -242,7 +290,7 @@ export function mountKhana(
     set("lidR", nextMode === "wrong" ? 9 : nextMode === "peek" ? 4 : 0);
     set("sx", nextMode === "pet" ? 1.025 : 1);
     set("sy", nextMode === "password" ? 0.98 : nextMode === "pet" ? 0.96 : 1);
-    set("rise", nextMode === "wrong" ? WRONG_RISE : 0);
+    set("rise", nextMode === "wrong" && liftOnWrong ? WRONG_RISE : 0);
     MOUTH[MOUTH_FOR[nextMode]].forEach((v, i) => set(`m${i}`, v));
     svg.classList.toggle("k-petting", nextMode === "pet");
 
@@ -250,6 +298,13 @@ export function mountKhana(
     if (nextMode === "peek") look(0.6, -0.8, -3);
     if (nextMode === "wrong") look(0, 1.2, 0);
     if (nextMode === "happy") look(0, -0.3, 0);
+    // Humming: eyes open, gazing up and off to the side, where the note floats.
+    if (nextMode === "hum") look(-0.85, -1, 6);
+    if (nextMode === "think") {
+      thinkT = 0;
+      thinkDir = 1;
+      look(-0.8, -0.95, 5);
+    }
     if (nextMode === "idle" && prev !== "idle") look(0.3, 0.1, -1);
 
     set("dx", DOT[nextMode][0]);
@@ -313,7 +368,11 @@ export function mountKhana(
 
   if (followPointer) {
     on(document, "pointermove", (e) => {
-      if (mode === "idle") lookAt(e.clientX, e.clientY, 4);
+      const caretIdle =
+        mode === "email" &&
+        caretFocusMs !== undefined &&
+        performance.now() - lastTypedAt > caretFocusMs;
+      if (mode === "idle" || caretIdle) lookAt(e.clientX, e.clientY, 4);
     });
   }
 
@@ -322,8 +381,9 @@ export function mountKhana(
     const active = document.activeElement;
     if (active === fields.email) return "email";
     if (
-      active === fields.password ||
-      (fields.toggle && active === fields.toggle)
+      fields.password &&
+      (active === fields.password ||
+        (fields.toggle && active === fields.toggle))
     ) {
       return fields.password.type === "text" ? "peek" : "password";
     }
@@ -331,7 +391,9 @@ export function mountKhana(
   }
 
   function settle() {
-    if (hold !== null || happyLock || mode === "pet") return;
+    if (hold !== null || happyLock || mode === "pet" || mode === "think") {
+      return;
+    }
     const next = restingMode();
     if (next !== mode) setMode(next);
     if (mode === "email" && fields) lookAtCaret(fields.email);
@@ -340,19 +402,20 @@ export function mountKhana(
   function bindLogin(bound: KhanaLoginFields) {
     fields = bound;
     const { email, password, toggle } = bound;
-    on(email, "focus", settle);
-    on(password, "focus", settle);
-    [email, password].forEach((el) =>
+    const inputs = password ? [email, password] : [email];
+    inputs.forEach((el) => on(el, "focus", settle));
+    inputs.forEach((el) =>
       on(el, "blur", () => {
         window.setTimeout(settle, 0);
       }),
     );
-    (["input", "keyup", "click", "select"] as const).forEach((ev) =>
+    (["focus", "input", "keyup", "click", "select"] as const).forEach((ev) =>
       on(email, ev, () => {
+        lastTypedAt = performance.now();
         if (mode === "email") lookAtCaret(email);
       }),
     );
-    [email, password].forEach((el) =>
+    inputs.forEach((el) =>
       on(el, "input", () => {
         if (happyLock) {
           happyLock = false;
@@ -360,22 +423,34 @@ export function mountKhana(
         }
       }),
     );
-    const mo = new MutationObserver(() => {
-      window.setTimeout(settle, 0);
-    });
-    mo.observe(password, { attributes: true, attributeFilter: ["type"] });
-    cleanups.push(() => mo.disconnect());
+    if (password) {
+      const mo = new MutationObserver(() => {
+        window.setTimeout(settle, 0);
+      });
+      mo.observe(password, { attributes: true, attributeFilter: ["type"] });
+      cleanups.push(() => mo.disconnect());
+    }
     if (toggle) {
       on(toggle, "mousedown", (e) => e.preventDefault());
     }
     settle();
   }
 
-  function success() {
+  /** Hold a pose for `ms`, then settle. A newer pose replaces the timer. */
+  function holdFor(ms: number) {
+    hold = window.setTimeout(() => {
+      hold = null;
+      settle();
+    }, ms);
+  }
+
+  function success(ms?: number) {
     if (hold !== null) window.clearTimeout(hold);
     hold = null;
-    happyLock = true;
+    // No time given: stay happy until reset (the login page, after signing in).
+    happyLock = ms === undefined;
     setMode("happy");
+    if (ms !== undefined) holdFor(ms);
   }
 
   function wrong(ms = WRONG_HOLD_MS) {
@@ -384,11 +459,15 @@ export function mountKhana(
     setMode("wrong");
     // The popup is pinned to the window, Khana to the page: on a short window its
     // bottom is off-screen, and the popup would land on its face.
-    svg.scrollIntoView({ block: "end", behavior: "smooth" });
-    hold = window.setTimeout(() => {
-      hold = null;
-      settle();
-    }, ms);
+    if (liftOnWrong) svg.scrollIntoView({ block: "end", behavior: "smooth" });
+    holdFor(ms);
+  }
+
+  function hum(ms = KHANA_HUM_MS) {
+    if (hold !== null) window.clearTimeout(hold);
+    happyLock = false;
+    setMode("hum");
+    holdFor(ms);
   }
 
   function reset() {
@@ -552,13 +631,25 @@ export function mountKhana(
       }
     }
 
+    if (mode === "think") {
+      thinkT += dt;
+      if (thinkT > THINK_DART_S) {
+        thinkT = 0;
+        thinkDir = -thinkDir;
+        look(0.8 * thinkDir, -0.95 + (thinkDir < 0 ? 0.35 : 0), -5 * thinkDir);
+      }
+      set("dr", Math.sin(now / 260) * 14);
+    }
+
     nextBlink -= dt;
     if (
       nextBlink <= 0 &&
       (mode === "idle" ||
         mode === "email" ||
         mode === "wrong" ||
-        mode === "peek")
+        mode === "peek" ||
+        mode === "think" ||
+        mode === "hum")
     ) {
       blinkT = 0.16;
       nextBlink = 2.4 + Math.random() * 3.2;
@@ -600,6 +691,7 @@ export function mountKhana(
     wrong,
     reset,
     pet,
+    hum,
     lookAt,
     bindLogin,
     destroy() {
