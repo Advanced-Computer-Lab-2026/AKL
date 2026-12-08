@@ -151,14 +151,6 @@ export function App() {
           />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
-        </Route>
-      </Route>
-
-      <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
-        <Route element={<AppShell />}>
-          <Route path="/extra-hours" element={<ExtraHoursPage />} />
-          <Route path={PROFILE_ROUTE} element={<Profile />} />
-          <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
           <Route
             path={CAMPUS_MAP_PATH}
             element={
@@ -167,6 +159,14 @@ export function App() {
               </React.Suspense>
             }
           />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
+        <Route element={<AppShell />}>
+          <Route path="/extra-hours" element={<ExtraHoursPage />} />
+          <Route path={PROFILE_ROUTE} element={<Profile />} />
+          <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
         </Route>
       </Route>
 

@@ -1,5 +1,5 @@
-/** The 3D campus map; open it on a room with campusMapPath(room). */
-export const CAMPUS_MAP_PATH = "/campus-map";
+/** The 3D campus map, for students; open it on a room with campusMapPath(room). */
+export const CAMPUS_MAP_PATH = "/student/campus-map";
 
 /**
  * A room code as GUC writes it:

@@ -128,7 +128,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       to: GRADUATION_PLANS_PATH,
       icon: GraduationCap,
     },
-    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
@@ -175,7 +174,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
     { label: "Finance", to: COORDINATOR_FINANCE_PATH, icon: Wallet },
-    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
   ],
   ADMINISTRATOR: [
     { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR, icon: LayoutDashboard },
@@ -185,7 +183,6 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE, icon: Layers },
     { label: "Schedules", to: ADMIN_SCHEDULES_PATH, icon: History },
     { label: "Finance", to: ADMIN_FINANCE_PATH, icon: Wallet },
-    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
   ],
 };
 
