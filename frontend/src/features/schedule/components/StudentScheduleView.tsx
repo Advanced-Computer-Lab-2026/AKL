@@ -14,6 +14,8 @@ interface StudentScheduleViewProps {
   hours?: { total: number; limit: number | null };
   /** Shown last inside the card, e.g. the validation summary and the next step. */
   footer?: React.ReactNode;
+  /** Lets each class open a View location button (the student's own page only). */
+  locateRooms?: boolean;
 }
 
 function formatStatus(status: string) {
@@ -31,6 +33,7 @@ export function StudentScheduleView({
   actions,
   hours,
   footer,
+  locateRooms,
 }: StudentScheduleViewProps) {
   const summary = [
     scheduleGroupLabel(schedule),
@@ -52,7 +55,7 @@ export function StudentScheduleView({
     >
       {/* Pulled up under the title, outside the heading so it isn't read as part of it. */}
       <p className="-mt-2 mb-4 text-sm text-muted-foreground">{summary}</p>
-      <WeekGrid schedule={schedule} />
+      <WeekGrid schedule={schedule} locateRooms={locateRooms} />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p>
           Days off:{" "}

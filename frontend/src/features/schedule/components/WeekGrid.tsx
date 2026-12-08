@@ -14,6 +14,8 @@ import {
 } from "../utils";
 import { formatClockRange } from "@/lib/dateTime";
 
+import { SessionLocator } from "./SessionLocator";
+
 /** The university's class periods (24h start and end hours); the axis shows these, not clock hours. */
 const PERIODS = [
   ["08:15", "09:45"],
@@ -79,6 +81,8 @@ interface WeekGridProps {
   fit?: boolean;
   /** With `fit`, keeps the text inside the slots at its normal size. */
   fullText?: boolean;
+  /** Clicking a class opens a View location button to its room (the student's own schedule only). */
+  locateRooms?: boolean;
 }
 
 /** Days run down the side and hours across the top. */
@@ -87,6 +91,7 @@ export function WeekGrid({
   highlightOverlaps = false,
   fit = false,
   fullText = false,
+  locateRooms = false,
 }: WeekGridProps) {
   const smallText = fit && !fullText;
   const today = todayKey();
@@ -186,25 +191,25 @@ export function WeekGrid({
                         (other) =>
                           other !== session && slotsOverlap(session, other),
                       );
-                    return (
-                      <div
-                        key={`${session.courseCode}-${session.type}-${session.groupNumber}-${session.startTime}-${session.room}`}
-                        style={{
-                          top: `calc(${(lane / count) * 100}% + 2px)`,
-                          height: `calc(${100 / count}% - 4px)`,
-                          left: `calc(${percent(from)} + 2px)`,
-                          width: `calc(${percent(length)} - 4px)`,
-                        }}
-                        title={`${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${formatClockRange(session.startTime, session.endTime)}${fit ? ` · ${session.courseName}` : ""}`}
-                        className={cn(
-                          "absolute flex flex-col overflow-hidden rounded-lg",
-                          smallText ? "px-1 py-0.5" : "px-2",
-                          !smallText && (fit ? "py-0.5" : "py-1.5"),
-                          SLOT_CLASS[courseSlot(schedule, session.courseCode)],
-                          isOverlap &&
-                            "ring-2 ring-inset ring-destructive outline-2 outline-destructive",
-                        )}
-                      >
+                    const blockProps = {
+                      style: {
+                        top: `calc(${(lane / count) * 100}% + 2px)`,
+                        height: `calc(${100 / count}% - 4px)`,
+                        left: `calc(${percent(from)} + 2px)`,
+                        width: `calc(${percent(length)} - 4px)`,
+                      },
+                      title: `${session.courseCode} ${typeLabel(session.type)} · ${session.room} · ${formatClockRange(session.startTime, session.endTime)}${fit ? ` · ${session.courseName}` : ""}`,
+                      className: cn(
+                        "absolute flex flex-col overflow-hidden rounded-lg",
+                        smallText ? "px-1 py-0.5" : "px-2",
+                        !smallText && (fit ? "py-0.5" : "py-1.5"),
+                        SLOT_CLASS[courseSlot(schedule, session.courseCode)],
+                        isOverlap &&
+                          "ring-2 ring-inset ring-destructive outline-2 outline-destructive",
+                      ),
+                    };
+                    const content = (
+                      <>
                         {isOverlap && (
                           <TriangleAlert
                             aria-label="Overlaps another session"
@@ -244,6 +249,20 @@ export function WeekGrid({
                         >
                           {typeLabel(session.type, short)} · {session.room}
                         </span>
+                      </>
+                    );
+                    const key = `${session.courseCode}-${session.type}-${session.groupNumber}-${session.startTime}-${session.room}`;
+                    return locateRooms ? (
+                      <SessionLocator
+                        key={key}
+                        session={session}
+                        {...blockProps}
+                      >
+                        {content}
+                      </SessionLocator>
+                    ) : (
+                      <div key={key} {...blockProps}>
+                        {content}
                       </div>
                     );
                   })}

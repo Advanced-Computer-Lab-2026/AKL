@@ -10,7 +10,7 @@ interface WeekScheduleCardProps {
 export function WeekScheduleCard({ schedule }: WeekScheduleCardProps) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] print:grid-cols-1 print:gap-0">
-      <StudentScheduleView schedule={schedule} />
+      <StudentScheduleView schedule={schedule} locateRooms />
       {/* "Today" doesn't belong on paper. */}
       <div className="print:hidden">
         <TodayCard schedule={schedule} />
