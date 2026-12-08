@@ -1,0 +1,96 @@
+import * as React from "react";
+
+import type { KhanaInstance } from "@/lib/khana";
+
+import type { AssistantReply, ChatEntry, ReplyMood } from "../types";
+
+/** How long No'ta "thinks" before answering. */
+const THINK_MS = 1150;
+/** Typing speed: two characters every TYPE_STEP_MS. */
+const TYPE_STEP_MS = 22;
+/** How long the happy pose lasts before No'ta settles back down. */
+const HAPPY_HOLD_MS = 3200;
+const WORRIED_HOLD_MS = 2600;
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+interface UseAssistantChatOptions {
+  mascotRef: React.RefObject<KhanaInstance | null>;
+}
+
+/**
+ * The conversation in No'ta's bubble: a thinking pause, then the reply typed out
+ * while the mascot reacts to its mood. A new question cancels any pending reply.
+ */
+export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
+  const [entries, setEntries] = React.useState<ChatEntry[]>([]);
+  const [isThinking, setIsThinking] = React.useState(false);
+  const [revealed, setRevealed] = React.useState(0);
+  const timers = React.useRef<number[]>([]);
+  const nextId = React.useRef(0);
+
+  React.useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
+
+  const total = entries.at(-1)?.reply.text.length ?? 0;
+  React.useEffect(() => {
+    if (revealed >= total) return undefined;
+    const t = window.setTimeout(
+      () => setRevealed((r) => Math.min(total, r + 2)),
+      TYPE_STEP_MS,
+    );
+    return () => window.clearTimeout(t);
+  }, [revealed, total]);
+
+  function later(fn: () => void, ms: number) {
+    timers.current.push(window.setTimeout(fn, ms));
+  }
+
+  function react(mood: ReplyMood) {
+    const mascot = mascotRef.current;
+    if (!mascot) return;
+    if (mood === "ok") {
+      mascot.success(HAPPY_HOLD_MS);
+    } else if (mood === "bad") {
+      mascot.wrong(WORRIED_HOLD_MS);
+    } else {
+      mascot.reset();
+    }
+  }
+
+  function answer(question: string | null, reply: AssistantReply) {
+    const id = nextId.current;
+    nextId.current += 1;
+    setIsThinking(false);
+    setEntries((prev) => [...prev, { id, question, reply }]);
+    setRevealed(prefersReducedMotion() ? reply.text.length : 0);
+    react(reply.mood);
+  }
+
+  /**
+   * Think, then answer. `startAfterMs` lets No'ta finish something first (the
+   * hum on opening). Even at 0 it starts after this render, so a mascot mounted
+   * by the same click is there to think.
+   */
+  function say(
+    question: string | null,
+    reply: AssistantReply,
+    startAfterMs = 0,
+  ) {
+    // Emptied in place: the unmount cleanup holds this same array.
+    timers.current.splice(0).forEach((t) => window.clearTimeout(t));
+    later(() => {
+      setIsThinking(true);
+      mascotRef.current?.setMode("think");
+      later(
+        () => answer(question, reply),
+        prefersReducedMotion() ? 0 : THINK_MS,
+      );
+    }, startAfterMs);
+  }
+
+  return { entries, isThinking, revealed, say };
+}

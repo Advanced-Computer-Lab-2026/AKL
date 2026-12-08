@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import { mountKhana, type KhanaInstance } from "../khana";
+import { mountKhana, type KhanaInstance } from "@/lib/khana";
 
 interface KhanaMascotProps {
   emailRef?: React.RefObject<HTMLInputElement | null>;

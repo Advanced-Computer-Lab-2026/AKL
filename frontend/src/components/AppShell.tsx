@@ -4,6 +4,7 @@ import { Outlet, useLocation } from "react-router";
 import { AppHeader } from "@/components/AppHeader";
 import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
+import { AssistantDock } from "@/features/assistant";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABEL } from "@/lib/auth-types";
 import { rememberLocation } from "@/lib/listMemory";
@@ -68,6 +69,11 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <AssistantDock
+        role={user.role}
+        studentType={user.studentProfile?.studentType}
+        firstName={user.fullName.split(" ")[0] ?? user.fullName}
+      />
     </div>
   );
 }

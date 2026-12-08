@@ -965,6 +965,182 @@
   --khana-blush: var(--brand-tan);
   --khana-heart-warm: #c9967a;
   --khana-heart-cool: var(--brand-pale-sage);
+  /* The assistant dock: No'ta stands on espresso in every palette, so the sage
+     body never sits on a sage surface, and speaks in a cream bubble. */
+  --notta-stage: var(--brand-espresso);
+  --notta-stage-foreground: var(--brand-cream);
+  --notta-bubble: var(--brand-cream-light);
+  --notta-bubble-foreground: var(--brand-espresso);
+}
+[data-palette="dark"] {
+  --notta-stage: var(--brand-deep-brown);
+}
+
+/* Faint timetable rules behind No'ta: four day columns, 46px rows. */
+.notta-stage-grid {
+  background-color: var(--notta-stage);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--notta-stage-foreground) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--notta-stage-foreground) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 46px,
+    25% 100%;
+}
+
+/* The speech bubble scrolls: a thin warm scrollbar so it is clear there is more. */
+.notta-bubble-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--notta-bubble-foreground) 35%, transparent)
+    transparent;
+}
+
+/* The launcher's little face blinks now and then. */
+.notta-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: notta-blink 4s infinite;
+}
+@keyframes notta-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* Three tan dots in the bubble while No'ta thinks. */
+.notta-typing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--khana-dot);
+  animation: notta-typing 1s infinite;
+}
+.notta-typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.notta-typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes notta-typing {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+/* No'ta peeking over the launcher: hidden below the clip edge, he pops up with
+   an overshoot, then bobs and glances around while he waits. */
+/* The panel's parts arrive one after another as it opens (each part sets its
+   own --notta-reveal-delay) and all leave at once, quickly, as it closes. */
+.notta-panel .notta-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.1s ease-in,
+    transform 0.1s ease-in;
+}
+.notta-panel[data-open="true"] .notta-reveal {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.24s ease-out var(--notta-reveal-delay, 0ms),
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)
+      var(--notta-reveal-delay, 0ms);
+}
+/* The speech bubble pops out of its tail, which points at No'ta. */
+.notta-panel .notta-bubble-pop {
+  opacity: 0;
+  transform: scale(0.3);
+  transform-origin: 0 56px;
+  transition:
+    opacity 0.1s ease-in,
+    transform 0.1s ease-in;
+}
+.notta-panel[data-open="true"] .notta-bubble-pop {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.2s ease-out 0.26s,
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.26s;
+}
+/* The first opening creates the panel already open: start it from closed. */
+@starting-style {
+  .notta-panel[data-open="true"] .notta-reveal {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .notta-panel[data-open="true"] .notta-bubble-pop {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+[dir="rtl"] .notta-panel .notta-bubble-pop {
+  transform-origin: 100% 56px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notta-panel .notta-reveal,
+  .notta-panel .notta-bubble-pop {
+    transition: opacity 0.15s linear !important;
+    transform: none !important;
+  }
+}
+
+/* He ducks instantly: the button is already morphing open under him. */
+.notta-peek {
+  transform: translateY(110%);
+}
+.notta-peek[data-visible="true"] {
+  transform: none;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: notta-peek-bob 2.4s ease-in-out 0.6s infinite;
+}
+.notta-peek-glance {
+  animation: notta-peek-glance 3.2s ease-in-out infinite;
+}
+@keyframes notta-peek-bob {
+  50% {
+    transform: translateY(3px);
+  }
+}
+@keyframes notta-peek-glance {
+  0%,
+  20%,
+  100% {
+    transform: translateX(0);
+  }
+  35%,
+  50% {
+    transform: translateX(-2px);
+  }
+  65%,
+  80% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notta-blink,
+  .notta-typing-dot,
+  .notta-peek,
+  .notta-peek-glance {
+    animation: none !important;
+    transition: none;
+  }
 }
 
 .khana {
@@ -1072,6 +1248,57 @@
 }
 .khana.k-petting .k-head {
   cursor: grabbing;
+}
+/* Thinking: a thought cloud with three dots, used while the assistant answers. */
+.khana .k-thought circle {
+  fill: var(--khana-eye);
+  stroke: var(--khana-ink);
+  stroke-width: 2.5;
+}
+.khana .k-thought .k-tdot {
+  fill: var(--khana-ink);
+  stroke: none;
+  animation: khana-thought-dot 1.2s infinite;
+}
+.khana .k-tdot:nth-of-type(3) {
+  animation-delay: 0.2s;
+}
+.khana .k-tdot:nth-of-type(4) {
+  animation-delay: 0.4s;
+}
+.khana .k-tb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: khana-thought-puff 1.4s ease-in-out infinite;
+}
+.khana .k-tb:nth-of-type(2) {
+  animation-delay: 0.18s;
+}
+@keyframes khana-thought-puff {
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes khana-thought-dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .khana .k-breathe,
+  .khana .k-dotbob,
+  .khana .k-fx,
+  .khana .k-dotspin,
+  .khana .k-float,
+  .khana .k-tb,
+  .khana .k-tdot {
+    animation: none !important;
+  }
 }
 
 @keyframes khana-breathe {
