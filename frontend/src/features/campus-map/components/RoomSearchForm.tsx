@@ -25,11 +25,7 @@ export function RoomSearchForm({
   }
 
   return (
-    <form
-      role="search"
-      onSubmit={handleSubmit}
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-card-foreground"
-    >
+    <form role="search" onSubmit={handleSubmit} className="flex flex-col gap-3">
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <TextField
