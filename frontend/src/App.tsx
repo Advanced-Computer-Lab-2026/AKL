@@ -1,13 +1,16 @@
 import { ExtraHoursPage } from "@/pages/ExtraHoursPage";
+import * as React from "react";
 import { Navigate, Route, Routes } from "react-router";
 
 import { AppShell } from "@/components/AppShell";
+import { IconLoader } from "@/components/IconLoader";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { MyExtraHoursView } from "@/features/extra-hours";
 import { WalletView } from "@/features/wallet";
 import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
+import { CAMPUS_MAP_PATH } from "@/lib/campusRooms";
 import {
   ADMIN_COURSES_ROUTE,
   ADMIN_OFFERINGS_ROUTE,
@@ -93,6 +96,11 @@ import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 
+// The 3D campus map brings three.js, so it loads only when someone opens it.
+const CampusMapPage = React.lazy(() =>
+  import("@/pages/CampusMapPage").then((m) => ({ default: m.CampusMapPage })),
+);
+
 const STAFF_ROLES: readonly Role[] = [
   "ADVISOR",
   "COORDINATOR",
@@ -151,6 +159,14 @@ export function App() {
           <Route path="/extra-hours" element={<ExtraHoursPage />} />
           <Route path={PROFILE_ROUTE} element={<Profile />} />
           <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
+          <Route
+            path={CAMPUS_MAP_PATH}
+            element={
+              <React.Suspense fallback={<IconLoader label="Loading the campus map" />}>
+                <CampusMapPage />
+              </React.Suspense>
+            }
+          />
         </Route>
       </Route>
 

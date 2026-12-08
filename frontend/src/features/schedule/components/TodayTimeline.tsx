@@ -1,4 +1,5 @@
 import { ListEmptyState } from "@/components/ListEmptyState";
+import { RoomLink } from "@/components/RoomLink";
 import { SectionCard } from "@/components/SectionCard";
 import { formatClock, formatClockRange } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,9 @@ export function TodayTimeline({ schedule }: TodayTimelineProps) {
                 <span className="text-base font-semibold">
                   {session.courseCode} · {session.courseName}
                 </span>
-                <span className="text-sm">{session.room}</span>
+                <span className="text-sm">
+                  <RoomLink room={session.room} />
+                </span>
               </span>
             </li>
           ))}

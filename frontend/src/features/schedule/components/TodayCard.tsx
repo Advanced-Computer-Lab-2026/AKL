@@ -1,5 +1,6 @@
 import { CalendarOff } from "lucide-react";
 import { ListEmptyState } from "@/components/ListEmptyState";
+import { RoomLink } from "@/components/RoomLink";
 import { SectionCard } from "@/components/SectionCard";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ export function TodayCard({ schedule }: TodayCardProps) {
                 </span>
                 <span className="text-[13px] text-muted-foreground">
                   {formatClockRange(session.startTime, session.endTime)} ·{" "}
-                  {session.room}
+                  <RoomLink room={session.room} />
                 </span>
               </span>
             </li>

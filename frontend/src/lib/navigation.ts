@@ -14,6 +14,7 @@ import {
   History,
   Layers,
   LayoutDashboard,
+  MapPinned,
   Replace,
   SlidersHorizontal,
   UserCheck,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { ROLE_HOME, type Role, type StudentProfile } from "@/lib/auth-types";
+import { CAMPUS_MAP_PATH } from "@/lib/campusRooms";
 import {
   COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
@@ -109,6 +111,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       advisingOnly: true,
     },
     { label: "My Schedule", to: "/student/schedule", icon: Calendar },
+    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
     {
       label: "Switch Tutorials",
       to: MY_SWITCH_GROUPS_PATH,
@@ -125,6 +128,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       to: GRADUATION_PLANS_PATH,
       icon: GraduationCap,
     },
+    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
   ],
   COORDINATOR: [
     { label: "Dashboard", to: ROLE_HOME.COORDINATOR, icon: LayoutDashboard },
@@ -171,6 +175,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "Advisors", to: "/coordinator/advisors", icon: UserCheck },
     { label: "Finance", to: COORDINATOR_FINANCE_PATH, icon: Wallet },
+    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
   ],
   ADMINISTRATOR: [
     { label: "Dashboard", to: ROLE_HOME.ADMINISTRATOR, icon: LayoutDashboard },
@@ -180,6 +185,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     { label: "Course Offerings", to: ADMIN_OFFERINGS_ROUTE, icon: Layers },
     { label: "Schedules", to: ADMIN_SCHEDULES_PATH, icon: History },
     { label: "Finance", to: ADMIN_FINANCE_PATH, icon: Wallet },
+    { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
   ],
 };
 

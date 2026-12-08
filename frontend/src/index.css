@@ -1365,3 +1365,32 @@
     opacity: 0;
   }
 }
+
+/*
+ * The 3D campus map (features/campus-map). It reads these with
+ * getComputedStyle, so each palette restyles the map like any other surface.
+ * Buildings are a paper model: light card stock with espresso edges; the room
+ * you are looking for is the one dark building, its floor in tan.
+ */
+:root {
+  --map-ground: var(--card);
+  --map-green: color-mix(in oklab, var(--brand-pale-sage) 75%, var(--brand-cream));
+  --map-pitch: color-mix(in oklab, var(--brand-sage) 65%, var(--brand-cream));
+  --map-paved: color-mix(in oklab, var(--brand-espresso) 7%, var(--brand-cream));
+  --map-path: color-mix(in oklab, var(--brand-espresso) 22%, var(--brand-cream));
+  --map-building: var(--brand-cream-light);
+  --map-building-edge: color-mix(in oklab, var(--brand-espresso) 55%, var(--brand-cream));
+  --map-target: var(--brand-espresso);
+  --map-target-floor: var(--brand-tan);
+}
+[data-palette="dark"] {
+  --map-ground: var(--brand-card-brown);
+  --map-green: color-mix(in oklab, var(--brand-card-brown), var(--brand-sage) 22%);
+  --map-pitch: color-mix(in oklab, var(--brand-card-brown), var(--brand-sage) 38%);
+  --map-paved: color-mix(in oklab, var(--brand-card-brown), var(--brand-cream) 6%);
+  --map-path: color-mix(in oklab, var(--brand-card-brown), var(--brand-cream) 20%);
+  --map-building: color-mix(in oklab, var(--brand-card-brown), var(--brand-cream) 24%);
+  --map-building-edge: var(--brand-deep-brown);
+  --map-target: var(--brand-sage);
+  --map-target-floor: var(--brand-tan);
+}

@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { campusMapPath, parseRoomCode } from "@/lib/campusRooms";
 import { formatClockRange } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
@@ -71,6 +72,14 @@ export function UpNextCard({
         >
           Course page
         </Link>
+        {upcoming && parseRoomCode(upcoming.session.room) && (
+          <Link
+            to={campusMapPath(upcoming.session.room)}
+            className="flex h-10 items-center rounded-container border border-primary-foreground px-4 text-sm font-semibold outline-none hover:bg-primary-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Find room {upcoming.session.room}
+          </Link>
+        )}
       </div>
     </section>
   );

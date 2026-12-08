@@ -1,6 +1,8 @@
 import { CalendarDays, Clock, MapPin, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 
+import { RoomLink } from "@/components/RoomLink";
+
 import type { SlotDetails } from "../api";
 import { formatDay, formatTimeRange } from "../labels";
 
@@ -50,7 +52,7 @@ export function SlotSection({ label, slots }: SlotSectionProps) {
               </span>
             </SlotFact>
             <SlotFact icon={MapPin} label="Room">
-              {slot.room}
+              <RoomLink room={slot.room} />
             </SlotFact>
           </dl>
         </div>
