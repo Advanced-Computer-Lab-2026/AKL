@@ -180,6 +180,17 @@ module.exports = Object.freeze({
     "EXIT_EXAM",
     "FINANCIAL_REVERSAL",
   ]),
+  // Peer tutoring (SchemaPlan.md section 9): students teaching each other.
+  PeerTutorOfferStatus: values(["ACTIVE", "PAUSED"]),
+  PeerSessionStatus: values(["SCHEDULED", "CANCELLED"]),
+  PeerSessionMode: values(["IN_PERSON", "ONLINE"]),
+  StudyPartnerStatus: values([
+    "PENDING",
+    "ACCEPTED",
+    "DECLINED",
+    "CANCELLED",
+    "ENDED",
+  ]),
   BlockingParty: values([
     "STUDENT",
     "ADVISOR",

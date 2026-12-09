@@ -7,6 +7,12 @@ import { IconLoader } from "@/components/IconLoader";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute";
 import { MyExtraHoursView } from "@/features/extra-hours";
+import {
+  FindTutorsView,
+  PartnersView,
+  SessionsView,
+  TeachingView,
+} from "@/features/peer-tutoring";
 import { WalletView } from "@/features/wallet";
 import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
@@ -42,6 +48,12 @@ import {
   MY_FINANCIALS_PATH,
   OLD_WALLET_PATH,
   MY_SWITCH_GROUPS_PATH,
+  PEER_PARTNERS_PATH,
+  PEER_SESSION_ROUTE,
+  PEER_SESSIONS_PATH,
+  PEER_TEACHING_PATH,
+  PEER_TUTOR_ROUTE,
+  PEER_TUTORING_PATH,
   slotChangeRequestRoute,
   slotChangesPath,
   STUDENT_RECORD_PAGES,
@@ -95,6 +107,9 @@ import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
+import { PeerSessionPage } from "@/pages/PeerSessionPage";
+import { PeerTutoringPage } from "@/pages/PeerTutoringPage";
+import { PeerTutorPage } from "@/pages/PeerTutorPage";
 
 // The 3D campus map brings three.js, so it loads only when someone opens it.
 const CampusMapPage = React.lazy(() =>
@@ -151,6 +166,14 @@ export function App() {
           />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
+          <Route path={PEER_TUTORING_PATH} element={<PeerTutoringPage />}>
+            <Route index element={<FindTutorsView />} />
+            <Route path={PEER_SESSIONS_PATH} element={<SessionsView />} />
+            <Route path={PEER_TEACHING_PATH} element={<TeachingView />} />
+            <Route path={PEER_PARTNERS_PATH} element={<PartnersView />} />
+          </Route>
+          <Route path={PEER_TUTOR_ROUTE} element={<PeerTutorPage />} />
+          <Route path={PEER_SESSION_ROUTE} element={<PeerSessionPage />} />
           <Route
             path={CAMPUS_MAP_PATH}
             element={
