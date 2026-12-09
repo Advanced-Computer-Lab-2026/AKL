@@ -9,6 +9,7 @@ import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
+  GenerateSchedulesButton,
   countActiveTemplateFilters,
   DEFAULT_TEMPLATE_SORT,
   deleteTemplate,
@@ -76,9 +77,12 @@ export function ScheduleTemplatesPage() {
         title="Template Schedules"
         description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."
         action={
-          <Button render={<Link to="/coordinator/schedule-templates/new" />}>
-            New template
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <GenerateSchedulesButton mode="templates" onGenerated={reload} />
+            <Button render={<Link to="/coordinator/schedule-templates/new" />}>
+              New template
+            </Button>
+          </div>
         }
       />
 

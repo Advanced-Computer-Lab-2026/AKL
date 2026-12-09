@@ -7,6 +7,7 @@
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "seed": "npm --prefix backend run seed",
+    "seed:winter2027": "npm --prefix backend run seed:winter2027",
     "test": "npm --prefix backend test"
   },
   "devDependencies": {

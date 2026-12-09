@@ -18,6 +18,9 @@ const {
   updateTemplateSchema,
   assignTemplateSchema,
   saveDraftSchema,
+  generateGroupsSchema,
+  generateTemplatesSchema,
+  autoDraftSchema,
   listQuerySchema,
   scheduleHistoryQuerySchema,
 } = require("../validators/schedule.validator");
@@ -32,7 +35,39 @@ const coordinator = requireRole(Role.COORDINATOR);
 const staff = requireRole(Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR);
 
 // Scoped to this router's paths so unknown routes still fall through to the 404 handler.
-router.use(["/group-schedules", "/schedule-templates", "/students", "/schedules"], asyncHandler(authenticate));
+router.use(
+  ["/group-schedules", "/schedule-templates", "/schedule-generator", "/students", "/schedules"],
+  asyncHandler(authenticate),
+);
+
+/**
+ * Coordinator generators, separate for groups and templates (a group's lectures are fixed once it has templates):
+ * - POST /api/schedule-generator/groups/preview and /groups { major, semester, cohortSize = 480, groupCount? }:
+ *   plans / creates the group schedules (lectures only). The preview returns `minimumGroups` and saves nothing.
+ *   Errors: 404 NO_OFFERINGS, 409 GROUP_EXISTS, 409 INSUFFICIENT_CAPACITY (details.minimum).
+ * - POST /api/schedule-generator/templates/preview and /templates { ..., templatesPerGroup? }: plans / creates
+ *   UNPUBLISHED templates for the saved groups. The preview returns `minimumTemplatesPerGroup` and saves nothing.
+ *   Errors: 404 NO_GROUPS, 409 TEMPLATES_EXIST, 409 INSUFFICIENT_CAPACITY (details.minimum).
+ */
+router.post(
+  "/schedule-generator/groups/preview",
+  coordinator,
+  validate(generateGroupsSchema),
+  asyncHandler(controller.previewGroups),
+);
+router.post("/schedule-generator/groups", coordinator, validate(generateGroupsSchema), asyncHandler(controller.generateGroups));
+router.post(
+  "/schedule-generator/templates/preview",
+  coordinator,
+  validate(generateTemplatesSchema),
+  asyncHandler(controller.previewTemplates),
+);
+router.post(
+  "/schedule-generator/templates",
+  coordinator,
+  validate(generateTemplatesSchema),
+  asyncHandler(controller.generateTemplates),
+);
 
 router.get("/group-schedules", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listGroups));
 router.post("/group-schedules", coordinator, validate(createGroupSchema), asyncHandler(controller.createGroup));
@@ -92,6 +127,17 @@ router.put(
   requireRole(Role.ADVISOR, Role.COORDINATOR),
   validate(saveDraftSchema),
   asyncHandler(controller.saveDraft),
+);
+
+/**
+ * POST /api/students/:studentId/auto-draft: builds (or with { dryRun: true } only previews) an advising
+ * student's draft: mandatory courses, then the semester's courses, fewest gaps, { reserveHours = 6 } kept free.
+ */
+router.post(
+  "/students/:studentId/auto-draft",
+  requireRole(Role.ADVISOR, Role.COORDINATOR),
+  validate(autoDraftSchema),
+  asyncHandler(controller.autoDraft),
 );
 
 router.post(

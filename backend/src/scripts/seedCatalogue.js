@@ -8,6 +8,7 @@
  */
 
 const { Major, SlotType } = require("../models/enums");
+const { slotsNeeded } = require("../utils/scheduleOptimizer");
 
 const DAYS = ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY"];
 const PERIODS = [
@@ -25,8 +26,6 @@ const TUTORIAL_GROUPS = 4;
 const LAB_GROUPS = 4;
 /** Tutorial 4 of every group stays unpublished so both states are on screen. */
 const PUBLISHED_TEMPLATES = 3;
-/** A schedule entry holds at most two slots of a type (ScheduleEntry.*Slot2). */
-const MAX_SLOTS_PER_TYPE = 2;
 
 const range = (count, make) => Array.from({ length: count }, (_, i) => make(i + 1));
 const pad = (n) => String(n).padStart(2, "0");
@@ -61,9 +60,6 @@ const TYPES = [
   { type: T, hoursKey: "tutorialHours", field: "tutorialSlot", groups: TUTORIAL_GROUPS, periods: [1, 2, 3, 4, 0] },
   { type: B, hoursKey: "labHours", field: "labSlot", groups: LAB_GROUPS, periods: [2, 3, 4, 0, 1] },
 ];
-
-/** How many slots of a type a course needs: one slot covers 2-3 weekly hours (4-5 hours = two). */
-const slotsNeeded = (hours) => Math.min(Math.floor(hours / 2), MAX_SLOTS_PER_TYPE);
 
 /** The first `count` positive numbers that are not in `taken`. */
 const freeNumbers = (count, taken) => {
@@ -233,4 +229,50 @@ const buildCatalogue = (mockCourses, mockSlots, mockSlotDefaults) => {
   return { courseCodes: mockCourses.map((c) => c.code), slots, groups };
 };
 
-module.exports = { buildCatalogue, DAYS, slotsNeeded };
+/**
+ * Slots for a cohort: per course and type, enough slots to give `cohortSize` students (per major sharing the
+ * course) `slotsNeeded` seats each. A running index per semester and type spreads them over the day / period grid,
+ * each type starting in another period. Pure, for the Winter 2027 seed.
+ *
+ * @param {Object[]} courses - `{ key, recommendedSemester, majors, lectureHours, tutorialHours, labHours }`.
+ * @param {number} cohortSize
+ * @param {(courseKey: any, type: string, groupNumber: number) => boolean} [skip] - Slots that already exist.
+ * @returns {{ key: any, type: string, groupNumber: number, day: string, startTime: string, endTime: string, room: string, maxCapacity: number }[]}
+ */
+const layoutCohortSlots = (courses, cohortSize, skip = () => false) => {
+  const roomsInUse = new Map();
+  const next = {};
+  const slots = [];
+  for (const course of [...courses].sort((a, b) => a.recommendedSemester - b.recommendedSemester)) {
+    for (const { type, hoursKey, periods } of TYPES) {
+      const need = slotsNeeded(course[hoursKey]);
+      if (need === 0) continue;
+      const count = Math.ceil((need * cohortSize * course.majors.length) / CAPACITY[type]);
+      const counter = `${course.recommendedSemester}|${type}`;
+      next[counter] ??= (course.recommendedSemester - 1) * 5;
+      for (let groupNumber = 1; groupNumber <= count; groupNumber += 1) {
+        const index = next[counter]++;
+        if (skip(course.key, type, groupNumber)) continue;
+        const day = index % DAYS.length;
+        const period = periods[Math.floor(index / DAYS.length) % periods.length];
+        const cell = `${type}|${day}|${period}`;
+        const roomNumber = (roomsInUse.get(cell) ?? 0) + 1;
+        roomsInUse.set(cell, roomNumber);
+        const [startTime, endTime] = PERIODS[period];
+        slots.push({
+          key: course.key,
+          type,
+          groupNumber,
+          day: DAYS[day],
+          startTime,
+          endTime,
+          room: `${type[0]}${day + 1}.${period + 1}-${roomNumber}`,
+          maxCapacity: CAPACITY[type],
+        });
+      }
+    }
+  }
+  return slots;
+};
+
+module.exports = { buildCatalogue, layoutCohortSlots, CAPACITY, DAYS, PERIODS, TYPES, slotsNeeded };
