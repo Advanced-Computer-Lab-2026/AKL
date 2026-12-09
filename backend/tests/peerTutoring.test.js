@@ -5,6 +5,8 @@ const request = require("supertest");
 
 jest.mock("../src/models", () => ({
   User: { findById: jest.fn(), distinct: jest.fn() },
+  // The assistant service reads this model's statics as soon as the app loads it.
+  AssistantSession: {},
 }));
 
 const {
