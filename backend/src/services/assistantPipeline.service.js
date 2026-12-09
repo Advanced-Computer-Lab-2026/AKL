@@ -31,6 +31,10 @@ const {
   getNavigationPagesForUser,
   matchNavigationIntent,
 } = require("./assistantNavigation.service");
+const {
+  WEBSITE_CONTEXT,
+  WEBSITE_CONTEXT_PROMPT_BLOCK,
+} = require("./assistantWebsiteContext");
 
 const BRAIN_OFFLINE_MESSAGE =
   "I can't connect to my brain right now, please wait a moment";
@@ -711,7 +715,7 @@ const runToolRouterSubagent = async ({
   let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmResult = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tools are required for the user's message. If the user requests MULTIPLE actions in one message, return ALL of them in exact sequential execution order in `calls: [...]`. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `type_in_textbox` (`page`, `target`, `text`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> `type_in_textbox` with `page: '/admin/students'`, `target: 'search'`, `text: '61-'`). Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, clear filters, or view a filtered subset. Use `export_data` (`format`: 'pdf' | 'csv' | 'any', `page`?) to export PDF/CSV files, `logout` to sign out, and `manage_popups` (`action`: 'disable' | 'enable' | 'dismiss') to disable/enable/dismiss popups. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
+      `${WEBSITE_CONTEXT_PROMPT_BLOCK}\n\nYou are a tool-routing subagent for Jadwal. Decide if any permitted website tools are required for the user's message. If the user requests MULTIPLE actions in one message, return ALL of them in exact sequential execution order in \`calls: [...]\`. Use \`navigate_to_page\` with an exact \`to\` from \`navigationPages\` ONLY when the user wants to open a page without filtering/searching. Use \`type_in_textbox\` (\`page\`, \`target\`, \`text\`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> \`type_in_textbox\` with \`page: '/admin/students'\`, \`target: 'search'\`, \`text: '61-'\`). Use \`filter_page\` with \`page\` (exact \`to\` from \`navigationPages\`, e.g. \`/admin/students\`, or omit to filter \`activeContext.pathname\`), \`search\`, \`filters\` (using only keys listed in that page's \`filterKeys\`, e.g. \`{"currentSemester": "10"}\`), or \`clear: true\` whenever the user wants to filter, clear filters, or view a filtered subset. Use \`export_data\` (\`format\`: 'pdf' | 'csv' | 'any', \`page\`?) to export PDF/CSV files, \`logout\` to sign out, and \`manage_popups\` (\`action\`: 'disable' | 'enable' | 'dismiss') to disable/enable/dismiss popups. If the user asks to perform an action from \`toolCatalog\` that has \`permittedForCurrentUser: false\`, do NOT select any tool and return \`"forbiddenToolName"\` set to that action's \`name\`. Populate \`args\` strictly matching each tool's \`parameters\` JSON schema, using \`activeContext\` when relevant. Respond strictly with JSON: {"requiresTools": boolean, "calls": [{"toolName": string, "args": object}], "forbiddenToolName"?: string | null}.`,
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,
@@ -978,7 +982,7 @@ const runMainAssistantAgent = async ({
   if (toolResults.length > 0) {
     if (env.geminiApiKey) {
       const llmReadResult = await callGeminiJson(
-        "You are No'ta, the Jadwal university assistant at GUC. Answer the user's question accurately using ONLY the provided `toolResults`, `navigationPages`, and `activeContext` without inventing facts. If relevant, you may include `link: { label, to }` using an exact `to` from `navigationPages`. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\", \"link\"?: {\"label\": string, \"to\": string}}.",
+        `${WEBSITE_CONTEXT_PROMPT_BLOCK}\n\nYou are No'ta, the Jadwal university assistant at GUC. Answer the user's question accurately using ONLY the provided \`toolResults\`, \`navigationPages\`, and \`activeContext\` without inventing facts. If relevant, you may include \`link: { label, to }\` using an exact \`to\` from \`navigationPages\`. Respond strictly with JSON: {"content": string, "mood": "ok" | "plain" | "bad", "link"?: {"label": string, "to": string}}.`,
         JSON.stringify({
           userRole: user.role,
           userName: user.fullName,
@@ -1132,7 +1136,7 @@ const describeStagedToolCall = (item, navigationPages = []) => {
 
   // LLM conversational generation when GEMINI_API_KEY is present
   const llmResult = await callGeminiJson(
-    "You are No'ta, the helpful university scheduling & advising assistant for Jadwal at GUC. Keep answers concise and accurate, using `activeContext` and `navigationPages` (all pages the current user's role can visit) when explaining how to do things or where to go. If the user asks about an action in `toolCatalog` where `permittedForCurrentUser` is false, explain clearly that the action exists in Jadwal but is restricted to `allowedRoleLabels` and cannot be done by `userRole`. If helpful, include `link: { label, to }` using an exact `to` from `navigationPages`. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\", \"link\"?: {\"label\": string, \"to\": string}}.",
+    `${WEBSITE_CONTEXT_PROMPT_BLOCK}\n\nYou are No'ta, the helpful university scheduling & advising assistant for Jadwal at GUC. Keep answers concise and accurate, using \`activeContext\` and \`navigationPages\` (all pages the current user's role can visit) when explaining how to do things or where to go. If the user asks about an action in \`toolCatalog\` where \`permittedForCurrentUser\` is false, explain clearly that the action exists in Jadwal but is restricted to \`allowedRoleLabels\` and cannot be done by \`userRole\`. If helpful, include \`link: { label, to }\` using an exact \`to\` from \`navigationPages\`. Respond strictly with JSON: {"content": string, "mood": "ok" | "plain" | "bad", "link"?: {"label": string, "to": string}}.`,
     JSON.stringify({
       userRole: user.role,
       userName: user.fullName,
@@ -1401,6 +1405,7 @@ module.exports = {
   PIPELINE_TIMEOUT_MS,
   PROFANITY_REJECTION_MESSAGE,
   ROLE_FORBIDDEN_MESSAGE,
+  WEBSITE_CONTEXT,
   createChatBackupCopy,
   restoreSessionFromChatBackup,
   sanitizeAndValidateInput,

@@ -29,6 +29,7 @@ const {
   BRAIN_OFFLINE_MESSAGE,
   PROCESSING_ERROR_MESSAGE,
   TIMEOUT_MESSAGE,
+  WEBSITE_CONTEXT,
   runAssistantPipeline,
 } = require("../src/services/assistantPipeline.service");
 
@@ -803,6 +804,17 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
       expect(multiRes.body.data.reply.text).toMatch(/Dark mode/i);
       expect(multiRes.body.data.reply.text).toMatch(/Students/i);
       expect(multiRes.body.data.reply.text).toMatch(/Disabled/i);
+
+      // 9. Shared website context loaded once and covers all roles
+      expect(Object.isFrozen(WEBSITE_CONTEXT)).toBe(true);
+      expect(Object.keys(WEBSITE_CONTEXT.roles)).toEqual(
+        expect.arrayContaining([
+          Role.STUDENT,
+          Role.ADVISOR,
+          Role.COORDINATOR,
+          Role.ADMINISTRATOR,
+        ]),
+      );
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;
