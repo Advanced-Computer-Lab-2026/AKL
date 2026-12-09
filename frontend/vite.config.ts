@@ -11,5 +11,10 @@ export default defineConfig({
       "@": resolve(import.meta.dirname, "./src"),
     },
   },
-  server: { proxy: { "/api": "http://localhost:5050" } },
+  server: {
+    proxy: {
+      "/api": "http://localhost:5050",
+      "/socket.io": { target: "http://localhost:5050", ws: true },
+    },
+  },
 })

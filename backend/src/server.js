@@ -3,7 +3,9 @@
  * @description Server entry point that initializes the database connection and starts the Express application.
  */
 
+const http = require('http');
 const app = require('./app');
+const { attachRealtime } = require('./services/realtime.service');
 const connectDB = require('./config/db');
 const env = require('./config/env');
 
@@ -58,6 +60,8 @@ async function cleanAdelOdaData() {
 connectDB()
   .then(async () => {
     await cleanAdelOdaData();
-    app.listen(env.port, () => console.log(`API on :${env.port}`));
+    const server = http.createServer(app);
+    attachRealtime(server);
+    server.listen(env.port, () => console.log(`API on :${env.port}`));
   })
   .catch((err) => { console.error(err); process.exit(1); });

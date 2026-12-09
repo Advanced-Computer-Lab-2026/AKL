@@ -53,6 +53,7 @@ import {
   PEER_SESSIONS_PATH,
   PEER_TEACHING_PATH,
   PEER_TUTOR_ROUTE,
+  MESSAGES_ROUTE,
   PEER_TUTORING_PATH,
   slotChangeRequestRoute,
   slotChangesPath,
@@ -106,6 +107,7 @@ import { AdvisorManagementPage } from "@/pages/AdvisorManagementPage";
 import { RemovalRequestsPage } from "@/pages/RemovalRequestsPage";
 import { RequestExtraHoursPage } from "@/pages/RequestExtraHoursPage";
 import { StudentAdvisorPage } from "@/pages/StudentAdvisorPage";
+import { MessagesPage } from "@/pages/MessagesPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
 import { PeerSessionPage } from "@/pages/PeerSessionPage";
 import { PeerTutoringPage } from "@/pages/PeerTutoringPage";
@@ -190,6 +192,12 @@ export function App() {
           <Route path="/extra-hours" element={<ExtraHoursPage />} />
           <Route path={PROFILE_ROUTE} element={<Profile />} />
           <Route path={NOTIFICATIONS_ROUTE} element={<NotificationsPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute roles={["STUDENT", "ADVISOR"]} />}>
+        <Route element={<AppShell />}>
+          <Route path={MESSAGES_ROUTE} element={<MessagesPage />} />
         </Route>
       </Route>
 

@@ -697,3 +697,27 @@ A self-contained feature for students only. It reads `users`, `courses` and `cou
   - `status`: `StudyPartnerStatus` = `PENDING`, `isOpen`: `Boolean` (true while PENDING or ACCEPTED, set from the status before validation), `respondedAt`, `endedAt`: `Date?`, `endedBy`: `ObjectId -> users ?`; `timestamps`
   - Indexes: unique partial `{ pairKey }` where `isOpen = true` (one open request or partnership per pair, whoever asked), `{ requester, status, createdAt: -1 }`, `{ recipient, status, createdAt: -1 }`
   - Rules: a student's strengths are their ACTIVE offers. `offeredCourse` must be one of the requester's strengths and `wantedCourse` one of the recipient's, and the recipient must have `isPartnerVisible` on. At most 10 pending requests sent at once. The recipient accepts or declines, the requester can cancel while pending, and either partner can end an accepted partnership. Email addresses are shared only once a request is accepted. Suggested partners are visible students with a strength the student wants, two-way matches first.
+
+## 10. Messaging: advisor chats and tutoring-session group chats
+
+Students and advisors only. Two kinds of chat exist and nobody can start any other: one between an advising student and their current advisor, and one group chat per peer tutoring session. It reads `users` and `peerTutoringSessions` and writes only the two collections below.
+
+- Enums: `ConversationType` (`DIRECT | PEER_SESSION`), `ConversationMemberState` (`ACTIVE | LEFT | DELETED`).
+- `ConversationMember` embedded schema (`_id: false`): `{ user: ObjectId -> users (required), state: ConversationMemberState = ACTIVE, stateChangedAt: Date, lastReadAt: Date? }`. A user with no entry is ACTIVE with nothing read yet; an entry is written the first time the user reads, leaves or deletes.
+- `conversations` / Conversation: one chat.
+  - `type`: `ConversationType` (required)
+  - `student`, `advisor`: `ObjectId -> users` (required for `DIRECT`, absent for `PEER_SESSION`)
+  - `session`: `ObjectId -> peerTutoringSessions` (required for `PEER_SESSION`, absent for `DIRECT`)
+  - `members`: `[ConversationMember]` (default `[]`)
+  - `lastMessageAt`: `Date?`, `lastMessagePreview`: `String?` (max 120); `timestamps`
+  - Indexes: unique partial `{ student, advisor }` where `type = DIRECT` (one chat per student and advisor pair, so a reassigned student gets a new chat with the new advisor), unique partial `{ session }` where `type = PEER_SESSION`, `{ lastMessageAt: -1 }`
+  - Rules:
+    - Who is in a chat is worked out live, not stored. A direct chat's two people are `student` and `advisor`. A session chat's people are the session's tutor and its current attendees, so a student who leaves the session loses the chat and nobody can be added after the session, because joining closes when the session starts.
+    - A direct chat accepts new messages only while `advisor` is still the student's current advisor and ACTIVE; once the student is reassigned the chat stays readable for both and accepts no more messages.
+    - A session chat accepts new messages until 7 days after the session ends, and never once the session is cancelled.
+    - LEFT (the student's choice, permanent): the user stops receiving messages and can't send, and still reads the messages up to `stateChangedAt`. DELETED (permanent): the chat and its history disappear for that user only. Advisors can't leave or delete.
+- `messages` / Message: one message in a chat.
+  - `conversation`: `ObjectId -> conversations` (required), `sender`: `ObjectId -> users` (required), `body`: `String` (required, 1-2000 characters), `createdAt`: `Date` (immutable, no `updatedAt`)
+  - Index: `{ conversation, createdAt: -1 }`
+  - Rules: messages are never edited or deleted one by one.
+- Video calls hold no data: they are signalled over the same socket connection and are never stored.

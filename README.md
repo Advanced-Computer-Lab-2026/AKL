@@ -410,3 +410,30 @@ Needs `npm run seed` and `npm run seed:records`. `npm run seed:peer-tutoring` (f
 ### Tests
 
 `npm test` covers the ranking and helpers, the validators and route access. `npm run test:peer-tutoring` runs the integration suite (who can tutor what, the ranking, seats and the last-seat race, clashes, cancelling, reviews and study partners) on mongodb-memory-server, or on `INTEGRATION_MONGODB_URI` (a database whose name contains `integration-test`).
+
+## Messaging
+
+Students and advisors can chat, and each tutoring session has a group chat. Nobody else can message anyone. It adds two collections, `conversations` and `messages` (see `backend/docs/SchemaPlan.md`, section 10), and a socket.io connection on the same port for live messages and video calls. Every chat has a Video call button; the calls run browser to browser (WebRTC) and nothing is recorded or stored.
+
+### Rules
+
+- Advisor chat: an advising student and their current, active advisor. If the student is moved to another advisor, the old chat stays readable but takes no new messages, and a new chat starts with the new advisor.
+- Session chat: the session's tutor and its current attendees. A student who leaves the session loses the chat, and nobody can be added after the session. It takes messages until 7 days after the session ends, and never once the session is cancelled.
+- A student can leave a chat (they stop receiving messages and can't send, but can still read it) or delete it (it and its history disappear for them only). Both are permanent. Advisors can't leave or delete.
+- A person who isn't in a chat gets the same 404 as for a chat that doesn't exist.
+- Camera and microphone need `localhost` or HTTPS.
+
+### Endpoints (`/api/messages`, students and advisors only)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /conversations` | The signed-in user's chats, with unread counts |
+| `POST /conversations/advising` | Open the advisor chat (`studentId` for advisors) |
+| `POST /conversations/session` | Open a session's group chat (`sessionId`) |
+| `GET /conversations/:id/messages?before=` | Messages, oldest first, 30 at a time |
+| `POST /conversations/:id/messages` | Send a message (`body`, 1-2000 characters) |
+| `POST /conversations/:id/read` | Mark the chat read |
+| `POST /conversations/:id/leave` | Leave (students) |
+| `DELETE /conversations/:id` | Delete for me (students) |
+
+Errors: `CHAT_NOT_FOUND` (404), `CHAT_CLOSED` (409), `NO_ADVISOR` (404), `NOT_YOUR_STUDENT` (403).

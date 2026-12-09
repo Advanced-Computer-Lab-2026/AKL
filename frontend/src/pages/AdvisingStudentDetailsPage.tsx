@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { Alert } from "@/components/Alert";
 import { IconLoader } from "@/components/IconLoader";
@@ -9,6 +9,7 @@ import {
   useAdvisingStudent,
 } from "@/features/advising-students";
 import { AdvisingSummaryCard } from "@/features/advising-summary";
+import { advisorChatPath } from "@/lib/routes";
 
 /**
  * The Details tab of an advising student (Reqs 39, 59). View only. It loads the
@@ -35,6 +36,11 @@ export function AdvisingStudentDetailsPage() {
 
       {status === "ready" && student && (
         <>
+          <div className="flex justify-end">
+            <Button variant="outline" size="lg" render={<Link to={advisorChatPath(student.id)} />}>
+              Message student
+            </Button>
+          </div>
           <AdvisingInfoCard student={student} />
           <AdvisingSummaryCard studentId={student.id} />
           <AcademicProfileCard student={student} />

@@ -10,22 +10,16 @@ const env = require("../config/env");
 const AppError = require("../utils/AppError");
 
 /**
- * Requires a valid "Authorization: Bearer <token>" header.
- * Re-reads the user on every request so a deactivated account's live token
- * stops working immediately (401 if the user is gone, 403 if inactive).
+ * Turns an access token into the active user it belongs to. Re-reads the user every time so a
+ * deactivated account's live token stops working immediately (401 if the user is gone, 403 if
+ * inactive). Shared by the HTTP middleware and the socket handshake.
  *
- * @type {import("express").RequestHandler}
+ * @param {string|null|undefined} token
+ * @returns {Promise<object>} the lean user document.
  */
-const authenticate = async (req, res, next) => {
-  const authorization = req.get("Authorization");
-  const token = authorization?.startsWith("Bearer ")
-    ? authorization.slice(7)
-    : null;
-
+const userFromToken = async (token) => {
   if (!token) {
-    return next(
-      new AppError("Sign in to continue.", 401, "UNAUTHENTICATED"),
-    );
+    throw new AppError("Sign in to continue.", 401, "UNAUTHENTICATED");
   }
 
   let payload;
@@ -36,53 +30,59 @@ const authenticate = async (req, res, next) => {
       error.name === "TokenExpiredError"
         ? "Session expired. Sign in again."
         : "Invalid session. Sign in again.";
-    return next(new AppError(message, 401, "INVALID_TOKEN"));
+    throw new AppError(message, 401, "INVALID_TOKEN");
   }
 
   if (typeof payload !== "object") {
-    return next(
-      new AppError("Access token payload is invalid.", 401, "INVALID_TOKEN"),
-    );
+    throw new AppError("Access token payload is invalid.", 401, "INVALID_TOKEN");
   }
 
   if (!payload.sub) {
-    return next(
-      new AppError("Access token subject is missing.", 401, "INVALID_TOKEN"),
-    );
+    throw new AppError("Access token subject is missing.", 401, "INVALID_TOKEN");
   }
 
   if (!mongoose.isValidObjectId(payload.sub)) {
-    return next(
-      new AppError(
-        "Access token subject is not a valid ObjectId.",
-        401,
-        "INVALID_TOKEN",
-      ),
+    throw new AppError(
+      "Access token subject is not a valid ObjectId.",
+      401,
+      "INVALID_TOKEN",
     );
   }
 
-  let user;
-  try {
-    user = await User.findById(payload.sub)
-      .select("_id email fullName role isActive studentProfile")
-      .lean();
-  } catch (error) {
-    return next(error);
-  }
+  const user = await User.findById(payload.sub)
+    .select("_id email fullName role isActive studentProfile")
+    .lean();
 
   if (!user) {
-    return next(
-      new AppError("Authenticated user was not found.", 401, "INVALID_TOKEN"),
-    );
+    throw new AppError("Authenticated user was not found.", 401, "INVALID_TOKEN");
   }
 
   if (!user.isActive) {
-    return next(new AppError("Account is deactivated. Contact the administration.", 403, "ACCOUNT_INACTIVE"));
+    throw new AppError("Account is deactivated. Contact the administration.", 403, "ACCOUNT_INACTIVE");
   }
 
-  req.user = user;
-  return next();
+  return user;
+};
+
+/**
+ * Requires a valid "Authorization: Bearer <token>" header and attaches the user to req.user.
+ *
+ * @type {import("express").RequestHandler}
+ */
+const authenticate = async (req, res, next) => {
+  const authorization = req.get("Authorization");
+  const token = authorization?.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : null;
+
+  try {
+    req.user = await userFromToken(token);
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 };
 
 module.exports = authenticate;
 module.exports.authenticate = authenticate;
+module.exports.userFromToken = userFromToken;

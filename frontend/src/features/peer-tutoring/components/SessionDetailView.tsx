@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { SectionCard } from "@/components/SectionCard";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
-import { peerTutorPath } from "@/lib/routes";
+import { peerTutorPath, sessionChatPath } from "@/lib/routes";
 
 import { PHASE_LABEL, PHASE_TONE, plural } from "../labels";
 import type { SessionDetail } from "../types";
@@ -55,6 +55,11 @@ export function SessionDetailView({ session, onChange }: SessionDetailViewProps)
           )}
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
             <SessionAction session={session} onChange={onChange} isPrimary />
+            {(session.isMine || session.isJoined) && (
+              <Button size="lg" variant="outline" render={<Link to={sessionChatPath(session.id)} />}>
+                Open chat
+              </Button>
+            )}
             {session.canReview && (
               <Button size="lg" variant={session.myReview ? "outline" : "default"} onClick={() => setDialog("review")}>
                 {session.myReview ? "Change your rating" : "Rate this session"}

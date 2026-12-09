@@ -181,6 +181,24 @@ export const PEER_TUTOR_ROUTE = `${PEER_TUTORING_PATH}/tutors/:offerId`;
 /** One peer tutoring session. */
 export const PEER_SESSION_ROUTE = `${PEER_SESSIONS_PATH}/:sessionId`;
 
+/** Messages, for students and advisors: advisor chats and tutoring session chats. */
+export const MESSAGES_PATH = "/messages";
+export const MESSAGES_ROUTE = `${MESSAGES_PATH}/:conversationId?`;
+
+export function messagePath(conversationId: string) {
+  return `${MESSAGES_PATH}/${encodeURIComponent(conversationId)}`;
+}
+
+/** Opens (creating if needed) the group chat of a tutoring session. */
+export function sessionChatPath(sessionId: string) {
+  return `${MESSAGES_PATH}?session=${encodeURIComponent(sessionId)}`;
+}
+
+/** Opens the advisor chat: a student's own advisor, or an advisor's student. */
+export function advisorChatPath(studentId?: string) {
+  return studentId ? `${MESSAGES_PATH}?student=${encodeURIComponent(studentId)}` : `${MESSAGES_PATH}?advisor=1`;
+}
+
 export function peerTutorPath(offerId: string) {
   return PEER_TUTOR_ROUTE.replace(":offerId", encodeURIComponent(offerId));
 }

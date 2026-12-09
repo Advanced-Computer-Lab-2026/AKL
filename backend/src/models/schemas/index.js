@@ -16,4 +16,5 @@ module.exports = {
   RelatedEntity: require("./relatedEntity.schema"),
   CalendarSyncedEvent: require("./calendarSyncedEvent.schema"),
   PeerSessionAttendee: require("./peerSessionAttendee.schema"),
+  ConversationMember: require("./conversationMember.schema"),
 };

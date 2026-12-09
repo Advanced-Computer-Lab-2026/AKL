@@ -191,6 +191,9 @@ module.exports = Object.freeze({
     "CANCELLED",
     "ENDED",
   ]),
+  // Messaging (SchemaPlan.md section 10).
+  ConversationType: values(["DIRECT", "PEER_SESSION"]),
+  ConversationMemberState: values(["ACTIVE", "LEFT", "DELETED"]),
   BlockingParty: values([
     "STUDENT",
     "ADVISOR",
