@@ -19,6 +19,90 @@ const OUT = resolve(
   "../src/features/campus-map/campus.json",
 );
 const FLOOR_HEIGHT = 3.6;
+/** Gates that are always locked, whatever OSM says; never offered as the closest gate. */
+const CLOSED_GATES = new Set(["2"]);
+
+/**
+ * Places students look for, found in OSM by their tags. `keywords` are what
+ * the search matches as you type.
+ */
+const PLACE_RULES = [
+  {
+    matches: (t) => t.leisure === "fitness_centre",
+    kind: "gym",
+    name: "Gym",
+    keywords: ["gym", "fitness", "fitness centre", "workout"],
+  },
+  {
+    matches: (t) => t.amenity === "place_of_worship",
+    kind: "prayer",
+    name: (t) =>
+      t.female === "yes"
+        ? "Women's prayer room"
+        : t.male === "yes"
+          ? "Men's prayer room"
+          : "Prayer room",
+    keywords: ["prayer room", "prayer", "musalla", "mosque", "masjid"],
+  },
+  {
+    // Named offices students visit, such as Student Affairs.
+    matches: (t) => Boolean(t.office && t.name),
+    kind: "office",
+    name: "Office",
+    keywords: (t) => [
+      (t["name:en"] ?? t.name).toLowerCase(),
+      ...(t["name:en"] ?? t.name).toLowerCase().split(/\s+/),
+      "office",
+    ],
+  },
+];
+
+/** What we know about OSM places that OSM doesn't say, by place name. */
+const PLACE_FIXES = {
+  "Student Affairs": { floor: 1 },
+};
+
+/**
+ * Places OSM doesn't have yet. Each is pinned in a named building (its short
+ * name, e.g. "C7"): at its middle, or `offset` metres (east, north) from a
+ * place OSM has, given by `near`. Add them here, then rebuild.
+ */
+const MANUAL_PLACES = [
+  {
+    id: "financial-office",
+    kind: "office",
+    name: "Financial Office",
+    keywords: [
+      "financial office",
+      "financial",
+      "finance",
+      "fees",
+      "payment",
+      "accounting",
+      "cashier",
+      "bursar",
+      "office",
+    ],
+    building: "B4",
+    floor: 1,
+    near: "Student Affairs",
+    offset: [15, 0],
+  },
+  {
+    // OSM maps it as a building of its own, by Gate 4 (Admissions).
+    id: "admissions-office",
+    kind: "office",
+    name: "Admissions Office",
+    keywords: [
+      "admissions office",
+      "admissions",
+      "admission",
+      "apply",
+      "office",
+    ],
+    building: "Admissions Office",
+  },
+];
 
 async function loadOsm(path) {
   if (path) return JSON.parse(await readFile(path, "utf8"));
@@ -203,8 +287,51 @@ for (const n of nodes.values()) {
   }
   if (t.barrier === "gate" && t.ref && !seenGates.has(t.ref)) {
     seenGates.add(t.ref);
-    gates.push({ ref: t.ref, name: t.name, x: pt[0], y: pt[1] });
+    const closed = t.access === "no" || CLOSED_GATES.has(t.ref);
+    gates.push({ ref: t.ref, name: t.name, x: pt[0], y: pt[1], closed });
   }
+}
+
+const places = [];
+for (const n of nodes.values()) {
+  const rule = n.tags && PLACE_RULES.find((r) => r.matches(n.tags));
+  if (!rule) continue;
+  const pt = project(n);
+  const building = buildingAt(pt);
+  if (!onCampus(pt) || !building) continue;
+  places.push({
+    id: `osm-${n.id}`,
+    kind: rule.kind,
+    name:
+      n.tags["name:en"] ??
+      n.tags.name ??
+      (typeof rule.name === "function" ? rule.name(n.tags) : rule.name),
+    keywords:
+      typeof rule.keywords === "function"
+        ? rule.keywords(n.tags)
+        : rule.keywords,
+    ...(/^-?\d+$/.test(n.tags.level ?? "") && { floor: Number(n.tags.level) }),
+    x: pt[0],
+    y: pt[1],
+    building,
+  });
+}
+for (const place of places) Object.assign(place, PLACE_FIXES[place.name]);
+for (const place of MANUAL_PLACES) {
+  const building = buildings.find(
+    (b) => b.name === place.building || b.name === `Building ${place.building}`,
+  );
+  if (!building)
+    throw new Error(`No building ${place.building} for ${place.name}`);
+  const { near, offset = [0, 0], ...rest } = place;
+  const anchor = near && places.find((p) => p.name === near);
+  if (near && !anchor) throw new Error(`No place ${near} for ${place.name}`);
+  const [x, y] = anchor
+    ? [anchor.x + offset[0], anchor.y + offset[1]]
+    : centroid([...building.outer, building.outer[0]]);
+  if (buildingAt([x, y]) !== building.id)
+    throw new Error(`${place.name} would be outside ${place.building}`);
+  places.push({ ...rest, x: round(x), y: round(y), building: building.id });
 }
 // Halls H3, H4 and H5 are buildings of their own.
 for (const b of buildings) {
@@ -226,9 +353,10 @@ const data = {
   paths,
   halls,
   gates,
+  places,
 };
 await writeFile(OUT, JSON.stringify(data));
 console.log(
   `Wrote ${OUT}: ${buildings.length} buildings (${buildings.filter((b) => b.name).length} named), ` +
-    `${ground.length} ground areas, ${paths.length} paths, ${halls.length} halls, ${gates.length} gates`,
+    `${ground.length} ground areas, ${paths.length} paths, ${halls.length} halls, ${gates.length} gates, ${places.length} places`,
 );
