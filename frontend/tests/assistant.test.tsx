@@ -11,7 +11,10 @@ import {
   ASSISTANT_UNAVAILABLE_MESSAGE,
   buildEntriesFromMessages,
   CHANGE_THEME_TOOL,
+  EXPORT_DATA_TOOL,
   FILTER_PAGE_TOOL,
+  LOGOUT_TOOL,
+  MANAGE_POPUPS_TOOL,
   NAVIGATE_TO_PAGE_TOOL,
   TYPE_IN_TEXTBOX_TOOL,
   evaluateAssistantToolCall,
@@ -676,5 +679,74 @@ describe("features/assistant pipeline, tools & revert button", () => {
     } finally {
       searchInput.remove();
     }
+
+    // 7. `logout` (requires confirmation), `export_data` (clicks export button), `manage_popups` (disables popups)
+    const logoutSpy = vi.fn();
+    const logoutPrompt = await evaluateAssistantToolCall(
+      {
+        callId: "call-logout-1",
+        toolName: LOGOUT_TOOL.name,
+        args: {},
+        roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+        danger: true,
+        kind: "FRONTEND",
+      },
+      {
+        role: "STUDENT",
+        palette: "espresso",
+        setPalette: vi.fn(),
+        logout: logoutSpy,
+      },
+    );
+    expect(logoutPrompt.status).toBe("needs_confirmation");
+    expect(logoutSpy).not.toHaveBeenCalled();
+
+    const exportBtn = document.createElement("button");
+    exportBtn.textContent = "Export CSV";
+    const exportClickSpy = vi.fn();
+    exportBtn.addEventListener("click", exportClickSpy);
+    document.body.appendChild(exportBtn);
+    try {
+      const exportOutcome = await evaluateAssistantToolCall(
+        {
+          callId: "call-export-1",
+          toolName: EXPORT_DATA_TOOL.name,
+          args: { format: "csv" },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+        {
+          role: "ADMINISTRATOR",
+          pathname: "/admin/finance/extra-hours-financial-records",
+          palette: "espresso",
+          setPalette: vi.fn(),
+        },
+      );
+      expect(exportOutcome.status).toBe("executed");
+      expect(exportClickSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      exportBtn.remove();
+    }
+
+    const popupOutcome = await evaluateAssistantToolCall(
+      {
+        callId: "call-popups-1",
+        toolName: MANAGE_POPUPS_TOOL.name,
+        args: { action: "disable" },
+        roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+        danger: false,
+        kind: "FRONTEND",
+      },
+      {
+        role: "STUDENT",
+        palette: "espresso",
+        setPalette: vi.fn(),
+      },
+    );
+    expect(popupOutcome.status).toBe("executed");
+    expect(window.localStorage.getItem("jadwal-notification-popups")).toBe(
+      "false",
+    );
   });
 });

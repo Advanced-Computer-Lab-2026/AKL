@@ -38,7 +38,10 @@ export {
 export {
   canRoleUseAssistantTool,
   CHANGE_THEME_TOOL,
+  EXPORT_DATA_TOOL,
   FILTER_PAGE_TOOL,
+  LOGOUT_TOOL,
+  MANAGE_POPUPS_TOOL,
   NAVIGATE_TO_PAGE_TOOL,
   TYPE_IN_TEXTBOX_TOOL,
   evaluateAssistantToolCall,

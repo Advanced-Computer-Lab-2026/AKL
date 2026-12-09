@@ -213,6 +213,69 @@ registerAssistantTool({
   }),
 });
 
+// --- Built-in Tool: logout (Frontend session sign-out, gated by confirmation) ---
+registerAssistantTool({
+  name: "logout",
+  description:
+    "Logs the user out of their current Jadwal session after confirmation.",
+  roles: ALL_ROLES,
+  danger: true,
+  kind: "FRONTEND",
+  parametersSchema: z.object({}),
+  confirmPrompt: () => ({
+    title: "Log out?",
+    description: "Are you sure you want to sign out of your Jadwal session?",
+    confirmLabel: "Log out",
+  }),
+});
+
+// --- Built-in Tool: export_data (Frontend PDF/CSV export trigger) ---
+registerAssistantTool({
+  name: "export_data",
+  description:
+    "Exports or downloads a PDF or CSV file from the current page (or navigates to `page` first if specified).",
+  roles: ALL_ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  parametersSchema: z.object({
+    format: z.enum(["pdf", "csv", "any"]).default("any"),
+    page: z.string().optional(),
+  }),
+  confirmPrompt: (args) => ({
+    title: "Export file?",
+    description: `Export ${args?.format && args.format !== "any" ? args.format.toUpperCase() : "data"} from this page?`,
+    confirmLabel: "Export",
+  }),
+});
+
+// --- Built-in Tool: manage_popups (Frontend popup/toast/peek preference & dismissal) ---
+registerAssistantTool({
+  name: "manage_popups",
+  description:
+    "Disables or enables assistant/notification popups, or dismisses any currently open modal/toast popups.",
+  roles: ALL_ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  parametersSchema: z.object({
+    action: z.enum(["disable", "enable", "dismiss"]).default("disable"),
+  }),
+  confirmPrompt: (args) => ({
+    title: "Manage popups?",
+    description: `${args?.action === "enable" ? "Enable" : args?.action === "dismiss" ? "Dismiss" : "Disable"} website popups?`,
+    confirmLabel: "Apply",
+  }),
+  captureSnapshot: ({ sessionContext }) => ({
+    popupsDisabled: Boolean(sessionContext?.popupsDisabled),
+  }),
+  revertSnapshot: ({ beforeState }) => ({
+    restoredArgs: {
+      action: beforeState?.popupsDisabled ? "disable" : "enable",
+    },
+    replyText: `Restored popups to ${beforeState?.popupsDisabled ? "disabled" : "enabled"}.`,
+    mood: "ok",
+  }),
+});
+
 const getAssistantTool = (name) => toolRegistry.get(name) ?? null;
 
 const getAllRegisteredTools = () => [...toolRegistry.values()];
@@ -380,7 +443,9 @@ const authorizeAndValidateToolCall = (user, toolName, rawArgs = {}) => {
   }
 
   if (
-    (tool.name === "filter_page" || tool.name === "type_in_textbox") &&
+    (tool.name === "filter_page" ||
+      tool.name === "type_in_textbox" ||
+      tool.name === "export_data") &&
     validatedArgs.page
   ) {
     const allowedPages = getNavigationPagesForUser(

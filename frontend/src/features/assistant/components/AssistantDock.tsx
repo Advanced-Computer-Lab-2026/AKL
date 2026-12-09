@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePalette } from "@/hooks/usePalette";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import { KHANA_HUM_MS, type KhanaInstance } from "@/lib/khana";
+import { getNotificationPopupsEnabled } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 
 import {
@@ -80,7 +81,7 @@ export function AssistantDock({
   const faceRef = React.useRef<SVGSVGElement>(null);
   const mascotBoxRef = React.useRef<HTMLDivElement>(null);
   const shouldFocusLauncher = React.useRef(false);
-  const { token, user } = useAuth();
+  const { token, user, logout } = useAuth();
   const { palette, setPalette } = usePalette();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -118,8 +119,17 @@ export function AssistantDock({
   const pages = assistantPages(role, studentType);
 
   const toolContext = React.useMemo(
-    () => ({ role, studentType, token, pathname, palette, setPalette, navigate }),
-    [role, studentType, token, pathname, palette, setPalette, navigate],
+    () => ({
+      role,
+      studentType,
+      token,
+      pathname,
+      palette,
+      setPalette,
+      navigate,
+      logout,
+    }),
+    [role, studentType, token, pathname, palette, setPalette, navigate, logout],
   );
 
   React.useEffect(() => {
@@ -200,6 +210,7 @@ export function AssistantDock({
         ...routeContext,
         role,
         palette,
+        popupsDisabled: !getNotificationPopupsEnabled(),
         ...(studentType ? { studentType } : {}),
       });
 

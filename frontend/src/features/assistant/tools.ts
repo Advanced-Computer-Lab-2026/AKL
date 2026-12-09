@@ -1,9 +1,18 @@
+import { toast } from "sonner";
+
 import { ROLES, type Role, type StudentProfile } from "@/lib/auth-types";
 import { isPaletteId, PALETTES, type PaletteId } from "@/lib/palettes";
+import {
+  getNotificationPopupsEnabled,
+  setNotificationPopupsEnabled,
+} from "@/lib/preferences";
 
 import { dispatchAssistantApplyFilters } from "./events";
 import { assistantPages } from "./pages";
 import type { AssistantReply, AssistantRevertInfo } from "./types";
+
+export const POPUPS_DISABLED_STORAGE_KEY = "jadwal:disable-popups";
+export const POPUPS_PREFERENCE_EVENT = "jadwal:popups-preference-changed";
 
 export interface AssistantToolContext {
   role: Role;
@@ -13,6 +22,7 @@ export interface AssistantToolContext {
   palette: PaletteId;
   setPalette: (palette: PaletteId) => void;
   navigate?: (to: string) => void;
+  logout?: () => void;
 }
 
 export interface AssistantToolConfirmation {
@@ -499,6 +509,212 @@ export const TYPE_IN_TEXTBOX_TOOL = registerAssistantTool<{
         : `Entered "${textValue}" into the ${targetBox} box.`,
       mood: "ok",
       ...(pageInfo ? { link: { label: pageInfo.label, to: pageInfo.to } } : {}),
+    };
+  },
+});
+
+// --- Built-in Frontend Tool: logout ---
+export const LOGOUT_TOOL = registerAssistantTool<Record<string, never>>({
+  name: "logout",
+  description: "Logs the user out of their current Jadwal session.",
+  roles: ROLES,
+  danger: true,
+  kind: "FRONTEND",
+  confirmPrompt: () => ({
+    title: "Log out?",
+    description: "Are you sure you want to sign out of your Jadwal session?",
+    confirmLabel: "Log out",
+    confirmVariant: "destructive",
+  }),
+  execute: (_args, context) => {
+    context.logout?.();
+    return {
+      text: "Signed you out of your Jadwal session.",
+      mood: "ok",
+    };
+  },
+});
+
+function findExportButton(
+  format: "pdf" | "csv" | "any",
+): HTMLButtonElement | HTMLAnchorElement | null {
+  if (typeof document === "undefined") return null;
+  const elements = Array.from(
+    document.querySelectorAll<HTMLButtonElement | HTMLAnchorElement>(
+      "button:not([disabled]), a[href], a[download]",
+    ),
+  ).filter((el) => !el.closest('[data-assistant-panel="true"]'));
+
+  const matchesFormat = (text: string) => {
+    const t = text.toLowerCase();
+    if (format === "pdf") {
+      return t.includes("pdf") || t.includes("print") || t.includes("download");
+    }
+    if (format === "csv") {
+      return t.includes("csv");
+    }
+    return (
+      t.includes("export") ||
+      t.includes("download") ||
+      t.includes("pdf") ||
+      t.includes("csv")
+    );
+  };
+
+  for (const el of elements) {
+    const label = `${el.textContent ?? ""} ${el.getAttribute("aria-label") ?? ""} ${el.getAttribute("download") ?? ""}`;
+    if (!matchesFormat(label)) continue;
+    if (
+      format !== "any" ||
+      /\b(export|download|pdf|csv)\b/i.test(label)
+    ) {
+      return el;
+    }
+  }
+  return null;
+}
+
+// --- Built-in Frontend Tool: export_data ---
+export const EXPORT_DATA_TOOL = registerAssistantTool<{
+  format?: "pdf" | "csv" | "any";
+  page?: string;
+}>({
+  name: "export_data",
+  description:
+    "Exports or downloads a PDF or CSV file from the current page (or navigates to `page` first).",
+  roles: ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  confirmPrompt: (args) => ({
+    title: "Export file?",
+    description: `Export ${args.format && args.format !== "any" ? args.format.toUpperCase() : "data"} from this page?`,
+    confirmLabel: "Export",
+    confirmVariant: "default",
+  }),
+  execute: (args, context) => {
+    const format = args.format ?? "any";
+    const allowedPages = assistantPages(context.role, context.studentType);
+    const currentPath =
+      context.pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/");
+    const requestedPage = typeof args.page === "string" ? args.page : undefined;
+
+    if (requestedPage) {
+      const matched = allowedPages.find((p) => p.to === requestedPage);
+      if (!matched) {
+        return {
+          text: "Your role does not have access to export from that page.",
+          mood: "bad",
+        };
+      }
+      if (requestedPage !== currentPath) {
+        context.navigate?.(requestedPage);
+        window.setTimeout(() => {
+          findExportButton(format)?.click();
+        }, 350);
+        return {
+          text: `Opening ${matched.label} and triggering the ${format === "any" ? "file" : format.toUpperCase()} export.`,
+          mood: "ok",
+          link: { label: matched.label, to: matched.to },
+        };
+      }
+    }
+
+    const exportBtn = findExportButton(format);
+    if (exportBtn) {
+      exportBtn.click();
+      return {
+        text: `Triggered ${format === "any" ? "file" : format.toUpperCase()} export.`,
+        mood: "ok",
+      };
+    }
+
+    return {
+      text: `I couldn't find a ${format === "any" ? "PDF or CSV export" : `${format.toUpperCase()} export`} button on this page.`,
+      mood: "plain",
+    };
+  },
+});
+
+function dismissOpenPopups(): number {
+  let dismissed = 0;
+  toast.dismiss();
+  if (typeof document === "undefined") return dismissed;
+
+  const dialogs = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '[role="dialog"], [role="alertdialog"]',
+    ),
+  ).filter((el) => !el.closest('[data-assistant-panel="true"]'));
+
+  for (const dialog of dialogs) {
+    const closeBtn = dialog.querySelector<HTMLButtonElement>(
+      'button[aria-label*="close" i], button[data-close], button',
+    );
+    if (closeBtn && /close|cancel|dismiss|×/i.test(`${closeBtn.textContent ?? ""} ${closeBtn.getAttribute("aria-label") ?? ""}`)) {
+      closeBtn.click();
+    } else {
+      dialog.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    }
+    dismissed += 1;
+  }
+  return dismissed;
+}
+
+// --- Built-in Frontend Tool: manage_popups ---
+export const MANAGE_POPUPS_TOOL = registerAssistantTool<{
+  action?: "disable" | "enable" | "dismiss";
+}>({
+  name: "manage_popups",
+  description:
+    "Disables or enables assistant/notification popups, or dismisses any open dialogs and toast notifications.",
+  roles: ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  captureSnapshot: () => ({
+    popupsDisabled: !getNotificationPopupsEnabled(),
+  }),
+  revert: (beforeState) => {
+    const wasDisabled = Boolean(beforeState.popupsDisabled);
+    setNotificationPopupsEnabled(!wasDisabled);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(
+        POPUPS_DISABLED_STORAGE_KEY,
+        wasDisabled ? "true" : "false",
+      );
+      window.dispatchEvent(new Event(POPUPS_PREFERENCE_EVENT));
+    }
+    return {
+      text: `Restored popups to ${wasDisabled ? "disabled" : "enabled"}.`,
+      mood: "ok",
+    };
+  },
+  execute: (args) => {
+    const action = args.action ?? "disable";
+    if (action === "dismiss") {
+      dismissOpenPopups();
+      return { text: "Dismissed open popups.", mood: "ok" };
+    }
+
+    const disable = action === "disable";
+    setNotificationPopupsEnabled(!disable);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(
+        POPUPS_DISABLED_STORAGE_KEY,
+        disable ? "true" : "false",
+      );
+      window.dispatchEvent(new Event(POPUPS_PREFERENCE_EVENT));
+    }
+    if (disable) {
+      dismissOpenPopups();
+    }
+    return {
+      text: disable
+        ? "Disabled notification and assistant popups."
+        : "Enabled notification and assistant popups.",
+      mood: "ok",
     };
   },
 });

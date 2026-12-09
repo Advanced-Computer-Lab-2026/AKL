@@ -571,11 +571,63 @@ const runToolRouterSubagent = async ({
     }
   }
 
+  // 3d. Deterministic frontend utility routing (logout, export PDF/CSV, disable/dismiss popups)
+  if (
+    candidateCalls.length === 0 &&
+    allowedNames.has("logout") &&
+    /\b(log\s*out|sign\s*out)\b/i.test(sanitizedMessage) &&
+    !/^\s*(how\s+(do|can|to)|where)\b/i.test(sanitizedMessage)
+  ) {
+    candidateCalls.push({ toolName: "logout", args: {} });
+  }
+
+  if (
+    candidateCalls.length === 0 &&
+    allowedNames.has("export_data") &&
+    /\b(export|download)\b.*\b(pdf|csv|transcript|schedule|report)\b/i.test(
+      sanitizedMessage,
+    ) &&
+    !/^\s*(how\s+(do|can|to)|where)\b/i.test(sanitizedMessage)
+  ) {
+    const format = /\bpdf\b/i.test(sanitizedMessage)
+      ? "pdf"
+      : /\bcsv\b/i.test(sanitizedMessage)
+        ? "csv"
+        : "any";
+    candidateCalls.push({
+      toolName: "export_data",
+      args: {
+        format,
+        ...(typeof sessionContext?.pathname === "string"
+          ? { page: sessionContext.pathname }
+          : {}),
+      },
+    });
+  }
+
+  if (
+    candidateCalls.length === 0 &&
+    allowedNames.has("manage_popups") &&
+    /\b(disable|turn\s*off|mute|hide|enable|turn\s*on|dismiss|close)\b.*\b(popups?|pop-ups?|modals?|dialogs?|toasts?|notifications?\s*popups?)\b/i.test(
+      sanitizedMessage,
+    )
+  ) {
+    const action = /\b(enable|turn\s*on|show)\b/i.test(sanitizedMessage)
+      ? "enable"
+      : /\b(dismiss|close)\b/i.test(sanitizedMessage)
+        ? "dismiss"
+        : "disable";
+    candidateCalls.push({
+      toolName: "manage_popups",
+      args: { action },
+    });
+  }
+
   // 4. Optional LLM subagent routing when GEMINI_API_KEY is configured and no deterministic match fired
   let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmResult = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `type_in_textbox` (`page`, `target`, `text`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> `type_in_textbox` with `page: '/admin/students'`, `target: 'search'`, `text: '61-'`). Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, clear filters, or view a filtered subset (e.g. 'show me semester 10 students' -> `filter_page` with `page: '/admin/students'` and `filters: {'currentSemester': '10'}`). If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
+      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `type_in_textbox` (`page`, `target`, `text`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> `type_in_textbox` with `page: '/admin/students'`, `target: 'search'`, `text: '61-'`). Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, clear filters, or view a filtered subset (e.g. 'show me semester 10 students' -> `filter_page` with `page: '/admin/students'` and `filters: {'currentSemester': '10'}`). Use `export_data` (`format`: 'pdf' | 'csv' | 'any', `page`?) to export PDF/CSV files, `logout` to sign out, and `manage_popups` (`action`: 'disable' | 'enable' | 'dismiss') to disable/enable/dismiss popups. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,
@@ -931,6 +983,21 @@ const runMainAssistantAgent = async ({
       if (targetPage) {
         replyLink = { label: targetPage.label, to: targetPage.to };
       }
+    } else if (primary.toolName === "logout") {
+      replyContent = "Signed you out of your Jadwal session.";
+    } else if (primary.toolName === "export_data") {
+      const fmt =
+        primary.args.format && primary.args.format !== "any"
+          ? primary.args.format.toUpperCase()
+          : "file";
+      replyContent = `Triggered ${fmt} export.`;
+    } else if (primary.toolName === "manage_popups") {
+      replyContent =
+        primary.args.action === "enable"
+          ? "Enabled assistant popups."
+          : primary.args.action === "dismiss"
+            ? "Dismissed open popups."
+            : "Disabled assistant popups and dismissed open popups.";
     } else if (primary.toolName === "type_in_textbox") {
       const targetPage = primary.args.page
         ? navigationPages.find((p) => p.to === primary.args.page)
@@ -942,6 +1009,21 @@ const runMainAssistantAgent = async ({
       if (targetPage) {
         replyLink = { label: targetPage.label, to: targetPage.to };
       }
+    } else if (primary.toolName === "logout") {
+      replyContent = "Signed you out of your Jadwal session.";
+    } else if (primary.toolName === "export_data") {
+      const fmt =
+        primary.args.format && primary.args.format !== "any"
+          ? primary.args.format.toUpperCase()
+          : "file";
+      replyContent = `Triggered ${fmt} export.`;
+    } else if (primary.toolName === "manage_popups") {
+      replyContent =
+        primary.args.action === "enable"
+          ? "Enabled assistant popups."
+          : primary.args.action === "dismiss"
+            ? "Dismissed open popups."
+            : "Disabled assistant popups and dismissed open popups.";
     }
 
     return {

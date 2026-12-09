@@ -748,6 +748,42 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
         label: "Students",
         to: "/admin/students",
       });
+
+      // 7. Frontend utility tools: `logout` (danger: true), `export_data` (PDF/CSV), `manage_popups`
+      const logoutRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({ sessionId: "sess-logout", message: "Log out" });
+      expect(logoutRes.status).toBe(200);
+      expect(logoutRes.body.data.toolCall).toMatchObject({
+        toolName: "logout",
+        danger: true,
+        kind: "FRONTEND",
+      });
+
+      const exportRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({
+          sessionId: "sess-export",
+          message: "Export my schedule as PDF",
+          context: { pathname: "/student/schedule", role: Role.STUDENT },
+        });
+      expect(exportRes.status).toBe(200);
+      expect(exportRes.body.data.toolCall).toMatchObject({
+        toolName: "export_data",
+        args: { format: "pdf", page: "/student/schedule" },
+      });
+
+      const popupsRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({ sessionId: "sess-popups", message: "Disable popups" });
+      expect(popupsRes.status).toBe(200);
+      expect(popupsRes.body.data.toolCall).toMatchObject({
+        toolName: "manage_popups",
+        args: { action: "disable" },
+      });
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;
