@@ -353,3 +353,77 @@ export interface CalendarSyncResult {
   lastSyncedAt: string;
   events: CalendarSyncedEventItem[];
 }
+
+/** One class a generated week holds: the slots picked for a course and type. */
+export interface GeneratedSession {
+  courseCode: string;
+  type: "LECTURE" | "TUTORIAL" | "LAB";
+  slots: {
+    groupNumber: number;
+    day: string;
+    startTime: string;
+    endTime: string;
+    room: string;
+  }[];
+}
+
+/** The plan the schedule generator returns (previewed or saved). */
+export interface GeneratedPlan {
+  major: string;
+  semester: number;
+  cohortSize: number;
+  /** Templates only: the fewest every group needs with these slots; asking for fewer is refused. */
+  minimumTemplatesPerGroup?: number;
+  /** Groups only: the fewest groups the lecture halls allow; asking for fewer is refused. */
+  minimumGroups?: number;
+  templateCount: number;
+  groups: {
+    groupNumber: number;
+    students: number;
+    lectures: GeneratedSession[];
+    templates: {
+      templateIdentifier: string;
+      students: number;
+      /** Idle periods between classes over the week, and days with classes. */
+      gaps: number;
+      days: number;
+      sessions: GeneratedSession[];
+    }[];
+  }[];
+}
+
+export interface GeneratorInput {
+  major: string;
+  semester: number;
+  cohortSize: number;
+  /** Number of groups; never below the plan's minimum. */
+  groupCount?: number;
+  /** Tutorial templates per group; never below the plan's minimum. */
+  templatesPerGroup?: number;
+}
+
+/** What auto-filling an advising student's draft produced (or would produce with dryRun). */
+export interface AutoDraftResult {
+  saved: boolean;
+  entries: {
+    offering: string;
+    lectureSlot?: string;
+    tutorialSlot?: string;
+    labSlot?: string;
+  }[];
+  workflowStatus: string;
+  courses: {
+    courseCode: string;
+    name: string;
+    mandatory: boolean;
+    creditHours: number;
+  }[];
+  dropped: { courseCode: string; creditHours: number; reason: string }[];
+  hours: {
+    total: number;
+    allowed: number | null;
+    reserve: number;
+    spare: number | null;
+  };
+  week: { gaps: number; days: number };
+}

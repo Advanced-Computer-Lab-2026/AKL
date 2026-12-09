@@ -121,4 +121,4 @@ const resolveEntries = async (termId, entries, fields = SLOT_FIELDS) => {
   return resolved;
 };
 
-module.exports = { SLOT_FIELDS, findClash, resolveEntries };
+module.exports = { SLOT_FIELDS, findClash, resolveEntries, toMinutes };

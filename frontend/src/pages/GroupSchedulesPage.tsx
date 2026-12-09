@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
+  GenerateSchedulesButton,
   DEFAULT_GROUP_SORT,
   deleteGroup,
   fetchGroupsPage,
@@ -73,9 +74,12 @@ export function GroupSchedulesPage() {
         title="Group Schedules"
         description="The lecture slots and courses a study group of a major and semester covers. Add tutorials and labs in templates."
         action={
-          <Button render={<Link to="/coordinator/group-schedules/new" />}>
-            New group schedule
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <GenerateSchedulesButton mode="groups" onGenerated={reload} />
+            <Button render={<Link to="/coordinator/group-schedules/new" />}>
+              New group schedule
+            </Button>
+          </div>
         }
       />
 
