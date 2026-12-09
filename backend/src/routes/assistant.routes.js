@@ -6,20 +6,51 @@
 const router = require("express").Router();
 const authenticate = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
-const { assistantRequestSchema } = require("../validators/assistant.validator");
+const {
+  assistantRequestSchema,
+  assistantRestoreBackupSchema,
+  assistantRevertSnapshotSchema,
+  assistantToolConfirmSchema,
+} = require("../validators/assistant.validator");
 const assistantController = require("../controllers/assistant.controller");
 
 /**
  * POST /api/assistant
- * - `{ sessionId }`: returns the stored session JSON to construct chat messages.
- * - `{ sessionId, message }`: appends the user message, starts the AI pipeline,
- *   prunes stored history to <= 5 user and <= 5 AI messages (10 max), and returns JSON.
+ * Runs the 8-stage AI assistant pipeline (`{ sessionId, message }`) or returns
+ * the stored session (`{ sessionId }`).
  */
 router.post(
   "/",
   authenticate,
   validate(assistantRequestSchema),
   assistantController.handleAssistantPost,
+);
+
+/** GET /api/assistant/tools — lists the tools allowed for the signed-in user's role. */
+router.get("/tools", authenticate, assistantController.handleGetTools);
+
+/** POST /api/assistant/tool-confirmation — confirms or cancels a `danger: true` tool call. */
+router.post(
+  "/tool-confirmation",
+  authenticate,
+  validate(assistantToolConfirmSchema),
+  assistantController.handleToolConfirmation,
+);
+
+/** POST /api/assistant/revert — restores a Stage 5 tool snapshot ("Revert changes"). */
+router.post(
+  "/revert",
+  authenticate,
+  validate(assistantRevertSnapshotSchema),
+  assistantController.handleRevertSnapshot,
+);
+
+/** POST /api/assistant/restore-backup — restores chat from Stage 2 `chatBackup`. */
+router.post(
+  "/restore-backup",
+  authenticate,
+  validate(assistantRestoreBackupSchema),
+  assistantController.handleRestoreBackup,
 );
 
 /** GET /api/assistant/:sessionId — convenience alias to read a session by ID. */

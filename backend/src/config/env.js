@@ -52,6 +52,8 @@ const env = Object.freeze({
   googleCalendarClientSecret: process.env.GOOGLE_CALENDAR_CLIENT_SECRET || undefined,
   googleCalendarRedirectUri: process.env.GOOGLE_CALENDAR_REDIRECT_URI || undefined,
   advisingReminderDaysBefore: Number(process.env.ADVISING_REMINDER_DAYS_BEFORE || 3),
+  geminiApiKey: process.env.GEMINI_API_KEY || undefined,
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
 });
 
 /** Minimum JWT secret length; shorter secrets are too easy to brute-force. */

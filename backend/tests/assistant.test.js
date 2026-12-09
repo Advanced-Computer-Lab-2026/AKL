@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const request = require("supertest");
+const { z } = require("zod");
 const app = require("../src/app");
 const env = require("../src/config/env");
 const { AssistantSession, User } = require("../src/models");
@@ -11,13 +12,21 @@ const {
   Role,
   StudentType,
 } = require("../src/models/enums");
+const {
+  authorizeAndValidateToolCall,
+  getToolsForRole,
+  registerAssistantTool,
+  unregisterAssistantTool,
+} = require("../src/services/assistantTools.service");
 
-describe("POST /api/assistant", () => {
+describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
   let mongo;
   let studentA;
   let studentB;
+  let adminUser;
   let tokenA;
   let tokenB;
+  let adminToken;
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
@@ -57,10 +66,21 @@ describe("POST /api/assistant", () => {
       },
     });
 
+    adminUser = await User.create({
+      email: "assistant.admin@guc.edu.eg",
+      passwordHash: "hashed-password",
+      fullName: "Admin User",
+      role: Role.ADMINISTRATOR,
+      isActive: true,
+    });
+
     tokenA = jwt.sign({ sub: String(studentA._id) }, env.jwtSecret, {
       expiresIn: "15m",
     });
     tokenB = jwt.sign({ sub: String(studentB._id) }, env.jwtSecret, {
+      expiresIn: "15m",
+    });
+    adminToken = jwt.sign({ sub: String(adminUser._id) }, env.jwtSecret, {
       expiresIn: "15m",
     });
   });
@@ -74,35 +94,274 @@ describe("POST /api/assistant", () => {
     await AssistantSession.deleteMany({});
   });
 
-  test("returns empty session JSON when sending { sessionId } only", async () => {
+  test("Stage 1 & 2: creates pre-turn chatBackup copy and supports restoring from backup", async () => {
+    const sessionId = "sess-backup-1";
+
+    await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({ sessionId, message: "First turn before backup" });
+
+    await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({ sessionId, message: "Second turn (backup holds first turn)" });
+
+    const stored = await AssistantSession.findOne({ sessionId }).lean();
+    expect(stored.chatBackup).toBeTruthy();
+    expect(stored.chatBackup.messages).toHaveLength(2);
+    expect(stored.messages).toHaveLength(4);
+
+    const restored = await request(app)
+      .post("/api/assistant/restore-backup")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({ sessionId });
+
+    expect(restored.status).toBe(200);
+    expect(restored.body.data.messages).toHaveLength(2);
+    expect(restored.body.data.messages[0].content).toBe(
+      "First turn before backup",
+    );
+  });
+
+  test("Stage 3: sanitizes HTML/scripts, filters profanity without false-matching academic words, and rejects spoofed roles", async () => {
+    // Academic words like "class", "pass", "assessment", "assistant" must NOT trigger profanity filter
+    const cleanRes = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({
+        sessionId: "sess-sanitize",
+        message:
+          "<script>alert(1)</script> Switch <b>theme</b> to dark mode for my class assessment",
+      });
+
+    expect(cleanRes.status).toBe(200);
+    expect(cleanRes.body.data.blocked).toBe(false);
+    expect(cleanRes.body.data.toolCall?.args).toEqual({ theme: "dark" });
+    expect(cleanRes.body.data.messages[0].content).not.toContain("<script>");
+    expect(cleanRes.body.data.messages[0].content).not.toContain("<b>");
+
+    // Profanity is blocked before reaching subagent/tools
+    const profaneRes = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({
+        sessionId: "sess-profane",
+        message: "fuck this switch theme to dark",
+      });
+
+    expect(profaneRes.status).toBe(200);
+    expect(profaneRes.body.data.blocked).toBe(true);
+    expect(profaneRes.body.data.blockedReason).toBe("PROFANITY");
+    expect(profaneRes.body.data.toolCalls).toEqual([]);
+    expect(profaneRes.body.data.reply.mood).toBe("bad");
+
+    // Client spoofing ADMINISTRATOR role in `context.role` while authenticated as STUDENT is rejected
+    const spoofRes = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({
+        sessionId: "sess-spoof",
+        message: "Hello",
+        context: { role: "ADMINISTRATOR" },
+      });
+    expect(spoofRes.status).toBe(403);
+
+    // Non-admin asking to disable a student account is blocked by subagent role guard
+    const privEscRes = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({
+        sessionId: "sess-privesc",
+        message: "Disable student account 58-12345",
+      });
+    expect(privEscRes.status).toBe(200);
+    expect(privEscRes.body.data.toolCalls).toEqual([]);
+    expect(privEscRes.body.data.reply.text).toMatch(/permission/i);
+  });
+
+  test("Stages 4, 5 & 6: subagent selects change_theme, captures pre-change snapshot, main agent emits toolCalls + reply, and /revert restores previous theme", async () => {
+    const sessionId = "sess-theme-revert";
+
     const res = await request(app)
       .post("/api/assistant")
       .set("Authorization", `Bearer ${tokenA}`)
-      .send({ sessionId: "sess-only-1" });
+      .send({
+        sessionId,
+        message: "Please switch my theme to dark mode",
+        context: { palette: "sage", role: Role.STUDENT },
+      });
 
     expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data).toMatchObject({
-      sessionId: "sess-only-1",
-      userId: String(studentA._id),
-      maxMessagesPerRole: 5,
-      maxContextWindow: 10,
-      messages: [],
-      entries: [],
+    expect(res.body.data.pipelineImplemented).toBe(true);
+    expect(res.body.data.subagent).toEqual({
+      requiresTools: true,
+      selectedToolNames: ["change_theme"],
+      forbiddenToolName: null,
     });
+    expect(res.body.data.toolCalls).toHaveLength(1);
+    expect(res.body.data.toolCall).toMatchObject({
+      toolName: "change_theme",
+      args: { theme: "dark" },
+      beforeState: { theme: "sage" },
+      danger: false,
+      kind: "FRONTEND",
+    });
+    expect(res.body.data.reply.revert).toMatchObject({
+      toolName: "change_theme",
+      kind: "FRONTEND",
+      beforeState: { theme: "sage" },
+      reverted: false,
+    });
+
+    const snapshotId = res.body.data.reply.revert.snapshotId;
+
+    // User clicks "Revert changes"
+    const revertRes = await request(app)
+      .post("/api/assistant/revert")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({ sessionId, snapshotId });
+
+    expect(revertRes.status).toBe(200);
+    expect(revertRes.body.data.revertedSnapshot.status).toBe("REVERTED");
+    expect(revertRes.body.data.revertToolCall).toMatchObject({
+      toolName: "change_theme",
+      args: { theme: "sage" },
+    });
+    expect(revertRes.body.data.reply.text).toBe(
+      "Reverted your theme back to Sage sidebar.",
+    );
   });
 
-  test("stores user and assistant messages, triggers pipeline, and caps history at 5 user + 5 AI (10 windows)", async () => {
+  test("Stage 5 abnormal rollback: automatically reverts backend state when a backend tool throws midway", async () => {
+    let fakeDbValue = "ORIGINAL";
+
+    registerAssistantTool({
+      name: "test_flaky_backend_tool",
+      description: "Mutates state then throws to test abnormal rollback.",
+      roles: [Role.ADMINISTRATOR],
+      danger: false,
+      kind: "BACKEND",
+      matchIntent: (msg) =>
+        msg.includes("trigger flaky tool") ? { matched: true, args: {} } : null,
+      captureSnapshot: () => ({ value: fakeDbValue }),
+      revertSnapshot: ({ beforeState }) => {
+        fakeDbValue = beforeState.value;
+      },
+      execute: async () => {
+        fakeDbValue = "CORRUPTED_PARTIAL_WRITE";
+        throw new Error("Simulated mid-write failure");
+      },
+    });
+
+    try {
+      const res = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-abnormal-rollback",
+          message: "please trigger flaky tool",
+        });
+
+      expect(res.status).toBe(500);
+      expect(fakeDbValue).toBe("ORIGINAL");
+    } finally {
+      unregisterAssistantTool("test_flaky_backend_tool");
+    }
+  });
+
+  test("Stage 7: enforces `roles` and `danger: true` confirmation popup workflow", async () => {
+    let executedCount = 0;
+    registerAssistantTool({
+      name: "test_dangerous_action",
+      description: "Destructive test action requiring confirmation.",
+      roles: [Role.ADMINISTRATOR],
+      danger: true,
+      kind: "BACKEND",
+      parametersSchema: z.object({ studentId: z.string() }),
+      matchIntent: (msg) =>
+        msg.includes("run dangerous test")
+          ? { matched: true, args: { studentId: "58-12345" } }
+          : null,
+      captureSnapshot: () => ({ wasActive: true }),
+      revertSnapshot: () => ({
+        replyText: "Re-activated 58-12345.",
+        mood: "ok",
+      }),
+      execute: async ({ args }) => {
+        executedCount += 1;
+        return {
+          replyText: `Deactivated account ${args.studentId}.`,
+          mood: "ok",
+        };
+      },
+    });
+
+    try {
+      expect(
+        getToolsForRole(Role.STUDENT).map((t) => t.name),
+      ).not.toContain("test_dangerous_action");
+      expect(() =>
+        authorizeAndValidateToolCall(studentA, "test_dangerous_action", {
+          studentId: "58-12345",
+        }),
+      ).toThrow(/not permitted/i);
+
+      // Admin triggers the dangerous tool through the pipeline -> deferred, not executed yet
+      const askRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-danger-1",
+          message: "run dangerous test",
+        });
+
+      expect(askRes.status).toBe(200);
+      expect(executedCount).toBe(0);
+      expect(askRes.body.data.pendingToolCall).toMatchObject({
+        toolName: "test_dangerous_action",
+        danger: true,
+        kind: "BACKEND",
+      });
+
+      const callId = askRes.body.data.pendingToolCall.callId;
+
+      // Confirming executes the tool and attaches a Stage 5 revert handle
+      const confirmRes = await request(app)
+        .post("/api/assistant/tool-confirmation")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-danger-1",
+          callId,
+          confirmed: true,
+        });
+
+      expect(confirmRes.status).toBe(200);
+      expect(executedCount).toBe(1);
+      expect(confirmRes.body.data.pendingToolCall).toBeNull();
+      expect(confirmRes.body.data.reply.text).toBe(
+        "Deactivated account 58-12345.",
+      );
+      expect(confirmRes.body.data.reply.revert).toMatchObject({
+        toolName: "test_dangerous_action",
+        beforeState: { wasActive: true },
+        reverted: false,
+      });
+    } finally {
+      unregisterAssistantTool("test_dangerous_action");
+    }
+  });
+
+  test("Stage 8: trims context to 5 user + 5 assistant messages (10 total) and prevents cross-user access", async () => {
     const sessionId = "sess-rolling-10";
 
     for (let turn = 1; turn <= 7; turn += 1) {
       const res = await request(app)
         .post("/api/assistant")
         .set("Authorization", `Bearer ${tokenA}`)
-        .send({ sessionId, message: `Question ${turn}` });
+        .send({ sessionId, message: `General question ${turn}` });
 
       expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
       expect(res.body.data.pipelineImplemented).toBe(false);
       expect(res.body.data.reply.text).toBe(
         "I can't connect to my brain right now, please wait a moment",
@@ -116,35 +375,24 @@ describe("POST /api/assistant", () => {
 
     expect(fetched.status).toBe(200);
     const { messages, entries } = fetched.body.data;
-    const userMsgs = messages.filter((m) => m.role === "user");
-    const aiMsgs = messages.filter((m) => m.role === "assistant");
-
     expect(messages).toHaveLength(10);
-    expect(userMsgs).toHaveLength(5);
-    expect(aiMsgs).toHaveLength(5);
-    expect(userMsgs.map((m) => m.content)).toEqual([
-      "Question 3",
-      "Question 4",
-      "Question 5",
-      "Question 6",
-      "Question 7",
+    expect(messages.filter((m) => m.role === "user")).toHaveLength(5);
+    expect(messages.filter((m) => m.role === "assistant")).toHaveLength(5);
+    expect(
+      messages.filter((m) => m.role === "user").map((m) => m.content),
+    ).toEqual([
+      "General question 3",
+      "General question 4",
+      "General question 5",
+      "General question 6",
+      "General question 7",
     ]);
     expect(entries).toHaveLength(5);
-    expect(entries[0].question).toBe("Question 3");
-    expect(entries[4].question).toBe("Question 7");
-  });
-
-  test("prevents another user from accessing a foreign sessionId", async () => {
-    await request(app)
-      .post("/api/assistant")
-      .set("Authorization", `Bearer ${tokenA}`)
-      .send({ sessionId: "private-sess", message: "My private question" });
 
     const intruder = await request(app)
       .post("/api/assistant")
       .set("Authorization", `Bearer ${tokenB}`)
-      .send({ sessionId: "private-sess" });
-
+      .send({ sessionId });
     expect(intruder.status).toBe(404);
   });
 });

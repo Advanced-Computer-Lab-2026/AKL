@@ -140,5 +140,37 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     answer(question, reply);
   }
 
-  return { entries, isThinking, revealed, say, ask, hydrate };
+  /** Appends an immediate follow-up reply (e.g. after confirming/cancelling a `danger: true` tool popup). */
+  function appendReply(reply: AssistantReply) {
+    clearPendingTimers();
+    answer(null, reply);
+  }
+
+  /** Marks a specific Stage 5 snapshot as reverted in the rendered chat entries. */
+  function markSnapshotReverted(snapshotId: string) {
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.reply.revert?.snapshotId === snapshotId
+          ? {
+              ...entry,
+              reply: {
+                ...entry.reply,
+                revert: { ...entry.reply.revert, reverted: true },
+              },
+            }
+          : entry,
+      ),
+    );
+  }
+
+  return {
+    entries,
+    isThinking,
+    revealed,
+    say,
+    ask,
+    hydrate,
+    appendReply,
+    markSnapshotReverted,
+  };
 }

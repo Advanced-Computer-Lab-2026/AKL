@@ -1,11 +1,22 @@
 /** How No'ta reacts to a reply: a happy hop, a worried shake, or a plain nod. */
 export type ReplyMood = "ok" | "bad" | "plain";
 
+/** Stage 5 pre-change snapshot attached to reversible tool replies ("Revert changes"). */
+export interface AssistantRevertInfo {
+  snapshotId: string;
+  toolName: string;
+  kind: "FRONTEND" | "BACKEND";
+  beforeState: Record<string, unknown>;
+  reverted?: boolean;
+}
+
 export interface AssistantReply {
   text: string;
   mood: ReplyMood;
   /** A page the reply points to, shown as a link under the text. */
   link?: { label: string; to: string };
+  /** Present when the reply applied a tool change that can be reverted. */
+  revert?: AssistantRevertInfo;
 }
 
 /** One exchange in the bubble: what was asked (none for the greeting) and the answer. */

@@ -1,15 +1,11 @@
 /**
  * @file assistant.validator.js
- * @description Zod validation schemas for `/api/assistant` session lookup and message dispatch.
+ * @description Zod validation schemas for `/api/assistant` session lookup,
+ * message dispatch, `danger: true` tool confirmation, snapshot revert, and backup restore.
  */
 
 const { z } = require("zod");
 
-/**
- * Accepts `{ sessionId }` (to fetch/construct the session) or `{ sessionId, message }`
- * (to run the message through the AI assistant pipeline). Also normalizes a `mesage`
- * key to `message` if sent by callers.
- */
 const assistantRequestSchema = z.preprocess(
   (input) => {
     if (input && typeof input === "object" && !Array.isArray(input)) {
@@ -37,6 +33,42 @@ const assistantRequestSchema = z.preprocess(
   }),
 );
 
+const assistantToolConfirmSchema = z.object({
+  sessionId: z
+    .string({ error: "sessionId is required" })
+    .trim()
+    .min(1, "sessionId is required")
+    .max(128),
+  callId: z
+    .string({ error: "callId is required" })
+    .trim()
+    .min(1, "callId is required"),
+  confirmed: z.boolean({ error: "confirmed boolean is required" }),
+});
+
+const assistantRevertSnapshotSchema = z.object({
+  sessionId: z
+    .string({ error: "sessionId is required" })
+    .trim()
+    .min(1, "sessionId is required")
+    .max(128),
+  snapshotId: z
+    .string({ error: "snapshotId is required" })
+    .trim()
+    .min(1, "snapshotId is required"),
+});
+
+const assistantRestoreBackupSchema = z.object({
+  sessionId: z
+    .string({ error: "sessionId is required" })
+    .trim()
+    .min(1, "sessionId is required")
+    .max(128),
+});
+
 module.exports = {
   assistantRequestSchema,
+  assistantToolConfirmSchema,
+  assistantRevertSnapshotSchema,
+  assistantRestoreBackupSchema,
 };

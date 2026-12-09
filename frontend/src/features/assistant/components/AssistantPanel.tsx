@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 import type { Suggestion } from "../pages";
 import { revealDelay } from "../reveal";
-import type { ChatEntry } from "../types";
+import type { AssistantRevertInfo, ChatEntry } from "../types";
 import { AskBar } from "./AskBar";
 import { NottaMascot } from "./NottaMascot";
 import { SpeechBubble } from "./SpeechBubble";
@@ -23,6 +23,8 @@ interface AssistantPanelProps {
   isThinking: boolean;
   suggestions: readonly Suggestion[];
   onAsk: (question: string) => void;
+  onRevert?: (revert: AssistantRevertInfo) => void;
+  revertingSnapshotId?: string | null;
   onClose: () => void;
   className?: string;
 }
@@ -42,6 +44,8 @@ export function AssistantPanel({
   isThinking,
   suggestions,
   onAsk,
+  onRevert,
+  revertingSnapshotId,
   onClose,
   className,
 }: AssistantPanelProps) {
@@ -93,6 +97,8 @@ export function AssistantPanel({
           revealed={revealed}
           isThinking={isThinking}
           onLinkClick={onClose}
+          onRevert={onRevert}
+          revertingSnapshotId={revertingSnapshotId}
         />
       </div>
       <AskBar inputRef={inputRef} suggestions={suggestions} onAsk={onAsk} />

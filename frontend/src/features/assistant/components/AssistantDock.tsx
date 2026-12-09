@@ -1,15 +1,19 @@
 import * as React from "react";
 import { useLocation } from "react-router";
 
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/hooks/useAuth";
+import { usePalette } from "@/hooks/usePalette";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import { KHANA_HUM_MS, type KhanaInstance } from "@/lib/khana";
 import { cn } from "@/lib/utils";
 
 import {
+  confirmAssistantToolCall,
   fetchAssistantSession,
   getOrCreateAssistantSessionId,
-  sendAssistantMessage,
+  revertAssistantSnapshot,
+  sendAssistantTurn,
 } from "../api";
 import { useAssistantChat } from "../hooks/useAssistantChat";
 import { useHasNews } from "../hooks/useHasNews";
@@ -17,6 +21,13 @@ import { useHeroFlight } from "../hooks/useHeroFlight";
 import { useMorph } from "../hooks/useMorph";
 import { assistantPages, suggestionsFor } from "../pages";
 import { greetingFor } from "../replies";
+import {
+  evaluateAssistantToolCall,
+  revertFrontendToolSnapshot,
+  type AssistantToolCallDescriptor,
+  type AssistantToolConfirmation,
+} from "../tools";
+import type { AssistantRevertInfo } from "../types";
 import { AssistantPanel } from "./AssistantPanel";
 import { NottaLauncher } from "./NottaLauncher";
 import { NottaPeek } from "./NottaPeek";
@@ -25,6 +36,11 @@ interface AssistantDockProps {
   role: Role;
   studentType?: StudentProfile["studentType"];
   firstName: string;
+}
+
+interface PendingToolConfirmationState {
+  toolCall: AssistantToolCallDescriptor;
+  confirmation: AssistantToolConfirmation;
 }
 
 /** Delay before the input takes focus, so it lands after the panel stops being inert. */
@@ -46,6 +62,15 @@ export function AssistantDock({
   const panelId = React.useId();
   const [isOpen, setIsOpen] = React.useState(false);
   const [hasOpened, setHasOpened] = React.useState(false);
+  const [pendingConfirmation, setPendingConfirmation] =
+    React.useState<PendingToolConfirmationState | null>(null);
+  const [isConfirmingTool, setIsConfirmingTool] = React.useState(false);
+  const [toolConfirmError, setToolConfirmError] = React.useState<string | null>(
+    null,
+  );
+  const [revertingSnapshotId, setRevertingSnapshotId] = React.useState<
+    string | null
+  >(null);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const mascotRef = React.useRef<KhanaInstance | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -54,6 +79,7 @@ export function AssistantDock({
   const mascotBoxRef = React.useRef<HTMLDivElement>(null);
   const shouldFocusLauncher = React.useRef(false);
   const { token, user } = useAuth();
+  const { palette, setPalette } = usePalette();
   const { pathname } = useLocation();
   const sessionId = React.useMemo(
     () => getOrCreateAssistantSessionId(user?.id),
@@ -62,11 +88,18 @@ export function AssistantDock({
   const hasInteractedRef = React.useRef(false);
   const captureMorph = useMorph(boxRef, isOpen);
   useHeroFlight(faceRef, mascotBoxRef, isOpen);
-  const { entries, isThinking, revealed, say, ask, hydrate } = useAssistantChat(
-    {
-      mascotRef,
-    },
-  );
+  const {
+    entries,
+    isThinking,
+    revealed,
+    say,
+    ask,
+    hydrate,
+    appendReply,
+    markSnapshotReverted,
+  } = useAssistantChat({
+    mascotRef,
+  });
   const { hasNews, markSeen } = useHasNews({
     isOpen,
     hasOpened,
@@ -74,9 +107,13 @@ export function AssistantDock({
   });
   const pages = assistantPages(role, studentType);
 
+  const toolContext = React.useMemo(
+    () => ({ role, token, palette, setPalette }),
+    [role, token, palette, setPalette],
+  );
+
   React.useEffect(() => {
     if (!isOpen) {
-      // Only once the button is no longer inert can it take the focus back.
       if (shouldFocusLauncher.current) launcherRef.current?.focus();
       shouldFocusLauncher.current = false;
       return undefined;
@@ -88,8 +125,6 @@ export function AssistantDock({
     return () => window.clearTimeout(t);
   }, [isOpen]);
 
-  // Hum on every later opening (the first one: see NottaMascot), unless he is
-  // busy thinking about an answer.
   React.useEffect(() => {
     const mascot = mascotRef.current;
     if (isOpen && mascot && mascot.mode !== "think") mascot.hum();
@@ -102,8 +137,20 @@ export function AssistantDock({
       setHasOpened(true);
       const openedAt = Date.now();
       void fetchAssistantSession(sessionId, token)
-        .then(({ entries: storedEntries }) => {
+        .then(async ({ session, entries: storedEntries }) => {
           if (hasInteractedRef.current) return;
+          if (session.pendingToolCall) {
+            const outcome = await evaluateAssistantToolCall(
+              session.pendingToolCall,
+              toolContext,
+            );
+            if (outcome.status === "needs_confirmation") {
+              setPendingConfirmation({
+                toolCall: outcome.toolCall,
+                confirmation: outcome.confirmation,
+              });
+            }
+          }
           if (storedEntries.length > 0) {
             hydrate(storedEntries);
             return;
@@ -136,61 +183,206 @@ export function AssistantDock({
     const text = question.trim();
     if (!text) return;
     hasInteractedRef.current = true;
-    void ask(text, () =>
-      sendAssistantMessage(sessionId, text, token, {
+    void ask(text, async () => {
+      const turn = await sendAssistantTurn(sessionId, text, token, {
         pathname,
         role,
+        palette,
         ...(studentType ? { studentType } : {}),
-      }),
-    );
+      });
+
+      if (!turn.toolCall) {
+        return turn.reply;
+      }
+
+      const outcome = await evaluateAssistantToolCall(
+        turn.toolCall,
+        toolContext,
+      );
+
+      if (outcome.status === "forbidden") {
+        return outcome.reply;
+      }
+
+      if (outcome.status === "needs_confirmation") {
+        setToolConfirmError(null);
+        setPendingConfirmation({
+          toolCall: outcome.toolCall,
+          confirmation: outcome.confirmation,
+        });
+        return turn.reply;
+      }
+
+      return outcome.reply ?? turn.reply;
+    });
+  }
+
+  async function handleConfirmTool() {
+    if (!pendingConfirmation) return;
+    setIsConfirmingTool(true);
+    setToolConfirmError(null);
+    const { toolCall } = pendingConfirmation;
+
+    try {
+      if (toolCall.kind === "FRONTEND") {
+        const outcome = await evaluateAssistantToolCall(toolCall, toolContext, {
+          confirmed: true,
+        });
+        setPendingConfirmation(null);
+        if (outcome.reply) {
+          appendReply(outcome.reply);
+        }
+      } else {
+        const reply = await confirmAssistantToolCall(
+          sessionId,
+          toolCall.callId,
+          true,
+          token,
+        );
+        setPendingConfirmation(null);
+        appendReply(reply);
+      }
+    } catch (err) {
+      setToolConfirmError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't complete this action. Please try again.",
+      );
+    } finally {
+      setIsConfirmingTool(false);
+    }
+  }
+
+  async function handleCancelTool() {
+    if (!pendingConfirmation || isConfirmingTool) return;
+    const { toolCall } = pendingConfirmation;
+    setPendingConfirmation(null);
+    setToolConfirmError(null);
+
+    if (toolCall.kind === "BACKEND") {
+      try {
+        const reply = await confirmAssistantToolCall(
+          sessionId,
+          toolCall.callId,
+          false,
+          token,
+        );
+        appendReply(reply);
+        return;
+      } catch {
+        // Fall back to local cancellation message
+      }
+    }
+    appendReply({ text: "Okay, I cancelled that action.", mood: "plain" });
+  }
+
+  async function handleRevertChanges(revertInfo: AssistantRevertInfo) {
+    if (revertingSnapshotId) return;
+    setRevertingSnapshotId(revertInfo.snapshotId);
+    try {
+      if (revertInfo.kind === "FRONTEND") {
+        const localReply = await revertFrontendToolSnapshot(
+          revertInfo,
+          toolContext,
+        );
+        // Sync revert status to the backend session snapshot as well
+        await revertAssistantSnapshot(
+          sessionId,
+          revertInfo.snapshotId,
+          token,
+        ).catch(() => {});
+        markSnapshotReverted(revertInfo.snapshotId);
+        appendReply(localReply);
+      } else {
+        const { reply } = await revertAssistantSnapshot(
+          sessionId,
+          revertInfo.snapshotId,
+          token,
+        );
+        markSnapshotReverted(revertInfo.snapshotId);
+        appendReply(reply);
+      }
+    } catch (err) {
+      appendReply({
+        text:
+          err instanceof Error
+            ? err.message
+            : "Couldn't revert those changes right now.",
+        mood: "bad",
+      });
+    } finally {
+      setRevertingSnapshotId(null);
+    }
   }
 
   return (
-    <aside
-      aria-label="Assistant"
-      className="pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden"
-    >
-      <NottaPeek isVisible={hasNews} />
-      <div
-        ref={boxRef}
-        className={cn(
-          "pointer-events-auto relative flex flex-col items-end justify-end overflow-hidden border bg-(--notta-stage) shadow-xl",
-          isOpen
-            ? "rounded-2xl border-border"
-            : "rounded-[1.625rem] border-transparent transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
-        )}
+    <>
+      <aside
+        aria-label="Assistant"
+        className="pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden"
       >
-        {hasOpened && (
-          <AssistantPanel
-            id={panelId}
-            isOpen={isOpen}
-            className={isOpen ? "relative" : "absolute end-0 bottom-0"}
-            mascotRef={mascotRef}
-            inputRef={inputRef}
-            mascotBoxRef={mascotBoxRef}
-            entries={entries}
-            revealed={revealed}
-            isThinking={isThinking}
-            suggestions={suggestionsFor(pages)}
-            onAsk={handleAsk}
-            onClose={handleClose}
-          />
-        )}
-        <NottaLauncher
-          ref={launcherRef}
-          faceRef={faceRef}
-          isOpen={isOpen}
-          hasNews={hasNews}
-          panelId={panelId}
-          onOpen={handleOpen}
+        <NottaPeek isVisible={hasNews} />
+        <div
+          ref={boxRef}
           className={cn(
-            "transition-opacity motion-reduce:transition-none",
+            "pointer-events-auto relative flex flex-col items-end justify-end overflow-hidden border bg-(--notta-stage) shadow-xl",
             isOpen
-              ? "pointer-events-none absolute end-0 bottom-0 opacity-0 duration-100"
-              : "relative opacity-100 delay-300 duration-150",
+              ? "rounded-2xl border-border"
+              : "rounded-[1.625rem] border-transparent transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
           )}
+        >
+          {hasOpened && (
+            <AssistantPanel
+              id={panelId}
+              isOpen={isOpen}
+              className={isOpen ? "relative" : "absolute end-0 bottom-0"}
+              mascotRef={mascotRef}
+              inputRef={inputRef}
+              mascotBoxRef={mascotBoxRef}
+              entries={entries}
+              revealed={revealed}
+              isThinking={isThinking}
+              suggestions={suggestionsFor(pages)}
+              onAsk={handleAsk}
+              onRevert={(rev) => void handleRevertChanges(rev)}
+              revertingSnapshotId={revertingSnapshotId}
+              onClose={handleClose}
+            />
+          )}
+          <NottaLauncher
+            ref={launcherRef}
+            faceRef={faceRef}
+            isOpen={isOpen}
+            hasNews={hasNews}
+            panelId={panelId}
+            onOpen={handleOpen}
+            className={cn(
+              "transition-opacity motion-reduce:transition-none",
+              isOpen
+                ? "pointer-events-none absolute end-0 bottom-0 opacity-0 duration-100"
+                : "relative opacity-100 delay-300 duration-150",
+            )}
+          />
+        </div>
+      </aside>
+
+      {pendingConfirmation && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) void handleCancelTool();
+          }}
+          title={pendingConfirmation.confirmation.title}
+          description={pendingConfirmation.confirmation.description}
+          confirmLabel={pendingConfirmation.confirmation.confirmLabel}
+          confirmVariant={
+            pendingConfirmation.confirmation.confirmVariant ?? "destructive"
+          }
+          isBusy={isConfirmingTool}
+          error={toolConfirmError}
+          onConfirm={() => void handleConfirmTool()}
         />
-      </div>
-    </aside>
+      )}
+    </>
   );
 }

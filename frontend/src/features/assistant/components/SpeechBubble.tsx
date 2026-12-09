@@ -1,9 +1,10 @@
 import * as React from "react";
+import { RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 
 import { cn } from "@/lib/utils";
 
-import type { ChatEntry } from "../types";
+import type { AssistantRevertInfo, ChatEntry } from "../types";
 import { ChatEntryText } from "./ChatEntryText";
 
 interface SpeechBubbleProps {
@@ -12,6 +13,8 @@ interface SpeechBubbleProps {
   revealed: number;
   isThinking: boolean;
   onLinkClick: () => void;
+  onRevert?: (revert: AssistantRevertInfo) => void;
+  revertingSnapshotId?: string | null;
   className?: string;
 }
 
@@ -27,6 +30,8 @@ export function SpeechBubble({
   revealed,
   isThinking,
   onLinkClick,
+  onRevert,
+  revertingSnapshotId,
   className,
 }: SpeechBubbleProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -73,14 +78,18 @@ export function SpeechBubble({
           {entries.map((entry, i) => {
             const isLatest = i === entries.length - 1;
             const shown = isLatest ? revealed : entry.reply.text.length;
-            const { link } = entry.reply;
+            const isFullyShown = shown >= entry.reply.text.length;
+            const { link, revert } = entry.reply;
+            const isReverting =
+              Boolean(revert) && revertingSnapshotId === revert?.snapshotId;
+
             return (
               <li
                 key={entry.id}
                 className={cn("flex flex-col gap-1", !isLatest && "opacity-75")}
               >
                 <ChatEntryText entry={entry} shown={shown} />
-                {link && shown >= entry.reply.text.length && (
+                {link && isFullyShown && (
                   <Link
                     to={link.to}
                     onClick={onLinkClick}
@@ -88,6 +97,27 @@ export function SpeechBubble({
                   >
                     {link.label}
                   </Link>
+                )}
+                {revert && isFullyShown && (
+                  <div className="pt-0.5">
+                    {revert.reverted ? (
+                      <span className="text-xs font-medium opacity-65">
+                        Changes reverted
+                      </span>
+                    ) : (
+                      onRevert && (
+                        <button
+                          type="button"
+                          disabled={isReverting}
+                          onClick={() => onRevert(revert)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-(--notta-bubble-foreground)/25 px-2 py-0.5 text-xs font-semibold transition-colors hover:bg-(--notta-bubble-foreground)/10 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <RotateCcw className="size-3" aria-hidden="true" />
+                          {isReverting ? "Reverting…" : "Revert changes"}
+                        </button>
+                      )
+                    )}
+                  </div>
                 )}
               </li>
             );

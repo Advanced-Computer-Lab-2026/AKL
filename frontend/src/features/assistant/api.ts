@@ -1,6 +1,12 @@
 import { apiRequest } from "@/lib/api";
 
-import type { AssistantReply, ChatEntry, ReplyMood } from "./types";
+import type { AssistantToolCallDescriptor } from "./tools";
+import type {
+  AssistantReply,
+  AssistantRevertInfo,
+  ChatEntry,
+  ReplyMood,
+} from "./types";
 
 export const ASSISTANT_UNAVAILABLE_MESSAGE =
   "I can't connect to my brain right now, please wait a moment";
@@ -16,7 +22,10 @@ export interface AssistantSessionMessage {
   content: string;
   mood?: ReplyMood;
   link?: { label: string; to: string };
-  metadata?: Record<string, unknown>;
+  metadata?: {
+    revert?: AssistantRevertInfo;
+    [key: string]: unknown;
+  };
   createdAt?: string;
 }
 
@@ -26,14 +35,34 @@ export interface AssistantSessionResponse {
   title: string;
   maxMessagesPerRole: number;
   maxContextWindow: number;
+  hasChatBackup?: boolean;
   messages: AssistantSessionMessage[];
   entries?: ChatEntry[];
   context?: Record<string, unknown>;
   pipelineImplemented?: boolean;
+  blocked?: boolean;
+  blockedReason?: string;
+  subagent?: {
+    requiresTools: boolean;
+    selectedToolNames: string[];
+    forbiddenToolName: string | null;
+  };
+  toolCalls?: AssistantToolCallDescriptor[];
+  toolCall?: AssistantToolCallDescriptor;
+  revertToolCall?: AssistantToolCallDescriptor;
+  pendingToolCall?: AssistantToolCallDescriptor | null;
+  toolResult?: unknown;
   reply?: AssistantReply;
   lastMessageAt?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface AssistantTurnResult {
+  reply: AssistantReply;
+  toolCall?: AssistantToolCallDescriptor;
+  toolCalls?: AssistantToolCallDescriptor[];
+  blocked?: boolean;
 }
 
 const SESSION_STORAGE_PREFIX = "jadwal:assistant:session:";
@@ -90,6 +119,7 @@ export function buildEntriesFromMessages(
           text: msg.content || ASSISTANT_UNAVAILABLE_MESSAGE,
           mood: msg.mood ?? "plain",
           ...(msg.link?.to ? { link: msg.link } : {}),
+          ...(msg.metadata?.revert ? { revert: msg.metadata.revert } : {}),
         },
       });
       pendingQuestion = null;
@@ -128,16 +158,15 @@ export async function fetchAssistantSession(
 }
 
 /**
- * Calls `POST /api/assistant` with `{ sessionId, message }` to start the AI
- * pipeline. Returns `"I can't connect to my brain right now, please wait a moment"`
- * until the backend AI pipeline is connected or whenever the request fails.
+ * Calls `POST /api/assistant` with `{ sessionId, message }` through the 8-stage
+ * AI pipeline and returns both `reply` and any emitted `toolCall` / `toolCalls`.
  */
-export async function sendAssistantMessage(
+export async function sendAssistantTurn(
   sessionId: string,
   message: string,
   token?: string | null,
   context?: Record<string, unknown>,
-): Promise<AssistantReply> {
+): Promise<AssistantTurnResult> {
   try {
     const response = await apiRequest<AssistantSessionResponse>("/assistant", {
       method: "POST",
@@ -150,11 +179,105 @@ export async function sendAssistantMessage(
     });
 
     if (response.pipelineImplemented && response.reply?.text) {
-      return response.reply;
+      const primaryToolCall = response.toolCall ?? response.toolCalls?.[0];
+      return {
+        reply: response.reply,
+        blocked: response.blocked,
+        ...(primaryToolCall ? { toolCall: primaryToolCall } : {}),
+        ...(response.toolCalls ? { toolCalls: response.toolCalls } : {}),
+      };
     }
 
-    return ASSISTANT_UNAVAILABLE_REPLY;
+    return { reply: ASSISTANT_UNAVAILABLE_REPLY };
   } catch {
-    return ASSISTANT_UNAVAILABLE_REPLY;
+    return { reply: ASSISTANT_UNAVAILABLE_REPLY };
   }
+}
+
+/**
+ * Calls `POST /api/assistant` with `{ sessionId, message }` and returns the
+ * `AssistantReply` (`"I can't connect to my brain right now, please wait a moment"`
+ * when the pipeline is unimplemented or unreachable).
+ */
+export async function sendAssistantMessage(
+  sessionId: string,
+  message: string,
+  token?: string | null,
+  context?: Record<string, unknown>,
+): Promise<AssistantReply> {
+  const { reply } = await sendAssistantTurn(sessionId, message, token, context);
+  return reply;
+}
+
+/**
+ * Stage 7: Confirms or cancels a pending `danger: true` backend tool call after
+ * the user clicks Confirm or Cancel in the confirmation popup.
+ */
+export async function confirmAssistantToolCall(
+  sessionId: string,
+  callId: string,
+  confirmed: boolean,
+  token?: string | null,
+): Promise<AssistantReply> {
+  const response = await apiRequest<AssistantSessionResponse>(
+    "/assistant/tool-confirmation",
+    {
+      method: "POST",
+      body: { sessionId, callId, confirmed },
+      token,
+    },
+  );
+  return (
+    response.reply ?? {
+      text: confirmed
+        ? "Action confirmed and completed."
+        : "Okay, I cancelled that action.",
+      mood: confirmed ? "ok" : "plain",
+    }
+  );
+}
+
+/**
+ * Stage 5: Reverts a tool's pre-change snapshot via `POST /api/assistant/revert`
+ * when the user presses the "Revert changes" button.
+ */
+export async function revertAssistantSnapshot(
+  sessionId: string,
+  snapshotId: string,
+  token?: string | null,
+): Promise<{
+  reply: AssistantReply;
+  revertToolCall?: AssistantToolCallDescriptor;
+}> {
+  const response = await apiRequest<AssistantSessionResponse>(
+    "/assistant/revert",
+    {
+      method: "POST",
+      body: { sessionId, snapshotId },
+      token,
+    },
+  );
+  return {
+    reply: response.reply ?? {
+      text: "Reverted the changes back to their previous state.",
+      mood: "ok",
+    },
+    ...(response.revertToolCall
+      ? { revertToolCall: response.revertToolCall }
+      : {}),
+  };
+}
+
+/**
+ * Stage 2: Restores a session from its server-side `chatBackup` snapshot.
+ */
+export async function restoreAssistantChatBackup(
+  sessionId: string,
+  token?: string | null,
+): Promise<AssistantSessionResponse> {
+  return apiRequest<AssistantSessionResponse>("/assistant/restore-backup", {
+    method: "POST",
+    body: { sessionId },
+    token,
+  });
 }
