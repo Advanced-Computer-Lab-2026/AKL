@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 
 import { CAMPUS, lookUpRoom } from "../campusData";
 import { CampusScene } from "./CampusScene";
-import { RoomLookupCard } from "./RoomLookupCard";
+import { RoomLookupDetails } from "./RoomLookupDetails";
 import { RoomSearchForm } from "./RoomSearchForm";
 
 /** The room search beside the 3D campus. The room lives in the URL (?room=C7.301). */
@@ -20,13 +20,16 @@ export function CampusMapView() {
 
   return (
     <div className="grid flex-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <RoomSearchForm
           key={query}
           initialValue={query}
           onSearch={handleSearch}
         />
-        <RoomLookupCard lookup={lookup} onShowCampus={() => handleSearch("")} />
+        <RoomLookupDetails
+          lookup={lookup}
+          onShowCampus={() => handleSearch("")}
+        />
       </div>
       <figure className="relative h-[70vh] min-h-96 overflow-hidden rounded-large border border-border">
         <CampusScene
