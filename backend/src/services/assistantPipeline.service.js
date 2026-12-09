@@ -272,6 +272,7 @@ const isBrainUnavailableReason = (reason) =>
  */
 const callGeminiJson = async (systemInstruction, userPrompt) => {
   if (!env.geminiApiKey || typeof fetch !== "function") {
+    console.warn("[Assistant Gemini] Missing GEMINI_API_KEY or fetch");
     return { ok: false, reason: "MISSING_API_KEY" };
   }
 
@@ -290,12 +291,17 @@ const callGeminiJson = async (systemInstruction, userPrompt) => {
         },
       }),
     });
-  } catch {
+  } catch (err) {
+    console.error("[Assistant Gemini] Network/fetch error:", err);
     return { ok: false, reason: "API_UNREACHABLE" };
   }
 
   if (!response.ok) {
     const rawErr = await response.text().catch(() => "");
+    console.error(
+      `[Assistant Gemini] HTTP ${response.status} error:`,
+      rawErr,
+    );
     if (
       response.status === 401 ||
       response.status === 403 ||

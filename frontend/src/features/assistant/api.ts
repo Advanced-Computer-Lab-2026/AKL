@@ -207,6 +207,9 @@ export async function sendAssistantTurn(
       token,
     });
 
+    // TEMPORARY DEBUG LOGGING
+    console.log("[Assistant API response]", response);
+
     if (response.brainUnavailable || response.pipelineImplemented === false) {
       return { reply: ASSISTANT_UNAVAILABLE_REPLY };
     }
@@ -229,6 +232,8 @@ export async function sendAssistantTurn(
 
     return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
   } catch (err) {
+    // TEMPORARY DEBUG LOGGING
+    console.error("[Assistant API error]", err);
     if (err instanceof ApiError && err.status > 0 && err.status < 500) {
       return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
     }
