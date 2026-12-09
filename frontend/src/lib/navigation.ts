@@ -11,6 +11,7 @@ import {
   FileMinus,
   FileText,
   GraduationCap,
+  HandHelping,
   History,
   Layers,
   LayoutDashboard,
@@ -38,6 +39,7 @@ import {
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
   MY_FINANCIALS_PATH,
+  PEER_TUTORING_PATH,
   slotChangesPath,
 } from "@/lib/routes";
 
@@ -112,6 +114,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
     },
     { label: "My Schedule", to: "/student/schedule", icon: Calendar },
     { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
+    { label: "Peer Tutoring", to: PEER_TUTORING_PATH, icon: HandHelping },
     {
       label: "Switch Tutorials",
       to: MY_SWITCH_GROUPS_PATH,

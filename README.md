@@ -359,3 +359,54 @@ A "Bachelor project" card on an advising student's Schedule tab (`/advisor/stude
 Needs `npm run seed` and `npm run seed:records`. Ahmed Tawfik, Tarek El-Sayed and Yasmin Hosny are eligible but their schedules are processed: reopen one (Schedule tab, Reopen schedule), then add the project. The advising period must still be open (the seeded term's deadline has passed in a database seeded long ago; an administrator can move it on Academic Terms). Tamer Wael shows a student who isn't eligible.
 
 `npm test` covers the course-mix rules and route access; `npm run test:bachelor-project` runs the integration suite, including a project through a real extra-hours request, approval and wallet payment.
+
+## Peer tutoring
+
+Students teach each other the courses they did well in. A student offers to tutor a course they passed, runs revision sessions others join, and is rated by the students who came, so better tutors rise to the top. Students can also find a one-to-one study partner: each explains a course they are strong in and gets help with one they aren't. It is a students-only feature with its own five collections (see `backend/docs/SchemaPlan.md`, section 9); it reads users, courses and passed enrollments and changes nothing else.
+
+### Rules
+
+- Any student can tutor a course they passed (up to 10 courses). Their grade is shown only if they choose to. Pausing hides the course from Find a tutor; a course can be removed only while it has never had a session.
+- Tutors are ranked by a Bayesian average: everyone starts at 3.5 stars as if they had three average reviews, so one five-star review doesn't outrank many good ones. Ties go to more reviews.
+- A session is in the future (up to 90 days ahead), 30 minutes to 4 hours long, on campus or online (an `https://` link, shown only to the tutor and to students who joined). Neither the tutor nor a student can be in two sessions at once. Seats are taken atomically, so two students can't both get the last one. Joining and leaving close when the session starts.
+- Only students who attended can rate a session, once it has ended. They can change their rating later. Reviews are shown without the reviewer's name.
+- Study partners: a student lists the courses they want help with and turns on "Find me a study partner". Suggestions are visible students who tutor one of those courses, two-way matches first. One open request per pair, at most 10 sent and pending at once. Email addresses are shared only once a request is accepted. Either partner can end a partnership.
+
+### API (students only)
+
+Everything is under `/api/peer-tutoring`.
+
+| Endpoint | Description |
+|---|---|
+| `GET /courses` | Courses the student can tutor, can ask help in, and that have tutors |
+| `GET /profile`, `PUT /profile` | Study-partner settings: `{ seekingCourseIds, isPartnerVisible, bio }` |
+| `GET /tutors`, `GET /tutors/:offerId` | Ranked tutors (`course`, `q`, `page`, `limit`), and one tutor with upcoming sessions, the rating breakdown and recent reviews |
+| `GET /offers/mine`, `POST /offers`, `PATCH /offers/:offerId`, `DELETE /offers/:offerId` | The courses the student tutors |
+| `GET /sessions`, `GET /sessions/mine` | Sessions the student can join (`course`, `q`, `page`, `limit`), and their own: upcoming and past |
+| `POST /sessions`, `GET /sessions/:sessionId`, `PATCH /sessions/:sessionId`, `POST /sessions/:sessionId/cancel` | Scheduling and running a session |
+| `POST /sessions/:sessionId/join`, `DELETE /sessions/:sessionId/join` | Joining and leaving |
+| `PUT /sessions/:sessionId/review` | `{ rating: 1-5, comment? }` |
+| `GET /partners`, `POST /partners/requests`, `POST /partners/requests/:requestId/respond`, `.../cancel`, `.../end` | Study partners |
+
+Errors use the usual envelope; the codes include `COURSE_NOT_PASSED`, `OFFER_EXISTS`, `OFFER_HAS_SESSIONS`, `OFFER_PAUSED`, `SESSION_CLASH`, `SESSION_FULL`, `SESSION_STARTED`, `CAPACITY_TOO_LOW`, `NOT_AN_ATTENDEE`, `SESSION_NOT_OVER`, `PARTNER_NOT_AVAILABLE`, `PARTNER_REQUEST_EXISTS` and `REQUEST_ALREADY_CLOSED`.
+
+### Frontend routes
+
+| Route | Page |
+|---|---|
+| `/student/peer-tutoring` | "Peer Tutoring" in the sidebar. Tabs: Find a tutor, Sessions, Teaching, Study partners |
+| `/student/peer-tutoring/tutors/:offerId` | A tutor: their course, upcoming sessions and ratings |
+| `/student/peer-tutoring/sessions/:sessionId` | A session: details, and for its tutor the students who joined, changes and cancelling |
+
+### Try it
+
+Needs `npm run seed` and `npm run seed:records`. `npm run seed:peer-tutoring` (from `backend/`) adds ten tutor courses with past sessions, reviews and upcoming sessions, and study-partner requests. It runs once per database (`-- --reset` replaces its data) and refuses a database whose name doesn't contain `test`.
+
+1. Sign in as `youssef.ali@student.guc.edu.eg`. Find a tutor ranks three CSEN 301 tutors; filter by MATH 301.
+2. Sessions: join one, rate the integrals session you attended. Teaching: schedule a session for CSEN 202.
+3. Study partners: accept Laila's request (her email appears), or ask Hassan.
+4. Sign in as `sara.ahmed@student.guc.edu.eg`, who has passed nothing yet, to see the empty states.
+
+### Tests
+
+`npm test` covers the ranking and helpers, the validators and route access. `npm run test:peer-tutoring` runs the integration suite (who can tutor what, the ranking, seats and the last-seat race, clashes, cancelling, reviews and study partners) on mongodb-memory-server, or on `INTEGRATION_MONGODB_URI` (a database whose name contains `integration-test`).
