@@ -496,28 +496,55 @@ const runToolRouterSubagent = async ({
     }
   }
 
-  // 3c. Deterministic clear-filters routing
-  if (
-    candidateCalls.length === 0 &&
-    allowedNames.has("filter_page") &&
-    /\b(clear|reset|remove)\b.*\b(filters?|search)\b/i.test(sanitizedMessage)
-  ) {
-    candidateCalls.push({
-      toolName: "filter_page",
-      args: {
-        ...(typeof sessionContext?.pathname === "string"
-          ? { page: sessionContext.pathname }
-          : {}),
-        clear: true,
-      },
-    });
+  // 3c. Deterministic filter routing (clear filters & semester student filters)
+  if (candidateCalls.length === 0 && allowedNames.has("filter_page")) {
+    if (
+      /\b(clear|reset|remove)\b.*\b(filters?|search)\b/i.test(sanitizedMessage)
+    ) {
+      candidateCalls.push({
+        toolName: "filter_page",
+        args: {
+          ...(typeof sessionContext?.pathname === "string"
+            ? { page: sessionContext.pathname }
+            : {}),
+          clear: true,
+        },
+      });
+    } else {
+      const semMatch = sanitizedMessage.match(
+        /\bsemester\s*(\d{1,2})\b/i,
+      );
+      if (semMatch) {
+        const currentPath =
+          typeof sessionContext?.pathname === "string"
+            ? sessionContext.pathname
+            : "";
+        const studentListPage =
+          navigationPages.find((p) => p.to === currentPath && p.filterKeys) ||
+          navigationPages.find((p) =>
+            ["/admin/students", "/coordinator/students"].includes(p.to),
+          );
+        if (
+          studentListPage &&
+          studentListPage.filterKeys?.includes("currentSemester")
+        ) {
+          candidateCalls.push({
+            toolName: "filter_page",
+            args: {
+              page: studentListPage.to,
+              filters: { currentSemester: semMatch[1] },
+            },
+          });
+        }
+      }
+    }
   }
 
   // 4. Optional LLM subagent routing when GEMINI_API_KEY is configured and no deterministic match fired
   let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmResult = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` when the user wants to open or go to a page. Use `filter_page` with `page` (exact `to` from `navigationPages`, or omit to filter the current `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`), or `clear: true` when the user wants to filter, search, or clear filters on a list page. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
+      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, search, clear filters, or view a filtered subset (e.g. 'show me semester 10 students' -> `filter_page` with `page: '/admin/students'` and `filters: {'currentSemester': '10'}`). If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,

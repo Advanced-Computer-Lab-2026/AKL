@@ -507,6 +507,15 @@ const matchNavigationIntent = (message, role, studentType) => {
     return null;
   }
 
+  // Do not hijack filter/search/subset requests as bare page navigation
+  if (
+    /\b(filter|only\s+show|semester\s+\d+|major|probation|pending|status|search(\s+for)?|where|whose|with)\b/i.test(
+      q,
+    )
+  ) {
+    return null;
+  }
+
   const hasNavVerb =
     /\b(go\s+to|open|navigate(\s+to)?|take\s+me(\s+to)?|show(\s+me)?|visit|jump\s+to|switch\s+to)\b/i.test(
       q,

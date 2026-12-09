@@ -709,6 +709,23 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
         args: { page: "/student/courses", clear: true },
       });
       expect(clearFilterRes.body.data.reply.text).toMatch(/Cleared filters/i);
+
+      const semFilterRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-filter-sem10",
+          message: "show me a list of semester 10 students",
+          context: { pathname: "/admin/courses", role: Role.ADMINISTRATOR },
+        });
+      expect(semFilterRes.status).toBe(200);
+      expect(semFilterRes.body.data.toolCall).toMatchObject({
+        toolName: "filter_page",
+        args: {
+          page: "/admin/students",
+          filters: { currentSemester: "10" },
+        },
+      });
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;
