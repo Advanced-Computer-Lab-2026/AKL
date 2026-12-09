@@ -1,3 +1,4 @@
+const express = require("express");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const { MongoMemoryServer } = require("mongodb-memory-server");
@@ -5,6 +6,8 @@ const request = require("supertest");
 const { z } = require("zod");
 const app = require("../src/app");
 const env = require("../src/config/env");
+const { createAssistantRateLimiter } = require("../src/middleware/rateLimit.middleware");
+const errorMiddleware = require("../src/middleware/error.middleware");
 const { AssistantSession, User } = require("../src/models");
 const {
   AcademicStanding,
@@ -394,5 +397,129 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
       .set("Authorization", `Bearer ${tokenB}`)
       .send({ sessionId });
     expect(intruder.status).toBe(404);
+  });
+
+  test("Step 3: exposes tool parameter JSON schemas in getToolsForRole and feeds read-only tool results to Main Agent", async () => {
+    const tools = getToolsForRole(Role.STUDENT);
+    const themeTool = tools.find((t) => t.name === "change_theme");
+    expect(themeTool.readOnly).toBe(false);
+    expect(themeTool.parameters).toMatchObject({
+      type: "object",
+      properties: {
+        theme: {
+          type: "string",
+          enum: ["espresso", "light", "sage", "dark"],
+        },
+      },
+    });
+
+    let readExecCount = 0;
+    registerAssistantTool({
+      name: "test_read_student_gpa",
+      description: "Reads a student's GPA using active route context.",
+      roles: [Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR],
+      danger: false,
+      readOnly: true,
+      kind: "BACKEND",
+      parametersSchema: z.object({ studentId: z.string().optional() }),
+      matchIntent: (msg, ctx) =>
+        msg.includes("check gpa")
+          ? { matched: true, args: { studentId: ctx?.studentId } }
+          : null,
+      execute: async ({ args }) => {
+        readExecCount += 1;
+        return {
+          data: { studentId: args.studentId, gpa: 2.35 },
+          replyText: `Student ${args.studentId} has a GPA of 2.35.`,
+          mood: "ok",
+        };
+      },
+    });
+
+    try {
+      const res = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-read-feed",
+          message: "check gpa",
+          context: {
+            pathname: "/admin/students/58-12345",
+            studentId: "58-12345",
+            role: Role.ADMINISTRATOR,
+          },
+        });
+
+      expect(res.status).toBe(200);
+      expect(readExecCount).toBe(1);
+      expect(res.body.data.dataMutated).toBe(false);
+      expect(res.body.data.toolCall).toMatchObject({
+        toolName: "test_read_student_gpa",
+        readOnly: true,
+        args: { studentId: "58-12345" },
+      });
+      expect(res.body.data.reply).toEqual({
+        text: "Student 58-12345 has a GPA of 2.35.",
+        mood: "ok",
+      });
+    } finally {
+      unregisterAssistantTool("test_read_student_gpa");
+    }
+  });
+
+  test("Step 4: sets dataMutated=true on backend writes/reverts and enforces assistant rate limit", async () => {
+    registerAssistantTool({
+      name: "test_write_tool",
+      description: "Mutates backend state for dataMutated check.",
+      roles: [Role.ADMINISTRATOR],
+      danger: false,
+      readOnly: false,
+      kind: "BACKEND",
+      matchIntent: (msg) =>
+        msg.includes("run write test") ? { matched: true, args: {} } : null,
+      captureSnapshot: () => ({ before: 1 }),
+      revertSnapshot: () => ({ replyText: "Reverted write test.", mood: "ok" }),
+      execute: async () => ({ replyText: "Write test done.", mood: "ok" }),
+    });
+
+    try {
+      const writeRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sessionId: "sess-mutated", message: "run write test" });
+
+      expect(writeRes.status).toBe(200);
+      expect(writeRes.body.data.dataMutated).toBe(true);
+
+      const snapshotId = writeRes.body.data.reply.revert.snapshotId;
+      const revertRes = await request(app)
+        .post("/api/assistant/revert")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ sessionId: "sess-mutated", snapshotId });
+
+      expect(revertRes.status).toBe(200);
+      expect(revertRes.body.data.dataMutated).toBe(true);
+    } finally {
+      unregisterAssistantTool("test_write_tool");
+    }
+
+    // Rate limiter test with tight limit=2
+    const limitedApp = express();
+    limitedApp.use(
+      "/limited",
+      (req, _res, next) => {
+        req.user = { _id: "rate-user-1" };
+        next();
+      },
+      createAssistantRateLimiter({ limit: 2, windowMs: 60_000 }),
+      (_req, res) => res.json({ ok: true }),
+    );
+    limitedApp.use(errorMiddleware);
+
+    expect((await request(limitedApp).post("/limited")).status).toBe(200);
+    expect((await request(limitedApp).post("/limited")).status).toBe(200);
+    const blocked = await request(limitedApp).post("/limited");
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe("ASSISTANT_RATE_LIMITED");
   });
 });

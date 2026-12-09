@@ -1,5 +1,6 @@
 import { apiRequest } from "@/lib/api";
 
+import { dispatchAssistantDataChanged } from "./events";
 import type { AssistantToolCallDescriptor } from "./tools";
 import type {
   AssistantReply,
@@ -40,6 +41,7 @@ export interface AssistantSessionResponse {
   entries?: ChatEntry[];
   context?: Record<string, unknown>;
   pipelineImplemented?: boolean;
+  dataMutated?: boolean;
   blocked?: boolean;
   blockedReason?: string;
   subagent?: {
@@ -89,6 +91,23 @@ export function getOrCreateAssistantSessionId(userId?: string): string {
   } catch {
     return generateFallbackId();
   }
+}
+
+/**
+ * Generates and stores a brand-new `sessionId` for the signed-in user ("New chat").
+ */
+export function resetAssistantSessionId(userId?: string): string {
+  const storageKey = `${SESSION_STORAGE_PREFIX}${userId || "guest"}`;
+  const created =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : generateFallbackId();
+  try {
+    window.localStorage.setItem(storageKey, created);
+  } catch {
+    // Ignore blocked storage
+  }
+  return created;
 }
 
 /**
@@ -180,6 +199,12 @@ export async function sendAssistantTurn(
 
     if (response.pipelineImplemented && response.reply?.text) {
       const primaryToolCall = response.toolCall ?? response.toolCalls?.[0];
+      if (response.dataMutated) {
+        dispatchAssistantDataChanged({
+          toolName: primaryToolCall?.toolName,
+          action: "executed",
+        });
+      }
       return {
         reply: response.reply,
         blocked: response.blocked,
@@ -227,6 +252,9 @@ export async function confirmAssistantToolCall(
       token,
     },
   );
+  if (confirmed && response.dataMutated) {
+    dispatchAssistantDataChanged({ action: "confirmed" });
+  }
   return (
     response.reply ?? {
       text: confirmed
@@ -257,6 +285,12 @@ export async function revertAssistantSnapshot(
       token,
     },
   );
+  if (response.dataMutated) {
+    dispatchAssistantDataChanged({
+      toolName: response.revertToolCall?.toolName,
+      action: "reverted",
+    });
+  }
   return {
     reply: response.reply ?? {
       text: "Reverted the changes back to their previous state.",

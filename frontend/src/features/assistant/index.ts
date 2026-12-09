@@ -5,6 +5,7 @@ export {
   confirmAssistantToolCall,
   fetchAssistantSession,
   getOrCreateAssistantSessionId,
+  resetAssistantSessionId,
   restoreAssistantChatBackup,
   revertAssistantSnapshot,
   sendAssistantMessage,
@@ -14,6 +15,15 @@ export {
   type AssistantTurnResult,
 } from "./api";
 export { AssistantDock } from "./components/AssistantDock";
+export {
+  extractAssistantRouteContext,
+  type AssistantRouteContext,
+} from "./context";
+export {
+  ASSISTANT_DATA_CHANGED_EVENT,
+  dispatchAssistantDataChanged,
+  type AssistantDataChangedDetail,
+} from "./events";
 export {
   canRoleUseAssistantTool,
   CHANGE_THEME_TOOL,

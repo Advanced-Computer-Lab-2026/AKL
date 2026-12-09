@@ -217,18 +217,20 @@ const executeOrGateStagedTool = async ({
   const { tool, args, callId, snapshotId, beforeState } = stagedItem;
   const confirmation = tool.danger ? buildConfirmationPrompt(tool, args) : null;
 
-  // Persist Stage 5 snapshot on the session
-  session.actionSnapshots.push({
-    snapshotId,
-    callId,
-    toolName: tool.name,
-    kind: tool.kind,
-    args,
-    beforeState,
-    afterState: args,
-    status: tool.danger ? "CAPTURED" : "APPLIED",
-    createdAt: new Date(),
-  });
+  // Persist Stage 5 snapshot on the session for reversible/mutating tools
+  if (!tool.readOnly) {
+    session.actionSnapshots.push({
+      snapshotId,
+      callId,
+      toolName: tool.name,
+      kind: tool.kind,
+      args,
+      beforeState,
+      afterState: args,
+      status: tool.danger ? "CAPTURED" : "APPLIED",
+      createdAt: new Date(),
+    });
+  }
 
   if (tool.kind === "FRONTEND") {
     const toolCallDescriptor = {
@@ -240,6 +242,7 @@ const executeOrGateStagedTool = async ({
       roles: [...tool.roles],
       danger: tool.danger,
       kind: "FRONTEND",
+      readOnly: Boolean(tool.readOnly),
       ...(confirmation ? { confirmation } : {}),
     };
 
@@ -248,6 +251,7 @@ const executeOrGateStagedTool = async ({
         toolCall: toolCallDescriptor,
         toolResult: null,
         revertInfo: null,
+        dataMutated: false,
         replyPayload: {
           content: confirmation.description,
           mood: "plain",
@@ -271,6 +275,7 @@ const executeOrGateStagedTool = async ({
       toolCall: toolCallDescriptor,
       toolResult: null,
       revertInfo,
+      dataMutated: false,
       replyPayload: {
         ...defaultReply,
         metadata: {
@@ -301,6 +306,7 @@ const executeOrGateStagedTool = async ({
       toolCall: pending,
       toolResult: null,
       revertInfo: null,
+      dataMutated: false,
       replyPayload: {
         content: `Please confirm before I proceed: ${confirmation.description}`,
         mood: "plain",
@@ -309,11 +315,18 @@ const executeOrGateStagedTool = async ({
     };
   }
 
-  // BACKEND tool with `danger: false` -> execute immediately with Stage 5 abnormal rollback guard
+  // BACKEND tool with `danger: false`: reuse pre-executed read-only output if already fetched for Main Agent
   let executionOutput = null;
-  if (typeof tool.execute === "function") {
+  if (stagedItem.usedByMainAgent) {
+    executionOutput = stagedItem.preExecutedResult ?? null;
+  } else if (typeof tool.execute === "function") {
     try {
-      executionOutput = await tool.execute({ user, args, beforeState });
+      executionOutput = await tool.execute({
+        user,
+        args,
+        beforeState,
+        sessionContext: session.context,
+      });
     } catch (execErr) {
       const snapDoc = session.actionSnapshots.find(
         (s) => s.snapshotId === snapshotId,
@@ -344,10 +357,11 @@ const executeOrGateStagedTool = async ({
     roles: [...tool.roles],
     danger: false,
     kind: "BACKEND",
+    readOnly: Boolean(tool.readOnly),
   };
 
   const revertInfo =
-    typeof tool.revertSnapshot === "function"
+    !tool.readOnly && typeof tool.revertSnapshot === "function"
       ? {
           snapshotId,
           toolName: tool.name,
@@ -357,13 +371,21 @@ const executeOrGateStagedTool = async ({
         }
       : null;
 
+  const content = stagedItem.usedByMainAgent
+    ? defaultReply.content || executionOutput?.replyText || "Done!"
+    : executionOutput?.replyText || defaultReply.content || "Done!";
+  const mood = stagedItem.usedByMainAgent
+    ? defaultReply.mood || executionOutput?.mood || "ok"
+    : executionOutput?.mood || defaultReply.mood || "ok";
+
   return {
     toolCall: toolCallDescriptor,
     toolResult: executionOutput,
     revertInfo,
+    dataMutated: !tool.readOnly && !stagedItem.preExecutionFailed,
     replyPayload: {
-      content: executionOutput?.replyText || defaultReply.content || "Done!",
-      mood: executionOutput?.mood || defaultReply.mood || "ok",
+      content,
+      mood,
       ...(executionOutput?.link || defaultReply.link
         ? { link: executionOutput?.link || defaultReply.link }
         : {}),
@@ -448,6 +470,7 @@ const processAssistantRequest = async ({
     const dispatchedToolCalls = [];
     let primaryToolResult = null;
     let primaryRevert = null;
+    let dataMutated = false;
 
     // Stage 7: Gate dangerous tools behind confirmation or execute safe tools
     for (const stagedItem of pipelineResult.stagedTools || []) {
@@ -458,6 +481,7 @@ const processAssistantRequest = async ({
         defaultReply: replyPayload,
       });
       dispatchedToolCalls.push(dispatched.toolCall);
+      if (dispatched.dataMutated) dataMutated = true;
       if (dispatched.toolResult !== null) {
         primaryToolResult = dispatched.toolResult;
       }
@@ -505,6 +529,7 @@ const processAssistantRequest = async ({
         : {}),
       ...(pipelineResult.subagent ? { subagent: pipelineResult.subagent } : {}),
       toolCalls: dispatchedToolCalls,
+      dataMutated,
       ...(dispatchedToolCalls[0] ? { toolCall: dispatchedToolCalls[0] } : {}),
       ...(primaryToolResult !== null ? { toolResult: primaryToolResult } : {}),
       reply: {
@@ -641,6 +666,7 @@ const confirmPendingToolCall = async ({
     ...serializeSession(session),
     pipelineImplemented: true,
     confirmed: true,
+    dataMutated: tool.kind === "BACKEND" && !tool.readOnly,
     toolResult: executionOutput,
     reply: {
       text: replyText,
@@ -727,6 +753,7 @@ const revertToolActionSnapshot = async ({ user, sessionId, snapshotId }) => {
   return {
     ...serializeSession(session),
     pipelineImplemented: true,
+    dataMutated: snapDoc.kind === "BACKEND",
     revertedSnapshot: {
       snapshotId: snapDoc.snapshotId,
       toolName: snapDoc.toolName,

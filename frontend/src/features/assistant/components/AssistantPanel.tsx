@@ -1,5 +1,5 @@
 import * as React from "react";
-import { X } from "lucide-react";
+import { SquarePen, X } from "lucide-react";
 
 import type { KhanaInstance } from "@/lib/khana";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ interface AssistantPanelProps {
   isThinking: boolean;
   suggestions: readonly Suggestion[];
   onAsk: (question: string) => void;
+  onNewChat?: () => void;
   onRevert?: (revert: AssistantRevertInfo) => void;
   revertingSnapshotId?: string | null;
   onClose: () => void;
@@ -44,6 +45,7 @@ export function AssistantPanel({
   isThinking,
   suggestions,
   onAsk,
+  onNewChat,
   onRevert,
   revertingSnapshotId,
   onClose,
@@ -75,6 +77,19 @@ export function AssistantPanel({
         >
           No&apos;ta
         </p>
+        {onNewChat && (
+          <button
+            type="button"
+            aria-label="New chat"
+            title="New chat"
+            disabled={isThinking}
+            onClick={onNewChat}
+            style={revealDelay(160)}
+            className="notta-reveal absolute end-11 top-0.5 grid size-11 cursor-pointer place-items-center rounded-full text-(--notta-stage-foreground) outline-none hover:bg-(--notta-stage-foreground)/10 focus-visible:ring-3 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <SquarePen className="size-4.5" aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           aria-label="Close assistant"

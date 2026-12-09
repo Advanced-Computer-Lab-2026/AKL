@@ -4,18 +4,24 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ASSISTANT_DATA_CHANGED_EVENT,
   ASSISTANT_UNAVAILABLE_MESSAGE,
   buildEntriesFromMessages,
   CHANGE_THEME_TOOL,
   evaluateAssistantToolCall,
+  extractAssistantRouteContext,
   fetchAssistantSession,
+  getOrCreateAssistantSessionId,
   registerAssistantTool,
+  resetAssistantSessionId,
+  revertAssistantSnapshot,
   revertFrontendToolSnapshot,
   sendAssistantMessage,
   sendAssistantTurn,
   unregisterAssistantTool,
   type AssistantToolCallDescriptor,
 } from "@/features/assistant";
+import { AssistantPanel } from "@/features/assistant/components/AssistantPanel";
 import { SpeechBubble } from "@/features/assistant/components/SpeechBubble";
 
 describe("features/assistant pipeline, tools & revert button", () => {
@@ -348,5 +354,127 @@ describe("features/assistant pipeline, tools & revert button", () => {
     ]);
 
     expect(entries).toHaveLength(2);
+  });
+
+  it("extracts active route entity context (studentId, requestId, submissionId) from URLs", () => {
+    expect(
+      extractAssistantRouteContext("/advisor/students/58-12345/schedule"),
+    ).toEqual({ studentId: "58-12345" });
+
+    expect(
+      extractAssistantRouteContext("/coordinator/students/55-4321"),
+    ).toEqual({ studentId: "55-4321" });
+
+    expect(
+      extractAssistantRouteContext("/advisor/slot-changes/req-99"),
+    ).toEqual({ requestId: "req-99" });
+
+    expect(
+      extractAssistantRouteContext("/coordinator/graduation-plans/sub-42"),
+    ).toEqual({ submissionId: "sub-42" });
+  });
+
+  it("dispatches live page refresh event only when dataMutated is true", async () => {
+    const refreshListener = vi.fn();
+    window.addEventListener(ASSISTANT_DATA_CHANGED_EVENT, refreshListener);
+
+    try {
+      // Backend write -> dataMutated: true -> triggers refresh
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                sessionId: "s1",
+                userId: "u1",
+                title: "Mutate",
+                maxMessagesPerRole: 5,
+                maxContextWindow: 10,
+                pipelineImplemented: true,
+                dataMutated: true,
+                toolCall: {
+                  callId: "c1",
+                  toolName: "update_pref",
+                  args: {},
+                  roles: ["STUDENT"],
+                  danger: false,
+                  kind: "BACKEND",
+                },
+                reply: { text: "Updated.", mood: "ok" },
+                messages: [],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        ),
+      );
+
+      await sendAssistantTurn("s1", "update preference", "tok");
+      expect(refreshListener).toHaveBeenCalledTimes(1);
+
+      // Revert backend snapshot -> dataMutated: true -> triggers refresh again
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                sessionId: "s1",
+                userId: "u1",
+                title: "Mutate",
+                maxMessagesPerRole: 5,
+                maxContextWindow: 10,
+                pipelineImplemented: true,
+                dataMutated: true,
+                reply: { text: "Reverted.", mood: "ok" },
+                messages: [],
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        ),
+      );
+
+      await revertAssistantSnapshot("s1", "snap-1", "tok");
+      expect(refreshListener).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener(ASSISTANT_DATA_CHANGED_EVENT, refreshListener);
+    }
+  });
+
+  it("renders 'New chat' button in AssistantPanel and resets sessionId in storage", async () => {
+    const firstId = getOrCreateAssistantSessionId("user-42");
+    const nextId = resetAssistantSessionId("user-42");
+    expect(nextId).toBeTruthy();
+    expect(nextId).not.toBe(firstId);
+
+    const onNewChat = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <AssistantPanel
+          id="panel-test"
+          isOpen
+          mascotRef={{ current: null }}
+          inputRef={{ current: null }}
+          mascotBoxRef={{ current: null }}
+          entries={[]}
+          revealed={0}
+          isThinking={false}
+          suggestions={[{ label: "Help", question: "What can you do?" }]}
+          onAsk={vi.fn()}
+          onNewChat={onNewChat}
+          onClose={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const newChatBtn = screen.getByRole("button", { name: /new chat/i });
+    await user.click(newChatBtn);
+    expect(onNewChat).toHaveBeenCalledTimes(1);
   });
 });

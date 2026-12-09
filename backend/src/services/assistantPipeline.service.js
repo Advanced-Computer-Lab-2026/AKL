@@ -386,9 +386,10 @@ const runToolRouterSubagent = async ({
   // 4. Optional LLM subagent routing when GEMINI_API_KEY is configured and no deterministic match fired
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmDecision = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any provided website tool is required for the user's message. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}]} using only the listed tools.",
+      "You are a tool-routing subagent for Jadwal. Decide if any provided website tool is required for the user's message. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` (such as `studentId` or `pathname`) when the user refers to the currently viewed page or student. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}]} using only the listed tools.",
       JSON.stringify({
         role: user.role,
+        activeContext: sessionContext,
         tools: allowedTools,
         contextWindow,
         message: sanitizedMessage,
@@ -441,7 +442,7 @@ const captureToolSnapshots = async ({
       call.args,
     );
     const beforeState =
-      typeof tool.captureSnapshot === "function"
+      !tool.readOnly && typeof tool.captureSnapshot === "function"
         ? await tool.captureSnapshot({ user, args, sessionContext })
         : {};
     staged.push({
@@ -450,6 +451,7 @@ const captureToolSnapshots = async ({
       tool,
       toolName: tool.name,
       kind: tool.kind,
+      readOnly: Boolean(tool.readOnly),
       args,
       beforeState: beforeState ?? {},
       afterState: args,
@@ -460,21 +462,105 @@ const captureToolSnapshots = async ({
   return staged;
 };
 
+/**
+ * Pre-executes read-only (`readOnly: true`, `danger: false`, `kind: "BACKEND"`) tools
+ * so their live database JSON can feed directly into the Main Agent's response.
+ */
+const executeReadOnlyTools = async ({
+  user,
+  stagedTools = [],
+  sessionContext = {},
+}) => {
+  const toolResults = [];
+  for (const item of stagedTools) {
+    if (
+      item.kind !== "BACKEND" ||
+      !item.readOnly ||
+      item.tool?.danger ||
+      typeof item.tool?.execute !== "function"
+    ) {
+      continue;
+    }
+    try {
+      const output = await item.tool.execute({
+        user,
+        args: item.args,
+        beforeState: item.beforeState,
+        sessionContext,
+      });
+      item.preExecutedResult = output;
+      item.usedByMainAgent = true;
+      toolResults.push({
+        callId: item.callId,
+        toolName: item.toolName,
+        args: item.args,
+        result: output,
+      });
+    } catch (err) {
+      item.preExecutedResult = {
+        error: err.message || "Lookup failed.",
+        code: err.code || "TOOL_LOOKUP_ERROR",
+      };
+      item.preExecutionFailed = true;
+      item.usedByMainAgent = true;
+      toolResults.push({
+        callId: item.callId,
+        toolName: item.toolName,
+        args: item.args,
+        error: item.preExecutedResult.error,
+      });
+    }
+  }
+  return toolResults;
+};
+
 /* ============================================================================
  * STAGE 6: Main Assistant Agent
  * ========================================================================== */
 
 /**
- * Stage 6 Main Agent: Receives the sanitized message and the subagent's selected
- * tools + staged snapshots, processes the request, and replies with both
- * `toolCalls` and `reply`.
+ * Formats read-only tool output when no LLM key is configured or the LLM call fails.
+ */
+const formatDeterministicReadReply = (toolResults = []) => {
+  const first = toolResults[0];
+  if (!first) return { content: "Done!", mood: "ok" };
+  if (first.error) {
+    return { content: first.error, mood: "bad" };
+  }
+  const result = first.result;
+  if (result && typeof result === "object") {
+    if (typeof result.replyText === "string" && result.replyText.trim()) {
+      return {
+        content: result.replyText,
+        mood: result.mood || "ok",
+        ...(result.link ? { link: result.link } : {}),
+      };
+    }
+    const summaryData = result.data ?? result;
+    return {
+      content:
+        typeof summaryData === "string"
+          ? summaryData
+          : JSON.stringify(summaryData, null, 2),
+      mood: result.mood || "ok",
+      ...(result.link ? { link: result.link } : {}),
+    };
+  }
+  return { content: String(result ?? "Done!"), mood: "ok" };
+};
+
+/**
+ * Stage 6 Main Agent: Receives the sanitized message, active context, and the
+ * subagent's selected tools + read-tool data, and replies with `toolCalls` and `reply`.
  */
 const runMainAssistantAgent = async ({
   user,
   sanitizedMessage,
+  sessionContext = {},
   contextWindow = [],
   subagentDecision,
   stagedTools = [],
+  toolResults = [],
 }) => {
   if (subagentDecision?.forbiddenToolName) {
     return {
@@ -499,6 +585,54 @@ const runMainAssistantAgent = async ({
     };
   }
 
+  // Read-only lookup results available -> synthesize natural answer with the fetched data
+  if (toolResults.length > 0) {
+    if (env.geminiApiKey) {
+      const llmReadReply = await callGeminiJson(
+        "You are No'ta, the Jadwal university assistant at GUC. Answer the user's question accurately using ONLY the provided `toolResults` and `activeContext` without inventing facts. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\"}.",
+        JSON.stringify({
+          userRole: user.role,
+          userName: user.fullName,
+          activeContext: sessionContext,
+          contextWindow,
+          message: sanitizedMessage,
+          toolResults,
+        }),
+      );
+      if (llmReadReply?.content) {
+        return {
+          implemented: true,
+          toolCalls: stagedTools.map((item) => ({
+            callId: item.callId,
+            snapshotId: item.snapshotId,
+            toolName: item.toolName,
+            args: item.args,
+            readOnly: item.readOnly,
+          })),
+          reply: {
+            content: String(llmReadReply.content),
+            mood: ["ok", "bad", "plain"].includes(llmReadReply.mood)
+              ? llmReadReply.mood
+              : "ok",
+          },
+        };
+      }
+    }
+
+    const fallbackReadReply = formatDeterministicReadReply(toolResults);
+    return {
+      implemented: true,
+      toolCalls: stagedTools.map((item) => ({
+        callId: item.callId,
+        snapshotId: item.snapshotId,
+        toolName: item.toolName,
+        args: item.args,
+        readOnly: item.readOnly,
+      })),
+      reply: fallbackReadReply,
+    };
+  }
+
   if (stagedTools.length > 0) {
     const primary = stagedTools[0];
     let replyContent = `Completed ${primary.toolName}.`;
@@ -514,6 +648,7 @@ const runMainAssistantAgent = async ({
         snapshotId: item.snapshotId,
         toolName: item.toolName,
         args: item.args,
+        readOnly: item.readOnly,
       })),
       reply: {
         content: replyContent,
@@ -525,10 +660,11 @@ const runMainAssistantAgent = async ({
   // Optional LLM conversational generation when GEMINI_API_KEY is present
   if (env.geminiApiKey) {
     const llmReply = await callGeminiJson(
-      "You are No'ta, the helpful university scheduling & advising assistant for Jadwal at GUC. Keep answers concise and accurate. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\"}.",
+      "You are No'ta, the helpful university scheduling & advising assistant for Jadwal at GUC. Keep answers concise and accurate, using `activeContext` when relevant. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\"}.",
       JSON.stringify({
         userRole: user.role,
         userName: user.fullName,
+        activeContext: sessionContext,
         contextWindow,
         message: sanitizedMessage,
       }),
@@ -560,9 +696,8 @@ const runMainAssistantAgent = async ({
 };
 
 /**
- * Full pipeline runner combining Stages 3, 4, 5, and 6 (called by `assistant.service.js`,
- * which manages Stage 1 input intake, Stage 2 chat backup persistence/recovery,
- * Stage 7 `danger` confirmation gating, and Stage 8 10-message context trimming).
+ * Full pipeline runner combining Stages 3, 4, 5, read-only lookup execution,
+ * and Stage 6 (called by `assistant.service.js`).
  */
 const runAssistantPipeline = async ({
   user,
@@ -571,6 +706,8 @@ const runAssistantPipeline = async ({
   requestContext = {},
   contextWindow = [],
 }) => {
+  const sessionContext = session?.context ?? {};
+
   // Stage 3: Sanitize, verify role, check profanity
   const sanitized = sanitizeAndValidateInput({
     user,
@@ -586,6 +723,7 @@ const runAssistantPipeline = async ({
       subagent: null,
       stagedTools: [],
       toolCalls: [],
+      toolResults: [],
       reply: sanitized.reply,
     };
   }
@@ -595,7 +733,7 @@ const runAssistantPipeline = async ({
     user,
     sanitizedMessage: sanitized.sanitizedMessage,
     contextWindow,
-    sessionContext: session?.context ?? {},
+    sessionContext,
   });
 
   // Stage 5: Capture pre-change backup snapshot for every required tool
@@ -603,17 +741,25 @@ const runAssistantPipeline = async ({
     ? await captureToolSnapshots({
         user,
         candidateCalls: subagent.candidateCalls,
-        sessionContext: session?.context ?? {},
+        sessionContext,
       })
     : [];
 
-  // Stage 6: Main agent processes tools + message and returns toolCalls + reply
+  // Execute read-only BACKEND tools now so their JSON feeds into the Main Agent
+  const toolResults =
+    stagedTools.length > 0
+      ? await executeReadOnlyTools({ user, stagedTools, sessionContext })
+      : [];
+
+  // Stage 6: Main agent processes tools + read results + message and returns toolCalls + reply
   const mainResult = await runMainAssistantAgent({
     user,
     sanitizedMessage: sanitized.sanitizedMessage,
+    sessionContext,
     contextWindow,
     subagentDecision: subagent,
     stagedTools,
+    toolResults,
   });
 
   return {
@@ -628,6 +774,7 @@ const runAssistantPipeline = async ({
     },
     stagedTools,
     toolCalls: mainResult.toolCalls || [],
+    toolResults,
     ...(mainResult.toolCalls?.[0] ? { toolCall: mainResult.toolCalls[0] } : {}),
     reply: mainResult.reply,
   };
@@ -643,6 +790,7 @@ module.exports = {
   matchThemeIntent,
   runToolRouterSubagent,
   captureToolSnapshots,
+  executeReadOnlyTools,
   runMainAssistantAgent,
   runAssistantPipeline,
 };

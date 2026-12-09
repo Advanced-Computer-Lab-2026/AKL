@@ -6,6 +6,7 @@
 const router = require("express").Router();
 const authenticate = require("../middleware/auth.middleware");
 const validate = require("../middleware/validate.middleware");
+const { createAssistantRateLimiter } = require("../middleware/rateLimit.middleware");
 const {
   assistantRequestSchema,
   assistantRestoreBackupSchema,
@@ -13,6 +14,8 @@ const {
   assistantToolConfirmSchema,
 } = require("../validators/assistant.validator");
 const assistantController = require("../controllers/assistant.controller");
+
+const assistantLimiter = createAssistantRateLimiter();
 
 /**
  * POST /api/assistant
@@ -22,6 +25,7 @@ const assistantController = require("../controllers/assistant.controller");
 router.post(
   "/",
   authenticate,
+  assistantLimiter,
   validate(assistantRequestSchema),
   assistantController.handleAssistantPost,
 );
@@ -33,6 +37,7 @@ router.get("/tools", authenticate, assistantController.handleGetTools);
 router.post(
   "/tool-confirmation",
   authenticate,
+  assistantLimiter,
   validate(assistantToolConfirmSchema),
   assistantController.handleToolConfirmation,
 );
@@ -41,6 +46,7 @@ router.post(
 router.post(
   "/revert",
   authenticate,
+  assistantLimiter,
   validate(assistantRevertSnapshotSchema),
   assistantController.handleRevertSnapshot,
 );

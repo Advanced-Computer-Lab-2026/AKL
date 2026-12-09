@@ -28,6 +28,7 @@ export interface AssistantToolCallDescriptor {
   /** True if a confirmation popup must be accepted before executing (`Danger` variable). */
   danger: boolean;
   kind: "FRONTEND" | "BACKEND";
+  readOnly?: boolean;
   confirmation?: {
     title: string;
     description: string;
@@ -46,6 +47,7 @@ export interface AssistantToolDefinition<
   danger: boolean;
   /** Execution target: `"FRONTEND"` for browser UI actions, `"BACKEND"` for server API actions. */
   kind: "FRONTEND" | "BACKEND";
+  readOnly?: boolean;
   confirmPrompt?: (args: TArgs) => AssistantToolConfirmation;
   /** Stage 5: Captures pre-mutation UI data before `execute` runs. */
   captureSnapshot?: (context: AssistantToolContext) => Record<string, unknown>;

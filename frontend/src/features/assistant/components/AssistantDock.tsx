@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useLocation } from "react-router";
+import { useLocation, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,9 +12,11 @@ import {
   confirmAssistantToolCall,
   fetchAssistantSession,
   getOrCreateAssistantSessionId,
+  resetAssistantSessionId,
   revertAssistantSnapshot,
   sendAssistantTurn,
 } from "../api";
+import { extractAssistantRouteContext } from "../context";
 import { useAssistantChat } from "../hooks/useAssistantChat";
 import { useHasNews } from "../hooks/useHasNews";
 import { useHeroFlight } from "../hooks/useHeroFlight";
@@ -81,10 +83,17 @@ export function AssistantDock({
   const { token, user } = useAuth();
   const { palette, setPalette } = usePalette();
   const { pathname } = useLocation();
-  const sessionId = React.useMemo(
-    () => getOrCreateAssistantSessionId(user?.id),
-    [user?.id],
+  const routeParams = useParams();
+  const routeContext = React.useMemo(
+    () => extractAssistantRouteContext(pathname, routeParams),
+    [pathname, routeParams],
   );
+  const [sessionId, setSessionId] = React.useState(() =>
+    getOrCreateAssistantSessionId(user?.id),
+  );
+  React.useEffect(() => {
+    setSessionId(getOrCreateAssistantSessionId(user?.id));
+  }, [user?.id]);
   const hasInteractedRef = React.useRef(false);
   const captureMorph = useMorph(boxRef, isOpen);
   useHeroFlight(faceRef, mascotBoxRef, isOpen);
@@ -186,6 +195,7 @@ export function AssistantDock({
     void ask(text, async () => {
       const turn = await sendAssistantTurn(sessionId, text, token, {
         pathname,
+        ...routeContext,
         role,
         palette,
         ...(studentType ? { studentType } : {}),
@@ -315,6 +325,17 @@ export function AssistantDock({
     }
   }
 
+  function handleNewChat() {
+    hasInteractedRef.current = false;
+    setPendingConfirmation(null);
+    setToolConfirmError(null);
+    const freshSessionId = resetAssistantSessionId(user?.id);
+    setSessionId(freshSessionId);
+    hydrate([]);
+    say(null, greetingFor(firstName), 0);
+    inputRef.current?.focus();
+  }
+
   return (
     <>
       <aside
@@ -344,6 +365,7 @@ export function AssistantDock({
               isThinking={isThinking}
               suggestions={suggestionsFor(pages)}
               onAsk={handleAsk}
+              onNewChat={handleNewChat}
               onRevert={(rev) => void handleRevertChanges(rev)}
               revertingSnapshotId={revertingSnapshotId}
               onClose={handleClose}

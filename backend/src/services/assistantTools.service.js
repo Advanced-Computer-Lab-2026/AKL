@@ -35,6 +35,7 @@ const toolRegistry = new Map();
  * @param {readonly string[]} toolDef.roles - Allowed user roles (`Roles` variable).
  * @param {boolean} toolDef.danger - Requires confirmation popup when true (`Danger` variable).
  * @param {"FRONTEND" | "BACKEND"} [toolDef.kind="BACKEND"]
+ * @param {boolean} [toolDef.readOnly=false] - True for read-only lookup tools whose results feed the Main Agent without mutating data.
  * @param {import("zod").ZodTypeAny} [toolDef.parametersSchema]
  * @param {(args: any) => { title: string, description: string, confirmLabel?: string }} [toolDef.confirmPrompt]
  * @param {(ctx: { user: any, args: any, sessionContext?: any }) => Promise<any> | any} [toolDef.captureSnapshot]
@@ -58,7 +59,9 @@ const registerAssistantTool = (toolDef) => {
   }
   const normalized = {
     kind: "BACKEND",
+    readOnly: false,
     ...toolDef,
+    readOnly: Boolean(toolDef.readOnly),
     roles: [...toolDef.roles],
   };
   toolRegistry.set(normalized.name, normalized);
@@ -113,7 +116,29 @@ const canRoleUseTool = (tool, role) =>
   );
 
 /**
- * Returns only the tools permitted for `role`, formatted for the subagent/main agent.
+ * Converts a Zod `parametersSchema` into a plain JSON Schema object for LLM prompts.
+ */
+const serializeToolParameters = (parametersSchema) => {
+  if (!parametersSchema) {
+    return { type: "object", properties: {} };
+  }
+  try {
+    const jsonSchema = z.toJSONSchema(parametersSchema, {
+      unrepresentable: "any",
+    });
+    if (jsonSchema && typeof jsonSchema === "object") {
+      const { $schema: _ignored, ...rest } = jsonSchema;
+      return rest;
+    }
+  } catch {
+    // Fall back to empty object schema if conversion fails
+  }
+  return { type: "object", properties: {} };
+};
+
+/**
+ * Returns only the tools permitted for `role`, formatted for the subagent/main agent,
+ * including each tool's parameter JSON Schema, `roles`, `danger`, `kind`, and `readOnly`.
  */
 const getToolsForRole = (role) => {
   const allowed = [];
@@ -125,6 +150,8 @@ const getToolsForRole = (role) => {
         roles: [...tool.roles],
         danger: tool.danger,
         kind: tool.kind,
+        readOnly: Boolean(tool.readOnly),
+        parameters: serializeToolParameters(tool.parametersSchema),
       });
     }
   }
@@ -198,6 +225,7 @@ module.exports = {
   getAllRegisteredTools,
   canRoleUseTool,
   getToolsForRole,
+  serializeToolParameters,
   buildConfirmationPrompt,
   authorizeAndValidateToolCall,
 };
