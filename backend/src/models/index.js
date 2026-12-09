@@ -35,4 +35,5 @@ module.exports = {
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
   CalendarConnection: require("./CalendarConnection.model"),
+  AssistantSession: require("./AssistantSession.model"),
 };

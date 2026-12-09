@@ -22,6 +22,7 @@ import {
   type ExitExamRow,
 } from "@/features/graduation-plans/api";
 import { ExitExamStatusPill } from "@/features/graduation-plans/components/ExitExamStatusPill";
+import { useAssistantFilterListener } from "@/features/assistant";
 import { EXIT_EXAM_REASON_LABEL } from "@/features/graduation-plans/exitExamLabels";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
@@ -265,6 +266,30 @@ export function ExitExamRequestsPage() {
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(DEFAULT_LIST_PAGE_SIZE);
   const [open, setOpen] = React.useState<ExitExamRow | null>(null);
+
+  useAssistantFilterListener("/coordinator/exit-exams", (detail) => {
+    if (detail.clear) {
+      setSearch("");
+      setStatus([]);
+      setPage(1);
+      return;
+    }
+    if (typeof detail.search === "string") {
+      setSearch(detail.search);
+      setPage(1);
+    }
+    if (detail.filters?.status) {
+      const raw = detail.filters.status;
+      const nextStatus = Array.isArray(raw)
+        ? raw.map(String)
+        : String(raw)
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+      setStatus(nextStatus);
+      setPage(1);
+    }
+  });
 
   const filters: Record<string, string> = {};
   if (search.trim()) filters.q = search.trim();

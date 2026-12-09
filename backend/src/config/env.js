@@ -49,9 +49,15 @@ const env = Object.freeze({
   smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || undefined,
   universityTimezone: process.env.UNIVERSITY_TIMEZONE || "Africa/Cairo",
   googleCalendarClientId: process.env.GOOGLE_CALENDAR_CLIENT_ID || undefined,
-  googleCalendarClientSecret: process.env.GOOGLE_CALENDAR_CLIENT_SECRET || undefined,
-  googleCalendarRedirectUri: process.env.GOOGLE_CALENDAR_REDIRECT_URI || undefined,
-  advisingReminderDaysBefore: Number(process.env.ADVISING_REMINDER_DAYS_BEFORE || 3),
+  googleCalendarClientSecret:
+    process.env.GOOGLE_CALENDAR_CLIENT_SECRET || undefined,
+  googleCalendarRedirectUri:
+    process.env.GOOGLE_CALENDAR_REDIRECT_URI || undefined,
+  advisingReminderDaysBefore: Number(
+    process.env.ADVISING_REMINDER_DAYS_BEFORE || 3,
+  ),
+  geminiApiKey: process.env.GEMINI_API_KEY || undefined,
+  geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash",
 });
 
 /** Minimum JWT secret length; shorter secrets are too easy to brute-force. */
@@ -69,4 +75,5 @@ if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
 
 module.exports = env;
 
-if (env.stripeSecretKey && !env.stripeSecretKey.startsWith("sk_test_")) throw new Error("Only Stripe sandbox keys are allowed");
+if (env.stripeSecretKey && !env.stripeSecretKey.startsWith("sk_test_"))
+  throw new Error("Only Stripe sandbox keys are allowed");
