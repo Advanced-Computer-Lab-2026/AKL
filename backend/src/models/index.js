@@ -35,4 +35,9 @@ module.exports = {
   Wallet: require("./Wallet.model"),
   WalletTransaction: require("./WalletTransaction.model"),
   CalendarConnection: require("./CalendarConnection.model"),
+  PeerTutorOffer: require("./PeerTutorOffer.model"),
+  PeerTutoringSession: require("./PeerTutoringSession.model"),
+  PeerTutoringReview: require("./PeerTutoringReview.model"),
+  PeerTutoringProfile: require("./PeerTutoringProfile.model"),
+  StudyPartnerRequest: require("./StudyPartnerRequest.model"),
 };
