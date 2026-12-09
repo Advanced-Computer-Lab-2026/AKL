@@ -28,6 +28,8 @@ const {
 const {
   BRAIN_OFFLINE_MESSAGE,
   PROCESSING_ERROR_MESSAGE,
+  TIMEOUT_MESSAGE,
+  runAssistantPipeline,
 } = require("../src/services/assistantPipeline.service");
 
 describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
@@ -654,6 +656,29 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
       expect(processingErrRes.body.data.reply.text).toBe(
         PROCESSING_ERROR_MESSAGE,
       );
+
+      // 5. Timeout handling: if Gemini stalls past timeoutMs, pipeline aborts and returns TIMEOUT_MESSAGE
+      global.fetch = (_url, opts = {}) =>
+        new Promise((_resolve, reject) => {
+          opts.signal?.addEventListener(
+            "abort",
+            () => {
+              const abortErr = new Error("Aborted");
+              abortErr.name = "AbortError";
+              reject(abortErr);
+            },
+            { once: true },
+          );
+        });
+      const timedOutResult = await runAssistantPipeline({
+        user: studentA,
+        session: { context: {} },
+        message: "Explain how graduation plans work",
+        timeoutMs: 30,
+      });
+      expect(timedOutResult.timedOut).toBe(true);
+      expect(timedOutResult.reply.content).toBe(TIMEOUT_MESSAGE);
+      expect(timedOutResult.reply.mood).toBe("bad");
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;

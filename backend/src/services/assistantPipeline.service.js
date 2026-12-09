@@ -37,6 +37,10 @@ const BRAIN_OFFLINE_MESSAGE =
 
 const PROCESSING_ERROR_MESSAGE = "sorry, can't process the reply";
 
+const TIMEOUT_MESSAGE = "I can't seem to be able to do it, sorry";
+
+const PIPELINE_TIMEOUT_MS = 30_000;
+
 const PROFANITY_REJECTION_MESSAGE =
   "Please keep our conversation respectful and free of profanity so I can help you.";
 
@@ -270,11 +274,34 @@ const isBrainUnavailableReason = (reason) =>
  *
  * @returns {Promise<{ ok: true, data: any } | { ok: false, reason: "MISSING_API_KEY" | "INVALID_API_KEY" | "API_UNREACHABLE" | "PROCESSING_ERROR", status?: number }>}
  */
-const callGeminiJson = async (systemInstruction, userPrompt) => {
+const callGeminiJson = async (
+  systemInstruction,
+  userPrompt,
+  { signal, deadlineAt } = {},
+) => {
   if (!env.geminiApiKey || typeof fetch !== "function") {
     console.warn("[Assistant Gemini] Missing GEMINI_API_KEY or fetch");
     return { ok: false, reason: "MISSING_API_KEY" };
   }
+
+  if (signal?.aborted) {
+    return { ok: false, reason: "TIMEOUT" };
+  }
+
+  const remainingMs =
+    typeof deadlineAt === "number"
+      ? Math.max(0, deadlineAt - Date.now())
+      : PIPELINE_TIMEOUT_MS;
+  if (remainingMs <= 0) {
+    return { ok: false, reason: "TIMEOUT" };
+  }
+
+  const controller = new AbortController();
+  const onParentAbort = () => controller.abort();
+  if (signal) {
+    signal.addEventListener("abort", onParentAbort, { once: true });
+  }
+  const timerId = setTimeout(() => controller.abort(), remainingMs);
 
   let response;
   try {
@@ -282,6 +309,7 @@ const callGeminiJson = async (systemInstruction, userPrompt) => {
     response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: "user", parts: [{ text: userPrompt }] }],
@@ -292,8 +320,16 @@ const callGeminiJson = async (systemInstruction, userPrompt) => {
       }),
     });
   } catch (err) {
+    if (err?.name === "AbortError" || controller.signal.aborted) {
+      return { ok: false, reason: "TIMEOUT" };
+    }
     console.error("[Assistant Gemini] Network/fetch error:", err);
     return { ok: false, reason: "API_UNREACHABLE" };
+  } finally {
+    clearTimeout(timerId);
+    if (signal) {
+      signal.removeEventListener("abort", onParentAbort);
+    }
   }
 
   if (!response.ok) {
@@ -341,6 +377,8 @@ const runToolRouterSubagent = async ({
   sanitizedMessage,
   contextWindow = [],
   sessionContext = {},
+  signal,
+  deadlineAt,
 }) => {
   const allTools = getAllRegisteredTools();
   const allowedTools = getToolsForRole(user.role);
@@ -472,6 +510,7 @@ const runToolRouterSubagent = async ({
         contextWindow,
         message: sanitizedMessage,
       }),
+      { signal, deadlineAt },
     );
     if (!llmResult.ok) {
       subagentLlmErrorReason = llmResult.reason;
@@ -678,6 +717,8 @@ const runMainAssistantAgent = async ({
   subagentDecision,
   stagedTools = [],
   toolResults = [],
+  signal,
+  deadlineAt,
 }) => {
   const navigationPages = getNavigationPagesForUser(
     user.role,
@@ -737,6 +778,7 @@ const runMainAssistantAgent = async ({
           message: sanitizedMessage,
           toolResults,
         }),
+        { signal, deadlineAt },
       );
       if (llmReadResult.ok && llmReadResult.data?.content) {
         const validLink = validateNavigationLink(
@@ -819,6 +861,7 @@ const runMainAssistantAgent = async ({
       contextWindow,
       message: sanitizedMessage,
     }),
+    { signal, deadlineAt },
   );
 
   if (llmResult.ok) {
@@ -847,6 +890,20 @@ const runMainAssistantAgent = async ({
         content: PROCESSING_ERROR_MESSAGE,
         mood: "bad",
         metadata: { pipelineStatus: "PROCESSING_ERROR", reason: "EMPTY_CONTENT" },
+      },
+    };
+  }
+
+  // Timed out waiting for AI reasoning -> stop and return timeout message
+  if (llmResult.reason === "TIMEOUT") {
+    return {
+      implemented: true,
+      timedOut: true,
+      toolCalls: [],
+      reply: {
+        content: TIMEOUT_MESSAGE,
+        mood: "bad",
+        metadata: { pipelineStatus: "TIMEOUT" },
       },
     };
   }
@@ -894,6 +951,7 @@ const runAssistantPipeline = async ({
   message,
   requestContext = {},
   contextWindow = [],
+  timeoutMs = PIPELINE_TIMEOUT_MS,
 }) => {
   const sessionContext = session?.context ?? {};
 
@@ -906,6 +964,7 @@ const runAssistantPipeline = async ({
   if (!sanitized.ok) {
     return {
       implemented: true,
+      timedOut: false,
       blocked: true,
       blockedReason: sanitized.blockedReason,
       sanitizedMessage: sanitized.sanitizedMessage,
@@ -917,63 +976,148 @@ const runAssistantPipeline = async ({
     };
   }
 
-  // Stage 4: Subagent determines whether website tools are required
-  const subagent = await runToolRouterSubagent({
-    user,
-    sanitizedMessage: sanitized.sanitizedMessage,
-    contextWindow,
-    sessionContext,
-  });
+  const effectiveTimeoutMs =
+    typeof timeoutMs === "number" && timeoutMs > 0
+      ? timeoutMs
+      : PIPELINE_TIMEOUT_MS;
+  const deadlineAt = Date.now() + effectiveTimeoutMs;
+  const pipelineController = new AbortController();
 
-  // Stage 5: Capture pre-change backup snapshot for every required tool
-  const stagedTools = subagent.requiresTools
-    ? await captureToolSnapshots({
-        user,
-        candidateCalls: subagent.candidateCalls,
-        sessionContext,
-      })
-    : [];
+  const executeStages = async () => {
+    // Stage 4: Subagent determines whether website tools are required
+    const subagent = await runToolRouterSubagent({
+      user,
+      sanitizedMessage: sanitized.sanitizedMessage,
+      contextWindow,
+      sessionContext,
+      signal: pipelineController.signal,
+      deadlineAt,
+    });
 
-  // Execute read-only BACKEND tools now so their JSON feeds into the Main Agent
-  const toolResults =
-    stagedTools.length > 0
-      ? await executeReadOnlyTools({ user, stagedTools, sessionContext })
+    if (subagent.subagentLlmErrorReason === "TIMEOUT" || pipelineController.signal.aborted) {
+      return {
+        implemented: true,
+        timedOut: true,
+        brainUnavailable: false,
+        processingError: false,
+        blocked: false,
+        blockedReason: null,
+        sanitizedMessage: sanitized.sanitizedMessage,
+        subagent: null,
+        stagedTools: [],
+        toolCalls: [],
+        toolResults: [],
+        reply: {
+          content: TIMEOUT_MESSAGE,
+          mood: "bad",
+          metadata: { pipelineStatus: "TIMEOUT" },
+        },
+      };
+    }
+
+    // Stage 5: Capture pre-change backup snapshot for every required tool
+    const stagedTools = subagent.requiresTools
+      ? await captureToolSnapshots({
+          user,
+          candidateCalls: subagent.candidateCalls,
+          sessionContext,
+        })
       : [];
 
-  // Stage 6: Main agent processes tools + read results + message and returns toolCalls + reply
-  const mainResult = await runMainAssistantAgent({
-    user,
-    sanitizedMessage: sanitized.sanitizedMessage,
-    sessionContext,
-    contextWindow,
-    subagentDecision: subagent,
-    stagedTools,
-    toolResults,
+    // Execute read-only BACKEND tools now so their JSON feeds into the Main Agent
+    const toolResults =
+      stagedTools.length > 0
+        ? await executeReadOnlyTools({ user, stagedTools, sessionContext })
+        : [];
+
+    // Stage 6: Main agent processes tools + read results + message and returns toolCalls + reply
+    const mainResult = await runMainAssistantAgent({
+      user,
+      sanitizedMessage: sanitized.sanitizedMessage,
+      sessionContext,
+      contextWindow,
+      subagentDecision: subagent,
+      stagedTools,
+      toolResults,
+      signal: pipelineController.signal,
+      deadlineAt,
+    });
+
+    if (mainResult.timedOut) {
+      return {
+        implemented: true,
+        timedOut: true,
+        brainUnavailable: false,
+        processingError: false,
+        blocked: false,
+        blockedReason: null,
+        sanitizedMessage: sanitized.sanitizedMessage,
+        subagent: null,
+        stagedTools: [],
+        toolCalls: [],
+        toolResults: [],
+        reply: mainResult.reply,
+      };
+    }
+
+    return {
+      implemented: mainResult.implemented,
+      timedOut: false,
+      brainUnavailable: Boolean(mainResult.brainUnavailable),
+      processingError: Boolean(mainResult.processingError),
+      blocked: false,
+      blockedReason: null,
+      sanitizedMessage: sanitized.sanitizedMessage,
+      subagent: {
+        requiresTools: subagent.requiresTools,
+        selectedToolNames: subagent.selectedTools.map((t) => t.name),
+        forbiddenToolName: subagent.forbiddenToolName,
+      },
+      stagedTools,
+      toolCalls: mainResult.toolCalls || [],
+      toolResults,
+      ...(mainResult.toolCalls?.[0] ? { toolCall: mainResult.toolCalls[0] } : {}),
+      reply: mainResult.reply,
+    };
+  };
+
+  let timerId;
+  const timeoutPromise = new Promise((resolve) => {
+    timerId = setTimeout(() => {
+      pipelineController.abort();
+      resolve({
+        implemented: true,
+        timedOut: true,
+        brainUnavailable: false,
+        processingError: false,
+        blocked: false,
+        blockedReason: null,
+        sanitizedMessage: sanitized.sanitizedMessage,
+        subagent: null,
+        stagedTools: [],
+        toolCalls: [],
+        toolResults: [],
+        reply: {
+          content: TIMEOUT_MESSAGE,
+          mood: "bad",
+          metadata: { pipelineStatus: "TIMEOUT" },
+        },
+      });
+    }, effectiveTimeoutMs);
   });
 
-  return {
-    implemented: mainResult.implemented,
-    brainUnavailable: Boolean(mainResult.brainUnavailable),
-    processingError: Boolean(mainResult.processingError),
-    blocked: false,
-    blockedReason: null,
-    sanitizedMessage: sanitized.sanitizedMessage,
-    subagent: {
-      requiresTools: subagent.requiresTools,
-      selectedToolNames: subagent.selectedTools.map((t) => t.name),
-      forbiddenToolName: subagent.forbiddenToolName,
-    },
-    stagedTools,
-    toolCalls: mainResult.toolCalls || [],
-    toolResults,
-    ...(mainResult.toolCalls?.[0] ? { toolCall: mainResult.toolCalls[0] } : {}),
-    reply: mainResult.reply,
-  };
+  try {
+    return await Promise.race([executeStages(), timeoutPromise]);
+  } finally {
+    clearTimeout(timerId);
+  }
 };
 
 module.exports = {
   BRAIN_OFFLINE_MESSAGE,
   PROCESSING_ERROR_MESSAGE,
+  TIMEOUT_MESSAGE,
+  PIPELINE_TIMEOUT_MS,
   PROFANITY_REJECTION_MESSAGE,
   ROLE_FORBIDDEN_MESSAGE,
   createChatBackupCopy,

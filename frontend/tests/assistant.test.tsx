@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ASSISTANT_DATA_CHANGED_EVENT,
   ASSISTANT_PROCESSING_ERROR_MESSAGE,
+  ASSISTANT_TIMEOUT_MESSAGE,
   ASSISTANT_UNAVAILABLE_MESSAGE,
   buildEntriesFromMessages,
   CHANGE_THEME_TOOL,
@@ -553,5 +554,29 @@ describe("features/assistant pipeline, tools & revert button", () => {
     );
     expect(navOutcome.status).toBe("executed");
     expect(navigateSpy).toHaveBeenCalledWith("/student/advisor");
+
+    // 4. Timeout handling -> stops waiting and returns "I can't seem to be able to do it, sorry"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        (_url, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => reject(new DOMException("Aborted", "AbortError")),
+              { once: true },
+            );
+          }),
+      ),
+    );
+    const timedOutTurn = await sendAssistantTurn(
+      "s-timeout",
+      "hello",
+      "tok",
+      undefined,
+      20,
+    );
+    expect(timedOutTurn.reply.text).toBe(ASSISTANT_TIMEOUT_MESSAGE);
+    expect(timedOutTurn.reply.mood).toBe("bad");
   });
 });

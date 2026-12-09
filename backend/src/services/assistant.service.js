@@ -530,6 +530,7 @@ const processAssistantRequest = async ({
       ...serializeSession(session),
       availableTools,
       pipelineImplemented: Boolean(pipelineResult.implemented),
+      timedOut: Boolean(pipelineResult.timedOut),
       brainUnavailable: Boolean(pipelineResult.brainUnavailable),
       processingError: Boolean(pipelineResult.processingError),
       blocked: Boolean(pipelineResult.blocked),

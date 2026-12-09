@@ -25,6 +25,16 @@ export const ASSISTANT_PROCESSING_ERROR_REPLY: AssistantReply = {
   mood: "bad",
 };
 
+export const ASSISTANT_TIMEOUT_MS = 30_000;
+
+export const ASSISTANT_TIMEOUT_MESSAGE =
+  "I can't seem to be able to do it, sorry";
+
+export const ASSISTANT_TIMEOUT_REPLY: AssistantReply = {
+  text: ASSISTANT_TIMEOUT_MESSAGE,
+  mood: "bad",
+};
+
 export interface AssistantSessionMessage {
   id?: string;
   role: "user" | "assistant";
@@ -49,6 +59,7 @@ export interface AssistantSessionResponse {
   entries?: ChatEntry[];
   context?: Record<string, unknown>;
   pipelineImplemented?: boolean;
+  timedOut?: boolean;
   brainUnavailable?: boolean;
   processingError?: boolean;
   dataMutated?: boolean;
@@ -195,20 +206,41 @@ export async function sendAssistantTurn(
   message: string,
   token?: string | null,
   context?: Record<string, unknown>,
+  timeoutMs = ASSISTANT_TIMEOUT_MS,
 ): Promise<AssistantTurnResult> {
+  const controller = new AbortController();
+  let didTimeout = false;
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timerId = setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+      reject(new Error("ASSISTANT_TIMEOUT"));
+    }, timeoutMs);
+  });
+
   try {
-    const response = await apiRequest<AssistantSessionResponse>("/assistant", {
-      method: "POST",
-      body: {
-        sessionId,
-        message,
-        ...(context ? { context } : {}),
-      },
-      token,
-    });
+    const response = await Promise.race([
+      apiRequest<AssistantSessionResponse>("/assistant", {
+        method: "POST",
+        body: {
+          sessionId,
+          message,
+          ...(context ? { context } : {}),
+        },
+        token,
+        signal: controller.signal,
+      }),
+      timeoutPromise,
+    ]);
 
     // TEMPORARY DEBUG LOGGING
     console.log("[Assistant API response]", response);
+
+    if (response.timedOut) {
+      return { reply: response.reply ?? ASSISTANT_TIMEOUT_REPLY };
+    }
 
     if (response.brainUnavailable || response.pipelineImplemented === false) {
       return { reply: ASSISTANT_UNAVAILABLE_REPLY };
@@ -232,12 +264,19 @@ export async function sendAssistantTurn(
 
     return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
   } catch (err) {
+    if (didTimeout || (err instanceof Error && err.name === "AbortError")) {
+      return { reply: ASSISTANT_TIMEOUT_REPLY };
+    }
     // TEMPORARY DEBUG LOGGING
     console.error("[Assistant API error]", err);
     if (err instanceof ApiError && err.status > 0 && err.status < 500) {
       return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
     }
     return { reply: ASSISTANT_UNAVAILABLE_REPLY };
+  } finally {
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+    }
   }
 }
 
