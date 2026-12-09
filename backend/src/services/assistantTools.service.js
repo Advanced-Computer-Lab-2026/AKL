@@ -175,6 +175,44 @@ registerAssistantTool({
   }),
 });
 
+// --- Built-in Tool: type_in_textbox (Frontend text input & search box typing) ---
+registerAssistantTool({
+  name: "type_in_textbox",
+  description:
+    "Types text into a visible text box or search input on a Jadwal page (optionally navigating to `page` first, e.g. typing '61-' into the search box on /admin/students).",
+  roles: ALL_ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  parametersSchema: z.object({
+    page: z.string().optional(),
+    target: z.string().min(1).default("search"),
+    text: z.string(),
+  }),
+  confirmPrompt: (args) => ({
+    title: "Type in text box?",
+    description: `Enter "${args?.text ?? ""}" into ${args?.target ?? "search"}?`,
+    confirmLabel: "Type text",
+  }),
+  captureSnapshot: ({ sessionContext }) => ({
+    pathname:
+      typeof sessionContext?.pathname === "string"
+        ? sessionContext.pathname
+        : "/",
+    search:
+      typeof sessionContext?.search === "string" ? sessionContext.search : "",
+  }),
+  revertSnapshot: ({ beforeState }) => ({
+    restoredArgs: {
+      page: beforeState?.pathname || "/",
+      target: "search",
+      text: "",
+      restoreSearch: beforeState?.search || "",
+    },
+    replyText: "Reverted the text box back to its previous state.",
+    mood: "ok",
+  }),
+});
+
 const getAssistantTool = (name) => toolRegistry.get(name) ?? null;
 
 const getAllRegisteredTools = () => [...toolRegistry.values()];
@@ -341,7 +379,10 @@ const authorizeAndValidateToolCall = (user, toolName, rawArgs = {}) => {
     };
   }
 
-  if (tool.name === "filter_page" && validatedArgs.page) {
+  if (
+    (tool.name === "filter_page" || tool.name === "type_in_textbox") &&
+    validatedArgs.page
+  ) {
     const allowedPages = getNavigationPagesForUser(
       user?.role,
       user?.studentProfile?.studentType,
@@ -349,7 +390,7 @@ const authorizeAndValidateToolCall = (user, toolName, rawArgs = {}) => {
     const matchedPage = allowedPages.find((p) => p.to === validatedArgs.page);
     if (!matchedPage) {
       throw new AppError(
-        "Your role is not permitted to filter that page.",
+        `Your role is not permitted to access that page for ${tool.name}.`,
         403,
         "ASSISTANT_TOOL_FORBIDDEN",
       );

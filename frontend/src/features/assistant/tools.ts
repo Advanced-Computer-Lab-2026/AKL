@@ -331,6 +331,178 @@ export const FILTER_PAGE_TOOL = registerAssistantTool<{
   },
 });
 
+function setNativeInputValue(
+  element: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+): void {
+  const proto =
+    element instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  const descriptor = Object.getOwnPropertyDescriptor(proto, "value");
+  if (descriptor?.set) {
+    descriptor.set.call(element, value);
+  } else {
+    element.value = value;
+  }
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function findMatchingTextBox(
+  target: string,
+): HTMLInputElement | HTMLTextAreaElement | null {
+  if (typeof document === "undefined") return null;
+  const needle = target.trim().toLowerCase();
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([disabled]), textarea:not([disabled])',
+    ),
+  ).filter((el) => {
+    const placeholder = el.getAttribute("placeholder")?.toLowerCase() ?? "";
+    if (placeholder.includes("no'ta")) return false;
+    if (el.closest('[data-assistant-panel="true"]')) return false;
+    return true;
+  });
+
+  if (candidates.length === 0) return null;
+
+  for (const el of candidates) {
+    const aria = el.getAttribute("aria-label")?.toLowerCase() ?? "";
+    const placeholder = el.getAttribute("placeholder")?.toLowerCase() ?? "";
+    const name = el.getAttribute("name")?.toLowerCase() ?? "";
+    const id = el.getAttribute("id")?.toLowerCase() ?? "";
+    const role = el.getAttribute("role")?.toLowerCase() ?? "";
+    const type = el.getAttribute("type")?.toLowerCase() ?? "";
+    const labelText = el.id
+      ? (
+          document
+            .querySelector(`label[for="${CSS.escape(el.id)}"]`)
+            ?.textContent?.toLowerCase() ?? ""
+        )
+      : "";
+
+    if (
+      aria.includes(needle) ||
+      placeholder.includes(needle) ||
+      labelText.includes(needle) ||
+      name === needle ||
+      id === needle ||
+      (needle === "search" &&
+        (type === "search" ||
+          role === "searchbox" ||
+          placeholder.includes("search") ||
+          aria.includes("search")))
+    ) {
+      return el;
+    }
+  }
+
+  return null;
+}
+
+// --- Built-in Frontend Tool: type_in_textbox ---
+export const TYPE_IN_TEXTBOX_TOOL = registerAssistantTool<{
+  page?: string;
+  target?: string;
+  text?: string;
+  restoreSearch?: string;
+}>({
+  name: "type_in_textbox",
+  description:
+    "Types text into a visible text box or search input on a Jadwal page (navigating to `page` first if provided).",
+  roles: ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  confirmPrompt: (args) => ({
+    title: "Type in text box?",
+    description: `Enter "${args.text ?? ""}" into ${args.target ?? "search"}?`,
+    confirmLabel: "Type text",
+    confirmVariant: "default",
+  }),
+  captureSnapshot: (context) => ({
+    pathname:
+      context.pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/"),
+    search: typeof window !== "undefined" ? window.location.search : "",
+  }),
+  revert: (beforeState, context) => {
+    const prevPath =
+      typeof beforeState.pathname === "string" ? beforeState.pathname : "/";
+    const prevSearch =
+      typeof beforeState.search === "string" ? beforeState.search : "";
+    context.navigate?.(`${prevPath}${prevSearch}`);
+    dispatchAssistantApplyFilters({ pathname: prevPath, clear: true });
+    return {
+      text: "Reverted the text box back to its previous state.",
+      mood: "ok",
+    };
+  },
+  execute: (args, context) => {
+    const allowedPages = assistantPages(context.role, context.studentType);
+    const requestedPage = typeof args.page === "string" ? args.page : undefined;
+    const currentPath =
+      context.pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/");
+    const targetPath = requestedPage || currentPath;
+
+    if (requestedPage) {
+      const matched = allowedPages.find((p) => p.to === requestedPage);
+      if (!matched) {
+        return {
+          text: "Your role does not have access to that page.",
+          mood: "bad",
+        };
+      }
+    }
+
+    if (typeof args.restoreSearch === "string") {
+      context.navigate?.(`${targetPath}${args.restoreSearch}`);
+      dispatchAssistantApplyFilters({ pathname: targetPath, clear: true });
+      return {
+        text: "Reverted the text box back to its previous state.",
+        mood: "ok",
+      };
+    }
+
+    const targetBox =
+      typeof args.target === "string" && args.target.trim()
+        ? args.target.trim()
+        : "search";
+    const textValue = typeof args.text === "string" ? args.text : "";
+
+    const isSearchBox =
+      targetBox.toLowerCase() === "search" ||
+      targetBox.toLowerCase().includes("search") ||
+      targetBox.toLowerCase() === "q";
+
+    if (isSearchBox) {
+      const nextUrl = textValue.trim()
+        ? `${targetPath}?q=${encodeURIComponent(textValue.trim())}`
+        : targetPath;
+      context.navigate?.(nextUrl);
+      dispatchAssistantApplyFilters({
+        pathname: targetPath,
+        search: textValue,
+      });
+    }
+
+    const matchedInput = findMatchingTextBox(targetBox);
+    if (matchedInput) {
+      setNativeInputValue(matchedInput, textValue);
+    }
+
+    const pageInfo = allowedPages.find((p) => p.to === targetPath);
+    return {
+      text: pageInfo
+        ? `Entered "${textValue}" into the ${targetBox} box on ${pageInfo.label}.`
+        : `Entered "${textValue}" into the ${targetBox} box.`,
+      mood: "ok",
+      ...(pageInfo ? { link: { label: pageInfo.label, to: pageInfo.to } } : {}),
+    };
+  },
+});
+
 function resolveConfirmation(
   toolCall: AssistantToolCallDescriptor,
   localTool: AssistantToolDefinition | null,

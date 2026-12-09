@@ -726,6 +726,28 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
           filters: { currentSemester: "10" },
         },
       });
+
+      const typeSearchRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-type-61",
+          message: "give me students whose id starts with 61-",
+          context: { pathname: "/admin/courses", role: Role.ADMINISTRATOR },
+        });
+      expect(typeSearchRes.status).toBe(200);
+      expect(typeSearchRes.body.data.toolCall).toMatchObject({
+        toolName: "type_in_textbox",
+        args: {
+          page: "/admin/students",
+          target: "search",
+          text: "61-",
+        },
+      });
+      expect(typeSearchRes.body.data.reply.link).toEqual({
+        label: "Students",
+        to: "/admin/students",
+      });
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;

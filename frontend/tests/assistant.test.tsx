@@ -13,6 +13,7 @@ import {
   CHANGE_THEME_TOOL,
   FILTER_PAGE_TOOL,
   NAVIGATE_TO_PAGE_TOOL,
+  TYPE_IN_TEXTBOX_TOOL,
   evaluateAssistantToolCall,
   extractAssistantRouteContext,
   fetchAssistantSession,
@@ -639,6 +640,41 @@ describe("features/assistant pipeline, tools & revert button", () => {
         ASSISTANT_APPLY_FILTERS_EVENT,
         filterListener,
       );
+    }
+
+    // 6. `type_in_textbox` navigates with `?q=61-` and types into matching DOM inputs
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search students";
+    document.body.appendChild(searchInput);
+    const typeNavSpy = vi.fn();
+    try {
+      const typeOutcome = await evaluateAssistantToolCall(
+        {
+          callId: "call-type-1",
+          toolName: TYPE_IN_TEXTBOX_TOOL.name,
+          args: {
+            page: "/admin/students",
+            target: "search",
+            text: "61-",
+          },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+        {
+          role: "ADMINISTRATOR",
+          pathname: "/admin/courses",
+          palette: "espresso",
+          setPalette: vi.fn(),
+          navigate: typeNavSpy,
+        },
+      );
+      expect(typeOutcome.status).toBe("executed");
+      expect(typeNavSpy).toHaveBeenCalledWith("/admin/students?q=61-");
+      expect(searchInput.value).toBe("61-");
+    } finally {
+      searchInput.remove();
     }
   });
 });

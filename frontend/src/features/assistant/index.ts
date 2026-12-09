@@ -40,6 +40,7 @@ export {
   CHANGE_THEME_TOOL,
   FILTER_PAGE_TOOL,
   NAVIGATE_TO_PAGE_TOOL,
+  TYPE_IN_TEXTBOX_TOOL,
   evaluateAssistantToolCall,
   getRegisteredAssistantTool,
   getRegisteredToolsForRole,

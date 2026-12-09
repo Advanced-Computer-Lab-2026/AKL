@@ -496,7 +496,38 @@ const runToolRouterSubagent = async ({
     }
   }
 
-  // 3c. Deterministic filter routing (clear filters & semester student filters)
+  // 3c. Deterministic filter & search-box typing routing
+  if (candidateCalls.length === 0 && allowedNames.has("type_in_textbox")) {
+    const idPrefixMatch = sanitizedMessage.match(
+      /\b(?:id|student\s*id)\s+(?:starts?\s+with|beginning\s+with|like|is|=)\s+["']?([a-z0-9-]+)["']?/i,
+    );
+    if (idPrefixMatch) {
+      const currentPath =
+        typeof sessionContext?.pathname === "string"
+          ? sessionContext.pathname
+          : "";
+      const studentListPage =
+        navigationPages.find((p) => p.to === currentPath && p.filterKeys) ||
+        navigationPages.find((p) =>
+          [
+            "/admin/students",
+            "/coordinator/students",
+            "/advisor/students",
+          ].includes(p.to),
+        );
+      if (studentListPage) {
+        candidateCalls.push({
+          toolName: "type_in_textbox",
+          args: {
+            page: studentListPage.to,
+            target: "search",
+            text: idPrefixMatch[1],
+          },
+        });
+      }
+    }
+  }
+
   if (candidateCalls.length === 0 && allowedNames.has("filter_page")) {
     if (
       /\b(clear|reset|remove)\b.*\b(filters?|search)\b/i.test(sanitizedMessage)
@@ -544,7 +575,7 @@ const runToolRouterSubagent = async ({
   let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmResult = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, search, clear filters, or view a filtered subset (e.g. 'show me semester 10 students' -> `filter_page` with `page: '/admin/students'` and `filters: {'currentSemester': '10'}`). If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
+      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `type_in_textbox` (`page`, `target`, `text`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> `type_in_textbox` with `page: '/admin/students'`, `target: 'search'`, `text: '61-'`). Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, clear filters, or view a filtered subset (e.g. 'show me semester 10 students' -> `filter_page` with `page: '/admin/students'` and `filters: {'currentSemester': '10'}`). If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,
@@ -897,6 +928,17 @@ const runMainAssistantAgent = async ({
           ? `Applied filters on ${targetPage.label}${summary}.`
           : `Applied the requested filters${summary}.`;
       }
+      if (targetPage) {
+        replyLink = { label: targetPage.label, to: targetPage.to };
+      }
+    } else if (primary.toolName === "type_in_textbox") {
+      const targetPage = primary.args.page
+        ? navigationPages.find((p) => p.to === primary.args.page)
+        : null;
+      const boxLabel = primary.args.target || "search";
+      replyContent = targetPage
+        ? `Entered "${primary.args.text}" into the ${boxLabel} box on ${targetPage.label}.`
+        : `Entered "${primary.args.text}" into the ${boxLabel} box.`;
       if (targetPage) {
         replyLink = { label: targetPage.label, to: targetPage.to };
       }
