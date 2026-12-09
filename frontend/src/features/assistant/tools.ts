@@ -862,3 +862,87 @@ export async function revertFrontendToolSnapshot(
     mood: "ok",
   };
 }
+
+export type SequentialToolOutcome =
+  | { status: "executed"; reply?: AssistantReply }
+  | { status: "forbidden"; reply: AssistantReply }
+  | {
+      status: "needs_confirmation";
+      toolCall: AssistantToolCallDescriptor;
+      confirmation: AssistantToolConfirmation;
+      remainingCalls: AssistantToolCallDescriptor[];
+      completedReplies: AssistantReply[];
+    };
+
+/**
+ * Executes a list of assistant tool calls sequentially, updating `pathname` /
+ * `palette` in rolling context across steps and pausing if any step requires
+ * user confirmation.
+ */
+export async function executeToolCallsSequentially(
+  calls: readonly AssistantToolCallDescriptor[],
+  context: AssistantToolContext,
+): Promise<SequentialToolOutcome> {
+  const completedReplies: AssistantReply[] = [];
+  let rollingContext: AssistantToolContext = { ...context };
+
+  for (let i = 0; i < calls.length; i += 1) {
+    const call = calls[i];
+    const outcome = await evaluateAssistantToolCall(call, rollingContext);
+
+    if (outcome.status === "forbidden") {
+      return { status: "forbidden", reply: outcome.reply };
+    }
+
+    if (outcome.status === "needs_confirmation") {
+      return {
+        status: "needs_confirmation",
+        toolCall: outcome.toolCall,
+        confirmation: outcome.confirmation,
+        remainingCalls: calls.slice(i + 1),
+        completedReplies,
+      };
+    }
+
+    if (outcome.reply) {
+      completedReplies.push(outcome.reply);
+    }
+
+    if (call.toolName === "change_theme" && isPaletteId(String(call.args?.theme))) {
+      rollingContext = {
+        ...rollingContext,
+        palette: String(call.args.theme) as PaletteId,
+      };
+    } else if (
+      (call.toolName === "navigate_to_page" && typeof call.args?.to === "string") ||
+      ((call.toolName === "filter_page" || call.toolName === "type_in_textbox") &&
+        typeof call.args?.page === "string")
+    ) {
+      const nextPath = String(call.args.to ?? call.args.page);
+      rollingContext = { ...rollingContext, pathname: nextPath };
+    }
+  }
+
+  if (completedReplies.length === 0) {
+    return { status: "executed" };
+  }
+
+  const combinedText = completedReplies.map((r) => r.text).join(" ");
+  const lastLink = [...completedReplies].reverse().find((r) => r.link)?.link;
+  const lastRevert = [...completedReplies].reverse().find((r) => r.revert)?.revert;
+  const worstMood = completedReplies.some((r) => r.mood === "bad")
+    ? "bad"
+    : completedReplies.some((r) => r.mood === "ok")
+      ? "ok"
+      : "plain";
+
+  return {
+    status: "executed",
+    reply: {
+      text: combinedText,
+      mood: worstMood,
+      ...(lastLink ? { link: lastLink } : {}),
+      ...(lastRevert ? { revert: lastRevert } : {}),
+    },
+  };
+}

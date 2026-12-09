@@ -45,6 +45,7 @@ export {
   NAVIGATE_TO_PAGE_TOOL,
   TYPE_IN_TEXTBOX_TOOL,
   evaluateAssistantToolCall,
+  executeToolCallsSequentially,
   getRegisteredAssistantTool,
   getRegisteredToolsForRole,
   registerAssistantTool,

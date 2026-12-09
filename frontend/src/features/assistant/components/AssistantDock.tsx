@@ -26,6 +26,7 @@ import { assistantPages, suggestionsFor } from "../pages";
 import { greetingFor } from "../replies";
 import {
   evaluateAssistantToolCall,
+  executeToolCallsSequentially,
   revertFrontendToolSnapshot,
   type AssistantToolCallDescriptor,
   type AssistantToolConfirmation,
@@ -44,6 +45,7 @@ interface AssistantDockProps {
 interface PendingToolConfirmationState {
   toolCall: AssistantToolCallDescriptor;
   confirmation: AssistantToolConfirmation;
+  remainingCalls?: AssistantToolCallDescriptor[];
 }
 
 /** Delay before the input takes focus, so it lands after the panel stops being inert. */
@@ -214,14 +216,18 @@ export function AssistantDock({
         ...(studentType ? { studentType } : {}),
       });
 
-      if (!turn.toolCall) {
+      const calls =
+        turn.toolCalls && turn.toolCalls.length > 0
+          ? turn.toolCalls
+          : turn.toolCall
+            ? [turn.toolCall]
+            : [];
+
+      if (calls.length === 0) {
         return turn.reply;
       }
 
-      const outcome = await evaluateAssistantToolCall(
-        turn.toolCall,
-        toolContext,
-      );
+      const outcome = await executeToolCallsSequentially(calls, toolContext);
 
       if (outcome.status === "forbidden") {
         return outcome.reply;
@@ -232,7 +238,14 @@ export function AssistantDock({
         setPendingConfirmation({
           toolCall: outcome.toolCall,
           confirmation: outcome.confirmation,
+          remainingCalls: outcome.remainingCalls,
         });
+        if (outcome.completedReplies.length > 0) {
+          return {
+            text: outcome.completedReplies.map((r) => r.text).join(" "),
+            mood: "ok",
+          };
+        }
         return turn.reply;
       }
 
@@ -240,11 +253,32 @@ export function AssistantDock({
     });
   }
 
+  async function resumeQueuedCalls(
+    remainingCalls?: AssistantToolCallDescriptor[],
+  ) {
+    if (!remainingCalls || remainingCalls.length === 0) return;
+    const outcome = await executeToolCallsSequentially(
+      remainingCalls,
+      toolContext,
+    );
+    if (outcome.status === "forbidden") {
+      appendReply(outcome.reply);
+    } else if (outcome.status === "needs_confirmation") {
+      setPendingConfirmation({
+        toolCall: outcome.toolCall,
+        confirmation: outcome.confirmation,
+        remainingCalls: outcome.remainingCalls,
+      });
+    } else if (outcome.reply) {
+      appendReply(outcome.reply);
+    }
+  }
+
   async function handleConfirmTool() {
     if (!pendingConfirmation) return;
     setIsConfirmingTool(true);
     setToolConfirmError(null);
-    const { toolCall } = pendingConfirmation;
+    const { toolCall, remainingCalls } = pendingConfirmation;
 
     try {
       if (toolCall.kind === "FRONTEND") {
@@ -255,6 +289,7 @@ export function AssistantDock({
         if (outcome.reply) {
           appendReply(outcome.reply);
         }
+        await resumeQueuedCalls(remainingCalls);
       } else {
         const reply = await confirmAssistantToolCall(
           sessionId,
@@ -264,6 +299,7 @@ export function AssistantDock({
         );
         setPendingConfirmation(null);
         appendReply(reply);
+        await resumeQueuedCalls(remainingCalls);
       }
     } catch (err) {
       setToolConfirmError(
@@ -278,7 +314,7 @@ export function AssistantDock({
 
   async function handleCancelTool() {
     if (!pendingConfirmation || isConfirmingTool) return;
-    const { toolCall } = pendingConfirmation;
+    const { toolCall, remainingCalls } = pendingConfirmation;
     setPendingConfirmation(null);
     setToolConfirmError(null);
 
@@ -291,12 +327,14 @@ export function AssistantDock({
           token,
         );
         appendReply(reply);
+        await resumeQueuedCalls(remainingCalls);
         return;
       } catch {
         // Fall back to local cancellation message
       }
     }
     appendReply({ text: "Okay, I cancelled that action.", mood: "plain" });
+    await resumeQueuedCalls(remainingCalls);
   }
 
   async function handleRevertChanges(revertInfo: AssistantRevertInfo) {

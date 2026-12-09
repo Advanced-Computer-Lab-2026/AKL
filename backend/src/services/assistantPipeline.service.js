@@ -367,6 +367,235 @@ const callGeminiJson = async (
   }
 };
 
+const splitCompoundClauses = (message) =>
+  String(message || "")
+    .split(/\s*(?:,|;|\band\s+then\b|\bthen\b|\band\b)\s*/i)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+const matchSingleDeterministicClause = ({
+  clause,
+  user,
+  allowedTools,
+  allowedNames,
+  navigationPages,
+  contextWindow = [],
+  sessionContext = {},
+}) => {
+  // A. Built-in `change_theme`
+  const changeThemeDef = getAssistantTool("change_theme");
+  if (changeThemeDef) {
+    let themeIntent = matchThemeIntent(clause, sessionContext);
+
+    if (!themeIntent && contextWindow.length >= 2) {
+      const prevAssistant = [...contextWindow]
+        .slice(0, -1)
+        .reverse()
+        .find((m) => m.role === "assistant");
+      if (
+        prevAssistant &&
+        /which theme would you like/i.test(prevAssistant.content)
+      ) {
+        const bare = clause.toLowerCase();
+        if (/^(dark|dark mode|night)$/.test(bare)) themeIntent = "dark";
+        else if (/^(sage|sage sidebar|green)$/.test(bare)) themeIntent = "sage";
+        else if (/^(light|light mode|light sidebar|cream)$/.test(bare))
+          themeIntent = "light";
+        else if (/^(espresso|espresso sidebar|default|brown)$/.test(bare))
+          themeIntent = "espresso";
+      }
+    }
+
+    if (themeIntent) {
+      if (!allowedNames.has("change_theme")) {
+        return {
+          forbidden: {
+            requiresTools: false,
+            forbiddenToolName: "change_theme",
+            selectedTools: [],
+            candidateCalls: [],
+            clarificationPrompt: null,
+          },
+        };
+      }
+      if (themeIntent === "ASK_WHICH") {
+        return {
+          clarificationPrompt:
+            "Which theme would you like? You can choose Espresso, Light, Sage, or Dark mode.",
+          selectedTools: allowedTools.filter((t) => t.name === "change_theme"),
+        };
+      }
+      return {
+        call: { toolName: "change_theme", args: { theme: themeIntent } },
+      };
+    }
+  }
+
+  // B. Detect explicit role-restricted capability requests
+  for (const cap of ROLE_CAPABILITIES_CATALOG) {
+    if (cap.roles.includes(user.role)) continue;
+    if (cap.intentPatterns?.some((pattern) => pattern.test(clause))) {
+      return {
+        forbidden: {
+          requiresTools: false,
+          forbiddenToolName: cap.name,
+          forbiddenAllowedRoles: [...cap.roles],
+          forbiddenDescription: cap.description,
+          selectedTools: [],
+          candidateCalls: [],
+          clarificationPrompt: null,
+        },
+      };
+    }
+  }
+
+  // C. Deterministic navigation routing
+  if (allowedNames.has("navigate_to_page")) {
+    const navMatch = matchNavigationIntent(
+      clause,
+      user.role,
+      user.studentProfile?.studentType,
+    );
+    if (navMatch) {
+      return {
+        call: {
+          toolName: "navigate_to_page",
+          args: { to: navMatch.to, label: navMatch.label },
+        },
+      };
+    }
+  }
+
+  // D. Deterministic search-box / text-box typing routing
+  if (allowedNames.has("type_in_textbox")) {
+    const idPrefixMatch = clause.match(
+      /\b(?:id|student\s*id)\s+(?:starts?\s+with|beginning\s+with|like|is|=)\s+["']?([a-z0-9-]+)["']?/i,
+    );
+    if (idPrefixMatch) {
+      const currentPath =
+        typeof sessionContext?.pathname === "string"
+          ? sessionContext.pathname
+          : "";
+      const studentListPage =
+        navigationPages.find((p) => p.to === currentPath && p.filterKeys) ||
+        navigationPages.find((p) =>
+          [
+            "/admin/students",
+            "/coordinator/students",
+            "/advisor/students",
+          ].includes(p.to),
+        );
+      if (studentListPage) {
+        return {
+          call: {
+            toolName: "type_in_textbox",
+            args: {
+              page: studentListPage.to,
+              target: "search",
+              text: idPrefixMatch[1],
+            },
+          },
+        };
+      }
+    }
+  }
+
+  // E. Deterministic filter routing
+  if (allowedNames.has("filter_page")) {
+    if (/\b(clear|reset|remove)\b.*\b(filters?|search)\b/i.test(clause)) {
+      return {
+        call: {
+          toolName: "filter_page",
+          args: {
+            ...(typeof sessionContext?.pathname === "string"
+              ? { page: sessionContext.pathname }
+              : {}),
+            clear: true,
+          },
+        },
+      };
+    }
+    const semMatch = clause.match(/\bsemester\s*(\d{1,2})\b/i);
+    if (semMatch) {
+      const currentPath =
+        typeof sessionContext?.pathname === "string"
+          ? sessionContext.pathname
+          : "";
+      const studentListPage =
+        navigationPages.find((p) => p.to === currentPath && p.filterKeys) ||
+        navigationPages.find((p) =>
+          ["/admin/students", "/coordinator/students"].includes(p.to),
+        );
+      if (
+        studentListPage &&
+        studentListPage.filterKeys?.includes("currentSemester")
+      ) {
+        return {
+          call: {
+            toolName: "filter_page",
+            args: {
+              page: studentListPage.to,
+              filters: { currentSemester: semMatch[1] },
+            },
+          },
+        };
+      }
+    }
+  }
+
+  // F. Deterministic logout
+  if (
+    allowedNames.has("logout") &&
+    /\b(log\s*out|sign\s*out)\b/i.test(clause) &&
+    !/^\s*(how\s+(do|can|to)|where)\b/i.test(clause)
+  ) {
+    return { call: { toolName: "logout", args: {} } };
+  }
+
+  // G. Deterministic PDF/CSV export
+  if (
+    allowedNames.has("export_data") &&
+    /\b(export|download)\b.*\b(pdf|csv|transcript|schedule|report)\b/i.test(
+      clause,
+    ) &&
+    !/^\s*(how\s+(do|can|to)|where)\b/i.test(clause)
+  ) {
+    const format = /\bpdf\b/i.test(clause)
+      ? "pdf"
+      : /\bcsv\b/i.test(clause)
+        ? "csv"
+        : "any";
+    return {
+      call: {
+        toolName: "export_data",
+        args: {
+          format,
+          ...(typeof sessionContext?.pathname === "string"
+            ? { page: sessionContext.pathname }
+            : {}),
+        },
+      },
+    };
+  }
+
+  // H. Deterministic popups management
+  if (
+    allowedNames.has("manage_popups") &&
+    /\b(disable|turn\s*off|mute|hide|enable|turn\s*on|dismiss|close)\b.*\b(popups?|pop-ups?|modals?|dialogs?|toasts?|notifications?\s*popups?)\b/i.test(
+      clause,
+    )
+  ) {
+    const action = /\b(enable|turn\s*on|show)\b/i.test(clause)
+      ? "enable"
+      : /\b(dismiss|close)\b/i.test(clause)
+        ? "dismiss"
+        : "disable";
+    return { call: { toolName: "manage_popups", args: { action } } };
+  }
+
+  return null;
+};
+
 /**
  * Stage 4 Subagent: Determines whether website tools are required for the sanitized
  * message, checks whether a requested tool is forbidden for the user's role, and
@@ -414,220 +643,75 @@ const runToolRouterSubagent = async ({
     }
   }
 
-  // 2. Built-in `change_theme` routing
-  const changeThemeDef = getAssistantTool("change_theme");
-  if (changeThemeDef) {
-    let themeIntent = matchThemeIntent(sanitizedMessage, sessionContext);
+  // 2. Deterministic sequential multi-clause routing (e.g. "Switch to dark mode and go to students and disable popups")
+  if (candidateCalls.length === 0) {
+    const clauses = splitCompoundClauses(sanitizedMessage);
+    const inputs = clauses.length > 1 ? clauses : [sanitizedMessage];
+    let rollingContext = { ...sessionContext };
 
-    if (!themeIntent && contextWindow.length >= 2) {
-      const prevAssistant = [...contextWindow]
-        .slice(0, -1)
-        .reverse()
-        .find((m) => m.role === "assistant");
-      if (
-        prevAssistant &&
-        /which theme would you like/i.test(prevAssistant.content)
-      ) {
-        const bare = sanitizedMessage.toLowerCase();
-        if (/^(dark|dark mode|night)$/.test(bare)) themeIntent = "dark";
-        else if (/^(sage|sage sidebar|green)$/.test(bare)) themeIntent = "sage";
-        else if (/^(light|light mode|light sidebar|cream)$/.test(bare))
-          themeIntent = "light";
-        else if (/^(espresso|espresso sidebar|default|brown)$/.test(bare))
-          themeIntent = "espresso";
-      }
-    }
-
-    if (themeIntent) {
-      if (!allowedNames.has("change_theme")) {
-        return {
-          requiresTools: false,
-          forbiddenToolName: "change_theme",
-          selectedTools: [],
-          candidateCalls: [],
-          clarificationPrompt: null,
-        };
-      }
-      if (themeIntent === "ASK_WHICH") {
+    for (const clause of inputs) {
+      const outcome = matchSingleDeterministicClause({
+        clause,
+        user,
+        allowedTools,
+        allowedNames,
+        navigationPages,
+        contextWindow,
+        sessionContext: rollingContext,
+      });
+      if (!outcome) continue;
+      if (outcome.forbidden) return outcome.forbidden;
+      if (outcome.clarificationPrompt && inputs.length === 1) {
         return {
           requiresTools: false,
           forbiddenToolName: null,
-          selectedTools: allowedTools.filter((t) => t.name === "change_theme"),
+          selectedTools: outcome.selectedTools,
           candidateCalls: [],
-          clarificationPrompt:
-            "Which theme would you like? You can choose Espresso, Light, Sage, or Dark mode.",
+          clarificationPrompt: outcome.clarificationPrompt,
         };
       }
-      candidateCalls.push({
-        toolName: "change_theme",
-        args: { theme: themeIntent },
-      });
-    }
-  }
-
-  // 3. Detect explicit role-restricted capability requests (so the AI knows the action exists, but only for permitted roles)
-  for (const cap of ROLE_CAPABILITIES_CATALOG) {
-    if (cap.roles.includes(user.role)) continue;
-    if (cap.intentPatterns?.some((pattern) => pattern.test(sanitizedMessage))) {
-      return {
-        requiresTools: false,
-        forbiddenToolName: cap.name,
-        forbiddenAllowedRoles: [...cap.roles],
-        forbiddenDescription: cap.description,
-        selectedTools: [],
-        candidateCalls: [],
-        clarificationPrompt: null,
-      };
-    }
-  }
-
-  // 3b. Deterministic navigation routing across the user's allowed pages
-  if (candidateCalls.length === 0 && allowedNames.has("navigate_to_page")) {
-    const navMatch = matchNavigationIntent(
-      sanitizedMessage,
-      user.role,
-      user.studentProfile?.studentType,
-    );
-    if (navMatch) {
-      candidateCalls.push({
-        toolName: "navigate_to_page",
-        args: { to: navMatch.to, label: navMatch.label },
-      });
-    }
-  }
-
-  // 3c. Deterministic filter & search-box typing routing
-  if (candidateCalls.length === 0 && allowedNames.has("type_in_textbox")) {
-    const idPrefixMatch = sanitizedMessage.match(
-      /\b(?:id|student\s*id)\s+(?:starts?\s+with|beginning\s+with|like|is|=)\s+["']?([a-z0-9-]+)["']?/i,
-    );
-    if (idPrefixMatch) {
-      const currentPath =
-        typeof sessionContext?.pathname === "string"
-          ? sessionContext.pathname
-          : "";
-      const studentListPage =
-        navigationPages.find((p) => p.to === currentPath && p.filterKeys) ||
-        navigationPages.find((p) =>
-          [
-            "/admin/students",
-            "/coordinator/students",
-            "/advisor/students",
-          ].includes(p.to),
-        );
-      if (studentListPage) {
-        candidateCalls.push({
-          toolName: "type_in_textbox",
-          args: {
-            page: studentListPage.to,
-            target: "search",
-            text: idPrefixMatch[1],
-          },
-        });
-      }
-    }
-  }
-
-  if (candidateCalls.length === 0 && allowedNames.has("filter_page")) {
-    if (
-      /\b(clear|reset|remove)\b.*\b(filters?|search)\b/i.test(sanitizedMessage)
-    ) {
-      candidateCalls.push({
-        toolName: "filter_page",
-        args: {
-          ...(typeof sessionContext?.pathname === "string"
-            ? { page: sessionContext.pathname }
-            : {}),
-          clear: true,
-        },
-      });
-    } else {
-      const semMatch = sanitizedMessage.match(
-        /\bsemester\s*(\d{1,2})\b/i,
-      );
-      if (semMatch) {
-        const currentPath =
-          typeof sessionContext?.pathname === "string"
-            ? sessionContext.pathname
-            : "";
-        const studentListPage =
-          navigationPages.find((p) => p.to === currentPath && p.filterKeys) ||
-          navigationPages.find((p) =>
-            ["/admin/students", "/coordinator/students"].includes(p.to),
-          );
-        if (
-          studentListPage &&
-          studentListPage.filterKeys?.includes("currentSemester")
-        ) {
-          candidateCalls.push({
-            toolName: "filter_page",
-            args: {
-              page: studentListPage.to,
-              filters: { currentSemester: semMatch[1] },
-            },
-          });
+      if (outcome.call) {
+        candidateCalls.push(outcome.call);
+        if (outcome.call.toolName === "navigate_to_page" && outcome.call.args?.to) {
+          rollingContext = { ...rollingContext, pathname: outcome.call.args.to };
+        } else if (outcome.call.toolName === "change_theme" && outcome.call.args?.theme) {
+          rollingContext = { ...rollingContext, palette: outcome.call.args.theme };
         }
       }
     }
-  }
 
-  // 3d. Deterministic frontend utility routing (logout, export PDF/CSV, disable/dismiss popups)
-  if (
-    candidateCalls.length === 0 &&
-    allowedNames.has("logout") &&
-    /\b(log\s*out|sign\s*out)\b/i.test(sanitizedMessage) &&
-    !/^\s*(how\s+(do|can|to)|where)\b/i.test(sanitizedMessage)
-  ) {
-    candidateCalls.push({ toolName: "logout", args: {} });
-  }
-
-  if (
-    candidateCalls.length === 0 &&
-    allowedNames.has("export_data") &&
-    /\b(export|download)\b.*\b(pdf|csv|transcript|schedule|report)\b/i.test(
-      sanitizedMessage,
-    ) &&
-    !/^\s*(how\s+(do|can|to)|where)\b/i.test(sanitizedMessage)
-  ) {
-    const format = /\bpdf\b/i.test(sanitizedMessage)
-      ? "pdf"
-      : /\bcsv\b/i.test(sanitizedMessage)
-        ? "csv"
-        : "any";
-    candidateCalls.push({
-      toolName: "export_data",
-      args: {
-        format,
-        ...(typeof sessionContext?.pathname === "string"
-          ? { page: sessionContext.pathname }
-          : {}),
-      },
-    });
-  }
-
-  if (
-    candidateCalls.length === 0 &&
-    allowedNames.has("manage_popups") &&
-    /\b(disable|turn\s*off|mute|hide|enable|turn\s*on|dismiss|close)\b.*\b(popups?|pop-ups?|modals?|dialogs?|toasts?|notifications?\s*popups?)\b/i.test(
-      sanitizedMessage,
-    )
-  ) {
-    const action = /\b(enable|turn\s*on|show)\b/i.test(sanitizedMessage)
-      ? "enable"
-      : /\b(dismiss|close)\b/i.test(sanitizedMessage)
-        ? "dismiss"
-        : "disable";
-    candidateCalls.push({
-      toolName: "manage_popups",
-      args: { action },
-    });
+    // Fall back to full-message deterministic match if compound split matched nothing
+    if (candidateCalls.length === 0 && clauses.length > 1) {
+      const fullOutcome = matchSingleDeterministicClause({
+        clause: sanitizedMessage,
+        user,
+        allowedTools,
+        allowedNames,
+        navigationPages,
+        contextWindow,
+        sessionContext,
+      });
+      if (fullOutcome?.forbidden) return fullOutcome.forbidden;
+      if (fullOutcome?.clarificationPrompt) {
+        return {
+          requiresTools: false,
+          forbiddenToolName: null,
+          selectedTools: fullOutcome.selectedTools,
+          candidateCalls: [],
+          clarificationPrompt: fullOutcome.clarificationPrompt,
+        };
+      }
+      if (fullOutcome?.call) {
+        candidateCalls.push(fullOutcome.call);
+      }
+    }
   }
 
   // 4. Optional LLM subagent routing when GEMINI_API_KEY is configured and no deterministic match fired
   let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmResult = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `type_in_textbox` (`page`, `target`, `text`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> `type_in_textbox` with `page: '/admin/students'`, `target: 'search'`, `text: '61-'`). Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, clear filters, or view a filtered subset (e.g. 'show me semester 10 students' -> `filter_page` with `page: '/admin/students'` and `filters: {'currentSemester': '10'}`). Use `export_data` (`format`: 'pdf' | 'csv' | 'any', `page`?) to export PDF/CSV files, `logout` to sign out, and `manage_popups` (`action`: 'disable' | 'enable' | 'dismiss') to disable/enable/dismiss popups. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
+      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tools are required for the user's message. If the user requests MULTIPLE actions in one message, return ALL of them in exact sequential execution order in `calls: [...]`. Use `navigate_to_page` with an exact `to` from `navigationPages` ONLY when the user wants to open a page without filtering/searching. Use `type_in_textbox` (`page`, `target`, `text`) when the user wants to type into a text box or search box (e.g. 'give me students whose id starts with 61-' -> `type_in_textbox` with `page: '/admin/students'`, `target: 'search'`, `text: '61-'`). Use `filter_page` with `page` (exact `to` from `navigationPages`, e.g. `/admin/students`, or omit to filter `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`, e.g. `{\"currentSemester\": \"10\"}`), or `clear: true` whenever the user wants to filter, clear filters, or view a filtered subset. Use `export_data` (`format`: 'pdf' | 'csv' | 'any', `page`?) to export PDF/CSV files, `logout` to sign out, and `manage_popups` (`action`: 'disable' | 'enable' | 'dismiss') to disable/enable/dismiss popups. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,
@@ -946,85 +1030,88 @@ const runMainAssistantAgent = async ({
     };
   }
 
-  if (stagedTools.length > 0) {
-    const primary = stagedTools[0];
-    let replyContent = `Completed ${primary.toolName}.`;
-    let replyLink;
-    if (primary.toolName === "change_theme") {
-      const label = PALETTE_LABELS[primary.args.theme] ?? primary.args.theme;
-      replyContent = `Switched your theme to ${label}.`;
-    } else if (primary.toolName === "navigate_to_page") {
-      const label = primary.args.label || primary.args.to;
-      replyContent = `Opening ${label}.`;
-      replyLink = { label, to: primary.args.to };
-    } else if (primary.toolName === "filter_page") {
-      const targetPage = primary.args.page
-        ? navigationPages.find((p) => p.to === primary.args.page)
-        : null;
-      if (primary.args.clear) {
-        replyContent = targetPage
-          ? `Cleared filters on ${targetPage.label}.`
-          : "Cleared the active filters.";
-      } else {
-        const parts = [];
-        if (primary.args.search) parts.push(`search "${primary.args.search}"`);
-        if (primary.args.filters && Object.keys(primary.args.filters).length > 0) {
-          parts.push(
-            Object.entries(primary.args.filters)
-              .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(",") : String(v)}`)
-              .join(", "),
-          );
-        }
-        const summary = parts.length > 0 ? ` (${parts.join("; ")})` : "";
-        replyContent = targetPage
-          ? `Applied filters on ${targetPage.label}${summary}.`
-          : `Applied the requested filters${summary}.`;
+const describeStagedToolCall = (item, navigationPages = []) => {
+  if (item.toolName === "change_theme") {
+    const label = PALETTE_LABELS[item.args.theme] ?? item.args.theme;
+    return { text: `Switched your theme to ${label}.` };
+  }
+  if (item.toolName === "navigate_to_page") {
+    const label = item.args.label || item.args.to;
+    return {
+      text: `Opening ${label}.`,
+      link: { label, to: item.args.to },
+    };
+  }
+  if (item.toolName === "filter_page") {
+    const targetPage = item.args.page
+      ? navigationPages.find((p) => p.to === item.args.page)
+      : null;
+    let text;
+    if (item.args.clear) {
+      text = targetPage
+        ? `Cleared filters on ${targetPage.label}.`
+        : "Cleared the active filters.";
+    } else {
+      const parts = [];
+      if (item.args.search) parts.push(`search "${item.args.search}"`);
+      if (item.args.filters && Object.keys(item.args.filters).length > 0) {
+        parts.push(
+          Object.entries(item.args.filters)
+            .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(",") : String(v)}`)
+            .join(", "),
+        );
       }
-      if (targetPage) {
-        replyLink = { label: targetPage.label, to: targetPage.to };
-      }
-    } else if (primary.toolName === "logout") {
-      replyContent = "Signed you out of your Jadwal session.";
-    } else if (primary.toolName === "export_data") {
-      const fmt =
-        primary.args.format && primary.args.format !== "any"
-          ? primary.args.format.toUpperCase()
-          : "file";
-      replyContent = `Triggered ${fmt} export.`;
-    } else if (primary.toolName === "manage_popups") {
-      replyContent =
-        primary.args.action === "enable"
-          ? "Enabled assistant popups."
-          : primary.args.action === "dismiss"
-            ? "Dismissed open popups."
-            : "Disabled assistant popups and dismissed open popups.";
-    } else if (primary.toolName === "type_in_textbox") {
-      const targetPage = primary.args.page
-        ? navigationPages.find((p) => p.to === primary.args.page)
-        : null;
-      const boxLabel = primary.args.target || "search";
-      replyContent = targetPage
-        ? `Entered "${primary.args.text}" into the ${boxLabel} box on ${targetPage.label}.`
-        : `Entered "${primary.args.text}" into the ${boxLabel} box.`;
-      if (targetPage) {
-        replyLink = { label: targetPage.label, to: targetPage.to };
-      }
-    } else if (primary.toolName === "logout") {
-      replyContent = "Signed you out of your Jadwal session.";
-    } else if (primary.toolName === "export_data") {
-      const fmt =
-        primary.args.format && primary.args.format !== "any"
-          ? primary.args.format.toUpperCase()
-          : "file";
-      replyContent = `Triggered ${fmt} export.`;
-    } else if (primary.toolName === "manage_popups") {
-      replyContent =
-        primary.args.action === "enable"
-          ? "Enabled assistant popups."
-          : primary.args.action === "dismiss"
-            ? "Dismissed open popups."
-            : "Disabled assistant popups and dismissed open popups.";
+      const summary = parts.length > 0 ? ` (${parts.join("; ")})` : "";
+      text = targetPage
+        ? `Applied filters on ${targetPage.label}${summary}.`
+        : `Applied the requested filters${summary}.`;
     }
+    return {
+      text,
+      ...(targetPage ? { link: { label: targetPage.label, to: targetPage.to } } : {}),
+    };
+  }
+  if (item.toolName === "type_in_textbox") {
+    const targetPage = item.args.page
+      ? navigationPages.find((p) => p.to === item.args.page)
+      : null;
+    const boxLabel = item.args.target || "search";
+    const text = targetPage
+      ? `Entered "${item.args.text}" into the ${boxLabel} box on ${targetPage.label}.`
+      : `Entered "${item.args.text}" into the ${boxLabel} box.`;
+    return {
+      text,
+      ...(targetPage ? { link: { label: targetPage.label, to: targetPage.to } } : {}),
+    };
+  }
+  if (item.toolName === "logout") {
+    return { text: "Signed you out of your Jadwal session." };
+  }
+  if (item.toolName === "export_data") {
+    const fmt =
+      item.args.format && item.args.format !== "any"
+        ? item.args.format.toUpperCase()
+        : "file";
+    return { text: `Triggered ${fmt} export.` };
+  }
+  if (item.toolName === "manage_popups") {
+    const text =
+      item.args.action === "enable"
+        ? "Enabled assistant popups."
+        : item.args.action === "dismiss"
+          ? "Dismissed open popups."
+          : "Disabled assistant popups and dismissed open popups.";
+    return { text };
+  }
+  return { text: `Completed ${item.toolName}.` };
+};
+
+  if (stagedTools.length > 0) {
+    const descriptions = stagedTools.map((item) =>
+      describeStagedToolCall(item, navigationPages),
+    );
+    const replyContent = descriptions.map((d) => d.text).join(" ");
+    const replyLink = [...descriptions].reverse().find((d) => d.link)?.link;
 
     return {
       implemented: true,

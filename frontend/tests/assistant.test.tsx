@@ -18,6 +18,7 @@ import {
   NAVIGATE_TO_PAGE_TOOL,
   TYPE_IN_TEXTBOX_TOOL,
   evaluateAssistantToolCall,
+  executeToolCallsSequentially,
   extractAssistantRouteContext,
   fetchAssistantSession,
   getOrCreateAssistantSessionId,
@@ -747,6 +748,51 @@ describe("features/assistant pipeline, tools & revert button", () => {
     expect(popupOutcome.status).toBe("executed");
     expect(window.localStorage.getItem("jadwal-notification-popups")).toBe(
       "false",
+    );
+
+    // 8. Sequential multi-action execution
+    const seqSetPalette = vi.fn();
+    const seqNavigate = vi.fn();
+    const seqOutcome = await executeToolCallsSequentially(
+      [
+        {
+          callId: "seq-1",
+          toolName: CHANGE_THEME_TOOL.name,
+          args: { theme: "dark" },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+        {
+          callId: "seq-2",
+          toolName: NAVIGATE_TO_PAGE_TOOL.name,
+          args: { to: "/admin/students", label: "Students" },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+        {
+          callId: "seq-3",
+          toolName: MANAGE_POPUPS_TOOL.name,
+          args: { action: "enable" },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+      ],
+      {
+        role: "ADMINISTRATOR",
+        pathname: "/admin",
+        palette: "espresso",
+        setPalette: seqSetPalette,
+        navigate: seqNavigate,
+      },
+    );
+    expect(seqOutcome.status).toBe("executed");
+    expect(seqSetPalette).toHaveBeenCalledWith("dark");
+    expect(seqNavigate).toHaveBeenCalledWith("/admin/students");
+    expect(window.localStorage.getItem("jadwal-notification-popups")).toBe(
+      "true",
     );
   });
 });

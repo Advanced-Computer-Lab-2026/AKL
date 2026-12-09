@@ -784,6 +784,25 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
         toolName: "manage_popups",
         args: { action: "disable" },
       });
+
+      // 8. Sequential multi-action prompt: executes multiple tools in order
+      const multiRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          sessionId: "sess-multi-seq",
+          message: "Switch to dark mode, go to students, and disable popups",
+          context: { pathname: "/admin", role: Role.ADMINISTRATOR },
+        });
+      expect(multiRes.status).toBe(200);
+      expect(multiRes.body.data.toolCalls.map((c) => c.toolName)).toEqual([
+        "change_theme",
+        "navigate_to_page",
+        "manage_popups",
+      ]);
+      expect(multiRes.body.data.reply.text).toMatch(/Dark mode/i);
+      expect(multiRes.body.data.reply.text).toMatch(/Students/i);
+      expect(multiRes.body.data.reply.text).toMatch(/Disabled/i);
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;
