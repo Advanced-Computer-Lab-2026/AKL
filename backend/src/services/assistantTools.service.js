@@ -130,6 +130,51 @@ registerAssistantTool({
   }),
 });
 
+// --- Built-in Tool: filter_page (Frontend search & filter control across Jadwal list pages) ---
+registerAssistantTool({
+  name: "filter_page",
+  description:
+    "Applies search text (`search`), structured filter fields (`filters` using keys from the page's `filterKeys`), or clears active filters (`clear: true`) on a Jadwal list/table page (optionally navigating to `page` first).",
+  roles: ALL_ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  parametersSchema: z.object({
+    page: z.string().optional(),
+    search: z.string().optional(),
+    filters: z
+      .record(
+        z.string(),
+        z.union([z.string(), z.boolean(), z.array(z.string())]),
+      )
+      .optional(),
+    clear: z.boolean().optional(),
+  }),
+  confirmPrompt: (args) => ({
+    title: args?.clear ? "Clear page filters?" : "Apply page filters?",
+    description: args?.clear
+      ? "Clear all active search and filter criteria on this page?"
+      : "Update the active search and filter criteria on this page?",
+    confirmLabel: args?.clear ? "Clear filters" : "Apply filters",
+  }),
+  captureSnapshot: ({ sessionContext }) => ({
+    pathname:
+      typeof sessionContext?.pathname === "string"
+        ? sessionContext.pathname
+        : "/",
+    search:
+      typeof sessionContext?.search === "string" ? sessionContext.search : "",
+  }),
+  revertSnapshot: ({ beforeState }) => ({
+    restoredArgs: {
+      page: beforeState?.pathname || "/",
+      clear: true,
+      restoreSearch: beforeState?.search || "",
+    },
+    replyText: "Reverted the page filters back to their previous state.",
+    mood: "ok",
+  }),
+});
+
 const getAssistantTool = (name) => toolRegistry.get(name) ?? null;
 
 const getAllRegisteredTools = () => [...toolRegistry.values()];
@@ -293,6 +338,25 @@ const authorizeAndValidateToolCall = (user, toolName, rawArgs = {}) => {
     validatedArgs = {
       to: matchedPage.to,
       label: validatedArgs.label || matchedPage.label,
+    };
+  }
+
+  if (tool.name === "filter_page" && validatedArgs.page) {
+    const allowedPages = getNavigationPagesForUser(
+      user?.role,
+      user?.studentProfile?.studentType,
+    );
+    const matchedPage = allowedPages.find((p) => p.to === validatedArgs.page);
+    if (!matchedPage) {
+      throw new AppError(
+        "Your role is not permitted to filter that page.",
+        403,
+        "ASSISTANT_TOOL_FORBIDDEN",
+      );
+    }
+    validatedArgs = {
+      ...validatedArgs,
+      page: matchedPage.to,
     };
   }
 

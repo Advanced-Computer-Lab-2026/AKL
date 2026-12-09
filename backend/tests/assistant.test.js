@@ -679,6 +679,36 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
       expect(timedOutResult.timedOut).toBe(true);
       expect(timedOutResult.reply.content).toBe(TIMEOUT_MESSAGE);
       expect(timedOutResult.reply.mood).toBe("bad");
+
+      // 6. `filter_page` tool: clear-filters intent, RBAC check, and filterKeys metadata
+      const adminCoursesPage = getNavigationPagesForUser(
+        Role.ADMINISTRATOR,
+      ).find((p) => p.to === "/admin/courses");
+      expect(adminCoursesPage?.filterKeys).toEqual(
+        expect.arrayContaining(["search", "major", "semester"]),
+      );
+
+      expect(() =>
+        authorizeAndValidateToolCall(studentA, "filter_page", {
+          page: "/admin/students",
+          filters: { major: ["CSEN"] },
+        }),
+      ).toThrow(/not permitted/i);
+
+      const clearFilterRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({
+          sessionId: "sess-filter-clear",
+          message: "Clear filters on this page",
+          context: { pathname: "/student/courses", role: Role.STUDENT },
+        });
+      expect(clearFilterRes.status).toBe(200);
+      expect(clearFilterRes.body.data.toolCall).toMatchObject({
+        toolName: "filter_page",
+        args: { page: "/student/courses", clear: true },
+      });
+      expect(clearFilterRes.body.data.reply.text).toMatch(/Cleared filters/i);
     } finally {
       env.geminiApiKey = originalApiKey;
       global.fetch = originalFetch;

@@ -4,12 +4,14 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ASSISTANT_APPLY_FILTERS_EVENT,
   ASSISTANT_DATA_CHANGED_EVENT,
   ASSISTANT_PROCESSING_ERROR_MESSAGE,
   ASSISTANT_TIMEOUT_MESSAGE,
   ASSISTANT_UNAVAILABLE_MESSAGE,
   buildEntriesFromMessages,
   CHANGE_THEME_TOOL,
+  FILTER_PAGE_TOOL,
   NAVIGATE_TO_PAGE_TOOL,
   evaluateAssistantToolCall,
   extractAssistantRouteContext,
@@ -578,5 +580,65 @@ describe("features/assistant pipeline, tools & revert button", () => {
     );
     expect(timedOutTurn.reply.text).toBe(ASSISTANT_TIMEOUT_MESSAGE);
     expect(timedOutTurn.reply.mood).toBe("bad");
+
+    // 5. `filter_page` updates URL params, dispatches ASSISTANT_APPLY_FILTERS_EVENT, and blocks unauthorized pages
+    const filterListener = vi.fn();
+    window.addEventListener(ASSISTANT_APPLY_FILTERS_EVENT, filterListener);
+    try {
+      const filterNavSpy = vi.fn();
+      const filterOutcome = await evaluateAssistantToolCall(
+        {
+          callId: "call-filter-1",
+          toolName: FILTER_PAGE_TOOL.name,
+          args: {
+            page: "/admin/students",
+            search: "Omar",
+            filters: { major: ["CSEN"], onlyPendingWork: true },
+          },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+        {
+          role: "ADMINISTRATOR",
+          pathname: "/admin",
+          palette: "espresso",
+          setPalette: vi.fn(),
+          navigate: filterNavSpy,
+        },
+      );
+      expect(filterOutcome.status).toBe("executed");
+      expect(filterNavSpy).toHaveBeenCalledWith(
+        "/admin/students?q=Omar&major=CSEN&onlyPendingWork=true",
+      );
+      expect(filterListener).toHaveBeenCalledTimes(1);
+
+      const forbiddenFilter = await evaluateAssistantToolCall(
+        {
+          callId: "call-filter-2",
+          toolName: FILTER_PAGE_TOOL.name,
+          args: { page: "/admin/students", search: "Omar" },
+          roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+          danger: false,
+          kind: "FRONTEND",
+        },
+        {
+          role: "STUDENT",
+          pathname: "/student",
+          palette: "espresso",
+          setPalette: vi.fn(),
+          navigate: vi.fn(),
+        },
+      );
+      expect(forbiddenFilter.status).toBe("executed");
+      if (forbiddenFilter.status === "executed") {
+        expect(forbiddenFilter.reply?.mood).toBe("bad");
+      }
+    } finally {
+      window.removeEventListener(
+        ASSISTANT_APPLY_FILTERS_EVENT,
+        filterListener,
+      );
+    }
   });
 });

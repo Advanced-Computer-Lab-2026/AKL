@@ -25,13 +25,20 @@ export {
   type AssistantRouteContext,
 } from "./context";
 export {
+  ASSISTANT_APPLY_FILTERS_EVENT,
   ASSISTANT_DATA_CHANGED_EVENT,
+  dispatchAssistantApplyFilters,
   dispatchAssistantDataChanged,
+  type AssistantApplyFiltersDetail,
   type AssistantDataChangedDetail,
 } from "./events";
 export {
+  useAssistantFilterListener,
+} from "./hooks/useAssistantFilterListener";
+export {
   canRoleUseAssistantTool,
   CHANGE_THEME_TOOL,
+  FILTER_PAGE_TOOL,
   NAVIGATE_TO_PAGE_TOOL,
   evaluateAssistantToolCall,
   getRegisteredAssistantTool,

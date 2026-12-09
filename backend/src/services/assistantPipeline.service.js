@@ -496,11 +496,28 @@ const runToolRouterSubagent = async ({
     }
   }
 
+  // 3c. Deterministic clear-filters routing
+  if (
+    candidateCalls.length === 0 &&
+    allowedNames.has("filter_page") &&
+    /\b(clear|reset|remove)\b.*\b(filters?|search)\b/i.test(sanitizedMessage)
+  ) {
+    candidateCalls.push({
+      toolName: "filter_page",
+      args: {
+        ...(typeof sessionContext?.pathname === "string"
+          ? { page: sessionContext.pathname }
+          : {}),
+        clear: true,
+      },
+    });
+  }
+
   // 4. Optional LLM subagent routing when GEMINI_API_KEY is configured and no deterministic match fired
   let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
     const llmResult = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` when the user wants to open or go to a page. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
+      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` when the user wants to open or go to a page. Use `filter_page` with `page` (exact `to` from `navigationPages`, or omit to filter the current `activeContext.pathname`), `search`, `filters` (using only keys listed in that page's `filterKeys`), or `clear: true` when the user wants to filter, search, or clear filters on a list page. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,
@@ -830,6 +847,32 @@ const runMainAssistantAgent = async ({
       const label = primary.args.label || primary.args.to;
       replyContent = `Opening ${label}.`;
       replyLink = { label, to: primary.args.to };
+    } else if (primary.toolName === "filter_page") {
+      const targetPage = primary.args.page
+        ? navigationPages.find((p) => p.to === primary.args.page)
+        : null;
+      if (primary.args.clear) {
+        replyContent = targetPage
+          ? `Cleared filters on ${targetPage.label}.`
+          : "Cleared the active filters.";
+      } else {
+        const parts = [];
+        if (primary.args.search) parts.push(`search "${primary.args.search}"`);
+        if (primary.args.filters && Object.keys(primary.args.filters).length > 0) {
+          parts.push(
+            Object.entries(primary.args.filters)
+              .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(",") : String(v)}`)
+              .join(", "),
+          );
+        }
+        const summary = parts.length > 0 ? ` (${parts.join("; ")})` : "";
+        replyContent = targetPage
+          ? `Applied filters on ${targetPage.label}${summary}.`
+          : `Applied the requested filters${summary}.`;
+      }
+      if (targetPage) {
+        replyLink = { label: targetPage.label, to: targetPage.to };
+      }
     }
 
     return {

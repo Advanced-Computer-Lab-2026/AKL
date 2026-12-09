@@ -82,7 +82,7 @@ export function AssistantDock({
   const shouldFocusLauncher = React.useRef(false);
   const { token, user } = useAuth();
   const { palette, setPalette } = usePalette();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const routeParams = useParams();
   const routeContext = React.useMemo(
@@ -118,8 +118,8 @@ export function AssistantDock({
   const pages = assistantPages(role, studentType);
 
   const toolContext = React.useMemo(
-    () => ({ role, studentType, token, palette, setPalette, navigate }),
-    [role, studentType, token, palette, setPalette, navigate],
+    () => ({ role, studentType, token, pathname, palette, setPalette, navigate }),
+    [role, studentType, token, pathname, palette, setPalette, navigate],
   );
 
   React.useEffect(() => {
@@ -196,6 +196,7 @@ export function AssistantDock({
     void ask(text, async () => {
       const turn = await sendAssistantTurn(sessionId, text, token, {
         pathname,
+        search,
         ...routeContext,
         role,
         palette,

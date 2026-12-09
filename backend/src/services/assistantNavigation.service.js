@@ -400,16 +400,98 @@ const ROLE_CAPABILITIES_CATALOG = [
   },
 ];
 
+const FILTERABLE_PAGES_METADATA = {
+  "/student/courses": {
+    filterKeys: ["q"],
+  },
+  "/advisor/students": {
+    filterKeys: ["q", "advisor", "major", "reason", "status", "request"],
+  },
+  "/advisor/slot-changes": {
+    filterKeys: ["q", "status", "course", "advisor", "from", "to"],
+  },
+  "/advisor/graduation-plans": {
+    filterKeys: ["q"],
+  },
+  "/coordinator/students": {
+    filterKeys: [
+      "q",
+      "onlyPendingWork",
+      "studentType",
+      "assignedAdvisor",
+      "major",
+      "currentSemester",
+      "academicStanding",
+      "workflowStatus",
+      "blockingStep",
+      "accountStatus",
+    ],
+  },
+  "/coordinator/schedule-templates": {
+    filterKeys: ["q", "major", "semester", "status"],
+  },
+  "/coordinator/schedule-history": {
+    filterKeys: ["q", "action", "from", "to"],
+  },
+  "/coordinator/removal-requests": {
+    filterKeys: ["q", "advisor", "status", "date"],
+  },
+  "/coordinator/exit-exams": {
+    filterKeys: ["q", "status"],
+  },
+  "/coordinator/extra-hours": {
+    filterKeys: ["studentId", "decision", "settlementOption", "settlementStatus"],
+  },
+  "/coordinator/slot-changes": {
+    filterKeys: ["q", "status", "course", "advisor", "from", "to"],
+  },
+  "/coordinator/graduation-plans": {
+    filterKeys: ["q", "status", "advisor", "submittedFrom", "submittedTo"],
+  },
+  "/admin/students": {
+    filterKeys: [
+      "q",
+      "onlyPendingWork",
+      "studentType",
+      "assignedAdvisor",
+      "major",
+      "currentSemester",
+      "academicStanding",
+      "workflowStatus",
+      "blockingStep",
+      "accountStatus",
+    ],
+  },
+  "/admin/terms": {
+    filterKeys: ["q", "season", "status"],
+  },
+  "/admin/courses": {
+    filterKeys: ["search", "major", "semester", "courseType", "season", "availability"],
+  },
+  "/admin/offerings": {
+    filterKeys: ["term", "q"],
+  },
+};
+
 /**
- * Returns the complete list of allowed navigation pages for a given role and studentType.
+ * Returns the complete list of allowed navigation pages for a given role and studentType,
+ * enriched with `filterKeys` for filterable pages.
  */
 const getNavigationPagesForUser = (role, studentType) => {
-  if (role === Role.STUDENT) {
-    const isAdvising = studentType === StudentType.ADVISING;
-    const extra = isAdvising ? STUDENT_ADVISING_PAGES : STUDENT_NORMAL_PAGES;
-    return [...STUDENT_COMMON_PAGES, ...extra];
-  }
-  return [...(NAV_PAGES_BY_ROLE[role] || [])];
+  const basePages =
+    role === Role.STUDENT
+      ? [
+          ...STUDENT_COMMON_PAGES,
+          ...(studentType === StudentType.ADVISING
+            ? STUDENT_ADVISING_PAGES
+            : STUDENT_NORMAL_PAGES),
+        ]
+      : [...(NAV_PAGES_BY_ROLE[role] || [])];
+
+  return basePages.map((page) => {
+    const filterMeta = FILTERABLE_PAGES_METADATA[page.to];
+    return filterMeta ? { ...page, filterKeys: filterMeta.filterKeys } : page;
+  });
 };
 
 /**

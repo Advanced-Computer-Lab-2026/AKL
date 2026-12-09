@@ -1,6 +1,7 @@
 import { ROLES, type Role, type StudentProfile } from "@/lib/auth-types";
 import { isPaletteId, PALETTES, type PaletteId } from "@/lib/palettes";
 
+import { dispatchAssistantApplyFilters } from "./events";
 import { assistantPages } from "./pages";
 import type { AssistantReply, AssistantRevertInfo } from "./types";
 
@@ -8,6 +9,7 @@ export interface AssistantToolContext {
   role: Role;
   studentType?: StudentProfile["studentType"];
   token?: string | null;
+  pathname?: string;
   palette: PaletteId;
   setPalette: (palette: PaletteId) => void;
   navigate?: (to: string) => void;
@@ -202,6 +204,129 @@ export const NAVIGATE_TO_PAGE_TOOL = registerAssistantTool<{
       text: `Opening ${matched.label}.`,
       mood: "ok",
       link: { label: matched.label, to: matched.to },
+    };
+  },
+});
+
+// --- Built-in Frontend Tool: filter_page ---
+export const FILTER_PAGE_TOOL = registerAssistantTool<{
+  page?: string;
+  search?: string;
+  filters?: Record<string, string | boolean | string[]>;
+  clear?: boolean;
+  restoreSearch?: string;
+}>({
+  name: "filter_page",
+  description:
+    "Applies search and filter criteria on a Jadwal list page (navigating to `page` if provided) or clears active filters.",
+  roles: ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  confirmPrompt: (args) => ({
+    title: args.clear ? "Clear page filters?" : "Apply page filters?",
+    description: args.clear
+      ? "Clear all active search and filter criteria?"
+      : "Update the active search and filter criteria?",
+    confirmLabel: args.clear ? "Clear filters" : "Apply filters",
+    confirmVariant: "default",
+  }),
+  captureSnapshot: (context) => ({
+    pathname:
+      context.pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/"),
+    search: typeof window !== "undefined" ? window.location.search : "",
+  }),
+  revert: (beforeState, context) => {
+    const prevPath =
+      typeof beforeState.pathname === "string" ? beforeState.pathname : "/";
+    const prevSearch =
+      typeof beforeState.search === "string" ? beforeState.search : "";
+    context.navigate?.(`${prevPath}${prevSearch}`);
+    dispatchAssistantApplyFilters({
+      pathname: prevPath,
+      clear: true,
+    });
+    return {
+      text: "Reverted the page filters back to their previous state.",
+      mood: "ok",
+    };
+  },
+  execute: (args, context) => {
+    const allowedPages = assistantPages(context.role, context.studentType);
+    const requestedPage = typeof args.page === "string" ? args.page : undefined;
+    const currentPath =
+      context.pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/");
+    const targetPath = requestedPage || currentPath;
+
+    if (requestedPage) {
+      const matched = allowedPages.find((p) => p.to === requestedPage);
+      if (!matched) {
+        return {
+          text: "Your role does not have access to filter that page.",
+          mood: "bad",
+        };
+      }
+    }
+
+    if (typeof args.restoreSearch === "string") {
+      context.navigate?.(`${targetPath}${args.restoreSearch}`);
+      dispatchAssistantApplyFilters({ pathname: targetPath, clear: true });
+      return {
+        text: "Reverted the page filters back to their previous state.",
+        mood: "ok",
+      };
+    }
+
+    const params = new URLSearchParams();
+    if (!args.clear) {
+      const searchText =
+        typeof args.search === "string" ? args.search.trim() : "";
+      if (searchText) {
+        params.set("q", searchText);
+      }
+      if (args.filters && typeof args.filters === "object") {
+        for (const [key, val] of Object.entries(args.filters)) {
+          if (val === undefined || val === null) continue;
+          if (Array.isArray(val)) {
+            if (val.length > 0) params.set(key, val.join(","));
+          } else if (typeof val === "boolean") {
+            if (val) params.set(key, "true");
+          } else if (String(val).trim()) {
+            params.set(key, String(val).trim());
+          }
+        }
+      }
+    }
+
+    const queryString = params.toString();
+    const nextUrl = queryString ? `${targetPath}?${queryString}` : targetPath;
+    context.navigate?.(nextUrl);
+
+    dispatchAssistantApplyFilters({
+      pathname: targetPath,
+      search: args.search,
+      filters: args.filters,
+      clear: Boolean(args.clear),
+    });
+
+    const pageInfo = allowedPages.find((p) => p.to === targetPath);
+    if (args.clear) {
+      return {
+        text: pageInfo
+          ? `Cleared filters on ${pageInfo.label}.`
+          : "Cleared the active filters.",
+        mood: "ok",
+        ...(pageInfo ? { link: { label: pageInfo.label, to: pageInfo.to } } : {}),
+      };
+    }
+
+    return {
+      text: pageInfo
+        ? `Applied filters on ${pageInfo.label}.`
+        : "Applied the requested filters.",
+      mood: "ok",
+      ...(pageInfo ? { link: { label: pageInfo.label, to: pageInfo.to } } : {}),
     };
   },
 });
