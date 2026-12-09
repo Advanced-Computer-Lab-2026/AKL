@@ -17,6 +17,7 @@ const { AssistantMessageRole } = require("../models/enums");
 const AppError = require("../utils/AppError");
 const {
   BRAIN_OFFLINE_MESSAGE,
+  PROCESSING_ERROR_MESSAGE,
   createChatBackupCopy,
   restoreSessionFromChatBackup,
   runAssistantPipeline,
@@ -464,7 +465,9 @@ const processAssistantRequest = async ({
     });
 
     let replyPayload = pipelineResult.reply || {
-      content: BRAIN_OFFLINE_MESSAGE,
+      content: pipelineResult.brainUnavailable
+        ? BRAIN_OFFLINE_MESSAGE
+        : PROCESSING_ERROR_MESSAGE,
       mood: "bad",
     };
     const dispatchedToolCalls = [];
@@ -503,9 +506,13 @@ const processAssistantRequest = async ({
       };
     }
 
+    const fallbackText = pipelineResult.brainUnavailable
+      ? BRAIN_OFFLINE_MESSAGE
+      : PROCESSING_ERROR_MESSAGE;
+
     session.messages.push({
       role: AssistantMessageRole.ASSISTANT,
-      content: replyPayload.content || BRAIN_OFFLINE_MESSAGE,
+      content: replyPayload.content || fallbackText,
       mood: replyPayload.mood || "plain",
       ...(replyPayload.link?.to ? { link: replyPayload.link } : {}),
       ...(replyPayload.metadata !== undefined
@@ -523,6 +530,8 @@ const processAssistantRequest = async ({
       ...serializeSession(session),
       availableTools,
       pipelineImplemented: Boolean(pipelineResult.implemented),
+      brainUnavailable: Boolean(pipelineResult.brainUnavailable),
+      processingError: Boolean(pipelineResult.processingError),
       blocked: Boolean(pipelineResult.blocked),
       ...(pipelineResult.blockedReason
         ? { blockedReason: pipelineResult.blockedReason }
@@ -533,7 +542,7 @@ const processAssistantRequest = async ({
       ...(dispatchedToolCalls[0] ? { toolCall: dispatchedToolCalls[0] } : {}),
       ...(primaryToolResult !== null ? { toolResult: primaryToolResult } : {}),
       reply: {
-        text: replyPayload.content || BRAIN_OFFLINE_MESSAGE,
+        text: replyPayload.content || fallbackText,
         mood: replyPayload.mood || "plain",
         ...(replyPayload.link?.to ? { link: replyPayload.link } : {}),
         ...(primaryRevert ? { revert: primaryRevert } : {}),

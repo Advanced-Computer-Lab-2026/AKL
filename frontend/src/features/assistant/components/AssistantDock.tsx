@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useLocation, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -83,6 +83,7 @@ export function AssistantDock({
   const { token, user } = useAuth();
   const { palette, setPalette } = usePalette();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const routeParams = useParams();
   const routeContext = React.useMemo(
     () => extractAssistantRouteContext(pathname, routeParams),
@@ -117,8 +118,8 @@ export function AssistantDock({
   const pages = assistantPages(role, studentType);
 
   const toolContext = React.useMemo(
-    () => ({ role, token, palette, setPalette }),
-    [role, token, palette, setPalette],
+    () => ({ role, studentType, token, palette, setPalette, navigate }),
+    [role, studentType, token, palette, setPalette, navigate],
   );
 
   React.useEffect(() => {

@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ASSISTANT_DATA_CHANGED_EVENT,
+  ASSISTANT_PROCESSING_ERROR_MESSAGE,
   ASSISTANT_UNAVAILABLE_MESSAGE,
   buildEntriesFromMessages,
   CHANGE_THEME_TOOL,
+  NAVIGATE_TO_PAGE_TOOL,
   evaluateAssistantToolCall,
   extractAssistantRouteContext,
   fetchAssistantSession,
@@ -21,6 +23,7 @@ import {
   unregisterAssistantTool,
   type AssistantToolCallDescriptor,
 } from "@/features/assistant";
+import { assistantPages } from "@/features/assistant/pages";
 import { AssistantPanel } from "@/features/assistant/components/AssistantPanel";
 import { SpeechBubble } from "@/features/assistant/components/SpeechBubble";
 
@@ -476,5 +479,79 @@ describe("features/assistant pipeline, tools & revert button", () => {
     const newChatBtn = screen.getByRole("button", { name: /new chat/i });
     await user.click(newChatBtn);
     expect(onNewChat).toHaveBeenCalledTimes(1);
+  });
+
+  it("distinguishes processing errors from brain/server unavailability and supports navigate_to_page", async () => {
+    // 1. 4xx or missing reply -> "sorry, can't process the reply"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({ success: false, error: { message: "Bad request" } }),
+          { status: 400, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    const procErrTurn = await sendAssistantTurn("s-err", "hello", "tok");
+    expect(procErrTurn.reply.text).toBe(ASSISTANT_PROCESSING_ERROR_MESSAGE);
+    expect(procErrTurn.reply.mood).toBe("bad");
+
+    // 2. brainUnavailable: true -> "I can't connect to my brain right now, please wait a moment"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              sessionId: "s-err",
+              userId: "u1",
+              title: "hello",
+              maxMessagesPerRole: 5,
+              maxContextWindow: 10,
+              pipelineImplemented: false,
+              brainUnavailable: true,
+              reply: { text: ASSISTANT_UNAVAILABLE_MESSAGE, mood: "bad" },
+              messages: [],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    const offlineTurn = await sendAssistantTurn("s-err", "hello", "tok");
+    expect(offlineTurn.reply.text).toBe(ASSISTANT_UNAVAILABLE_MESSAGE);
+
+    // 3. Advising student pages include Advisor & Extra Hours, and navigate_to_page navigates cleanly
+    const advisingRoutes = assistantPages("STUDENT", "ADVISING").map(
+      (p) => p.to,
+    );
+    expect(advisingRoutes).toEqual(
+      expect.arrayContaining([
+        "/student/advisor",
+        "/student/financials/extra-hours",
+      ]),
+    );
+
+    const navigateSpy = vi.fn();
+    const navOutcome = await evaluateAssistantToolCall(
+      {
+        callId: "call-nav-1",
+        toolName: NAVIGATE_TO_PAGE_TOOL.name,
+        args: { to: "/student/advisor" },
+        roles: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
+        danger: false,
+        kind: "FRONTEND",
+      },
+      {
+        role: "STUDENT",
+        studentType: "ADVISING",
+        palette: "espresso",
+        setPalette: vi.fn(),
+        navigate: navigateSpy,
+      },
+    );
+    expect(navOutcome.status).toBe("executed");
+    expect(navigateSpy).toHaveBeenCalledWith("/student/advisor");
   });
 });

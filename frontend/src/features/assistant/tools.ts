@@ -1,13 +1,16 @@
-import { ROLES, type Role } from "@/lib/auth-types";
+import { ROLES, type Role, type StudentProfile } from "@/lib/auth-types";
 import { isPaletteId, PALETTES, type PaletteId } from "@/lib/palettes";
 
+import { assistantPages } from "./pages";
 import type { AssistantReply, AssistantRevertInfo } from "./types";
 
 export interface AssistantToolContext {
   role: Role;
+  studentType?: StudentProfile["studentType"];
   token?: string | null;
   palette: PaletteId;
   setPalette: (palette: PaletteId) => void;
+  navigate?: (to: string) => void;
 }
 
 export interface AssistantToolConfirmation {
@@ -163,6 +166,42 @@ export const CHANGE_THEME_TOOL = registerAssistantTool<{ theme?: string }>({
     return {
       text: `Switched your theme to ${paletteLabel(rawTheme)}.`,
       mood: "ok",
+    };
+  },
+});
+
+// --- Built-in Frontend Tool: navigate_to_page ---
+export const NAVIGATE_TO_PAGE_TOOL = registerAssistantTool<{
+  to?: string;
+  label?: string;
+}>({
+  name: "navigate_to_page",
+  description:
+    "Navigates the user to one of their allowed Jadwal website pages.",
+  roles: ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  confirmPrompt: (args) => ({
+    title: "Navigate to page?",
+    description: `Open ${args.label ?? args.to ?? "the requested page"}?`,
+    confirmLabel: "Open page",
+    confirmVariant: "default",
+  }),
+  execute: (args, context) => {
+    const targetTo = typeof args.to === "string" ? args.to : "";
+    const allowedPages = assistantPages(context.role, context.studentType);
+    const matched = allowedPages.find((page) => page.to === targetTo);
+    if (!matched) {
+      return {
+        text: "Your role does not have access to that page.",
+        mood: "bad",
+      };
+    }
+    context.navigate?.(matched.to);
+    return {
+      text: `Opening ${matched.label}.`,
+      mood: "ok",
+      link: { label: matched.label, to: matched.to },
     };
   },
 });

@@ -21,12 +21,21 @@ const {
   canRoleUseTool,
   getAllRegisteredTools,
   getAssistantTool,
+  getToolCatalogForUser,
   getToolsForRole,
   PALETTE_LABELS,
 } = require("./assistantTools.service");
+const {
+  ROLE_CAPABILITIES_CATALOG,
+  formatRoleList,
+  getNavigationPagesForUser,
+  matchNavigationIntent,
+} = require("./assistantNavigation.service");
 
 const BRAIN_OFFLINE_MESSAGE =
   "I can't connect to my brain right now, please wait a moment";
+
+const PROCESSING_ERROR_MESSAGE = "sorry, can't process the reply";
 
 const PROFANITY_REJECTION_MESSAGE =
   "Please keep our conversation respectful and free of profanity so I can help you.";
@@ -250,14 +259,26 @@ const matchThemeIntent = (message, context = {}) => {
   return null;
 };
 
+const isBrainUnavailableReason = (reason) =>
+  reason === "MISSING_API_KEY" ||
+  reason === "INVALID_API_KEY" ||
+  reason === "API_UNREACHABLE";
+
 /**
- * Optional Gemini JSON helper used when `GEMINI_API_KEY` is configured.
+ * Gemini JSON helper distinguishing brain/connectivity/API-key failures from
+ * per-message processing/formatting failures.
+ *
+ * @returns {Promise<{ ok: true, data: any } | { ok: false, reason: "MISSING_API_KEY" | "INVALID_API_KEY" | "API_UNREACHABLE" | "PROCESSING_ERROR", status?: number }>}
  */
 const callGeminiJson = async (systemInstruction, userPrompt) => {
-  if (!env.geminiApiKey || typeof fetch !== "function") return null;
+  if (!env.geminiApiKey || typeof fetch !== "function") {
+    return { ok: false, reason: "MISSING_API_KEY" };
+  }
+
+  let response;
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiModel)}:generateContent?key=${encodeURIComponent(env.geminiApiKey)}`;
-    const response = await fetch(url, {
+    response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -269,12 +290,38 @@ const callGeminiJson = async (systemInstruction, userPrompt) => {
         },
       }),
     });
-    if (!response.ok) return null;
+  } catch {
+    return { ok: false, reason: "API_UNREACHABLE" };
+  }
+
+  if (!response.ok) {
+    const rawErr = await response.text().catch(() => "");
+    if (
+      response.status === 401 ||
+      response.status === 403 ||
+      (response.status === 400 &&
+        /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED|API_KEY/i.test(
+          rawErr,
+        ))
+    ) {
+      return { ok: false, reason: "INVALID_API_KEY", status: response.status };
+    }
+    if (response.status >= 500) {
+      return { ok: false, reason: "API_UNREACHABLE", status: response.status };
+    }
+    return { ok: false, reason: "PROCESSING_ERROR", status: response.status };
+  }
+
+  try {
     const payload = await response.json();
     const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-    return rawText ? JSON.parse(rawText) : null;
+    if (!rawText) {
+      return { ok: false, reason: "PROCESSING_ERROR" };
+    }
+    const parsed = JSON.parse(rawText);
+    return { ok: true, data: parsed };
   } catch {
-    return null;
+    return { ok: false, reason: "PROCESSING_ERROR" };
   }
 };
 
@@ -292,6 +339,11 @@ const runToolRouterSubagent = async ({
   const allTools = getAllRegisteredTools();
   const allowedTools = getToolsForRole(user.role);
   const allowedNames = new Set(allowedTools.map((t) => t.name));
+  const toolCatalog = getToolCatalogForUser(user.role);
+  const navigationPages = getNavigationPagesForUser(
+    user.role,
+    user.studentProfile?.studentType,
+  );
 
   // 1. Check custom `matchIntent` on all registered tools first (also catches role-forbidden tool intents!)
   const candidateCalls = [];
@@ -303,6 +355,8 @@ const runToolRouterSubagent = async ({
           return {
             requiresTools: false,
             forbiddenToolName: tool.name,
+            forbiddenAllowedRoles: [...tool.roles],
+            forbiddenDescription: tool.description,
             selectedTools: [],
             candidateCalls: [],
             clarificationPrompt: null,
@@ -367,45 +421,86 @@ const runToolRouterSubagent = async ({
     }
   }
 
-  // 3. Detect explicit privilege-escalation prompts from non-admin roles (e.g. Student trying to disable accounts)
-  if (
-    user.role !== Role.ADMINISTRATOR &&
-    /\b(disable|deactivate|suspend|ban)\b.*\b(account|user|student)\b/i.test(
+  // 3. Detect explicit role-restricted capability requests (so the AI knows the action exists, but only for permitted roles)
+  for (const cap of ROLE_CAPABILITIES_CATALOG) {
+    if (cap.roles.includes(user.role)) continue;
+    if (cap.intentPatterns?.some((pattern) => pattern.test(sanitizedMessage))) {
+      return {
+        requiresTools: false,
+        forbiddenToolName: cap.name,
+        forbiddenAllowedRoles: [...cap.roles],
+        forbiddenDescription: cap.description,
+        selectedTools: [],
+        candidateCalls: [],
+        clarificationPrompt: null,
+      };
+    }
+  }
+
+  // 3b. Deterministic navigation routing across the user's allowed pages
+  if (candidateCalls.length === 0 && allowedNames.has("navigate_to_page")) {
+    const navMatch = matchNavigationIntent(
       sanitizedMessage,
-    )
-  ) {
-    return {
-      requiresTools: false,
-      forbiddenToolName: "set_student_account_status",
-      selectedTools: [],
-      candidateCalls: [],
-      clarificationPrompt: null,
-    };
+      user.role,
+      user.studentProfile?.studentType,
+    );
+    if (navMatch) {
+      candidateCalls.push({
+        toolName: "navigate_to_page",
+        args: { to: navMatch.to, label: navMatch.label },
+      });
+    }
   }
 
   // 4. Optional LLM subagent routing when GEMINI_API_KEY is configured and no deterministic match fired
+  let subagentLlmErrorReason = null;
   if (candidateCalls.length === 0 && env.geminiApiKey && allowedTools.length > 0) {
-    const llmDecision = await callGeminiJson(
-      "You are a tool-routing subagent for Jadwal. Decide if any provided website tool is required for the user's message. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` (such as `studentId` or `pathname`) when the user refers to the currently viewed page or student. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}]} using only the listed tools.",
+    const llmResult = await callGeminiJson(
+      "You are a tool-routing subagent for Jadwal. Decide if any permitted website tool is required for the user's message. Use `navigate_to_page` with an exact `to` from `navigationPages` when the user wants to open or go to a page. If the user asks to perform an action from `toolCatalog` that has `permittedForCurrentUser: false`, do NOT select any tool and return `\"forbiddenToolName\"` set to that action's `name`. Populate `args` strictly matching each tool's `parameters` JSON schema, using `activeContext` when relevant. Respond strictly with JSON: {\"requiresTools\": boolean, \"calls\": [{\"toolName\": string, \"args\": object}], \"forbiddenToolName\"?: string | null}.",
       JSON.stringify({
         role: user.role,
         activeContext: sessionContext,
+        navigationPages,
+        toolCatalog,
         tools: allowedTools,
         contextWindow,
         message: sanitizedMessage,
       }),
     );
-    if (
-      llmDecision?.requiresTools &&
-      Array.isArray(llmDecision.calls) &&
-      llmDecision.calls.length > 0
-    ) {
-      for (const c of llmDecision.calls) {
-        if (c?.toolName && allowedNames.has(c.toolName)) {
-          candidateCalls.push({
-            toolName: c.toolName,
-            args: c.args && typeof c.args === "object" ? c.args : {},
-          });
+    if (!llmResult.ok) {
+      subagentLlmErrorReason = llmResult.reason;
+    } else {
+      const llmDecision = llmResult.data;
+      if (llmDecision?.forbiddenToolName) {
+        const forbiddenEntry = toolCatalog.find(
+          (entry) =>
+            entry.name === llmDecision.forbiddenToolName &&
+            !entry.permittedForCurrentUser,
+        );
+        if (forbiddenEntry) {
+          return {
+            requiresTools: false,
+            forbiddenToolName: forbiddenEntry.name,
+            forbiddenAllowedRoles: [...forbiddenEntry.roles],
+            forbiddenDescription: forbiddenEntry.description,
+            selectedTools: [],
+            candidateCalls: [],
+            clarificationPrompt: null,
+          };
+        }
+      }
+      if (
+        llmDecision?.requiresTools &&
+        Array.isArray(llmDecision.calls) &&
+        llmDecision.calls.length > 0
+      ) {
+        for (const c of llmDecision.calls) {
+          if (c?.toolName && allowedNames.has(c.toolName)) {
+            candidateCalls.push({
+              toolName: c.toolName,
+              args: c.args && typeof c.args === "object" ? c.args : {},
+            });
+          }
         }
       }
     }
@@ -415,6 +510,9 @@ const runToolRouterSubagent = async ({
   return {
     requiresTools: candidateCalls.length > 0,
     forbiddenToolName: null,
+    forbiddenAllowedRoles: null,
+    forbiddenDescription: null,
+    subagentLlmErrorReason,
     selectedTools: allowedTools.filter((t) => selectedNames.has(t.name)),
     candidateCalls,
     clarificationPrompt: null,
@@ -549,6 +647,19 @@ const formatDeterministicReadReply = (toolResults = []) => {
   return { content: String(result ?? "Done!"), mood: "ok" };
 };
 
+const validateNavigationLink = (candidateLink, navigationPages = []) => {
+  if (!candidateLink || typeof candidateLink.to !== "string") return undefined;
+  const match = navigationPages.find((p) => p.to === candidateLink.to);
+  if (!match) return undefined;
+  return {
+    label:
+      typeof candidateLink.label === "string" && candidateLink.label.trim()
+        ? candidateLink.label.trim()
+        : match.label,
+    to: match.to,
+  };
+};
+
 /**
  * Stage 6 Main Agent: Receives the sanitized message, active context, and the
  * subagent's selected tools + read-tool data, and replies with `toolCalls` and `reply`.
@@ -562,14 +673,34 @@ const runMainAssistantAgent = async ({
   stagedTools = [],
   toolResults = [],
 }) => {
+  const navigationPages = getNavigationPagesForUser(
+    user.role,
+    user.studentProfile?.studentType,
+  );
+  const toolCatalog = getToolCatalogForUser(user.role);
+
   if (subagentDecision?.forbiddenToolName) {
+    const catalogEntry = toolCatalog.find(
+      (item) => item.name === subagentDecision.forbiddenToolName,
+    );
+    const allowedRoles =
+      subagentDecision.forbiddenAllowedRoles || catalogEntry?.roles || [];
+    const roleText = formatRoleList(allowedRoles);
+    const actionDescription =
+      subagentDecision.forbiddenDescription || catalogEntry?.description;
+    const actionClause = actionDescription
+      ? ` (${actionDescription.replace(/\.$/, "")})`
+      : "";
     return {
       implemented: true,
       toolCalls: [],
       reply: {
-        content: ROLE_FORBIDDEN_MESSAGE,
+        content: `That action exists in Jadwal${actionClause}, but your account role (${user.role}) does not have permission to perform it — only ${roleText} can do that.`,
         mood: "bad",
-        metadata: { forbiddenTool: subagentDecision.forbiddenToolName },
+        metadata: {
+          forbiddenTool: subagentDecision.forbiddenToolName,
+          allowedRoles,
+        },
       },
     };
   }
@@ -588,18 +719,24 @@ const runMainAssistantAgent = async ({
   // Read-only lookup results available -> synthesize natural answer with the fetched data
   if (toolResults.length > 0) {
     if (env.geminiApiKey) {
-      const llmReadReply = await callGeminiJson(
-        "You are No'ta, the Jadwal university assistant at GUC. Answer the user's question accurately using ONLY the provided `toolResults` and `activeContext` without inventing facts. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\"}.",
+      const llmReadResult = await callGeminiJson(
+        "You are No'ta, the Jadwal university assistant at GUC. Answer the user's question accurately using ONLY the provided `toolResults`, `navigationPages`, and `activeContext` without inventing facts. If relevant, you may include `link: { label, to }` using an exact `to` from `navigationPages`. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\", \"link\"?: {\"label\": string, \"to\": string}}.",
         JSON.stringify({
           userRole: user.role,
           userName: user.fullName,
           activeContext: sessionContext,
+          navigationPages,
+          toolCatalog,
           contextWindow,
           message: sanitizedMessage,
           toolResults,
         }),
       );
-      if (llmReadReply?.content) {
+      if (llmReadResult.ok && llmReadResult.data?.content) {
+        const validLink = validateNavigationLink(
+          llmReadResult.data.link,
+          navigationPages,
+        );
         return {
           implemented: true,
           toolCalls: stagedTools.map((item) => ({
@@ -610,10 +747,11 @@ const runMainAssistantAgent = async ({
             readOnly: item.readOnly,
           })),
           reply: {
-            content: String(llmReadReply.content),
-            mood: ["ok", "bad", "plain"].includes(llmReadReply.mood)
-              ? llmReadReply.mood
+            content: String(llmReadResult.data.content),
+            mood: ["ok", "bad", "plain"].includes(llmReadResult.data.mood)
+              ? llmReadResult.data.mood
               : "ok",
+            ...(validLink ? { link: validLink } : {}),
           },
         };
       }
@@ -636,9 +774,14 @@ const runMainAssistantAgent = async ({
   if (stagedTools.length > 0) {
     const primary = stagedTools[0];
     let replyContent = `Completed ${primary.toolName}.`;
+    let replyLink;
     if (primary.toolName === "change_theme") {
       const label = PALETTE_LABELS[primary.args.theme] ?? primary.args.theme;
       replyContent = `Switched your theme to ${label}.`;
+    } else if (primary.toolName === "navigate_to_page") {
+      const label = primary.args.label || primary.args.to;
+      replyContent = `Opening ${label}.`;
+      replyLink = { label, to: primary.args.to };
     }
 
     return {
@@ -653,44 +796,84 @@ const runMainAssistantAgent = async ({
       reply: {
         content: replyContent,
         mood: "ok",
+        ...(replyLink ? { link: replyLink } : {}),
       },
     };
   }
 
-  // Optional LLM conversational generation when GEMINI_API_KEY is present
-  if (env.geminiApiKey) {
-    const llmReply = await callGeminiJson(
-      "You are No'ta, the helpful university scheduling & advising assistant for Jadwal at GUC. Keep answers concise and accurate, using `activeContext` when relevant. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\"}.",
-      JSON.stringify({
-        userRole: user.role,
-        userName: user.fullName,
-        activeContext: sessionContext,
-        contextWindow,
-        message: sanitizedMessage,
-      }),
-    );
-    if (llmReply?.content) {
+  // LLM conversational generation when GEMINI_API_KEY is present
+  const llmResult = await callGeminiJson(
+    "You are No'ta, the helpful university scheduling & advising assistant for Jadwal at GUC. Keep answers concise and accurate, using `activeContext` and `navigationPages` (all pages the current user's role can visit) when explaining how to do things or where to go. If the user asks about an action in `toolCatalog` where `permittedForCurrentUser` is false, explain clearly that the action exists in Jadwal but is restricted to `allowedRoleLabels` and cannot be done by `userRole`. If helpful, include `link: { label, to }` using an exact `to` from `navigationPages`. Respond strictly with JSON: {\"content\": string, \"mood\": \"ok\" | \"plain\" | \"bad\", \"link\"?: {\"label\": string, \"to\": string}}.",
+    JSON.stringify({
+      userRole: user.role,
+      userName: user.fullName,
+      activeContext: sessionContext,
+      navigationPages,
+      toolCatalog,
+      contextWindow,
+      message: sanitizedMessage,
+    }),
+  );
+
+  if (llmResult.ok) {
+    if (llmResult.data?.content) {
+      const validLink = validateNavigationLink(
+        llmResult.data.link,
+        navigationPages,
+      );
       return {
         implemented: true,
         toolCalls: [],
         reply: {
-          content: String(llmReply.content),
-          mood: ["ok", "bad", "plain"].includes(llmReply.mood)
-            ? llmReply.mood
+          content: String(llmResult.data.content),
+          mood: ["ok", "bad", "plain"].includes(llmResult.data.mood)
+            ? llmResult.data.mood
             : "ok",
+          ...(validLink ? { link: validLink } : {}),
         },
       };
     }
+    return {
+      implemented: true,
+      processingError: true,
+      toolCalls: [],
+      reply: {
+        content: PROCESSING_ERROR_MESSAGE,
+        mood: "bad",
+        metadata: { pipelineStatus: "PROCESSING_ERROR", reason: "EMPTY_CONTENT" },
+      },
+    };
   }
 
-  // Default offline fallback when no LLM provider key is configured
+  // Missing/invalid Gemini API key or unreachable Gemini API -> Brain offline message
+  if (isBrainUnavailableReason(llmResult.reason)) {
+    return {
+      implemented: false,
+      brainUnavailable: true,
+      toolCalls: [],
+      reply: {
+        content: BRAIN_OFFLINE_MESSAGE,
+        mood: "bad",
+        metadata: {
+          pipelineStatus: "NOT_IMPLEMENTED",
+          reason: llmResult.reason,
+        },
+      },
+    };
+  }
+
+  // Gemini returned a non-auth processing/formatting error
   return {
-    implemented: false,
+    implemented: true,
+    processingError: true,
     toolCalls: [],
     reply: {
-      content: BRAIN_OFFLINE_MESSAGE,
+      content: PROCESSING_ERROR_MESSAGE,
       mood: "bad",
-      metadata: { pipelineStatus: "NOT_IMPLEMENTED" },
+      metadata: {
+        pipelineStatus: "PROCESSING_ERROR",
+        reason: llmResult.reason,
+      },
     },
   };
 };
@@ -764,6 +947,8 @@ const runAssistantPipeline = async ({
 
   return {
     implemented: mainResult.implemented,
+    brainUnavailable: Boolean(mainResult.brainUnavailable),
+    processingError: Boolean(mainResult.processingError),
     blocked: false,
     blockedReason: null,
     sanitizedMessage: sanitized.sanitizedMessage,
@@ -782,6 +967,7 @@ const runAssistantPipeline = async ({
 
 module.exports = {
   BRAIN_OFFLINE_MESSAGE,
+  PROCESSING_ERROR_MESSAGE,
   PROFANITY_REJECTION_MESSAGE,
   ROLE_FORBIDDEN_MESSAGE,
   createChatBackupCopy,

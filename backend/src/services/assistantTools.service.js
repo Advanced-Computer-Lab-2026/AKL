@@ -7,6 +7,11 @@
 const { z } = require("zod");
 const { Role } = require("../models/enums");
 const AppError = require("../utils/AppError");
+const {
+  ROLE_CAPABILITIES_CATALOG,
+  ROLE_DISPLAY_LABELS,
+  getNavigationPagesForUser,
+} = require("./assistantNavigation.service");
 
 const ALL_ROLES = Object.freeze([
   Role.STUDENT,
@@ -106,6 +111,25 @@ registerAssistantTool({
   },
 });
 
+// --- Built-in Tool: navigate_to_page (Frontend navigation across role-allowed routes) ---
+registerAssistantTool({
+  name: "navigate_to_page",
+  description:
+    "Navigates the user to one of their allowed Jadwal website pages (must use an exact `to` path from the user's allowed navigationPages).",
+  roles: ALL_ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  parametersSchema: z.object({
+    to: z.string().min(1, "Target route path `to` is required."),
+    label: z.string().optional(),
+  }),
+  confirmPrompt: (args) => ({
+    title: "Navigate to page?",
+    description: `Open ${args?.label || args?.to}?`,
+    confirmLabel: "Open page",
+  }),
+});
+
 const getAssistantTool = (name) => toolRegistry.get(name) ?? null;
 
 const getAllRegisteredTools = () => [...toolRegistry.values()];
@@ -156,6 +180,47 @@ const getToolsForRole = (role) => {
     }
   }
   return allowed;
+};
+
+/**
+ * Returns the full awareness catalog of all registered tools and known website
+ * capabilities across roles, annotated with `permittedForCurrentUser` and `roles`
+ * so the AI knows when an action exists even if the current user's role cannot run it.
+ */
+const getToolCatalogForUser = (role) => {
+  const catalogByName = new Map();
+
+  for (const tool of toolRegistry.values()) {
+    catalogByName.set(tool.name, {
+      name: tool.name,
+      description: tool.description,
+      roles: [...tool.roles],
+      allowedRoleLabels: tool.roles.map((r) => ROLE_DISPLAY_LABELS[r] || r),
+      danger: tool.danger,
+      kind: tool.kind,
+      readOnly: Boolean(tool.readOnly),
+      executable: true,
+      permittedForCurrentUser: canRoleUseTool(tool, role),
+    });
+  }
+
+  for (const cap of ROLE_CAPABILITIES_CATALOG) {
+    if (catalogByName.has(cap.name)) continue;
+    catalogByName.set(cap.name, {
+      name: cap.name,
+      description: cap.description,
+      roles: [...cap.roles],
+      allowedRoleLabels: cap.roles.map((r) => ROLE_DISPLAY_LABELS[r] || r),
+      danger: Boolean(cap.danger),
+      kind: "BACKEND",
+      readOnly: false,
+      executable: false,
+      relatedPage: cap.relatedPage,
+      permittedForCurrentUser: Boolean(role && cap.roles.includes(role)),
+    });
+  }
+
+  return [...catalogByName.values()];
 };
 
 /**
@@ -212,6 +277,25 @@ const authorizeAndValidateToolCall = (user, toolName, rawArgs = {}) => {
     validatedArgs = parsed.data;
   }
 
+  if (tool.name === "navigate_to_page") {
+    const allowedPages = getNavigationPagesForUser(
+      user?.role,
+      user?.studentProfile?.studentType,
+    );
+    const matchedPage = allowedPages.find((p) => p.to === validatedArgs.to);
+    if (!matchedPage) {
+      throw new AppError(
+        "Your role is not permitted to navigate to that page.",
+        403,
+        "ASSISTANT_TOOL_FORBIDDEN",
+      );
+    }
+    validatedArgs = {
+      to: matchedPage.to,
+      label: validatedArgs.label || matchedPage.label,
+    };
+  }
+
   return { tool, args: validatedArgs };
 };
 
@@ -225,6 +309,7 @@ module.exports = {
   getAllRegisteredTools,
   canRoleUseTool,
   getToolsForRole,
+  getToolCatalogForUser,
   serializeToolParameters,
   buildConfirmationPrompt,
   authorizeAndValidateToolCall,

@@ -17,10 +17,18 @@ const {
 } = require("../src/models/enums");
 const {
   authorizeAndValidateToolCall,
+  getToolCatalogForUser,
   getToolsForRole,
   registerAssistantTool,
   unregisterAssistantTool,
 } = require("../src/services/assistantTools.service");
+const {
+  getNavigationPagesForUser,
+} = require("../src/services/assistantNavigation.service");
+const {
+  BRAIN_OFFLINE_MESSAGE,
+  PROCESSING_ERROR_MESSAGE,
+} = require("../src/services/assistantPipeline.service");
 
 describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
   let mongo;
@@ -521,5 +529,134 @@ describe("AI Assistant 8-Stage Pipeline (/api/assistant)", () => {
     const blocked = await request(limitedApp).post("/limited");
     expect(blocked.status).toBe(429);
     expect(blocked.body.error.code).toBe("ASSISTANT_RATE_LIMITED");
+  });
+
+  test("Step 5: distinguishes brain-offline vs processing-error replies, exposes all role navigation routes, and explains role-restricted actions", async () => {
+    // 1. Role navigation completeness
+    const advisingPages = getNavigationPagesForUser(
+      Role.STUDENT,
+      StudentType.ADVISING,
+    ).map((p) => p.to);
+    expect(advisingPages).toEqual(
+      expect.arrayContaining([
+        "/student",
+        "/student/courses",
+        "/student/schedule",
+        "/student/campus-map",
+        "/student/academic-history",
+        "/student/graduation-plan",
+        "/student/transcript",
+        "/student/preferences",
+        "/student/advisor",
+        "/student/financials",
+        "/student/financials/extra-hours",
+        "/notifications",
+        "/profile",
+      ]),
+    );
+    expect(
+      getNavigationPagesForUser(Role.STUDENT, StudentType.NORMAL).map(
+        (p) => p.to,
+      ),
+    ).toContain("/student/switch-groups");
+    expect(
+      getNavigationPagesForUser(Role.ADMINISTRATOR).map((p) => p.to),
+    ).toContain("/admin/offerings");
+
+    // 2. `navigate_to_page` executes for allowed pages and blocks unauthorized routes
+    const navRes = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({
+        sessionId: "sess-nav-1",
+        message: "Go to campus map",
+      });
+    expect(navRes.status).toBe(200);
+    expect(navRes.body.data.toolCall).toMatchObject({
+      toolName: "navigate_to_page",
+      args: { to: "/student/campus-map", label: "Campus Map" },
+    });
+    expect(navRes.body.data.reply.link).toEqual({
+      label: "Campus Map",
+      to: "/student/campus-map",
+    });
+
+    expect(() =>
+      authorizeAndValidateToolCall(studentA, "navigate_to_page", {
+        to: "/admin/offerings",
+      }),
+    ).toThrow(/not permitted/i);
+
+    // 3. Tool catalog exposes role-restricted actions with permittedForCurrentUser=false
+    const studentCatalog = getToolCatalogForUser(Role.STUDENT);
+    const deactivateEntry = studentCatalog.find(
+      (item) => item.name === "set_student_account_status",
+    );
+    expect(deactivateEntry).toMatchObject({
+      permittedForCurrentUser: false,
+      roles: [Role.ADMINISTRATOR],
+    });
+
+    const roleRefusalRes = await request(app)
+      .post("/api/assistant")
+      .set("Authorization", `Bearer ${tokenA}`)
+      .send({
+        sessionId: "sess-role-aware-refusal",
+        message: "Please deactivate student account 91-10002",
+      });
+    expect(roleRefusalRes.status).toBe(200);
+    expect(roleRefusalRes.body.data.toolCalls).toEqual([]);
+    expect(roleRefusalRes.body.data.reply.text).toMatch(/exists in Jadwal/i);
+    expect(roleRefusalRes.body.data.reply.text).toMatch(/Administrators/i);
+
+    // 4. Error message distinction: INVALID_API_KEY -> BRAIN_OFFLINE_MESSAGE vs 429/bad JSON -> PROCESSING_ERROR_MESSAGE
+    const originalApiKey = env.geminiApiKey;
+    const originalFetch = global.fetch;
+    try {
+      env.geminiApiKey = "invalid-test-key";
+
+      global.fetch = async () => ({
+        ok: false,
+        status: 400,
+        text: async () =>
+          JSON.stringify({
+            error: {
+              status: "INVALID_ARGUMENT",
+              message: "API key not valid. Please pass a valid API key.",
+            },
+          }),
+      });
+      const invalidKeyRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({
+          sessionId: "sess-invalid-key",
+          message: "Can you tell how to create a new course offering?",
+        });
+      expect(invalidKeyRes.status).toBe(200);
+      expect(invalidKeyRes.body.data.brainUnavailable).toBe(true);
+      expect(invalidKeyRes.body.data.reply.text).toBe(BRAIN_OFFLINE_MESSAGE);
+
+      global.fetch = async () => ({
+        ok: false,
+        status: 429,
+        text: async () => "Too many requests",
+      });
+      const processingErrRes = await request(app)
+        .post("/api/assistant")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({
+          sessionId: "sess-processing-err",
+          message: "Can you tell how to create a new course offering?",
+        });
+      expect(processingErrRes.status).toBe(200);
+      expect(processingErrRes.body.data.processingError).toBe(true);
+      expect(processingErrRes.body.data.reply.text).toBe(
+        PROCESSING_ERROR_MESSAGE,
+      );
+    } finally {
+      env.geminiApiKey = originalApiKey;
+      global.fetch = originalFetch;
+    }
   });
 });

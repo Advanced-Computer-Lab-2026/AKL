@@ -1,4 +1,6 @@
 export {
+  ASSISTANT_PROCESSING_ERROR_MESSAGE,
+  ASSISTANT_PROCESSING_ERROR_REPLY,
   ASSISTANT_UNAVAILABLE_MESSAGE,
   ASSISTANT_UNAVAILABLE_REPLY,
   buildEntriesFromMessages,
@@ -27,6 +29,7 @@ export {
 export {
   canRoleUseAssistantTool,
   CHANGE_THEME_TOOL,
+  NAVIGATE_TO_PAGE_TOOL,
   evaluateAssistantToolCall,
   getRegisteredAssistantTool,
   getRegisteredToolsForRole,

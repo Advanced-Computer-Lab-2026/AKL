@@ -16,11 +16,27 @@ export function assistantPages(
   const nav = flattenNavItems(getNavItems(role, studentType)).flatMap((item) =>
     item.to ? [{ label: item.label, to: item.to }] : [],
   );
-  return [
+  const extraPages: AssistantPage[] =
+    role === "STUDENT" && studentType === "ADVISING"
+      ? [
+          { label: "Advisor", to: "/student/advisor" },
+          { label: "Extra Hours", to: "/student/financials/extra-hours" },
+        ]
+      : [];
+
+  const combined: AssistantPage[] = [
     ...nav,
+    ...extraPages,
     { label: "Notifications", to: NOTIFICATIONS_ROUTE },
     { label: "Profile", to: PROFILE_ROUTE },
   ];
+
+  const seen = new Set<string>();
+  return combined.filter((page) => {
+    if (seen.has(page.to)) return false;
+    seen.add(page.to);
+    return true;
+  });
 }
 
 /** A starter chip: its short label, and the question it asks. */

@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { ApiError, apiRequest } from "@/lib/api";
 
 import { dispatchAssistantDataChanged } from "./events";
 import type { AssistantToolCallDescriptor } from "./tools";
@@ -14,6 +14,14 @@ export const ASSISTANT_UNAVAILABLE_MESSAGE =
 
 export const ASSISTANT_UNAVAILABLE_REPLY: AssistantReply = {
   text: ASSISTANT_UNAVAILABLE_MESSAGE,
+  mood: "bad",
+};
+
+export const ASSISTANT_PROCESSING_ERROR_MESSAGE =
+  "sorry, can't process the reply";
+
+export const ASSISTANT_PROCESSING_ERROR_REPLY: AssistantReply = {
+  text: ASSISTANT_PROCESSING_ERROR_MESSAGE,
   mood: "bad",
 };
 
@@ -41,6 +49,8 @@ export interface AssistantSessionResponse {
   entries?: ChatEntry[];
   context?: Record<string, unknown>;
   pipelineImplemented?: boolean;
+  brainUnavailable?: boolean;
+  processingError?: boolean;
   dataMutated?: boolean;
   blocked?: boolean;
   blockedReason?: string;
@@ -197,7 +207,11 @@ export async function sendAssistantTurn(
       token,
     });
 
-    if (response.pipelineImplemented && response.reply?.text) {
+    if (response.brainUnavailable || response.pipelineImplemented === false) {
+      return { reply: ASSISTANT_UNAVAILABLE_REPLY };
+    }
+
+    if (response.reply?.text) {
       const primaryToolCall = response.toolCall ?? response.toolCalls?.[0];
       if (response.dataMutated) {
         dispatchAssistantDataChanged({
@@ -213,8 +227,11 @@ export async function sendAssistantTurn(
       };
     }
 
-    return { reply: ASSISTANT_UNAVAILABLE_REPLY };
-  } catch {
+    return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
+  } catch (err) {
+    if (err instanceof ApiError && err.status > 0 && err.status < 500) {
+      return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
+    }
     return { reply: ASSISTANT_UNAVAILABLE_REPLY };
   }
 }
