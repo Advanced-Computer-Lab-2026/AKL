@@ -1,15 +1,22 @@
 import * as React from "react";
+import { useLocation } from "react-router";
 
+import { useAuth } from "@/hooks/useAuth";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import { KHANA_HUM_MS, type KhanaInstance } from "@/lib/khana";
 import { cn } from "@/lib/utils";
 
+import {
+  fetchAssistantSession,
+  getOrCreateAssistantSessionId,
+  sendAssistantMessage,
+} from "../api";
 import { useAssistantChat } from "../hooks/useAssistantChat";
 import { useHasNews } from "../hooks/useHasNews";
 import { useHeroFlight } from "../hooks/useHeroFlight";
 import { useMorph } from "../hooks/useMorph";
 import { assistantPages, suggestionsFor } from "../pages";
-import { getReply, greetingFor } from "../replies";
+import { greetingFor } from "../replies";
 import { AssistantPanel } from "./AssistantPanel";
 import { NottaLauncher } from "./NottaLauncher";
 import { NottaPeek } from "./NottaPeek";
@@ -46,11 +53,20 @@ export function AssistantDock({
   const faceRef = React.useRef<SVGSVGElement>(null);
   const mascotBoxRef = React.useRef<HTMLDivElement>(null);
   const shouldFocusLauncher = React.useRef(false);
+  const { token, user } = useAuth();
+  const { pathname } = useLocation();
+  const sessionId = React.useMemo(
+    () => getOrCreateAssistantSessionId(user?.id),
+    [user?.id],
+  );
+  const hasInteractedRef = React.useRef(false);
   const captureMorph = useMorph(boxRef, isOpen);
   useHeroFlight(faceRef, mascotBoxRef, isOpen);
-  const { entries, isThinking, revealed, say } = useAssistantChat({
-    mascotRef,
-  });
+  const { entries, isThinking, revealed, say, ask, hydrate } = useAssistantChat(
+    {
+      mascotRef,
+    },
+  );
   const { hasNews, markSeen } = useHasNews({
     isOpen,
     hasOpened,
@@ -84,8 +100,28 @@ export function AssistantDock({
     setIsOpen(true);
     if (!hasOpened) {
       setHasOpened(true);
-      // The hello waits for the opening hum to finish.
-      say(null, greetingFor(firstName), KHANA_HUM_MS);
+      const openedAt = Date.now();
+      void fetchAssistantSession(sessionId, token)
+        .then(({ entries: storedEntries }) => {
+          if (hasInteractedRef.current) return;
+          if (storedEntries.length > 0) {
+            hydrate(storedEntries);
+            return;
+          }
+          const remainingHum = Math.max(
+            0,
+            KHANA_HUM_MS - (Date.now() - openedAt),
+          );
+          say(null, greetingFor(firstName), remainingHum);
+        })
+        .catch(() => {
+          if (hasInteractedRef.current) return;
+          const remainingHum = Math.max(
+            0,
+            KHANA_HUM_MS - (Date.now() - openedAt),
+          );
+          say(null, greetingFor(firstName), remainingHum);
+        });
     }
   }
 
@@ -98,7 +134,15 @@ export function AssistantDock({
 
   function handleAsk(question: string) {
     const text = question.trim();
-    if (text) say(text, getReply(text, pages, firstName));
+    if (!text) return;
+    hasInteractedRef.current = true;
+    void ask(text, () =>
+      sendAssistantMessage(sessionId, text, token, {
+        pathname,
+        role,
+        ...(studentType ? { studentType } : {}),
+      }),
+    );
   }
 
   return (

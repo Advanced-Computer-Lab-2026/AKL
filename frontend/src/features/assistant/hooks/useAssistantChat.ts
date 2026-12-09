@@ -4,8 +4,10 @@ import type { KhanaInstance } from "@/lib/khana";
 
 import type { AssistantReply, ChatEntry, ReplyMood } from "../types";
 
-/** How long No'ta "thinks" before answering. */
+/** How long No'ta "thinks" before answering local/greeting messages. */
 const THINK_MS = 1150;
+/** Minimum thinking beat for async API requests so the animation feels smooth. */
+const MIN_ASYNC_THINK_MS = 450;
 /** Typing speed: two characters every TYPE_STEP_MS. */
 const TYPE_STEP_MS = 22;
 /** How long the happy pose lasts before No'ta settles back down. */
@@ -29,6 +31,7 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   const [revealed, setRevealed] = React.useState(0);
   const timers = React.useRef<number[]>([]);
   const nextId = React.useRef(0);
+  const activeRequestId = React.useRef(0);
 
   React.useEffect(() => {
     const pending = timers.current;
@@ -44,6 +47,10 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     );
     return () => window.clearTimeout(t);
   }, [revealed, total]);
+
+  function clearPendingTimers() {
+    timers.current.splice(0).forEach((t) => window.clearTimeout(t));
+  }
 
   function later(fn: () => void, ms: number) {
     timers.current.push(window.setTimeout(fn, ms));
@@ -71,17 +78,32 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   }
 
   /**
-   * Think, then answer. `startAfterMs` lets No'ta finish something first (the
-   * hum on opening). Even at 0 it starts after this render, so a mascot mounted
-   * by the same click is there to think.
+   * Hydrates the chat log with entries fetched from `/api/assistant` (`{ sessionId }`),
+   * revealing stored messages immediately without re-typing.
+   */
+  function hydrate(restored: readonly ChatEntry[]) {
+    clearPendingTimers();
+    activeRequestId.current += 1;
+    setIsThinking(false);
+    const normalized = restored.map((entry, idx) => ({
+      ...entry,
+      id: idx,
+    }));
+    nextId.current = normalized.length;
+    setEntries(normalized);
+    setRevealed(normalized.at(-1)?.reply.text.length ?? 0);
+  }
+
+  /**
+   * Think, then answer synchronously (used for the initial greeting).
    */
   function say(
     question: string | null,
     reply: AssistantReply,
     startAfterMs = 0,
   ) {
-    // Emptied in place: the unmount cleanup holds this same array.
-    timers.current.splice(0).forEach((t) => window.clearTimeout(t));
+    clearPendingTimers();
+    activeRequestId.current += 1;
     later(() => {
       setIsThinking(true);
       mascotRef.current?.setMode("think");
@@ -92,5 +114,31 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     }, startAfterMs);
   }
 
-  return { entries, isThinking, revealed, say };
+  /**
+   * Dispatches an async question through `/api/assistant` while No'ta thinks,
+   * cancelling any stale in-flight request if the user asks something newer.
+   */
+  async function ask(
+    question: string,
+    requestReply: () => Promise<AssistantReply>,
+  ) {
+    clearPendingTimers();
+    const reqId = activeRequestId.current + 1;
+    activeRequestId.current = reqId;
+
+    setIsThinking(true);
+    mascotRef.current?.setMode("think");
+
+    const minWait = prefersReducedMotion()
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          later(resolve, MIN_ASYNC_THINK_MS);
+        });
+
+    const [reply] = await Promise.all([requestReply(), minWait]);
+    if (activeRequestId.current !== reqId) return;
+    answer(question, reply);
+  }
+
+  return { entries, isThinking, revealed, say, ask, hydrate };
 }

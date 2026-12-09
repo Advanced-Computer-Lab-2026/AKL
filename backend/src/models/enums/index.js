@@ -188,4 +188,6 @@ module.exports = Object.freeze({
     "SYSTEM",
     "NONE",
   ]),
+  AssistantMessageRole: values(["USER", "ASSISTANT"]),
+  AssistantReplyMood: values(["ok", "bad", "plain"]),
 });
