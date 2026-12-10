@@ -41,9 +41,11 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   const total = entries.at(-1)?.reply.text.length ?? 0;
   React.useEffect(() => {
     if (revealed >= total) return undefined;
+    // Adaptive chunk size so both 1-sentence and multi-paragraph answers stream smoothly
+    const step = Math.max(6, Math.ceil(total / 36));
     const t = window.setTimeout(
-      () => setRevealed((r) => Math.min(total, r + 2)),
-      TYPE_STEP_MS,
+      () => setRevealed((r) => Math.min(total, r + step)),
+      16,
     );
     return () => window.clearTimeout(t);
   }, [revealed, total]);

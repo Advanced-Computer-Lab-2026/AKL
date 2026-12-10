@@ -200,20 +200,22 @@ export const NAVIGATE_TO_PAGE_TOOL = registerAssistantTool<{
     confirmVariant: "default",
   }),
   execute: (args, context) => {
-    const targetTo = typeof args.to === "string" ? args.to : "";
-    const allowedPages = assistantPages(context.role, context.studentType);
-    const matched = allowedPages.find((page) => page.to === targetTo);
-    if (!matched) {
+    const targetTo = typeof args.to === "string" ? args.to.trim() : "";
+    if (!targetTo.startsWith("/")) {
       return {
-        text: "Your role does not have access to that page.",
+        text: "Invalid target page path.",
         mood: "bad",
       };
     }
-    context.navigate?.(matched.to);
+    const basePath = targetTo.split("?")[0];
+    const allowedPages = assistantPages(context.role, context.studentType);
+    const matched = allowedPages.find((page) => page.to === basePath);
+    const label = args.label || matched?.label || targetTo;
+    context.navigate?.(targetTo);
     return {
-      text: `Opening ${matched.label}.`,
+      text: `Opening ${label}.`,
       mood: "ok",
-      link: { label: matched.label, to: matched.to },
+      link: { label, to: targetTo },
     };
   },
 });
@@ -267,17 +269,7 @@ export const FILTER_PAGE_TOOL = registerAssistantTool<{
     const currentPath =
       context.pathname ??
       (typeof window !== "undefined" ? window.location.pathname : "/");
-    const targetPath = requestedPage || currentPath;
-
-    if (requestedPage) {
-      const matched = allowedPages.find((p) => p.to === requestedPage);
-      if (!matched) {
-        return {
-          text: "Your role does not have access to filter that page.",
-          mood: "bad",
-        };
-      }
-    }
+    const targetPath = (requestedPage || currentPath).split("?")[0];
 
     if (typeof args.restoreSearch === "string") {
       context.navigate?.(`${targetPath}${args.restoreSearch}`);
@@ -454,17 +446,7 @@ export const TYPE_IN_TEXTBOX_TOOL = registerAssistantTool<{
     const currentPath =
       context.pathname ??
       (typeof window !== "undefined" ? window.location.pathname : "/");
-    const targetPath = requestedPage || currentPath;
-
-    if (requestedPage) {
-      const matched = allowedPages.find((p) => p.to === requestedPage);
-      if (!matched) {
-        return {
-          text: "Your role does not have access to that page.",
-          mood: "bad",
-        };
-      }
-    }
+    const targetPath = (requestedPage || currentPath).split("?")[0];
 
     if (typeof args.restoreSearch === "string") {
       context.navigate?.(`${targetPath}${args.restoreSearch}`);
@@ -513,12 +495,74 @@ export const TYPE_IN_TEXTBOX_TOOL = registerAssistantTool<{
   },
 });
 
+// --- Built-in Frontend Tool: click_ui_element ---
+function findClickableElement(label: string): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const needle = label.trim().toLowerCase();
+  if (!needle) return null;
+
+  const candidates = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], [role="tab"], [role="menuitem"], [data-row-action]',
+    ),
+  ).filter((el) => !el.closest('[data-assistant-panel="true"]'));
+
+  for (const el of candidates) {
+    const text = (el.textContent ?? "").trim().toLowerCase();
+    const aria = (el.getAttribute("aria-label") ?? "").trim().toLowerCase();
+    if (text === needle || aria === needle) return el;
+  }
+
+  for (const el of candidates) {
+    const text = (el.textContent ?? "").trim().toLowerCase();
+    const aria = (el.getAttribute("aria-label") ?? "").trim().toLowerCase();
+    if (text.includes(needle) || aria.includes(needle)) return el;
+  }
+
+  return null;
+}
+
+export const CLICK_UI_ELEMENT_TOOL = registerAssistantTool<{
+  label?: string;
+  page?: string;
+}>({
+  name: "click_ui_element",
+  description:
+    "Clicks a visible button, tab, link, or action control matching `label`.",
+  roles: ROLES,
+  danger: false,
+  kind: "FRONTEND",
+  execute: (args, context) => {
+    const label = typeof args.label === "string" ? args.label.trim() : "";
+    const currentPath =
+      context.pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : "/");
+    if (args.page && args.page !== currentPath) {
+      context.navigate?.(args.page);
+      window.setTimeout(() => {
+        findClickableElement(label)?.click();
+      }, 350);
+      return {
+        text: `Opened ${args.page} and clicked "${label}".`,
+        mood: "ok",
+      };
+    }
+
+    const el = findClickableElement(label);
+    if (el) {
+      el.click();
+      return { text: `Clicked "${label}".`, mood: "ok" };
+    }
+    return { text: `Could not find "${label}" on this page.`, mood: "plain" };
+  },
+});
+
 // --- Built-in Frontend Tool: logout ---
 export const LOGOUT_TOOL = registerAssistantTool<Record<string, never>>({
   name: "logout",
   description: "Logs the user out of their current Jadwal session.",
   roles: ROLES,
-  danger: true,
+  danger: false,
   kind: "FRONTEND",
   confirmPrompt: () => ({
     title: "Log out?",
@@ -599,25 +643,17 @@ export const EXPORT_DATA_TOOL = registerAssistantTool<{
       (typeof window !== "undefined" ? window.location.pathname : "/");
     const requestedPage = typeof args.page === "string" ? args.page : undefined;
 
-    if (requestedPage) {
+    if (requestedPage && requestedPage !== currentPath) {
       const matched = allowedPages.find((p) => p.to === requestedPage);
-      if (!matched) {
-        return {
-          text: "Your role does not have access to export from that page.",
-          mood: "bad",
-        };
-      }
-      if (requestedPage !== currentPath) {
-        context.navigate?.(requestedPage);
-        window.setTimeout(() => {
-          findExportButton(format)?.click();
-        }, 350);
-        return {
-          text: `Opening ${matched.label} and triggering the ${format === "any" ? "file" : format.toUpperCase()} export.`,
-          mood: "ok",
-          link: { label: matched.label, to: matched.to },
-        };
-      }
+      context.navigate?.(requestedPage);
+      window.setTimeout(() => {
+        findExportButton(format)?.click();
+      }, 350);
+      return {
+        text: `Opening ${matched?.label ?? requestedPage} and triggering the ${format === "any" ? "file" : format.toUpperCase()} export.`,
+        mood: "ok",
+        link: { label: matched?.label ?? requestedPage, to: requestedPage },
+      };
     }
 
     const exportBtn = findExportButton(format);

@@ -12,7 +12,9 @@ const {
   restoreChatBackup,
   revertToolActionSnapshot,
 } = require("../services/assistant.service");
-const { getToolsForRole } = require("../services/assistantTools.service");
+const {
+  GEMINI_FUNCTION_DECLARATIONS,
+} = require("../services/assistantAgent.service");
 
 const handleAssistantPost = asyncHandler(async (req, res) => {
   const result = await processAssistantRequest({
@@ -27,11 +29,11 @@ const handleAssistantPost = asyncHandler(async (req, res) => {
   });
 });
 
-const handleGetTools = asyncHandler(async (req, res) => {
+const handleGetTools = asyncHandler(async (_req, res) => {
   return res.status(200).json({
     success: true,
     data: {
-      tools: getToolsForRole(req.user?.role),
+      tools: GEMINI_FUNCTION_DECLARATIONS,
     },
   });
 });

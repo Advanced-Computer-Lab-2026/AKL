@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
 import type { AssistantRevertInfo, ChatEntry } from "../types";
+import { AssistantMarkdown } from "./AssistantMarkdown";
 
 interface SpeechBubbleProps {
   entries: readonly ChatEntry[];
@@ -79,10 +80,11 @@ export function SpeechBubble({
                     <p className="whitespace-pre-line">{entry.question}</p>
                   </div>
                 )}
-                <div className="flex max-w-[88%] flex-col gap-1.5 self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-2.5 text-sm leading-relaxed text-card-foreground shadow-xs">
-                  <p className="whitespace-pre-line">
-                    {entry.reply.text.slice(0, shown)}
-                  </p>
+                <div className="flex max-w-[90%] flex-col gap-2 self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground shadow-xs">
+                  <AssistantMarkdown
+                    text={entry.reply.text.slice(0, shown)}
+                    onLinkClick={onLinkClick}
+                  />
                   {link && isFullyShown && (
                     <Link
                       to={link.to}

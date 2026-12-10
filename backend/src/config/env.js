@@ -57,7 +57,7 @@ const env = Object.freeze({
     process.env.ADVISING_REMINDER_DAYS_BEFORE || 3,
   ),
   geminiApiKey: process.env.GEMINI_API_KEY || undefined,
-  geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
 });
 
 /** Minimum JWT secret length; shorter secrets are too easy to brute-force. */
