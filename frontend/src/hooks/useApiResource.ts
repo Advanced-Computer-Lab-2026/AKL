@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { ASSISTANT_DATA_CHANGED_EVENT } from "@/features/assistant";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/api";
 
@@ -43,6 +44,17 @@ export function useApiResource<T, A = undefined, B = undefined>(
       isCurrent = false;
     };
   }, [token, load, arg, arg2, attempt]);
+
+  React.useEffect(() => {
+    const handleAssistantChange = () => setAttempt((n) => n + 1);
+    window.addEventListener(ASSISTANT_DATA_CHANGED_EVENT, handleAssistantChange);
+    return () => {
+      window.removeEventListener(
+        ASSISTANT_DATA_CHANGED_EVENT,
+        handleAssistantChange,
+      );
+    };
+  }, []);
 
   const reload = () => {
     setState({ status: "loading" });

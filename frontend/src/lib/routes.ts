@@ -170,3 +170,21 @@ export function studentPagePath(
   const root = `${studentListPath(role)}/${encodeURIComponent(studentId)}`;
   return page ? `${root}/${page}` : root;
 }
+
+/** Peer tutoring, for students: tutors, sessions, their own teaching and study partners. */
+export const PEER_TUTORING_PATH = `${ROLE_HOME.STUDENT}/peer-tutoring`;
+export const PEER_SESSIONS_PATH = `${PEER_TUTORING_PATH}/sessions`;
+export const PEER_TEACHING_PATH = `${PEER_TUTORING_PATH}/teaching`;
+export const PEER_PARTNERS_PATH = `${PEER_TUTORING_PATH}/partners`;
+/** One tutor offer: the tutor, their ratings and their upcoming sessions. */
+export const PEER_TUTOR_ROUTE = `${PEER_TUTORING_PATH}/tutors/:offerId`;
+/** One peer tutoring session. */
+export const PEER_SESSION_ROUTE = `${PEER_SESSIONS_PATH}/:sessionId`;
+
+export function peerTutorPath(offerId: string) {
+  return PEER_TUTOR_ROUTE.replace(":offerId", encodeURIComponent(offerId));
+}
+
+export function peerSessionPath(sessionId: string) {
+  return PEER_SESSION_ROUTE.replace(":sessionId", encodeURIComponent(sessionId));
+}

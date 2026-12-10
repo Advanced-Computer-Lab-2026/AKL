@@ -2,6 +2,8 @@ import { CalendarDays } from "lucide-react";
 import * as React from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { useAssistantFilterListener } from "@/features/assistant";
+
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ListPanel } from "@/components/ListPanel";
 import { PageHeader } from "@/components/PageHeader";
@@ -58,6 +60,34 @@ export function AcademicTermsPage() {
     setFilters(EMPTY_TERM_FILTERS);
     resetPage();
   };
+
+  useAssistantFilterListener("/admin/terms", (detail) => {
+    if (detail.clear) {
+      clearAll();
+      return;
+    }
+    if (typeof detail.search === "string") {
+      changeSearch(detail.search);
+    }
+    if (detail.filters) {
+      const toArr = (v: unknown) =>
+        Array.isArray(v)
+          ? v.map(String)
+          : typeof v === "string" && v.trim()
+            ? v.split(",").map((s) => s.trim())
+            : undefined;
+      const next: Partial<TermFilters> = {};
+      if (toArr(detail.filters.season)) {
+        next.season = toArr(detail.filters.season) as TermFilters["season"];
+      }
+      if (toArr(detail.filters.status)) {
+        next.status = toArr(detail.filters.status) as TermFilters["status"];
+      }
+      if (Object.keys(next).length > 0) {
+        changeFilters(next);
+      }
+    }
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5">

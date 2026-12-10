@@ -45,6 +45,7 @@ interface RequestOptions {
   token?: string | null;
   /** Send `body` as-is with this type instead of JSON, e.g. "text/csv". */
   contentType?: string;
+  signal?: AbortSignal;
 }
 
 interface ErrorBody {
@@ -70,7 +71,7 @@ function readErrorBody(payload: unknown): ErrorBody {
  */
 async function sendRequest(
   path: string,
-  { method = "GET", body, token, contentType }: RequestOptions = {},
+  { method = "GET", body, token, contentType, signal }: RequestOptions = {},
 ): Promise<Record<string, unknown>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) {
@@ -89,8 +90,12 @@ async function sendRequest(
       method,
       headers,
       body: requestBody,
+      ...(signal ? { signal } : {}),
     });
-  } catch {
+  } catch (err) {
+    if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
+      throw err;
+    }
     throw new ApiError(0, NETWORK_ERROR_MESSAGE, "NETWORK_ERROR");
   }
 

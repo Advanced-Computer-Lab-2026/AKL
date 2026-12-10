@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "seed": "node src/scripts/seed.js",
     "seed:notifications": "node src/scripts/seedStudentNotifications.js",
+    "seed:winter2027": "node src/scripts/seedWinter2027.js",
     "seed:scheduling-demo": "node src/scripts/seedSchedulingDemo.js",
     "seed:records": "node src/scripts/seedStudentRecords.js",
     "wallet:add": "node src/scripts/addWalletTransaction.js",
@@ -16,12 +17,14 @@
     "test": "jest --runInBand && node --test tests/stripeListen.test.cjs && npm run test:scheduling",
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
     "seed:slot-changes": "node src/scripts/seedSlotChanges.js",
+    "seed:peer-tutoring": "node src/scripts/seedPeerTutoring.js",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
     "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
     "test:slot-changes": "node --test tests/slotChange.integration.cjs",
     "test:advising-summary": "node --test tests/advisingSummary.integration.cjs",
     "test:bachelor-project": "node --test tests/bachelorProject.integration.cjs",
     "test:workflow-status": "node --test tests/workflowStatus.integration.cjs",
+    "test:peer-tutoring": "node --test tests/peerTutoring.integration.cjs",
     "migrate:bachelor-projects": "node src/scripts/moveBachelorProjects.js",
     "stripe:listen": "node src/scripts/stripeListen.js",
     "dev:stripe": "node src/scripts/stripeListen.js --serve",
@@ -51,7 +54,9 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testMatch": ["**/?(*.)+(spec|test).js"],
+    "testMatch": [
+      "**/?(*.)+(spec|test).js"
+    ],
     "setupFiles": [
       "<rootDir>/tests/setupEnv.js"
     ]

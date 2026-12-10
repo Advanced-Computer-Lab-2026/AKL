@@ -9,6 +9,8 @@ const schedules = require("../services/schedule.service");
 const scheduleHistory = require("../services/scheduleHistory.service");
 const scheduleHistoryPdf = require("../services/scheduleHistoryPdf.service");
 const swaps = require("../services/scheduleSwap.service");
+const generator = require("../services/scheduleGenerator.service");
+const advisingDrafts = require("../services/advisingDraftGenerator.service");
 const { sendList } = require("../utils/sortAndPage");
 
 const createGroup = async (req, res) => {
@@ -150,7 +152,32 @@ const saveDraft = async (req, res) => {
   res.json({ success: true, data: { workflowStatus } });
 };
 
+const previewGroups = async (req, res) => {
+  res.json({ success: true, data: await generator.previewGroups(req.body) });
+};
+
+const generateGroups = async (req, res) => {
+  res.status(201).json({ success: true, data: await generator.generateGroups(req.user, req.body) });
+};
+
+const previewTemplates = async (req, res) => {
+  res.json({ success: true, data: await generator.previewTemplates(req.body) });
+};
+
+const generateTemplates = async (req, res) => {
+  res.status(201).json({ success: true, data: await generator.generateTemplates(req.user, req.body) });
+};
+
+const autoDraft = async (req, res) => {
+  res.json({ success: true, data: await advisingDrafts.autoDraft(req.user, req.params.studentId, req.body) });
+};
+
 module.exports = {
+  previewGroups,
+  generateGroups,
+  previewTemplates,
+  generateTemplates,
+  autoDraft,
   getScheduleHistory,
   exportScheduleHistory,
   exportScheduleHistoryCsv,

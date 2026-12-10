@@ -1,6 +1,7 @@
 import { apiRequest, apiRequestPage } from "@/lib/api";
 
 import type {
+  AutoDraftResult,
   CalendarConnectionStatus,
   CalendarOAuthUrlResponse,
   CalendarProvider,
@@ -8,6 +9,8 @@ import type {
   CourseEligibility,
   CreditHours,
   DraftEntryInput,
+  GeneratedPlan,
+  GeneratorInput,
   GroupSchedule,
   GroupScheduleInput,
   OfferingOption,
@@ -263,5 +266,49 @@ export function disconnectCalendar(token: string, provider?: CalendarProvider) {
       method: "DELETE",
       token,
     },
+  );
+}
+
+/** Coordinator: plans the groups, to learn the fewest the lecture halls allow. Saves nothing. */
+export function previewGroups(token: string, body: GeneratorInput) {
+  return apiRequest<GeneratedPlan>("/schedule-generator/groups/preview", {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Coordinator: creates the group schedules (lectures only) of a major and semester cohort. */
+export function generateGroups(token: string, body: GeneratorInput) {
+  return apiRequest<GeneratedPlan>("/schedule-generator/groups", {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Coordinator: plans templates for the saved groups, to learn the minimum per group. Saves nothing. */
+export function previewTemplates(token: string, body: GeneratorInput) {
+  return apiRequest<GeneratedPlan>("/schedule-generator/templates/preview", {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Coordinator: creates unpublished templates (tutorials and labs) for the saved groups. */
+export function generateTemplates(token: string, body: GeneratorInput) {
+  return apiRequest<GeneratedPlan>("/schedule-generator/templates", {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
+/** Builds an advising student's draft: mandatory and semester courses, fewest gaps, some hours kept free. */
+export function autoFillDraft(token: string, studentId: string) {
+  return apiRequest<AutoDraftResult>(
+    `/students/${encodeURIComponent(studentId)}/auto-draft`,
+    { method: "POST", body: {}, token },
   );
 }

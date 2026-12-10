@@ -4,7 +4,10 @@ import { Outlet, useLocation } from "react-router";
 import { AppHeader } from "@/components/AppHeader";
 import { AppSidebar } from "@/components/AppSidebar";
 import { MobileNav } from "@/components/MobileNav";
-import { AssistantDock } from "@/features/assistant";
+import {
+  ASSISTANT_DATA_CHANGED_EVENT,
+  AssistantDock,
+} from "@/features/assistant";
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABEL } from "@/lib/auth-types";
 import { rememberLocation } from "@/lib/listMemory";
@@ -17,6 +20,22 @@ export function AppShell() {
   const { user } = useAuth();
   const { pathname, search } = useLocation();
   const { mode } = useSidebarMode();
+  const [outletRefreshKey, setOutletRefreshKey] = React.useState(0);
+
+  React.useEffect(() => {
+    const handleAssistantDataChanged = () =>
+      setOutletRefreshKey((current) => current + 1);
+    window.addEventListener(
+      ASSISTANT_DATA_CHANGED_EVENT,
+      handleAssistantDataChanged,
+    );
+    return () => {
+      window.removeEventListener(
+        ASSISTANT_DATA_CHANGED_EVENT,
+        handleAssistantDataChanged,
+      );
+    };
+  }, []);
 
   // Each list's filters are kept while you stay in its section (see listMemory).
   React.useEffect(() => rememberLocation(pathname, search), [pathname, search]);
@@ -66,7 +85,9 @@ export function AppShell() {
           key={pathname.split("/").slice(0, 3).join("/")}
           className="flex min-w-0 flex-1 flex-col motion-safe:animate-page-in"
         >
-          <Outlet />
+          <React.Fragment key={outletRefreshKey}>
+            <Outlet />
+          </React.Fragment>
         </main>
       </div>
       <AssistantDock

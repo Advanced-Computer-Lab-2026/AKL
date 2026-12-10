@@ -666,3 +666,34 @@ In the project's term every course on that term's schedule is extra hours and fo
   - `timestamps: true`
   - Unique index `{ student: 1, provider: 1 }`
   - Security rule: The platform never requests or stores a calendar password. Only OAuth 2.0 tokens (`select: false`) are stored.
+
+## 9. Peer tutoring: students teaching each other
+
+A self-contained feature for students only. It reads `users`, `courses` and `courseEnrollments` and writes only the five collections below; nothing else in the system reads them. It sends no notifications.
+
+- Enums: `PeerTutorOfferStatus` (`ACTIVE | PAUSED`), `PeerSessionStatus` (`SCHEDULED | CANCELLED`), `PeerSessionMode` (`IN_PERSON | ONLINE`), `StudyPartnerStatus` (`PENDING | ACCEPTED | DECLINED | CANCELLED | ENDED`).
+- `PeerSessionAttendee` embedded schema (`_id: false`): `{ student: ObjectId -> users (required), joinedAt: Date (required) }`.
+- `peerTutorOffers` / PeerTutorOffer: a student offering to tutor one course.
+  - `tutor`: `ObjectId -> users` (required), `course`: `ObjectId -> courses` (required), `description`: `String` (required, max 1000), `showGrade`: `Boolean` = false, `status`: `PeerTutorOfferStatus` = `ACTIVE`
+  - `ratingCount`, `ratingSum`: `Number` = 0; `ratingScore`: `Number` (the ranking key, see below); `timestamps`
+  - Indexes: unique `{ tutor, course }`, `{ status, ratingScore: -1, ratingCount: -1 }`, `{ course, status, ratingScore: -1 }`
+  - Rules: only a course the student PASSED (a `courseEnrollments` record) can be offered, at most 10 offers per student. The grade is shown only when `showGrade` is on. A paused offer is hidden from Find a tutor and can't get new sessions. An offer can be removed only if it never had a session; otherwise it can only be paused, so its reviews stay.
+- `peerTutoringSessions` / PeerTutoringSession: one revision session a tutor runs for an offer.
+  - `offer`: `ObjectId -> peerTutorOffers`, `tutor`: `ObjectId -> users`, `course`: `ObjectId -> courses` (all required; tutor and course copy the offer's so lists need no join)
+  - `title`: `String` (required, max 120), `description`: `String` (max 1000), `startsAt`, `endsAt`: `Date` (required, end after start), `mode`: `PeerSessionMode`, `location`: `String` (required, max 300; a room, or an `https://` link when online), `capacity`: `Number` (1-50)
+  - `attendees`: `[PeerSessionAttendee]` (never more than `capacity`), `status`: `PeerSessionStatus` = `SCHEDULED`, `cancelledAt`: `Date?`, `cancelReason`: `String?` (max 500); `timestamps`
+  - Indexes: `{ status, startsAt }`, `{ course, status, startsAt }`, `{ offer, startsAt: -1 }`, `{ tutor, startsAt: -1 }`, `{ "attendees.student": 1, startsAt: -1 }`
+  - Rules: scheduled in the future, at most 90 days ahead, 30 to 240 minutes in steps of 15. Neither the tutor nor a joining student may have another session (tutoring or attending) at an overlapping time. Joining is one atomic update guarded by `$size(attendees) < capacity`, so two students can't both take the last seat. Joining and leaving close when the session starts; the tutor can't lower `capacity` below the students already joined. An online link is shown only to the tutor and to students who joined. Cancelling keeps the session (attendees still see it, marked cancelled). The phase (`UPCOMING`, `LIVE`, `ENDED`, `CANCELLED`) is worked out from the times and is not stored.
+- `peerTutoringReviews` / PeerTutoringReview: an attendee's rating of a finished session.
+  - `session`, `offer`, `tutor`, `course`, `reviewer` (refs, required), `rating`: whole `Number` 1-5 (required), `comment`: `String` (max 1000); `timestamps`
+  - Indexes: unique `{ session, reviewer }` (one review per attendee per session, which can be changed later), `{ offer, createdAt: -1 }`
+  - Rules: only a student who attended, only after the session ended, never for a cancelled one. Saving a review and re-adding up the offer's `ratingCount`, `ratingSum` and `ratingScore` happen in one transaction. Reviews are shown to others without the reviewer's name.
+  - Ranking: `ratingScore = (3 x 3.5 + ratingSum) / (3 + ratingCount)`, a Bayesian average that starts every tutor at 3.5 as if they had three average reviews. One five-star review can't put a new tutor above one with many good reviews. Ties go to more reviews, then the older offer.
+- `peerTutoringProfiles` / PeerTutoringProfile: a student's study-partner settings.
+  - `student`: `ObjectId -> users` (unique), `seekingCourses`: `[ObjectId -> courses]` (max 10, courses of the student's major they haven't passed), `isPartnerVisible`: `Boolean` = false, `bio`: `String` (max 500); `timestamps`
+  - Index: `{ isPartnerVisible, seekingCourses }`
+- `studyPartnerRequests` / StudyPartnerRequest: one student asking another to study together, each explaining a course they are strong in.
+  - `requester`, `recipient`: `ObjectId -> users` (required, different), `pairKey`: `String` (the two ids sorted and joined), `offeredCourse`, `wantedCourse`: `ObjectId -> courses` (required, different), `message`: `String` (max 500)
+  - `status`: `StudyPartnerStatus` = `PENDING`, `isOpen`: `Boolean` (true while PENDING or ACCEPTED, set from the status before validation), `respondedAt`, `endedAt`: `Date?`, `endedBy`: `ObjectId -> users ?`; `timestamps`
+  - Indexes: unique partial `{ pairKey }` where `isOpen = true` (one open request or partnership per pair, whoever asked), `{ requester, status, createdAt: -1 }`, `{ recipient, status, createdAt: -1 }`
+  - Rules: a student's strengths are their ACTIVE offers. `offeredCourse` must be one of the requester's strengths and `wantedCourse` one of the recipient's, and the recipient must have `isPartnerVisible` on. At most 10 pending requests sent at once. The recipient accepts or declines, the requester can cancel while pending, and either partner can end an accepted partnership. Email addresses are shared only once a request is accepted. Suggested partners are visible students with a strength the student wants, two-way matches first.

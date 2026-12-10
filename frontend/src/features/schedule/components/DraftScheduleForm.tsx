@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 
-import { saveDraftSchedule } from "../api";
+import { autoFillDraft, saveDraftSchedule } from "../api";
 import { useLeaveEditor } from "../hooks/useLeaveEditor";
 import type {
   CourseEligibility,
@@ -64,7 +64,12 @@ interface DraftScheduleFormProps {
 }
 
 /** Offering id -> picked slot ids; courses not in the draft are absent. */
-function initialPicks(entries: TemplateEntry[]) {
+function initialPicks(
+  entries: Pick<
+    TemplateEntry,
+    "offering" | "lectureSlot" | "tutorialSlot" | "labSlot"
+  >[],
+) {
   const picks: Record<string, SlotPicks> = {};
   for (const entry of entries) {
     picks[entry.offering] = {
@@ -119,6 +124,9 @@ export function DraftScheduleForm({
   const [chosenPicks, setPicks] = React.useState(() => initialPicks(entries));
   const { isSaving, error, submit, reset } = useFormSubmit();
   const [isPreferencesOpen, setIsPreferencesOpen] = React.useState(false);
+  const [isConfirmingAuto, setIsConfirmingAuto] = React.useState(false);
+  // Slots the auto-filled draft took a seat in, on top of the ones the page loaded with.
+  const [autoHeldSlotIds, setAutoHeldSlotIds] = React.useState<string[]>([]);
 
   const isMandatory = (option: OfferingOption) =>
     mandatoryCodes.includes(option.courseCode);
@@ -253,6 +261,33 @@ export function DraftScheduleForm({
       ...current,
       [offering]: { ...NO_PICKS, ...current[offering], [field]: slotId },
     }));
+  };
+
+  /** Replaces the saved draft with an automatic one (mandatory + semester courses, fewest gaps). */
+  const autoFill = () => {
+    if (!token) return;
+    setIsConfirmingAuto(false);
+    void submit(async () => {
+      const result = await autoFillDraft(token, studentId);
+      const dropped = result.dropped.length
+        ? ` Left out: ${result.dropped.map((d) => d.courseCode).join(", ")}.`
+        : "";
+      const spare =
+        result.hours.spare === null ? "" : ` ${result.hours.spare} h left for you to add.`;
+      toast.success(
+        `Draft created with ${result.courses.length} courses.${spare}${dropped} You can edit it below.`,
+      );
+      // Stay here: show the new draft in the editor, already saved.
+      setPicks(initialPicks(result.entries));
+      setAutoHeldSlotIds(
+        result.entries.flatMap((e) =>
+          [e.lectureSlot, e.tutorialSlot, e.labSlot].filter(
+            (id): id is string => Boolean(id),
+          ),
+        ),
+      );
+      setOverlapError(null);
+    });
   };
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
@@ -397,6 +432,16 @@ export function DraftScheduleForm({
         }}
       />
 
+      <ConfirmDialog
+        open={isConfirmingAuto}
+        onOpenChange={setIsConfirmingAuto}
+        title="Auto-fill the draft?"
+        description="This saves a new draft with the mandatory courses and this semester's courses, placed with the fewest gaps and some hours left free for you to add courses. It replaces the draft as saved, and unsaved changes here are lost."
+        confirmLabel="Auto-fill"
+        confirmVariant="default"
+        onConfirm={autoFill}
+      />
+
       {/* One card for everything about the draft: hours, preferences and what needs fixing. */}
       <section
         aria-label="Draft overview"
@@ -412,21 +457,35 @@ export function DraftScheduleForm({
           ) : (
             <span />
           )}
-          {context && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-expanded={isPreferencesOpen}
-              onClick={() => setIsPreferencesOpen((open) => !open)}
-            >
-              Student preferences
-              <ChevronDown
-                aria-hidden
-                className={`transition-transform ${isPreferencesOpen ? "rotate-180" : ""}`}
-              />
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-1">
+            {!coursesFixedReason && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isSaving}
+                onClick={() => setIsConfirmingAuto(true)}
+              >
+                <Sparkles aria-hidden />
+                Auto-fill draft
+              </Button>
+            )}
+            {context && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-expanded={isPreferencesOpen}
+                onClick={() => setIsPreferencesOpen((open) => !open)}
+              >
+                Student preferences
+                <ChevronDown
+                  aria-hidden
+                  className={`transition-transform ${isPreferencesOpen ? "rotate-180" : ""}`}
+                />
+              </Button>
+            )}
+          </div>
         </div>
         <DraftNotices notices={notices} />
         {context && isPreferencesOpen && (
@@ -449,7 +508,9 @@ export function DraftScheduleForm({
           isCompact
           showCapacity
           canFilterSelected
-          isHeld={(slotId) => heldSlotIds.includes(slotId)}
+          isHeld={(slotId) =>
+            heldSlotIds.includes(slotId) || autoHeldSlotIds.includes(slotId)
+          }
           // Red outline while something blocks saving or would be rejected,
           // each explained in a red box: a refused pick, refused save or
           // overlap, an unpublished course, or a course the student can't take.

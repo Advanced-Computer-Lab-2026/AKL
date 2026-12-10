@@ -135,7 +135,57 @@ const saveDraftSchema = z.object({
   entries: z.array(draftEntrySchema, { error: "Entries must be a list of courses" }),
 });
 
+/**
+ * `cohortSize` is the number of normal students to plan for.
+ */
+const cohortFields = {
+  major,
+  semester,
+  cohortSize: z
+    .number({ error: "Cohort size must be a number" })
+    .int({ error: "Cohort size must be a whole number" })
+    .min(1, { error: "Cohort size must be at least 1" })
+    .max(100000, { error: "Cohort size is too large" })
+    .default(480),
+};
+
+/** POST /api/schedule-generator/groups[/preview] body: the cohort plus the optional number of groups. */
+const generateGroupsSchema = z.object({
+  ...cohortFields,
+  groupCount: z
+    .number({ error: "Number of groups must be a number" })
+    .int({ error: "Number of groups must be a whole number" })
+    .min(1, { error: "Number of groups must be at least 1" })
+    .max(100000, { error: "Number of groups is too large" })
+    .optional(),
+});
+
+/** POST /api/schedule-generator/templates[/preview] body: the cohort plus the optional tutorials per group. */
+const generateTemplatesSchema = z.object({
+  ...cohortFields,
+  templatesPerGroup: z
+    .number({ error: "Number of tutorials per group must be a number" })
+    .int({ error: "Number of tutorials per group must be a whole number" })
+    .min(1, { error: "Number of tutorials per group must be at least 1" })
+    .max(999, { error: "Number of tutorials per group can be at most 999" })
+    .optional(),
+});
+
+/** POST /api/students/:studentId/auto-draft body. */
+const autoDraftSchema = z.object({
+  reserveHours: z
+    .number({ error: "Reserve hours must be a number" })
+    .int({ error: "Reserve hours must be a whole number" })
+    .min(0, { error: "Reserve hours can't be negative" })
+    .max(34, { error: "Reserve hours can be at most 34" })
+    .optional(),
+  dryRun: z.boolean({ error: "dryRun must be true or false" }).optional(),
+});
+
 module.exports = {
+  generateGroupsSchema,
+  generateTemplatesSchema,
+  autoDraftSchema,
   saveDraftSchema,
   createGroupSchema,
   updateGroupSchema,

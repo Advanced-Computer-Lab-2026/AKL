@@ -9,6 +9,7 @@ import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
+  GenerateSchedulesButton,
   countActiveTemplateFilters,
   DEFAULT_TEMPLATE_SORT,
   deleteTemplate,
@@ -23,6 +24,7 @@ import {
   type ScheduleTemplate,
   type TemplateFilters,
 } from "@/features/schedule";
+import { useAssistantFilterListener } from "@/features/assistant";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useServerSortedPage } from "@/hooks/useServerSortedPage";
@@ -39,6 +41,31 @@ export function ScheduleTemplatesPage() {
     EMPTY_TEMPLATE_FILTERS,
   );
   const activeCount = countActiveTemplateFilters(searchTerm, filters);
+
+  useAssistantFilterListener("/coordinator/schedule-templates", (detail) => {
+    if (detail.clear) {
+      setSearchTerm("");
+      setFilters(EMPTY_TEMPLATE_FILTERS);
+      return;
+    }
+    if (typeof detail.search === "string") {
+      setSearchTerm(detail.search);
+    }
+    if (detail.filters) {
+      const toArr = (v: unknown) =>
+        Array.isArray(v)
+          ? v.map(String)
+          : typeof v === "string" && v.trim()
+            ? v.split(",").map((s) => s.trim())
+            : undefined;
+      setFilters((current) => ({
+        ...current,
+        ...(toArr(detail.filters?.major) ? { major: toArr(detail.filters?.major) as TemplateFilters["major"] } : {}),
+        ...(toArr(detail.filters?.semester) ? { semester: toArr(detail.filters?.semester) as TemplateFilters["semester"] } : {}),
+        ...(toArr(detail.filters?.status) ? { status: toArr(detail.filters?.status) as TemplateFilters["status"] } : {}),
+      }));
+    }
+  });
 
   const [pendingDelete, setPendingDelete] =
     React.useState<ScheduleTemplate | null>(null);
@@ -76,9 +103,12 @@ export function ScheduleTemplatesPage() {
         title="Template Schedules"
         description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."
         action={
-          <Button render={<Link to="/coordinator/schedule-templates/new" />}>
-            New template
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <GenerateSchedulesButton mode="templates" onGenerated={reload} />
+            <Button render={<Link to="/coordinator/schedule-templates/new" />}>
+              New template
+            </Button>
+          </div>
         }
       />
 

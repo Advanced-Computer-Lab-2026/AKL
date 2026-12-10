@@ -15,4 +15,5 @@ module.exports = {
   ActorSnapshot: require("./actorSnapshot.schema"),
   RelatedEntity: require("./relatedEntity.schema"),
   CalendarSyncedEvent: require("./calendarSyncedEvent.schema"),
+  PeerSessionAttendee: require("./peerSessionAttendee.schema"),
 };

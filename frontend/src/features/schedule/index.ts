@@ -8,6 +8,7 @@ export { ReopenScheduleForm } from "./components/ReopenScheduleForm";
 export { GroupForm } from "./components/GroupForm";
 export { DEFAULT_GROUP_SORT, GroupTable } from "./components/GroupTable";
 export { SchedulePreview } from "./components/SchedulePreview";
+export { GenerateSchedulesButton } from "./components/GenerateSchedulesButton";
 export { ScheduleValidationSummary } from "./components/ScheduleValidationSummary";
 export { StudentScheduleView } from "./components/StudentScheduleView";
 export { TemplateFilterFields } from "./components/TemplateFilterFields";
