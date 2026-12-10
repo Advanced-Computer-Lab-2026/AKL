@@ -940,6 +940,16 @@ const seedCoordinatorNotifications = async ({
           },
         ]
       : []),
+    {
+      type: E.NotificationType.ADVISING_DEADLINE_REMINDER,
+      title: "Advising deadline reminder: open schedules",
+      message: `Advising schedules remain open for ${term.season} ${term.academicYear} ahead of the ${new Date(term.advisingDeadline).toISOString().slice(0, 10)} advising deadline.`,
+      related: {
+        model: E.RelatedModel.TERM,
+        id: term._id,
+      },
+      dedupeKey: "seed:mona:ADVISING_DEADLINE_REMINDER",
+    },
   ];
 
   let created = 0;

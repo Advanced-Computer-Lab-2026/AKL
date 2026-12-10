@@ -491,6 +491,9 @@ const emitGraduationPlanDecisionNotification = async ({
   session,
 }) => {
   const normalized = String(decision || "").toUpperCase();
+  if (normalized === "REJECTED") {
+    return null;
+  }
   return notifyStudent({
     studentId,
     type: NotificationType.GRADUATION_PLAN_DECIDED,

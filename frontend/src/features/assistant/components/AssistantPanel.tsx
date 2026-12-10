@@ -64,58 +64,61 @@ export function AssistantPanel({
       aria-label="No'ta, the Jadwal assistant"
       inert={!isOpen}
       data-open={isOpen}
+      data-assistant-panel="true"
       onKeyDown={handleKeyDown}
       className={cn(
-        "notta-panel w-[min(24.5rem,calc(100vw-1.5rem))] shrink-0 bg-(--notta-stage) text-card-foreground max-sm:w-[calc(100vw-1rem-2px)]",
+        "notta-panel flex h-[min(36rem,calc(100svh-5rem))] w-[min(34rem,calc(100vw-1.5rem))] shrink-0 flex-col bg-background text-foreground max-sm:h-[min(34rem,calc(100svh-4rem))] max-sm:w-[calc(100vw-1rem-2px)]",
         className,
       )}
     >
-      <div className="notta-stage-grid relative h-58">
-        <p
+      <header className="flex h-13 shrink-0 items-center justify-between border-b border-border/70 bg-(--notta-stage) px-4 text-(--notta-stage-foreground)">
+        <div
           style={revealDelay(140)}
-          className="notta-reveal absolute start-4 top-3 flex items-center gap-2 text-sm font-semibold text-(--notta-stage-foreground)"
+          className="notta-reveal flex items-center gap-2.5 text-sm font-semibold"
         >
-          No&apos;ta
-        </p>
-        {onNewChat && (
+          <NottaMascot
+            instanceRef={mascotRef}
+            inputRef={inputRef}
+            boxRef={mascotBoxRef}
+            className="size-8 shrink-0"
+          />
+          <span>No&apos;ta</span>
+        </div>
+        <div className="flex items-center gap-0.5">
+          {onNewChat && (
+            <button
+              type="button"
+              aria-label="New chat"
+              title="New chat"
+              disabled={isThinking}
+              onClick={onNewChat}
+              style={revealDelay(160)}
+              className="notta-reveal grid size-9 cursor-pointer place-items-center rounded-full text-(--notta-stage-foreground) outline-none hover:bg-(--notta-stage-foreground)/10 focus-visible:ring-3 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <SquarePen className="size-4.5" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
-            aria-label="New chat"
-            title="New chat"
-            disabled={isThinking}
-            onClick={onNewChat}
-            style={revealDelay(160)}
-            className="notta-reveal absolute end-11 top-0.5 grid size-11 cursor-pointer place-items-center rounded-full text-(--notta-stage-foreground) outline-none hover:bg-(--notta-stage-foreground)/10 focus-visible:ring-3 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-45"
+            aria-label="Close assistant"
+            title="Close assistant"
+            onClick={onClose}
+            style={revealDelay(180)}
+            className="notta-reveal grid size-9 cursor-pointer place-items-center rounded-full text-(--notta-stage-foreground) outline-none hover:bg-(--notta-stage-foreground)/10 focus-visible:ring-3 focus-visible:ring-ring/60"
           >
-            <SquarePen className="size-4.5" aria-hidden="true" />
+            <X className="size-5" aria-hidden="true" />
           </button>
-        )}
-        <button
-          type="button"
-          aria-label="Close assistant"
-          title="Close assistant"
-          onClick={onClose}
-          style={revealDelay(180)}
-          className="notta-reveal absolute end-1 top-0.5 grid size-11 cursor-pointer place-items-center rounded-full text-(--notta-stage-foreground) outline-none hover:bg-(--notta-stage-foreground)/10 focus-visible:ring-3 focus-visible:ring-ring/60"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
-        <NottaMascot
-          instanceRef={mascotRef}
-          inputRef={inputRef}
-          boxRef={mascotBoxRef}
-          className="absolute start-1 bottom-0 h-45 w-40"
-        />
-        <SpeechBubble
-          className="notta-bubble-pop absolute start-41 end-4 top-12"
-          entries={entries}
-          revealed={revealed}
-          isThinking={isThinking}
-          onLinkClick={onClose}
-          onRevert={onRevert}
-          revertingSnapshotId={revertingSnapshotId}
-        />
-      </div>
+        </div>
+      </header>
+      <SpeechBubble
+        className="min-h-0 flex-1"
+        entries={entries}
+        revealed={revealed}
+        isThinking={isThinking}
+        onLinkClick={onClose}
+        onRevert={onRevert}
+        revertingSnapshotId={revertingSnapshotId}
+      />
       <AskBar inputRef={inputRef} suggestions={suggestions} onAsk={onAsk} />
       <p className="sr-only" aria-live="polite">
         {isThinking ? "" : entries.at(-1)?.reply.text}

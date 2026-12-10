@@ -34,7 +34,6 @@ import {
 import type { AssistantRevertInfo } from "../types";
 import { AssistantPanel } from "./AssistantPanel";
 import { NottaLauncher } from "./NottaLauncher";
-import { NottaPeek } from "./NottaPeek";
 
 interface AssistantDockProps {
   role: Role;
@@ -393,7 +392,6 @@ export function AssistantDock({
         aria-label="Assistant"
         className="pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden"
       >
-        <NottaPeek isVisible={hasNews} />
         <div
           ref={boxRef}
           className={cn(
