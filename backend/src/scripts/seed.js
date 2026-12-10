@@ -47,6 +47,7 @@ const SLOT_FIELD_BY_TYPE = {
   [SlotType.LAB]: "labSlot",
 };
 const seedSchedule = require("./seedSchedule");
+const seedStudentNotifications = require("./seedStudentNotifications");
 
 /** The seed only writes to a database whose name contains this (e.g. "test"). */
 const REQUIRED_DB_NAME_PART = "test";
@@ -376,6 +377,11 @@ const seed = async () => {
 
   // After the mock term, courses and offerings exist: the catalogue builds on them.
   await seedSchedule(coordinator);
+
+  const notifStats = await seedStudentNotifications();
+  console.log(
+    `Student notifications: Sara (${notifStats.sara.created} created, ${notifStats.sara.existing} existed); Youssef (${notifStats.youssef.created} created, ${notifStats.youssef.existing} existed).`,
+  );
 
   console.log(
     env.seedPassword

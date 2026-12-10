@@ -1,5 +1,4 @@
 import * as React from "react";
-import { useTheme } from "next-themes";
 import { toast, Toaster as Sonner, type ToasterProps } from "sonner";
 import {
   CircleCheckIcon,
@@ -8,11 +7,14 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from "lucide-react";
+import { usePalette } from "@/hooks/usePalette";
 import { useNotificationPopups } from "@/lib/preferences";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const { palette } = usePalette();
   const { enabled } = useNotificationPopups();
+  const sonnerTheme: ToasterProps["theme"] =
+    palette === "dark" ? "dark" : "light";
 
   React.useEffect(() => {
     if (!enabled) {
@@ -26,7 +28,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={sonnerTheme}
       className="toaster group"
       // A close button on every popup, and a swipe in any sideways direction,
       // so they can be cleared at once instead of dragged far.
@@ -53,11 +55,20 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast:
+            "cn-toast !border-[var(--border)] !bg-[var(--popover)] !text-[var(--popover-foreground)]",
+          title: "!text-current",
+          description: "!text-current/85",
+          closeButton:
+            "!border-[var(--border)] !bg-[var(--popover)] !text-[var(--popover-foreground)]",
           // --jd-* tokens are not overridden by any palette, so these look the same on all of them.
           // "!" beats the library's own per-type colours, which would otherwise win.
           success:
             "!border-[var(--jd-sage-300)] !bg-[var(--jd-sage-200)] !text-[var(--jd-espresso)]",
+          warning:
+            "!border-[var(--jd-honey-300)] !bg-[var(--jd-honey-100)] !text-[var(--jd-espresso)]",
+          info:
+            "!border-[var(--jd-eucalyptus-300)] !bg-[var(--jd-eucalyptus-100)] !text-[var(--jd-espresso)]",
           error:
             "!border-[var(--jd-brick-200)] !bg-[var(--jd-brick-100)] !text-[var(--jd-espresso)]",
         },
