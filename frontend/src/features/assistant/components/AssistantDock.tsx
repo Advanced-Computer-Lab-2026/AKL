@@ -66,6 +66,7 @@ export function AssistantDock({
   const panelId = React.useId();
   const [isOpen, setIsOpen] = React.useState(false);
   const [hasOpened, setHasOpened] = React.useState(false);
+  const [isLauncherHovered, setIsLauncherHovered] = React.useState(false);
   const [pendingConfirmation, setPendingConfirmation] =
     React.useState<PendingToolConfirmationState | null>(null);
   const [isConfirmingTool, setIsConfirmingTool] = React.useState(false);
@@ -386,19 +387,54 @@ export function AssistantDock({
     inputRef.current?.focus();
   }
 
+  React.useEffect(() => {
+    if (isOpen) {
+      setIsLauncherHovered(false);
+    }
+  }, [isOpen]);
+
   return (
     <>
+      {/* TEMPORARILY HIDDEN until launcher positioning is revisited */}
       <aside
         aria-label="Assistant"
-        className="pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden"
+        aria-hidden="true"
+        onMouseLeave={() => {
+          if (!isOpen) setIsLauncherHovered(false);
+        }}
+        className={cn(
+          "hidden fixed z-40 print:hidden",
+          isOpen
+            ? "pointer-events-none end-4 bottom-4 max-sm:end-2 max-sm:bottom-2"
+            : cn(
+                "end-0 bottom-0 pt-6 ps-6 pe-4 pb-4 max-sm:pt-0 max-sm:ps-0 max-sm:pe-2 max-sm:pb-2",
+                isLauncherHovered ? "pointer-events-auto" : "pointer-events-none",
+              ),
+        )}
       >
         <div
           ref={boxRef}
+          onMouseEnter={() => {
+            if (!isOpen) setIsLauncherHovered(true);
+          }}
+          onFocus={() => {
+            if (!isOpen) setIsLauncherHovered(true);
+          }}
+          onBlur={(e) => {
+            if (!isOpen && !e.currentTarget.contains(e.relatedTarget as Node)) {
+              setIsLauncherHovered(false);
+            }
+          }}
           className={cn(
             "pointer-events-auto relative flex flex-col items-end justify-end overflow-hidden border bg-(--notta-stage) shadow-xl",
             isOpen
               ? "rounded-2xl border-border"
-              : "rounded-[1.625rem] border-transparent transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
+              : cn(
+                  "rounded-[1.625rem] border-transparent transition-[transform,opacity] duration-(--motion-medium) ease-out motion-reduce:transition-none",
+                  isLauncherHovered
+                    ? "translate-x-0 translate-y-0 opacity-100"
+                    : "translate-x-[calc(100%-3.5rem)] translate-y-[calc(100%-3.25rem)] opacity-90 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:opacity-100",
+                ),
           )}
         >
           {hasOpened && (
