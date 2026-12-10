@@ -1,8 +1,10 @@
 import type { Role } from "@/lib/auth-types";
 import { COORDINATOR_EXTRA_HOURS_ROUTE } from "@/lib/navigation";
 import {
+  ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   advisingStudentDetailsPath,
   COORDINATOR_EXIT_EXAMS_PATH,
+  COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_EXTRA_HOURS_PATH,
@@ -128,7 +130,7 @@ export function getNotificationTargetHref(
       case "EXIT_EXAM_ACTION_REQUIRED":
         return COORDINATOR_EXIT_EXAMS_PATH;
       case "FINANCIAL_REVERSAL_ACTION_REQUIRED":
-        return COORDINATOR_EXTRA_HOURS_ROUTE;
+        return COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH;
       case "SLOT_CHANGE_SUBMITTED":
       case "SLOT_CHANGE_WITHDRAWN":
         if (related?.model === "SLOT_CHANGE_REQUEST" && related.id) {
@@ -137,6 +139,17 @@ export function getNotificationTargetHref(
         return "/coordinator/slot-changes";
       case "ADVISING_DEADLINE_REMINDER":
         return "/coordinator/students";
+      default:
+        break;
+    }
+  }
+
+  if (role === "ADMINISTRATOR") {
+    switch (type) {
+      case "FINANCIAL_REVERSAL_ACTION_REQUIRED":
+        return ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH;
+      case "ADVISING_DEADLINE_REMINDER":
+        return "/admin/students";
       default:
         break;
     }

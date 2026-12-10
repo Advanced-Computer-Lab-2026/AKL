@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "seed": "node src/scripts/seed.js",
     "seed:notifications": "node src/scripts/seedStudentNotifications.js",
+    "seed:financials": "node src/scripts/seedFinancials.js",
     "seed:winter2027": "node src/scripts/seedWinter2027.js",
     "seed:scheduling-demo": "node src/scripts/seedSchedulingDemo.js",
     "seed:records": "node src/scripts/seedStudentRecords.js",
