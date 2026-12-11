@@ -75,10 +75,14 @@ export function AppShell() {
         <AppHeader
           firstName={user.fullName.split(" ")[0] ?? user.fullName}
           isDashboard={false}
-        />
-        <MobileNav
-          role={user.role}
-          studentType={user.studentProfile?.studentType}
+          menu={
+            <MobileNav
+              role={user.role}
+              studentType={user.studentProfile?.studentType}
+              name={user.fullName}
+              subtitle={subtitle}
+            />
+          }
         />
         {/* Keyed by section (e.g. /advisor/students), so the entrance plays when the sidebar changes page, not within one. */}
         <main

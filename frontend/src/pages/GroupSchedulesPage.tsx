@@ -22,6 +22,7 @@ import {
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuth } from "@/hooks/useAuth";
 import { useServerSortedPage } from "@/hooks/useServerSortedPage";
+import { revealStackedPreview } from "@/lib/utils";
 
 export function GroupSchedulesPage() {
   const { token } = useAuth();
@@ -98,14 +99,17 @@ export function GroupSchedulesPage() {
 
       {state.status === "ready" &&
         (state.data.meta.total > 0 ? (
-          <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
             <div className="flex min-h-0 flex-col gap-3">
               <GroupTable
                 groups={state.data.items}
                 sort={sort}
                 onSortChange={setSort}
                 selectedId={selectedId}
-                onSelect={setSelectedId}
+                onSelect={(id) => {
+                  setSelectedId(id);
+                  revealStackedPreview("group-schedule-preview");
+                }}
                 getEditHref={(id) => `/coordinator/group-schedules/${id}`}
                 onDelete={(group) => {
                   setDeleteError(null);
@@ -121,6 +125,7 @@ export function GroupSchedulesPage() {
               />
             </div>
             <SchedulePreview
+              id="group-schedule-preview"
               untitled
               parts={parts}
               emptyText={
