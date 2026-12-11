@@ -28,6 +28,7 @@ import { useAssistantFilterListener } from "@/features/assistant";
 import { useAuth } from "@/hooks/useAuth";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useServerSortedPage } from "@/hooks/useServerSortedPage";
+import { revealStackedPreview } from "@/lib/utils";
 
 export function ScheduleTemplatesPage() {
   const { token } = useAuth();
@@ -145,7 +146,7 @@ export function ScheduleTemplatesPage() {
               />
 
               {meta.total > 0 && filteredItems.length > 0 ? (
-                <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
                   <div className="flex min-h-0 flex-col gap-3">
                     <TemplateTable
                       templates={filteredItems}
@@ -153,7 +154,10 @@ export function ScheduleTemplatesPage() {
                       sort={sort}
                       onSortChange={setSort}
                       selectedId={selectedId}
-                      onSelect={setSelectedId}
+                      onSelect={(id) => {
+                        setSelectedId(id);
+                        revealStackedPreview("template-schedule-preview");
+                      }}
                       getEditHref={(id) =>
                         `/coordinator/schedule-templates/${id}`
                       }
@@ -171,6 +175,7 @@ export function ScheduleTemplatesPage() {
                     />
                   </div>
                   <SchedulePreview
+                    id="template-schedule-preview"
                     untitled
                     parts={parts}
                     emptyText={

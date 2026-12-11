@@ -562,7 +562,7 @@ export function CourseOfferingForm({
                         </div>
                       ) : (
                         <Select
-                          className="border border-border p-2 rounded text-sm flex-1 bg-background"
+                          className="min-w-0 border border-border p-2 rounded text-sm flex-1 bg-background"
                           value={g.major}
                           onChange={(e) =>
                             handleGroupChange(i, "major", e.target.value)
@@ -577,7 +577,7 @@ export function CourseOfferingForm({
                         </Select>
                       )}
                       <Select
-                        className="border border-border p-2 rounded text-sm w-36 bg-background"
+                        className="border border-border p-2 rounded text-sm w-32 shrink-0 sm:w-36 bg-background"
                         value={g.semester}
                         onChange={(e) =>
                           handleGroupChange(
@@ -598,7 +598,7 @@ export function CourseOfferingForm({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:bg-destructive/10 px-2"
+                        className="shrink-0 text-destructive hover:bg-destructive/10 px-2"
                         onClick={() => handleRemoveGroup(i)}
                         title="Remove cohort"
                       >

@@ -546,6 +546,17 @@
     }
   html {
     @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    }
+  /* Phones zoom the page into any field under 16px when it's tapped. */
+  @media (pointer: coarse) and (max-width: 767px) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    textarea,
+    select {
+      font-size: max(16px, 1em);
+      }
     }
   * {
     scrollbar-width: thin;

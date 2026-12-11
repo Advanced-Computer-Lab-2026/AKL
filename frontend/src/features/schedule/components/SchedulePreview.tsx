@@ -3,8 +3,10 @@ import * as React from "react";
 import { Dialog } from "@/components/Dialog";
 import { SectionCard } from "@/components/SectionCard";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import { buildPreview, type PreviewPart } from "../utils";
+import { WeekAgenda } from "./WeekAgenda";
 import { WeekGrid } from "./WeekGrid";
 
 interface SchedulePreviewProps {
@@ -24,6 +26,8 @@ interface SchedulePreviewProps {
   highlightOverlaps?: boolean;
   /** Extra classes for the card, e.g. to fill a column. */
   className?: string;
+  /** For scrolling to the card, e.g. after a row is picked on a phone. */
+  id?: string;
 }
 
 /** The weekly calendar of the slots chosen so far. */
@@ -35,6 +39,7 @@ export function SchedulePreview({
   fullParts,
   highlightOverlaps = true,
   className,
+  id,
 }: SchedulePreviewProps) {
   const [open, setOpen] = React.useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -43,8 +48,9 @@ export function SchedulePreview({
 
   return (
     <SectionCard
+      id={id}
       title={compact || untitled ? undefined : "Schedule"}
-      className={className ? `xl:min-h-0 ${className}` : "xl:min-h-0"}
+      className={cn("scroll-mt-20 xl:min-h-0", className)}
     >
       {(!hasSessions || compact) && (
         <div className="mb-4 flex shrink-0 items-center justify-between gap-3 [&>button]:ml-auto">
@@ -63,7 +69,18 @@ export function SchedulePreview({
           )}
         </div>
       )}
-      <WeekGrid schedule={preview} highlightOverlaps={highlightOverlaps} />
+      {hasSessions && (
+        <div className="md:hidden print:hidden">
+          <WeekAgenda
+            schedule={preview}
+            highlightOverlaps={highlightOverlaps}
+          />
+        </div>
+      )}
+      {/* An empty grid on a phone is just blank columns; the text above says it all. */}
+      <div className="hidden min-h-0 flex-1 flex-col md:flex print:flex">
+        <WeekGrid schedule={preview} highlightOverlaps={highlightOverlaps} />
+      </div>
 
       {compact && (
         <Dialog
@@ -73,7 +90,16 @@ export function SchedulePreview({
           returnFocusTo={buttonRef}
           wide
         >
-          <WeekGrid schedule={fullParts ? buildPreview(fullParts) : preview} />
+          <div className="md:hidden">
+            <WeekAgenda
+              schedule={fullParts ? buildPreview(fullParts) : preview}
+            />
+          </div>
+          <div className="hidden md:block">
+            <WeekGrid
+              schedule={fullParts ? buildPreview(fullParts) : preview}
+            />
+          </div>
         </Dialog>
       )}
     </SectionCard>
