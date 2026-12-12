@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
 
 import { openAdvisingChat, openSessionChat } from "../api";
 import { useChatSocket } from "../hooks/useChatSocket";
@@ -53,7 +54,13 @@ export function MessagesView({ activeId, target, onSelect }: MessagesViewProps) 
 
   return (
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+      {/* On phones the list and the open chat take turns: an open chat hides the list. */}
+      <aside
+        className={cn(
+          "flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
+          activeId && "max-lg:hidden",
+        )}
+      >
         <ResourceContent state={state} onRetry={reload} loadingLabel="Loading chats">
           {(rows) => <ConversationList rows={rows} activeId={activeId} onSelect={onSelect} />}
         </ResourceContent>
@@ -65,6 +72,7 @@ export function MessagesView({ activeId, target, onSelect }: MessagesViewProps) 
           socket={socket}
           onRead={clearUnread}
           onChanged={refresh}
+          onBack={() => onSelect(undefined)}
           onDeleted={() => {
             refresh();
             onSelect(undefined);

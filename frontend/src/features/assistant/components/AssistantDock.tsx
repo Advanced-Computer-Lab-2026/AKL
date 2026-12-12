@@ -101,6 +101,7 @@ export function AssistantDock({
   const { token, user, logout } = useAuth();
   const { palette, setPalette } = usePalette();
   const { pathname, search } = useLocation();
+  const isChatOpen = /^\/messages\/[^/]+/.test(pathname);
   const navigate = useNavigate();
   const routeParams = useParams();
   const routeContext = React.useMemo(
@@ -517,7 +518,11 @@ export function AssistantDock({
     <>
       <aside
         aria-label="Assistant"
-        className="pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden"
+        className={cn(
+          "pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden",
+          // An open chat on a phone has its send button where the launcher sits.
+          !isOpen && isChatOpen && "max-lg:hidden",
+        )}
       >
         <div
           ref={boxRef}

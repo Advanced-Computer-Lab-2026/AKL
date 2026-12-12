@@ -12,7 +12,10 @@ export function MessagesPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
-      <PageHeader title="Messages" description="Chat with your advisor and your tutoring sessions." />
+      {/* An open chat on a phone gets the whole screen; its own header says who it's with. */}
+      <div className={conversationId ? "max-lg:hidden" : undefined}>
+        <PageHeader title="Messages" description="Chat with your advisor and your tutoring sessions." />
+      </div>
       <MessagesView
         activeId={conversationId}
         target={{
