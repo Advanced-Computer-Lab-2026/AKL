@@ -119,17 +119,22 @@ export function SessionFormDialog({
         {isNew && <SessionTimeFields draft={draft} errors={errors} onChange={change} />}
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <SessionModeField value={draft.mode} onChange={(mode) => change({ mode, location: "" })} />
-          <TextField
-            id="session-location"
-            label={draft.mode === "ONLINE" ? "Meeting link" : "Room"}
-            required
-            maxLength={300}
-            inputMode={draft.mode === "ONLINE" ? "url" : "text"}
-            placeholder={draft.mode === "ONLINE" ? "https://meet.google.com/…" : "e.g. C7.203 or H14"}
-            value={draft.location}
-            onChange={(event) => change({ location: event.target.value })}
-            error={fieldError("location")}
-          />
+          {draft.mode === "IN_PERSON" ? (
+            <TextField
+              id="session-location"
+              label="Room"
+              required
+              maxLength={300}
+              placeholder="e.g. C7.203 or H14"
+              value={draft.location}
+              onChange={(event) => change({ location: event.target.value })}
+              error={fieldError("location")}
+            />
+          ) : (
+            <p className="self-end pb-2 text-sm text-muted-foreground">
+              Online sessions run as a video call in the session's chat, so no link is needed.
+            </p>
+          )}
         </div>
         <TextField
           id="session-capacity"

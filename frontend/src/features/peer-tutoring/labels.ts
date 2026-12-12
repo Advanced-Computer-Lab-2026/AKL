@@ -69,8 +69,3 @@ export function durationLabel(minutes: number) {
 export function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
-
-/** Online sessions' links are opened in a new tab; rooms go to the campus map. */
-export function isLink(location: string) {
-  return /^https:\/\//i.test(location);
-}

@@ -92,7 +92,7 @@ describe("validators", () => {
     [{ durationMinutes: 50 }, "Use steps of 15 minutes"],
     [{ durationMinutes: 300 }, "A session is at most 4 hours"],
     [{ capacity: 0 }, "At least one seat"],
-    [{ mode: "ONLINE", location: "meet.example.com" }, "meeting link"],
+    [{ location: undefined }, "Say where the session is"],
     [{ startsAt: "tomorrow" }, "valid start date"],
   ])("rejects %o", (change, message) => {
     const result = schemas.createSessionSchema.safeParse({ ...session, ...change });

@@ -17,8 +17,15 @@ const peerTutoringSessionSchema = new mongoose.Schema(
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },
     mode: { type: String, enum: values("PeerSessionMode"), required: true },
-    /** A room (e.g. C7.203) for in-person sessions, a meeting link for online ones. */
-    location: { type: String, required: true, trim: true, maxlength: 300 },
+    /** A room (e.g. C7.203) for in-person sessions; online ones use the chat's video call, so none. */
+    location: {
+      type: String,
+      required() {
+        return this.mode === "IN_PERSON";
+      },
+      trim: true,
+      maxlength: 300,
+    },
     capacity: { type: Number, required: true, min: 1, max: 50 },
     attendees: { type: [embedded.PeerSessionAttendee], default: [] },
     status: {

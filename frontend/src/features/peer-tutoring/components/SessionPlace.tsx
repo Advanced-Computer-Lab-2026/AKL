@@ -1,8 +1,8 @@
-import { Lock, MapPin, Video } from "lucide-react";
+import { MapPin, Video } from "lucide-react";
 
 import { RoomLink } from "@/components/RoomLink";
 
-import { isLink, MODE_LABEL } from "../labels";
+import { MODE_LABEL } from "../labels";
 import type { SessionMode } from "../types";
 
 interface SessionPlaceProps {
@@ -19,21 +19,8 @@ export function SessionPlace({ mode, location, hideIcon = false }: SessionPlaceP
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       {!hideIcon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
-      {location === null ? (
-        <span className="inline-flex items-center gap-1">
-          {MODE_LABEL[mode]}
-          <Lock aria-hidden="true" className="size-3" />
-          <span className="sr-only">,</span> link shown once you join
-        </span>
-      ) : isLink(location) ? (
-        <a
-          href={location}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="truncate underline decoration-dotted underline-offset-2 hover:decoration-solid"
-        >
-          Join the meeting
-        </a>
+      {mode === "ONLINE" || location === null ? (
+        <span>{MODE_LABEL[mode]} · video call in the session chat</span>
       ) : (
         <span className="truncate">
           <RoomLink room={location} />

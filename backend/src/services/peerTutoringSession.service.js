@@ -80,19 +80,6 @@ const assertOpen = (session, now = new Date()) => {
   }
 };
 
-const assertOnlineLink = (mode, location) => {
-  if (mode !== PeerSessionMode.ONLINE) return;
-  let url = null;
-  try {
-    url = new URL(location);
-  } catch {
-    url = null;
-  }
-  if (url?.protocol !== "https:") {
-    throw fieldError("location", "An online session needs a meeting link starting with https://");
-  }
-};
-
 /** POST /sessions: the tutor schedules a session for one of their approved, active offers. */
 const createSession = async (user, body) => {
   const offer = await models.PeerTutorOffer.findOne({ _id: body.offerId, tutor: user._id }).lean();
@@ -126,7 +113,7 @@ const createSession = async (user, body) => {
     startsAt,
     endsAt,
     mode: body.mode,
-    location: body.location,
+    location: body.mode === PeerSessionMode.ONLINE ? undefined : body.location,
     capacity: body.capacity,
   });
   return getSession(user, session._id);
@@ -257,7 +244,12 @@ const updateSession = async (user, sessionId, body) => {
     throw new AppError("Only the tutor can change this session.", 403, "NOT_SESSION_TUTOR");
   }
   assertOpen(session);
-  assertOnlineLink(body.mode ?? session.mode, body.location ?? session.location);
+  // Online sessions have no room: the call runs in the session's chat.
+  const changes = { $set: { ...body } };
+  if ((body.mode ?? session.mode) === PeerSessionMode.ONLINE) {
+    delete changes.$set.location;
+    changes.$unset = { location: "" };
+  }
   const filter = {
     _id: session._id,
     status: PeerSessionStatus.SCHEDULED,
@@ -268,7 +260,7 @@ const updateSession = async (user, sessionId, body) => {
   }
   const updated = await models.PeerTutoringSession.findOneAndUpdate(
     filter,
-    { $set: body },
+    changes,
     { runValidators: true },
   );
   if (!updated) {

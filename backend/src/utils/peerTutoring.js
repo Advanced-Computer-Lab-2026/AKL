@@ -80,7 +80,7 @@ const toSessionRow = (session, me) => {
   const isMine = sameId(session.tutor, me._id);
   const isJoined = (session.attendees ?? []).some((a) => sameId(a.student, me._id));
   const attendeeCount = session.attendees?.length ?? 0;
-  const showLocation = session.mode === PeerSessionMode.IN_PERSON || isMine || isJoined;
+  const showLocation = session.mode === PeerSessionMode.IN_PERSON && Boolean(session.location);
   return {
     id: String(session._id),
     offerId: String(session.offer),

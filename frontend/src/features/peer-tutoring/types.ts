@@ -246,7 +246,8 @@ export interface SessionInput {
   title: string;
   description: string;
   mode: SessionMode;
-  location: string;
+  /** The room; left out for online sessions, which use the chat's video call. */
+  location?: string;
   capacity: number;
 }
 

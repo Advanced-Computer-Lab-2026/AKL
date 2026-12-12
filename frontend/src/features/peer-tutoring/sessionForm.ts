@@ -70,9 +70,7 @@ export function validateDraft(draft: SessionDraft, isNew: boolean): SessionDraft
     else if (start <= new Date()) errors.date = "Choose a time in the future.";
   }
   const location = draft.location.trim();
-  if (draft.mode === "ONLINE" && !/^https:\/\/\S+$/i.test(location)) {
-    errors.location = "Paste a meeting link that starts with https://";
-  } else if (location.length < 2) {
+  if (draft.mode === "IN_PERSON" && location.length < 2) {
     errors.location = "Say which room the session is in, e.g. C7.203.";
   }
   const capacity = Number(draft.capacity);
@@ -87,7 +85,7 @@ export function toDetails(draft: SessionDraft): SessionInput {
     title: draft.title.trim(),
     description: draft.description.trim(),
     mode: draft.mode,
-    location: draft.location.trim(),
+    ...(draft.mode === "IN_PERSON" && { location: draft.location.trim() }),
     capacity: Number(draft.capacity),
   };
 }

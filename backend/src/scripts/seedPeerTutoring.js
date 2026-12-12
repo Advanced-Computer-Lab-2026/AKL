@@ -355,7 +355,7 @@ const seedOffer = async (spec, students, courses, reviewer) => {
       title: next.title,
       startsAt, endsAt,
       mode: next.mode ?? E.PeerSessionMode.IN_PERSON,
-      location: online ? "https://meet.example.org/peer-revision" : "Library, group room 2",
+      location: online ? undefined : "Library, group room 2",
       capacity: next.capacity,
       attendees,
       status: E.PeerSessionStatus.SCHEDULED,

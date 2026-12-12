@@ -78,21 +78,10 @@ const capacity = z.coerce
   .max(50, "At most 50 seats");
 const mode = z.enum(Object.values(PeerSessionMode), { error: "Choose in person or online" });
 
-/** An online session's location must be a link students can open. */
+/** An in-person session needs its room; an online one has none (it uses the chat's video call). */
 const checkLocation = (body, ctx) => {
-  if (body.mode !== PeerSessionMode.ONLINE || body.location === undefined) return;
-  let url = null;
-  try {
-    url = new URL(body.location);
-  } catch {
-    url = null;
-  }
-  if (!url || url.protocol !== "https:") {
-    ctx.addIssue({
-      code: "custom",
-      path: ["location"],
-      message: "An online session needs a meeting link starting with https://",
-    });
+  if (body.mode === PeerSessionMode.IN_PERSON && body.location === undefined) {
+    ctx.addIssue({ code: "custom", path: ["location"], message: "Say where the session is" });
   }
 };
 
@@ -110,7 +99,7 @@ const createSessionSchema = z
       .max(240, "A session is at most 4 hours")
       .refine((minutes) => minutes % 15 === 0, "Use steps of 15 minutes"),
     mode,
-    location,
+    location: location.optional(),
     capacity,
   })
   .superRefine(checkLocation);
@@ -125,10 +114,6 @@ const updateSessionSchema = z
     capacity: capacity.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: "Nothing to change" })
-  .refine((body) => body.mode === undefined || body.location !== undefined, {
-    message: "Changing between in person and online needs a new location",
-    path: ["location"],
-  })
   .superRefine(checkLocation);
 
 /** POST /sessions/:sessionId/cancel. */
