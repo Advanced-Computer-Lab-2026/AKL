@@ -74,7 +74,7 @@ export function GroupSchedulesPage() {
       : [];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 xl:h-[calc(100svh-6.75rem)]">
       <PageHeader
         title="Group Schedules"
         description="The lecture slots and courses a study group of a major and semester covers. Add tutorials and labs in templates."

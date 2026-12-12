@@ -117,7 +117,7 @@ export function ScheduleTemplatesPage() {
       : [];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 xl:h-[calc(100svh-3.5rem)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 xl:h-[calc(100svh-6.75rem)]">
       <PageHeader
         title="Template Schedules"
         description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."

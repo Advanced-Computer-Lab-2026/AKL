@@ -129,29 +129,31 @@ export function DemoSchedulesView({ mode }: { mode: "groups" | "templates" }) {
         />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-          <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-            {rows.map((row) => (
-              <li key={row.key}>
-                <button
-                  type="button"
-                  aria-pressed={row.key === selectedKey}
-                  onClick={() => {
-                    setSelectedKey(row.key);
-                    revealStackedPreview("demo-schedule-preview");
-                  }}
-                  className={cn(
-                    "w-full rounded-xl border border-border bg-card px-4 py-3 text-left text-sm hover:bg-muted",
-                    row.key === selectedKey && "border-primary",
-                  )}
-                >
-                  <span className="block font-medium">{row.title}</span>
-                  <span className="block text-muted-foreground">
-                    {row.detail}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-xl:max-h-[28rem]">
+            <ul className="flex min-h-0 flex-1 flex-col divide-y divide-border overflow-y-auto">
+              {rows.map((row) => (
+                <li key={row.key}>
+                  <button
+                    type="button"
+                    aria-pressed={row.key === selectedKey}
+                    onClick={() => {
+                      setSelectedKey(row.key);
+                      revealStackedPreview("demo-schedule-preview");
+                    }}
+                    className={cn(
+                      "w-full cursor-pointer border-l-4 border-transparent px-4 py-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted",
+                      row.key === selectedKey && "border-primary bg-muted",
+                    )}
+                  >
+                    <span className="block font-medium">{row.title}</span>
+                    <span className="block text-muted-foreground">
+                      {row.detail}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           <SchedulePreview
             id="demo-schedule-preview"
             untitled
