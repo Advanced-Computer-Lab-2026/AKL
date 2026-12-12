@@ -33,6 +33,10 @@ import {
 } from "../tools";
 import type { AssistantRevertInfo } from "../types";
 import { AssistantPanel } from "./AssistantPanel";
+
+/** Words that open No'ta's break menu instead of going to the AI. */
+const ACTIVITY_REQUEST =
+  /\b(play(ing)?|games?|breath(e|ing)?|relax|calm( me)? down|stressed|anxious|overwhelmed)\b/i;
 import { NottaLauncher } from "./NottaLauncher";
 
 interface AssistantDockProps {
@@ -205,6 +209,14 @@ export function AssistantDock({
     const text = question.trim();
     if (!text) return;
     hasInteractedRef.current = true;
+    if (ACTIVITY_REQUEST.test(text)) {
+      void ask(text, async () => ({
+        text: "Taking a break? What would you like to do?",
+        mood: "ok",
+        activity: "break",
+      }));
+      return;
+    }
     void ask(text, async (signal) => {
       const turn = await sendAssistantTurn(
         sessionId,

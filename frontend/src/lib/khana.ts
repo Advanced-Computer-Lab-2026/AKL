@@ -13,7 +13,9 @@ export type KhanaMode =
   | "happy"
   | "pet"
   | "think"
-  | "hum";
+  | "hum"
+  | "inhale"
+  | "exhale";
 
 type MouthKind =
   "smile" | "smirk" | "frown" | "flat" | "wide" | "bliss" | "hmm";
@@ -51,6 +53,8 @@ export interface KhanaInstance {
   pet: () => void;
   /** Hum for `ms` (eyes up and to the side, a note floating away), then settle. */
   hum: (ms?: number) => void;
+  /** Breathe with someone: eyes shut to breathe in, an open mouth to breathe out, rest on a hold. */
+  breathe: (phase: "in" | "out" | "hold") => void;
   lookAt: (x: number, y: number) => void;
   bindLogin: (fields: KhanaLoginFields) => void;
   destroy: () => void;
@@ -109,6 +113,9 @@ const SHOW: Record<KhanaMode, readonly string[]> = {
   pet: ["happyEyes", "mouthLine", "blush"],
   think: ["thinkBrow", "mouthLine", "thoughts"],
   hum: ["mouthO", "note"],
+  // Breathing in: eyes shut, a soft smile. Breathing out: a round open mouth, no tune.
+  inhale: ["closedL", "closedR", "mouthLine"],
+  exhale: ["mouthO"],
 };
 
 const OPEN: Record<KhanaMode, readonly [number, number]> = {
@@ -121,6 +128,8 @@ const OPEN: Record<KhanaMode, readonly [number, number]> = {
   pet: [0, 0],
   think: [1, 1],
   hum: [1, 1],
+  inhale: [0, 0],
+  exhale: [1, 1],
 };
 
 const MOUTH_FOR: Record<KhanaMode, MouthKind> = {
@@ -133,6 +142,8 @@ const MOUTH_FOR: Record<KhanaMode, MouthKind> = {
   pet: "bliss",
   think: "hmm",
   hum: "flat",
+  inhale: "smile",
+  exhale: "flat",
 };
 
 const MOUTH: Record<MouthKind, MouthPoints> = {
@@ -155,6 +166,8 @@ const DOT: Record<KhanaMode, readonly [number, number, number]> = {
   pet: [180, 42, 0],
   think: [206, 52, 0],
   hum: [170, 52, -12],
+  inhale: [180, 46, 0],
+  exhale: [180, 54, 0],
 };
 
 /** How far Khana stretches up, in SVG units, to keep its face above the error popup. */
@@ -300,6 +313,8 @@ export function mountKhana(
     if (nextMode === "happy") look(0, -0.3, 0);
     // Humming: eyes open, gazing up and off to the side, where the note floats.
     if (nextMode === "hum") look(-0.85, -1, 6);
+    if (nextMode === "inhale") look(0, 0, 0);
+    if (nextMode === "exhale") look(0, 0.2, 0);
     if (nextMode === "think") {
       thinkT = 0;
       thinkDir = 1;
@@ -391,7 +406,14 @@ export function mountKhana(
   }
 
   function settle() {
-    if (hold !== null || happyLock || mode === "pet" || mode === "think") {
+    if (
+      hold !== null ||
+      happyLock ||
+      mode === "pet" ||
+      mode === "think" ||
+      mode === "inhale" ||
+      mode === "exhale"
+    ) {
       return;
     }
     const next = restingMode();
@@ -468,6 +490,14 @@ export function mountKhana(
     happyLock = false;
     setMode("hum");
     holdFor(ms);
+  }
+
+  function breathe(phase: "in" | "out" | "hold") {
+    if (hold !== null) window.clearTimeout(hold);
+    hold = null;
+    happyLock = false;
+    if (phase === "hold") setMode(restingMode());
+    else setMode(phase === "in" ? "inhale" : "exhale");
   }
 
   function reset() {
@@ -649,7 +679,8 @@ export function mountKhana(
         mode === "wrong" ||
         mode === "peek" ||
         mode === "think" ||
-        mode === "hum")
+        mode === "hum" ||
+        mode === "exhale")
     ) {
       blinkT = 0.16;
       nextBlink = 2.4 + Math.random() * 3.2;
@@ -692,6 +723,7 @@ export function mountKhana(
     reset,
     pet,
     hum,
+    breathe,
     lookAt,
     bindLogin,
     destroy() {

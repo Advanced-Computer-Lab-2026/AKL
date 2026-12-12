@@ -5,6 +5,9 @@ import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
 import type { AssistantRevertInfo, ChatEntry } from "../types";
+import { BreathingActivity } from "../breathing/BreathingActivity";
+import type { Exercise } from "../breathing/exercises";
+import type { GameId } from "../games/catalogue";
 import { AssistantMarkdown } from "./AssistantMarkdown";
 
 interface SpeechBubbleProps {
@@ -13,6 +16,8 @@ interface SpeechBubbleProps {
   revealed: number;
   isThinking: boolean;
   onLinkClick: () => void;
+  onStartBreathing?: (exercise: Exercise, rounds: number) => void;
+  onStartGame?: (game: GameId) => void;
   onRevert?: (revert: AssistantRevertInfo) => void;
   revertingSnapshotId?: string | null;
   className?: string;
@@ -30,6 +35,8 @@ export function SpeechBubble({
   revealed,
   isThinking,
   onLinkClick,
+  onStartBreathing,
+  onStartGame,
   onRevert,
   revertingSnapshotId,
   className,
@@ -69,7 +76,7 @@ export function SpeechBubble({
             const isLatest = i === entries.length - 1;
             const shown = isLatest ? revealed : entry.reply.text.length;
             const isFullyShown = shown >= entry.reply.text.length;
-            const { link, links, revert } = entry.reply;
+            const { link, links, revert, activity } = entry.reply;
             const actionLinks =
               links && links.length > 0 ? links : link ? [link] : [];
             const isReverting =
@@ -102,6 +109,9 @@ export function SpeechBubble({
                           </Link>
                         ))}
                       </div>
+                    )}
+                    {activity === "break" && onStartBreathing && onStartGame && isFullyShown && (
+                      <BreathingActivity onStart={onStartBreathing} onPlay={onStartGame} />
                     )}
                     {revert && isFullyShown && (
                       <div className="pt-0.5">

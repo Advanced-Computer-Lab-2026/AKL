@@ -24,6 +24,8 @@ export interface AssistantReply {
   links?: AssistantLink[];
   /** Present when the reply applied a tool change that can be reverted. */
   revert?: AssistantRevertInfo;
+  /** Buttons drawn under the text: No'ta's break menu: breathing exercises and games. */
+  activity?: "break";
 }
 
 /** One exchange in the bubble: what was asked (none for the greeting) and the answer. */
