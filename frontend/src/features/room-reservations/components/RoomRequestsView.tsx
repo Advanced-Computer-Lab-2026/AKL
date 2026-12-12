@@ -96,7 +96,7 @@ const columnsFor = (
       if (row.capacity.total === 0) return "No room free";
       return row.capacity.remaining === 0
         ? "Full"
-        : `${row.capacity.remaining} of ${row.capacity.total} left`;
+        : `${row.capacity.remaining} spots left`;
     },
   },
   {

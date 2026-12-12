@@ -85,20 +85,19 @@ const NAMED_ROOMS = Object.freeze({
   "Physics Lab 2": RoomType.PHYSICS_LAB,
 });
 
+const isLectureHallName = (name) => /^H\d+$/.test(name);
+
 /**
  * The reservable type of a room name used in the schedule, or null when it isn't reservable:
- * halls (H1) and rooms like C3.201 are lecture rooms; demo and per-course placeholder names and
- * the unnamed labs C7.02 and C7.03 are left out.
+ * halls (H1) are lecture rooms. Other rooms, demo and per-course placeholder names, and the
+ * unnamed labs C7.02 and C7.03 are left out.
  *
  * @param {string} name
  * @returns {string | null}
  */
 const roomTypeForName = (name) => {
   if (NAMED_ROOMS[name]) return NAMED_ROOMS[name];
-  if (/^H\d+$/.test(name)) return RoomType.LECTURE_ROOM;
-  if (/^C\d\.\d{3}$/.test(name)) {
-    return RoomType.LECTURE_ROOM;
-  }
+  if (isLectureHallName(name)) return RoomType.LECTURE_ROOM;
   return null;
 };
 
@@ -109,5 +108,6 @@ module.exports = {
   WEEKLY_REQUEST_LIMIT,
   FULL_REASON,
   NEW_ROOMS,
+  isLectureHallName,
   roomTypeForName,
 };

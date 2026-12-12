@@ -616,6 +616,7 @@ const emitRoomRequestActionRequiredNotification = async ({
  */
 const emitRoomRequestDecisionNotification = async ({
   studentId,
+  studentType,
   decision,
   requestId,
   roomName,
@@ -626,6 +627,7 @@ const emitRoomRequestDecisionNotification = async ({
   const accepted = decision === "APPROVED";
   return notifyStudent({
     studentId,
+    studentType,
     type: NotificationType.ROOM_REQUEST_DECIDED,
     title: accepted ? "Room request accepted" : "Room request rejected",
     message: accepted
@@ -634,6 +636,7 @@ const emitRoomRequestDecisionNotification = async ({
     related: requestId
       ? { model: RelatedModel.ROOM_REQUEST, id: requestId }
       : undefined,
+    dedupeKey: requestId ? `room-request:${requestId}:decision` : undefined,
     session,
   });
 };

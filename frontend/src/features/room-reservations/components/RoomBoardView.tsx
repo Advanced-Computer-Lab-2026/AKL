@@ -29,11 +29,11 @@ function cellStatus({ total, remaining }: BoardCell) {
   }
   if (remaining < total) {
     return {
-      text: `${remaining} of ${total} left`,
+      text: `${remaining} spots left`,
       tone: "border-transparent bg-pill text-pill-foreground",
     };
   }
-  return { text: `${total} left`, tone: "border-border bg-card" };
+  return { text: `${total} spots left`, tone: "border-border bg-card" };
 }
 
 /** The week for one room type: how much is free in each period, from the rooms and the schedule. */
