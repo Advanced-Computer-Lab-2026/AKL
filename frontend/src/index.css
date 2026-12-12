@@ -976,6 +976,11 @@
   --khana-blush: var(--brand-tan);
   --khana-heart-warm: #c9967a;
   --khana-heart-cool: var(--brand-pale-sage);
+  /* His suit: black and white, with a grey edge so the black reads against the espresso stage. */
+  --khana-suit: #15130f;
+  --khana-suit-edge: #5b5750;
+  --khana-shirt: #ffffff;
+  --khana-tie: #15130f;
   /* The assistant dock: No'ta stands on espresso in every palette, so the sage
      body never sits on a sage surface, and speaks in a cream bubble. */
   --notta-stage: var(--brand-espresso);
@@ -1206,6 +1211,27 @@
 }
 .khana .k-eye {
   fill: var(--khana-eye);
+}
+.khana .k-jacket {
+  fill: var(--khana-suit);
+}
+.khana .k-shirt,
+.khana .k-pocket-square {
+  fill: var(--khana-shirt);
+}
+.khana .k-lapel {
+  fill: none;
+  stroke: var(--khana-suit-edge);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.khana .k-tie,
+.khana .k-tie-knot {
+  fill: var(--khana-tie);
+  stroke: var(--khana-suit-edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 .khana .k-ink {
   fill: var(--khana-ink);
