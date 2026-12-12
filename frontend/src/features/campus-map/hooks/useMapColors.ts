@@ -12,6 +12,8 @@ const TOKENS = {
   edge: "--map-building-edge",
   target: "--map-target",
   targetFloor: "--map-target-floor",
+  people: "--map-people",
+  peopleOutline: "--map-people-outline",
 } as const;
 
 export type MapColors = Record<keyof typeof TOKENS, Color>;

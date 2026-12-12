@@ -7,6 +7,7 @@ import { labelAnchors } from "../labels";
 import type { RoomLocation } from "../types";
 import { CameraRig, OVERVIEW_POSITION } from "./CameraRig";
 import { CampusModel } from "./CampusModel";
+import { CampusPeople } from "./CampusPeople";
 import { LabelProjector } from "./LabelProjector";
 import { MapLabels } from "./MapLabels";
 import { TargetHighlight } from "./TargetHighlight";
@@ -42,6 +43,7 @@ export function CampusScene({ location }: CampusSceneProps) {
           intensity={0.3 * Math.PI}
         />
         <CampusModel colors={colors} />
+        <CampusPeople fill={colors.people} outline={colors.peopleOutline} />
         <LabelProjector
           anchors={labelAnchors(location)}
           elements={labelElements}
