@@ -1,5 +1,5 @@
 import * as React from "react";
-import { RotateCcw } from "lucide-react";
+import { ArrowUpRight, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 
 import { cn } from "@/lib/utils";
@@ -69,7 +69,9 @@ export function SpeechBubble({
             const isLatest = i === entries.length - 1;
             const shown = isLatest ? revealed : entry.reply.text.length;
             const isFullyShown = shown >= entry.reply.text.length;
-            const { link, revert } = entry.reply;
+            const { link, links, revert } = entry.reply;
+            const actionLinks =
+              links && links.length > 0 ? links : link ? [link] : [];
             const isReverting =
               Boolean(revert) && revertingSnapshotId === revert?.snapshotId;
 
@@ -86,14 +88,20 @@ export function SpeechBubble({
                       text={entry.reply.text.slice(0, shown)}
                       onLinkClick={onLinkClick}
                     />
-                    {link && isFullyShown && (
-                      <Link
-                        to={link.to}
-                        onClick={onLinkClick}
-                        className="w-fit font-semibold text-primary underline underline-offset-3"
-                      >
-                        {link.label}
-                      </Link>
+                    {actionLinks.length > 0 && isFullyShown && (
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {actionLinks.map((actionLink) => (
+                          <Link
+                            key={`${actionLink.to}:${actionLink.label}`}
+                            to={actionLink.to}
+                            onClick={onLinkClick}
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <span>{actionLink.label}</span>
+                            <ArrowUpRight className="size-3 opacity-70" aria-hidden="true" />
+                          </Link>
+                        ))}
+                      </div>
                     )}
                     {revert && isFullyShown && (
                       <div className="pt-0.5">

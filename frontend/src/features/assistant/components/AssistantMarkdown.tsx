@@ -15,7 +15,7 @@ function renderInline(
 ): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const tokenRegex =
-    /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*)/g;
+    /(<br\s*\/?>|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|~~[^~]+~~|`[^`]+`|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*)/gi;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -26,11 +26,25 @@ function renderInline(
     const token = match[0];
     const key = `${match.index}-${token.slice(0, 8)}`;
 
-    if (token.startsWith("**") && token.endsWith("**")) {
+    if (/^<br\s*\/?>$/i.test(token)) {
+      nodes.push(<br key={key} />);
+    } else if (token.startsWith("***") && token.endsWith("***")) {
+      nodes.push(
+        <strong key={key} className="font-semibold text-foreground italic">
+          {token.slice(3, -3)}
+        </strong>,
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
       nodes.push(
         <strong key={key} className="font-semibold text-foreground">
           {token.slice(2, -2)}
         </strong>,
+      );
+    } else if (token.startsWith("~~") && token.endsWith("~~")) {
+      nodes.push(
+        <del key={key} className="opacity-70">
+          {token.slice(2, -2)}
+        </del>,
       );
     } else if (token.startsWith("`") && token.endsWith("`")) {
       nodes.push(
@@ -129,6 +143,31 @@ export function AssistantMarkdown({
         >
           <code>{codeLines.join("\n")}</code>
         </pre>,
+      );
+      continue;
+    }
+
+    // Horizontal rule (---, ***, ___)
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      blocks.push(<hr key={`hr-${i}`} className="my-1 border-border/70" />);
+      i += 1;
+      continue;
+    }
+
+    // Blockquote (> ...)
+    if (trimmed.startsWith(">")) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith(">")) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+        i += 1;
+      }
+      blocks.push(
+        <blockquote
+          key={`bq-${i}`}
+          className="border-s-2 border-border ps-3 text-muted-foreground italic"
+        >
+          {renderInline(quoteLines.join("\n"), onLinkClick)}
+        </blockquote>,
       );
       continue;
     }
@@ -261,6 +300,8 @@ export function AssistantMarkdown({
       i < lines.length &&
       lines[i].trim() &&
       !lines[i].trim().startsWith("```") &&
+      !lines[i].trim().startsWith(">") &&
+      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim()) &&
       !/^#{1,4}\s+/.test(lines[i].trim()) &&
       !/^[-*•]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim())

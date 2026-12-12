@@ -17,16 +17,32 @@ const {
 } = require("../services/assistantAgent.service");
 
 const handleAssistantPost = asyncHandler(async (req, res) => {
-  const result = await processAssistantRequest({
-    user: req.user,
-    sessionId: req.body.sessionId,
-    message: req.body.message,
-    context: req.body.context,
-  });
-  return res.status(200).json({
-    success: true,
-    data: result,
-  });
+  const abortController = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  };
+  req.on("close", onClose);
+
+  try {
+    const result = await processAssistantRequest({
+      user: req.user,
+      sessionId: req.body.sessionId,
+      message: req.body.message,
+      context: req.body.context,
+      signal: abortController.signal,
+    });
+    if (abortController.signal.aborted || res.writableEnded) {
+      return;
+    }
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } finally {
+    req.off("close", onClose);
+  }
 });
 
 const handleGetTools = asyncHandler(async (_req, res) => {

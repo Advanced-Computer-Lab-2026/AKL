@@ -50,6 +50,13 @@ const buildChatEntries = (messages = []) => {
           ...(msg.link?.to
             ? { link: { label: msg.link.label, to: msg.link.to } }
             : {}),
+          ...(Array.isArray(msg.links) && msg.links.length > 0
+            ? {
+                links: msg.links
+                  .filter((l) => l?.to)
+                  .map((l) => ({ label: l.label, to: l.to })),
+              }
+            : {}),
         },
       });
       pendingQuestion = null;
@@ -85,6 +92,13 @@ const serializeSession = (session) => {
       mood: msg.mood || "plain",
       ...(msg.link?.to
         ? { link: { label: msg.link.label, to: msg.link.to } }
+        : {}),
+      ...(Array.isArray(msg.links) && msg.links.length > 0
+        ? {
+            links: msg.links
+              .filter((l) => l?.to)
+              .map((l) => ({ label: l.label, to: l.to })),
+          }
         : {}),
       ...(msg.metadata !== undefined ? { metadata: msg.metadata } : {}),
       createdAt: msg.createdAt,
@@ -129,7 +143,7 @@ const findOrCreateUserSession = async (user, sessionId) => {
 };
 
 const getSession = async ({ user, sessionId }) => {
-  const session = await findOrCreateUserSession(user, sessionId);
+  let session = await findOrCreateUserSession(user, sessionId);
   return {
     ...serializeSession(session),
     availableTools: GEMINI_FUNCTION_DECLARATIONS,
@@ -141,8 +155,9 @@ const processAssistantRequest = async ({
   sessionId,
   message,
   context,
+  signal,
 }) => {
-  const session = await findOrCreateUserSession(user, sessionId);
+  let session = await findOrCreateUserSession(user, sessionId);
 
   if (message === undefined || message === null || String(message).trim() === "") {
     return {
@@ -170,17 +185,19 @@ const processAssistantRequest = async ({
     message: trimmedMessage,
     history,
     sessionContext: session.context || {},
+    signal,
   });
 
-  if (!session.title) {
-    session.title = trimmedMessage.slice(0, 120);
+  if (signal?.aborted || agentResult.aborted) {
+    return {
+      ...serializeSession(session),
+      aborted: true,
+      availableTools: GEMINI_FUNCTION_DECLARATIONS,
+      pipelineImplemented: true,
+      toolCalls: [],
+      reply: { text: "Stopped generating.", mood: "plain" },
+    };
   }
-
-  session.messages.push({
-    role: AssistantMessageRole.USER,
-    content: trimmedMessage,
-    createdAt: new Date(),
-  });
 
   const replyPayload = agentResult.reply || {
     content: OFFLINE_MESSAGE,
@@ -196,24 +213,56 @@ const processAssistantRequest = async ({
 
   const toolCalls = agentResult.toolCalls || [];
   const themeCall = toolCalls.find((c) => c.toolName === "change_theme");
-  if (themeCall?.args?.theme) {
-    session.context = {
-      ...(session.context || {}),
-      palette: themeCall.args.theme,
-    };
-  }
 
-  session.messages.push({
+  const userMsg = {
+    role: AssistantMessageRole.USER,
+    content: trimmedMessage,
+    createdAt: new Date(),
+  };
+  const assistantMsg = {
     role: AssistantMessageRole.ASSISTANT,
     content: replyContent,
     mood: replyMood,
     ...(replyPayload.link?.to ? { link: replyPayload.link } : {}),
+    ...(Array.isArray(replyPayload.links) && replyPayload.links.length > 0
+      ? { links: replyPayload.links }
+      : {}),
     createdAt: new Date(),
-  });
+  };
 
-  session.messages = pruneSessionMessages(session.messages);
-  session.lastMessageAt = new Date();
-  await session.save();
+  const applyMessagesAndSave = async (targetDoc) => {
+    if (!targetDoc.title) {
+      targetDoc.title = trimmedMessage.slice(0, 120);
+    }
+    if (context && typeof context === "object") {
+      targetDoc.context = {
+        ...(targetDoc.context || {}),
+        ...context,
+      };
+    }
+    if (themeCall?.args?.theme) {
+      targetDoc.context = {
+        ...(targetDoc.context || {}),
+        palette: themeCall.args.theme,
+      };
+    }
+    targetDoc.messages.push(userMsg, assistantMsg);
+    targetDoc.messages = pruneSessionMessages(targetDoc.messages);
+    targetDoc.lastMessageAt = new Date();
+    await targetDoc.save();
+    return targetDoc;
+  };
+
+  try {
+    session = await applyMessagesAndSave(session);
+  } catch (err) {
+    if (err?.name === "VersionError") {
+      const latest = await findOrCreateUserSession(user, sessionId);
+      session = await applyMessagesAndSave(latest);
+    } else {
+      throw err;
+    }
+  }
 
   return {
     ...serializeSession(session),
@@ -230,13 +279,16 @@ const processAssistantRequest = async ({
       text: replyContent,
       mood: replyMood,
       ...(replyPayload.link?.to ? { link: replyPayload.link } : {}),
+      ...(Array.isArray(replyPayload.links) && replyPayload.links.length > 0
+        ? { links: replyPayload.links }
+        : {}),
     },
   };
 };
 
 // Backwards-compatible route handlers
 const confirmPendingToolCall = async ({ user, sessionId }) => {
-  const session = await findOrCreateUserSession(user, sessionId);
+  let session = await findOrCreateUserSession(user, sessionId);
   return {
     ...serializeSession(session),
     pipelineImplemented: true,
@@ -245,7 +297,7 @@ const confirmPendingToolCall = async ({ user, sessionId }) => {
 };
 
 const revertToolActionSnapshot = async ({ user, sessionId }) => {
-  const session = await findOrCreateUserSession(user, sessionId);
+  let session = await findOrCreateUserSession(user, sessionId);
   return {
     ...serializeSession(session),
     pipelineImplemented: true,
@@ -254,7 +306,7 @@ const revertToolActionSnapshot = async ({ user, sessionId }) => {
 };
 
 const restoreChatBackup = async ({ user, sessionId }) => {
-  const session = await findOrCreateUserSession(user, sessionId);
+  let session = await findOrCreateUserSession(user, sessionId);
   return serializeSession(session);
 };
 
