@@ -11,12 +11,18 @@ export function MessagesPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="flex h-[calc(100svh-9.5rem)] lg:h-[calc(100svh-6.5rem)] min-h-[28rem] flex-none flex-col gap-6">
-      <PageHeader
-        title="Messages"
-        description="Chat with your advisor and your tutoring sessions."
-        action={<MessagingRulesDialog />}
-      />
+    <div
+      // Fills the screen below the phone header, above the room kept for the Ask No'ta button.
+      className="flex h-[calc(100svh-9.75rem)] min-h-[28rem] flex-none flex-col gap-6 lg:h-[calc(100svh-6.75rem)]"
+    >
+      {/* An open chat on a phone hides the page title, so the chat gets the room. */}
+      <div className={conversationId ? "max-lg:hidden" : undefined}>
+        <PageHeader
+          title="Messages"
+          description="Chat with your advisor and your tutoring sessions."
+          action={<MessagingRulesDialog />}
+        />
+      </div>
       <MessagesView
         activeId={conversationId}
         target={{
