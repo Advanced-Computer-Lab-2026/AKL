@@ -25,7 +25,7 @@ export const ASSISTANT_PROCESSING_ERROR_REPLY: AssistantReply = {
   mood: "bad",
 };
 
-export const ASSISTANT_TIMEOUT_MS = 30_000;
+export const ASSISTANT_TIMEOUT_MS = 45_000;
 
 export const ASSISTANT_TIMEOUT_MESSAGE =
   "I can't seem to be able to do it, sorry";
@@ -234,9 +234,6 @@ export async function sendAssistantTurn(
       }),
       timeoutPromise,
     ]);
-
-    // TEMPORARY DEBUG LOGGING
-    console.log("[Assistant API response]", response);
 
     if (response.timedOut) {
       return { reply: response.reply ?? ASSISTANT_TIMEOUT_REPLY };

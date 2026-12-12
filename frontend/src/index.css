@@ -983,8 +983,14 @@
   --notta-bubble: var(--brand-cream-light);
   --notta-bubble-foreground: var(--brand-espresso);
 }
+.notta-launcher {
+  color: #000000;
+}
 [data-palette="dark"] {
   --notta-stage: var(--brand-deep-brown);
+}
+[data-palette="dark"] .notta-launcher {
+  color: var(--notta-stage-foreground);
 }
 
 /* Faint timetable rules behind No'ta: four day columns, 46px rows. */
@@ -1031,29 +1037,45 @@
 
 /* Three tan dots in the bubble while No'ta thinks. */
 .notta-typing-dot {
+  display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--khana-dot);
-  animation: notta-typing 1s infinite;
+  animation: notta-typing 1.1s ease-in-out infinite;
 }
 .notta-typing-dot:nth-child(2) {
-  animation-delay: 0.15s;
+  animation-delay: 0.18s;
 }
 .notta-typing-dot:nth-child(3) {
-  animation-delay: 0.3s;
+  animation-delay: 0.36s;
 }
 @keyframes notta-typing {
   0%,
-  60%,
+  55%,
   100% {
-    transform: none;
-    opacity: 0.5;
+    transform: translateY(0);
+    opacity: 0.45;
   }
-  30% {
-    transform: translateY(-5px);
+  28% {
+    transform: translateY(-6px);
     opacity: 1;
   }
+}
+
+/* Chat bubbles float gently down and fade in as they appear. */
+@keyframes notta-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.notta-msg-in {
+  animation: notta-msg-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 /* No'ta peeking over the launcher: hidden below the clip edge, he pops up with
    an overshoot, then bobs and glances around while he waits. */

@@ -41,9 +41,11 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   const total = entries.at(-1)?.reply.text.length ?? 0;
   React.useEffect(() => {
     if (revealed >= total) return undefined;
+    // Adaptive chunk size so both 1-sentence and multi-paragraph answers stream smoothly
+    const step = Math.max(6, Math.ceil(total / 36));
     const t = window.setTimeout(
-      () => setRevealed((r) => Math.min(total, r + 2)),
-      TYPE_STEP_MS,
+      () => setRevealed((r) => Math.min(total, r + step)),
+      16,
     );
     return () => window.clearTimeout(t);
   }, [revealed, total]);
@@ -126,6 +128,18 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     const reqId = activeRequestId.current + 1;
     activeRequestId.current = reqId;
 
+    const entryId = nextId.current;
+    nextId.current += 1;
+
+    setEntries((prev) => [
+      ...prev,
+      {
+        id: entryId,
+        question,
+        reply: { text: "", mood: "plain" },
+        pending: true,
+      },
+    ]);
     setIsThinking(true);
     mascotRef.current?.setMode("think");
 
@@ -137,7 +151,15 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
 
     const [reply] = await Promise.all([requestReply(), minWait]);
     if (activeRequestId.current !== reqId) return;
-    answer(question, reply);
+
+    setIsThinking(false);
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id === entryId ? { id: entryId, question, reply } : entry,
+      ),
+    );
+    setRevealed(prefersReducedMotion() ? reply.text.length : 0);
+    react(reply.mood);
   }
 
   /** Appends an immediate follow-up reply (e.g. after confirming/cancelling a `danger: true` tool popup). */

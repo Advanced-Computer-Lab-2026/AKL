@@ -38,6 +38,7 @@ export {
 export {
   canRoleUseAssistantTool,
   CHANGE_THEME_TOOL,
+  CLICK_UI_ELEMENT_TOOL,
   EXPORT_DATA_TOOL,
   FILTER_PAGE_TOOL,
   LOGOUT_TOOL,
