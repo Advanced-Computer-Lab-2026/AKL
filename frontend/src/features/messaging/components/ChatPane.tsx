@@ -71,12 +71,12 @@ export function ChatPane({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex items-center justify-between gap-2 border-b border-border px-2 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
             size="icon-lg"
-            className="lg:hidden"
+            className="shrink-0 lg:hidden"
             aria-label="Back to chats"
             onClick={onBack}
           >
@@ -86,12 +86,12 @@ export function ChatPane({
             <h2 className="truncate font-heading text-lg font-semibold">
               {conversation.title}
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="truncate text-sm text-muted-foreground">
               {conversation.subtitle}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {call.status === "idle" && (
             <Button
               variant={call.isCallRunning ? "default" : "outline"}
@@ -99,7 +99,10 @@ export function ChatPane({
               onClick={call.join}
             >
               <Video aria-hidden="true" data-icon="inline-start" />
-              {call.isCallRunning ? "Join call" : "Video call"}
+              {/* Phones show the camera alone, unless a call is waiting to be joined. */}
+              <span className={call.isCallRunning ? undefined : "max-sm:sr-only"}>
+                {call.isCallRunning ? "Join call" : "Video call"}
+              </span>
             </Button>
           )}
           {call.status === "joining" && (
@@ -136,7 +139,7 @@ export function ChatPane({
                 isNearBottom.current =
                   list.scrollHeight - list.scrollTop - list.clientHeight < 120;
               }}
-              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 [&>li:first-child]:mt-auto"
+              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 [&>li:first-child]:mt-auto"
             >
               {page.hasMore && (
                 <li className="flex justify-center">

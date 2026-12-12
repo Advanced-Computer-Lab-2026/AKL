@@ -1,12 +1,11 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import { cn } from "@/lib/utils";
-
 import { IconLoader } from "@/components/IconLoader";
 import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
 
 import { openAdvisingChat, openSessionChat } from "../api";
 import { useChatSocket } from "../hooks/useChatSocket";
