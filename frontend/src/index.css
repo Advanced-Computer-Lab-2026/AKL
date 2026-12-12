@@ -975,6 +975,9 @@
 [data-palette="dark"] {
   --notta-stage: var(--brand-deep-brown);
 }
+[data-palette="light"] .notta-launcher {
+  color: #000000;
+}
 
 /* Faint timetable rules behind No'ta: four day columns, 46px rows. */
 .notta-stage-grid {

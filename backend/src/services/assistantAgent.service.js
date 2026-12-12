@@ -92,10 +92,16 @@ const ALL_WEBSITE_ROUTES = [
   { label: "Exit Exams", to: "/coordinator/exit-exams" },
   { label: "Coordinator Extra Hours", to: "/coordinator/extra-hours" },
   { label: "Coordinator Slot Changes", to: "/coordinator/slot-changes" },
-  { label: "Coordinator Graduation Plans", to: "/coordinator/graduation-plans" },
+  {
+    label: "Coordinator Graduation Plans",
+    to: "/coordinator/graduation-plans",
+  },
   { label: "Manage Advisors", to: "/coordinator/advisors" },
   { label: "Coordinator Finance", to: "/coordinator/finance" },
-  { label: "Coordinator Financial Charges & Reversals", to: "/coordinator/finance/charges-requests" },
+  {
+    label: "Coordinator Financial Charges & Reversals",
+    to: "/coordinator/finance/charges-requests",
+  },
   { label: "Admin Dashboard", to: "/admin" },
   { label: "Admin Students", to: "/admin/students" },
   { label: "Academic Terms", to: "/admin/terms" },
@@ -104,7 +110,10 @@ const ALL_WEBSITE_ROUTES = [
   { label: "Course Offerings", to: "/admin/offerings" },
   { label: "Admin Schedules", to: "/admin/schedules" },
   { label: "Admin Finance", to: "/admin/finance" },
-  { label: "Admin Financial Charges & Reversals", to: "/admin/finance/charges-requests" },
+  {
+    label: "Admin Financial Charges & Reversals",
+    to: "/admin/finance/charges-requests",
+  },
   { label: "Notifications", to: "/notifications" },
   { label: "Profile & Preferences", to: "/profile" },
 ];
@@ -133,7 +142,10 @@ const cleanForJson = (value, depth = 0) => {
   if (value instanceof mongoose.Types.Decimal128) {
     return Number(value.toString());
   }
-  if (value instanceof mongoose.Types.ObjectId || value?._bsontype === "ObjectId") {
+  if (
+    value instanceof mongoose.Types.ObjectId ||
+    value?._bsontype === "ObjectId"
+  ) {
     return String(value);
   }
   if (value instanceof Date) {
@@ -143,7 +155,8 @@ const cleanForJson = (value, depth = 0) => {
     return value.slice(0, 60).map((item) => cleanForJson(item, depth + 1));
   }
   if (typeof value === "object") {
-    const plain = typeof value.toObject === "function" ? value.toObject() : value;
+    const plain =
+      typeof value.toObject === "function" ? value.toObject() : value;
     const out = {};
     for (const [k, v] of Object.entries(plain)) {
       if (k === "passwordHash" || k === "__v") continue;
@@ -158,7 +171,8 @@ const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const resolveModel = (collectionName) => {
   if (!collectionName) return null;
-  if (EXPOSED_COLLECTIONS[collectionName]) return EXPOSED_COLLECTIONS[collectionName];
+  if (EXPOSED_COLLECTIONS[collectionName])
+    return EXPOSED_COLLECTIONS[collectionName];
   const lower = String(collectionName).trim().toLowerCase();
   const singular = lower.endsWith("s") ? lower.slice(0, -1) : lower;
   for (const [name, model] of Object.entries(EXPOSED_COLLECTIONS)) {
@@ -169,7 +183,12 @@ const resolveModel = (collectionName) => {
 };
 
 const findUserByIdentifier = async (identifier, fallbackUser = null) => {
-  if (!identifier || identifier === "me" || identifier === "current" || identifier === "self") {
+  if (
+    !identifier ||
+    identifier === "me" ||
+    identifier === "current" ||
+    identifier === "self"
+  ) {
     if (!fallbackUser?._id) return null;
     return models.User.findById(fallbackUser._id).lean();
   }
@@ -180,11 +199,7 @@ const findUserByIdentifier = async (identifier, fallbackUser = null) => {
   }
   const rx = new RegExp(`^${escapeRegex(trimmed)}$`, "i");
   const exact = await models.User.findOne({
-    $or: [
-      { email: rx },
-      { "studentProfile.studentId": rx },
-      { fullName: rx },
-    ],
+    $or: [{ email: rx }, { "studentProfile.studentId": rx }, { fullName: rx }],
   }).lean();
   if (exact) return exact;
 
@@ -246,7 +261,8 @@ const GEMINI_FUNCTION_DECLARATIONS = [
         },
         sortJson: {
           type: "STRING",
-          description: 'Optional JSON-encoded sort object, e.g. \'{"createdAt":-1}\'.',
+          description:
+            "Optional JSON-encoded sort object, e.g. '{\"createdAt\":-1}'.",
         },
         limit: {
           type: "INTEGER",
@@ -298,7 +314,13 @@ const GEMINI_FUNCTION_DECLARATIONS = [
         },
         operation: {
           type: "STRING",
-          enum: ["create", "updateOne", "updateMany", "deleteOne", "deleteMany"],
+          enum: [
+            "create",
+            "updateOne",
+            "updateMany",
+            "deleteOne",
+            "deleteMany",
+          ],
           description: "Write operation to perform.",
         },
         filterJson: {
@@ -309,7 +331,7 @@ const GEMINI_FUNCTION_DECLARATIONS = [
         dataJson: {
           type: "STRING",
           description:
-            "JSON-encoded document payload (for `create`) or MongoDB update object / fields (for `updateOne` / `updateMany`, e.g. '{\"isActive\":false}' or '{\"$set\":{\"gpa\":3.4}}').",
+            'JSON-encoded document payload (for `create`) or MongoDB update object / fields (for `updateOne` / `updateMany`, e.g. \'{"isActive":false}\' or \'{"$set":{"gpa":3.4}}\').',
         },
       },
       required: ["collection", "operation"],
@@ -324,11 +346,13 @@ const GEMINI_FUNCTION_DECLARATIONS = [
       properties: {
         identifier: {
           type: "STRING",
-          description: "Target user's email, studentId (e.g. '58-12345'), full name, or ObjectId.",
+          description:
+            "Target user's email, studentId (e.g. '58-12345'), full name, or ObjectId.",
         },
         isActive: {
           type: "BOOLEAN",
-          description: "Set true to activate or false to deactivate the account.",
+          description:
+            "Set true to activate or false to deactivate the account.",
         },
         gpa: {
           type: "NUMBER",
@@ -354,7 +378,8 @@ const GEMINI_FUNCTION_DECLARATIONS = [
         },
         assignAdvisorIdentifier: {
           type: "STRING",
-          description: "Optional advisor email, name, or ObjectId to assign to this student.",
+          description:
+            "Optional advisor email, name, or ObjectId to assign to this student.",
         },
       },
       required: ["identifier"],
@@ -423,16 +448,19 @@ const GEMINI_FUNCTION_DECLARATIONS = [
       properties: {
         recipientIdentifier: {
           type: "STRING",
-          description: "Target user email, studentId, full name, 'me', or ObjectId.",
+          description:
+            "Target user email, studentId, full name, 'me', or ObjectId.",
         },
         recipientRole: {
           type: "STRING",
           enum: ["STUDENT", "ADVISOR", "COORDINATOR", "ADMINISTRATOR"],
-          description: "Optional role to broadcast the notification to all active users of that role.",
+          description:
+            "Optional role to broadcast the notification to all active users of that role.",
         },
         type: {
           type: "STRING",
-          description: "Notification type enum (defaults to 'SYSTEM' or an appropriate workflow type).",
+          description:
+            "Notification type enum (defaults to 'SYSTEM' or an appropriate workflow type).",
         },
         title: {
           type: "STRING",
@@ -455,11 +483,13 @@ const GEMINI_FUNCTION_DECLARATIONS = [
       properties: {
         to: {
           type: "STRING",
-          description: "Target route path starting with '/', e.g. '/admin/students' or '/student/campus-map?room=H12'.",
+          description:
+            "Target route path starting with '/', e.g. '/admin/students' or '/student/campus-map?room=H12'.",
         },
         label: {
           type: "STRING",
-          description: "Human-readable page label, e.g. 'Students' or 'Campus Map'.",
+          description:
+            "Human-readable page label, e.g. 'Students' or 'Campus Map'.",
         },
       },
       required: ["to"],
@@ -488,7 +518,8 @@ const GEMINI_FUNCTION_DECLARATIONS = [
         },
         clear: {
           type: "BOOLEAN",
-          description: "Set true to clear all active search and filter criteria on the page.",
+          description:
+            "Set true to clear all active search and filter criteria on the page.",
         },
       },
     },
@@ -526,7 +557,8 @@ const GEMINI_FUNCTION_DECLARATIONS = [
       properties: {
         label: {
           type: "STRING",
-          description: "Visible button/tab/link text or aria-label to click, e.g. 'New term', 'Export CSV', 'Mark all read'.",
+          description:
+            "Visible button/tab/link text or aria-label to click, e.g. 'New term', 'Export CSV', 'Mark all read'.",
         },
         page: {
           type: "STRING",
@@ -620,9 +652,9 @@ const executeGetUserOverview = async (args, currentUser) => {
   }
 
   const uid = targetUser._id;
-  const activeAdvisorEntry = (targetUser.studentProfile?.advisorHistory || []).find(
-    (h) => !h.endedAt,
-  );
+  const activeAdvisorEntry = (
+    targetUser.studentProfile?.advisorHistory || []
+  ).find((h) => !h.endedAt);
 
   const [
     advisorDoc,
@@ -647,10 +679,22 @@ const executeGetUserOverview = async (args, currentUser) => {
     models.Schedule.findOne({ student: uid })
       .sort({ createdAt: -1 })
       .populate("term", "academicYear season advisingDeadline swapDeadline")
-      .populate("entries.course", "code name lectureHours tutorialHours labHours")
-      .populate("entries.lectureSlot", "day startTime endTime room groupNumber type")
-      .populate("entries.tutorialSlot", "day startTime endTime room groupNumber type")
-      .populate("entries.labSlot", "day startTime endTime room groupNumber type")
+      .populate(
+        "entries.course",
+        "code name lectureHours tutorialHours labHours",
+      )
+      .populate(
+        "entries.lectureSlot",
+        "day startTime endTime room groupNumber type",
+      )
+      .populate(
+        "entries.tutorialSlot",
+        "day startTime endTime room groupNumber type",
+      )
+      .populate(
+        "entries.labSlot",
+        "day startTime endTime room groupNumber type",
+      )
       .lean(),
     models.CourseEnrollment.find({ student: uid })
       .sort({ createdAt: -1 })
@@ -815,7 +859,9 @@ const executeAggregateDatabase = async (args) => {
   if (args?.pipelineJson) {
     const pipeline = safeParseJsonArg(args.pipelineJson, []);
     if (!Array.isArray(pipeline)) {
-      return { error: "`pipelineJson` must be a JSON array of aggregation stages." };
+      return {
+        error: "`pipelineJson` must be a JSON array of aggregation stages.",
+      };
     }
     const results = await model.aggregate(pipeline.slice(0, 12));
     return cleanForJson({ collection: model.modelName, results });
@@ -866,7 +912,9 @@ const executeMutateDatabase = async (args) => {
   }
 
   if (!filter || Object.keys(filter).length === 0) {
-    return { error: "`filterJson` must be non-empty for update or delete operations." };
+    return {
+      error: "`filterJson` must be non-empty for update or delete operations.",
+    };
   }
 
   const hasDollarOp = Object.keys(data).some((k) => k.startsWith("$"));
@@ -955,7 +1003,11 @@ const executeManageUserAccount = async (args, actor) => {
       const now = new Date();
       doc.studentProfile.advisorHistory = (
         doc.studentProfile.advisorHistory || []
-      ).map((entry) => (entry.endedAt ? entry : { ...entry.toObject?.() ?? entry, endedAt: now }));
+      ).map((entry) =>
+        entry.endedAt
+          ? entry
+          : { ...(entry.toObject?.() ?? entry), endedAt: now },
+      );
       doc.studentProfile.advisorHistory.push({
         advisor: advisor._id,
         assignedAt: now,
@@ -981,7 +1033,9 @@ const executeManageAcademicOrFinancialRequest = async (args, actor) => {
 
   if (requestType === "WALLET_ADJUSTMENT") {
     if (!targetStudent) {
-      return { error: "`studentIdentifier` is required for WALLET_ADJUSTMENT." };
+      return {
+        error: "`studentIdentifier` is required for WALLET_ADJUSTMENT.",
+      };
     }
     const amt = Number(amountEgp);
     if (!Number.isFinite(amt) || amt <= 0) {
@@ -1006,7 +1060,10 @@ const executeManageAcademicOrFinancialRequest = async (args, actor) => {
     };
   }
 
-  if (requestType === "EXTRA_HOURS_REVERSAL" || action === "REVERSE_OR_REFUND") {
+  if (
+    requestType === "EXTRA_HOURS_REVERSAL" ||
+    action === "REVERSE_OR_REFUND"
+  ) {
     let settlement = null;
     let reqDoc = null;
     if (requestId && mongoose.isValidObjectId(requestId)) {
@@ -1043,7 +1100,9 @@ const executeManageAcademicOrFinancialRequest = async (args, actor) => {
     }
 
     if (!reqDoc || !settlement) {
-      return { error: "Matching ExtraHoursRequest / ExtraHoursSettlement not found." };
+      return {
+        error: "Matching ExtraHoursRequest / ExtraHoursSettlement not found.",
+      };
     }
 
     if (
@@ -1084,7 +1143,9 @@ const executeManageAcademicOrFinancialRequest = async (args, actor) => {
     await reqDoc.save();
     return {
       mutated: true,
-      actionPerformed: wasPaid ? "REFUNDED_TO_WALLET" : "CANCELLED_DEFERRED_CHARGE",
+      actionPerformed: wasPaid
+        ? "REFUNDED_TO_WALLET"
+        : "CANCELLED_DEFERRED_CHARGE",
       settlement: cleanForJson(settlement),
       request: cleanForJson(reqDoc),
     };
@@ -1109,7 +1170,9 @@ const executeManageAcademicOrFinancialRequest = async (args, actor) => {
     });
   }
   if (!doc) {
-    return { error: `No ${requestType} document found for the given identifier.` };
+    return {
+      error: `No ${requestType} document found for the given identifier.`,
+    };
   }
 
   if (requestType === "EXTRA_HOURS") {
@@ -1154,7 +1217,8 @@ const executeManageAcademicOrFinancialRequest = async (args, actor) => {
 };
 
 const executeSendNotification = async (args, currentUser) => {
-  const { recipientIdentifier, recipientRole, type, title, message } = args || {};
+  const { recipientIdentifier, recipientRole, type, title, message } =
+    args || {};
   const notifType = type || "SYSTEM";
 
   if (recipientRole) {
@@ -1228,10 +1292,15 @@ const executeBackendToolCall = async (name, args, user) => {
 
 const normalizeFrontendToolArgs = (name, rawArgs = {}) => {
   if (name === "filter_page") {
-    const filters = safeParseJsonArg(rawArgs.filtersJson ?? rawArgs.filters, undefined);
+    const filters = safeParseJsonArg(
+      rawArgs.filtersJson ?? rawArgs.filters,
+      undefined,
+    );
     return {
       ...(rawArgs.page ? { page: String(rawArgs.page) } : {}),
-      ...(rawArgs.search !== undefined ? { search: String(rawArgs.search) } : {}),
+      ...(rawArgs.search !== undefined
+        ? { search: String(rawArgs.search) }
+        : {}),
       ...(filters && Object.keys(filters).length > 0 ? { filters } : {}),
       ...(rawArgs.clear !== undefined ? { clear: Boolean(rawArgs.clear) } : {}),
     };
@@ -1251,7 +1320,12 @@ const buildCandidateTargets = () => {
 
   const modelsToTry = [
     ...new Set(
-      [env.geminiModel, "gemini-2.5-flash", "gemini-2.0-flash"].filter(Boolean),
+      [
+        env.geminiModel,
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-2.5-flash",
+      ].filter(Boolean),
     ),
   ];
 
@@ -1274,12 +1348,18 @@ const buildCandidateTargets = () => {
   const targets = [];
   for (const buildUrl of baseUrls) {
     for (const model of modelsToTry) {
-      targets.push({ key: `${model}@${buildUrl(model).slice(0, 35)}`, model, url: buildUrl(model) });
+      targets.push({
+        key: `${model}@${buildUrl(model).slice(0, 35)}`,
+        model,
+        url: buildUrl(model),
+      });
     }
   }
 
   if (cachedWorkingTarget) {
-    const cachedIdx = targets.findIndex((t) => t.url === cachedWorkingTarget.url);
+    const cachedIdx = targets.findIndex(
+      (t) => t.url === cachedWorkingTarget.url,
+    );
     if (cachedIdx > 0) {
       const [hit] = targets.splice(cachedIdx, 1);
       targets.unshift(hit);
@@ -1306,14 +1386,20 @@ const callGeminiNative = async ({
     if (signal?.aborted) {
       return { ok: false, reason: "TIMEOUT" };
     }
+    const attemptController = new AbortController();
+    const onParentAbort = () => attemptController.abort();
+    if (signal) {
+      signal.addEventListener("abort", onParentAbort, { once: true });
+    }
+    const attemptTimer = setTimeout(() => attemptController.abort(), 8000);
+
     try {
       const response = await fetch(target.url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal,
+        signal: attemptController.signal,
         body: JSON.stringify({
           systemInstruction: {
-            role: "system",
             parts: [{ text: systemInstruction }],
           },
           contents,
@@ -1332,7 +1418,11 @@ const callGeminiNative = async ({
       }
 
       const errText = await response.text().catch(() => "");
-      lastError = { status: response.status, body: errText, model: target.model };
+      lastError = {
+        status: response.status,
+        body: errText,
+        model: target.model,
+      };
 
       // Retry next model/endpoint on 404 (model not found) or 400/401/403 endpoint mismatch
       if ([400, 401, 403, 404].includes(response.status)) {
@@ -1345,10 +1435,27 @@ const callGeminiNative = async ({
 
       break;
     } catch (err) {
-      if (err?.name === "AbortError" || signal?.aborted) {
+      if (signal?.aborted) {
         return { ok: false, reason: "TIMEOUT" };
       }
-      lastError = { status: 0, body: err?.message || "Network error" };
+      if (err?.name === "AbortError") {
+        lastError = {
+          status: 0,
+          body: "Attempt timed out",
+          model: target.model,
+        };
+        continue;
+      }
+      lastError = {
+        status: 0,
+        body: err?.message || "Network error",
+        model: target.model,
+      };
+    } finally {
+      clearTimeout(attemptTimer);
+      if (signal) {
+        signal.removeEventListener("abort", onParentAbort);
+      }
     }
   }
 
@@ -1423,7 +1530,11 @@ ${JSON.stringify(WEBSITE_CONTEXT)}`;
  * still executes common UI commands and live MongoDB queries so the assistant
  * remains useful offline or in tests!
  */
-const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => {
+const runLocalSmartFallback = async ({
+  user,
+  message,
+  sessionContext = {},
+}) => {
   const q = String(message || "").trim();
   const lower = q.toLowerCase();
   const toolCalls = [];
@@ -1442,7 +1553,10 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
   };
 
   // 1. Theme switching
-  if (/\b(theme|palette|mode|appearance)\b/.test(lower) || /\b(dark|sage|light|espresso)\s+mode\b/.test(lower)) {
+  if (
+    /\b(theme|palette|mode|appearance)\b/.test(lower) ||
+    /\b(dark|sage|light|espresso)\s+mode\b/.test(lower)
+  ) {
     const theme = /\bdark\b/.test(lower)
       ? "dark"
       : /\bsage\b/.test(lower)
@@ -1459,7 +1573,11 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
   }
 
   // 2. Popups
-  if (/\b(disable|enable|dismiss|turn\s+off|turn\s+on|close)\b.*\b(popups?|toasts?|modals?|dialogs?)\b/.test(lower)) {
+  if (
+    /\b(disable|enable|dismiss|turn\s+off|turn\s+on|close)\b.*\b(popups?|toasts?|modals?|dialogs?)\b/.test(
+      lower,
+    )
+  ) {
     const action = /\b(enable|turn\s+on)\b/.test(lower)
       ? "enable"
       : /\b(dismiss|close)\b/.test(lower)
@@ -1486,7 +1604,9 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
   }
 
   // 5. Search by student ID prefix
-  const idMatch = q.match(/\bid\s+(?:starts?\s+with|like)\s+["']?([a-z0-9-]+)["']?/i);
+  const idMatch = q.match(
+    /\bid\s+(?:starts?\s+with|like)\s+["']?([a-z0-9-]+)["']?/i,
+  );
   if (idMatch) {
     const targetPage =
       user?.role === enums.Role.ADMINISTRATOR
@@ -1522,12 +1642,17 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
         filters: { currentSemester: semMatch[1] },
       });
       link = { label: "Students", to: targetPage };
-      replyParts.push(`Filtered the student directory to **Semester ${semMatch[1]}**.`);
+      replyParts.push(
+        `Filtered the student directory to **Semester ${semMatch[1]}**.`,
+      );
     }
   }
 
   // 7. Page navigation
-  if (toolCalls.length === 0 && /\b(go\s+to|open|navigate|take\s+me)\b/.test(lower)) {
+  if (
+    toolCalls.length === 0 &&
+    /\b(go\s+to|open|navigate|take\s+me)\b/.test(lower)
+  ) {
     const matchedRoute = [...ALL_WEBSITE_ROUTES]
       .sort((a, b) => b.label.length - a.label.length)
       .find(
@@ -1546,7 +1671,12 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
   }
 
   // 8. Live DB summary fallback for common data questions
-  if (toolCalls.length === 0 && /\b(my\s+schedule|my\s+profile|who\s+am\s+i|my\s+wallet|my\s+gpa|my\s+overview)\b/.test(lower)) {
+  if (
+    toolCalls.length === 0 &&
+    /\b(my\s+schedule|my\s+profile|who\s+am\s+i|my\s+wallet|my\s+gpa|my\s+overview)\b/.test(
+      lower,
+    )
+  ) {
     const overview = await executeGetUserOverview({ identifier: "me" }, user);
     if (!overview.error) {
       const u = overview.user;
@@ -1561,7 +1691,9 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
         );
       }
       if (overview.wallet) {
-        lines.push(`- **Wallet Balance:** ${overview.wallet.balance} ${overview.wallet.currency}`);
+        lines.push(
+          `- **Wallet Balance:** ${overview.wallet.balance} ${overview.wallet.currency}`,
+        );
       }
       if (overview.schedule?.entries?.length) {
         lines.push(
@@ -1593,6 +1725,85 @@ const runLocalSmartFallback = async ({ user, message, sessionContext = {} }) => 
         content: replyParts.join(" "),
         mood: "ok",
         ...(link ? { link } : {}),
+      },
+    };
+  }
+
+  // 9. Natural conversational fallback for greetings, small talk, and help
+  const firstName = user?.fullName?.split(" ")[0] || "there";
+  if (
+    /^\s*(hi|hello|hey|good\s+(morning|afternoon|evening)|salam|marhaba)\b/i.test(
+      lower,
+    )
+  ) {
+    return {
+      implemented: true,
+      brainUnavailable: false,
+      dataMutated: false,
+      toolCalls: [],
+      reply: {
+        content: `Hey ${firstName}! I'm doing great—ready to help you with anything on Jadwal, from checking schedules and grades to filtering pages or updating records. What would you like to do?`,
+        mood: "ok",
+      },
+    };
+  }
+
+  if (
+    /\bhow\s+are\s+(you|u)\b|\bhow'?s\s+it\s+going\b|\bwhat'?s\s+up\b/i.test(
+      lower,
+    )
+  ) {
+    return {
+      implemented: true,
+      brainUnavailable: false,
+      dataMutated: false,
+      toolCalls: [],
+      reply: {
+        content: `I'm doing great, ${firstName}, thanks for asking! How can I help you on Jadwal today?`,
+        mood: "ok",
+      },
+    };
+  }
+
+  if (/\b(who\s+are\s+you|what\s+can\s+you\s+do|help)\b/i.test(lower)) {
+    return {
+      implemented: true,
+      brainUnavailable: false,
+      dataMutated: false,
+      toolCalls: [],
+      reply: {
+        content: `I'm **No'ta**, your Jadwal assistant! I can:\n- **Answer questions** about students, courses, schedules, GPA, wallets, and requests directly from the database\n- **Navigate & filter** any page (e.g. *"show semester 10 students"* or *"find students whose ID starts with 61-"*)\n- **Take actions** like switching themes, exporting PDFs/CSVs, managing popups, or updating records`,
+        mood: "ok",
+      },
+    };
+  }
+
+  if (
+    /^\s*(thanks?|thank\s+you|thx|cool|ok|okay|great|awesome|nice)\b/i.test(
+      lower,
+    )
+  ) {
+    return {
+      implemented: true,
+      brainUnavailable: false,
+      dataMutated: false,
+      toolCalls: [],
+      reply: {
+        content: `Anytime, ${firstName}! Let me know if you need anything else.`,
+        mood: "ok",
+      },
+    };
+  }
+
+  if (/^\s*why\??\s*$/i.test(lower)) {
+    return {
+      implemented: true,
+      brainUnavailable: false,
+      dataMutated: false,
+      toolCalls: [],
+      reply: {
+        content: `My connection to the Gemini cloud model timed out on the previous request—please make sure \`GEMINI_API_KEY\` in \`backend/.env\` is active and your network can reach Google's Gemini API, or try asking again!`,
+        mood: "plain",
       },
     };
   }
@@ -1657,6 +1868,14 @@ const runAssistantAgentTurn = async ({
         });
 
         if (!geminiRes.ok) {
+          // Try smart local fallback first (including conversational greetings & UI/DB commands)
+          const fallback = await runLocalSmartFallback({
+            user,
+            message: trimmedMessage,
+            sessionContext,
+          });
+          if (fallback) return fallback;
+
           if (geminiRes.reason === "TIMEOUT") {
             return {
               implemented: true,
@@ -1670,13 +1889,6 @@ const runAssistantAgentTurn = async ({
               },
             };
           }
-          // Try smart local fallback before giving up
-          const fallback = await runLocalSmartFallback({
-            user,
-            message: trimmedMessage,
-            sessionContext,
-          });
-          if (fallback) return fallback;
 
           const isOffline =
             geminiRes.reason === "MISSING_API_KEY" ||
