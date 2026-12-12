@@ -2,13 +2,21 @@
  * @file seedPeerTutoring.js
  * @description Dev command: fills the peer-tutoring collections with demo data so every tab has
  * something to show. It adds tutors on courses they passed, past sessions with reviews (and the
- * ratings they add up to), upcoming sessions and study-partner profiles and requests. It writes
- * nothing outside the five peer-tutoring collections. It runs only once on a database: pass
- * `--reset` to clear those five collections first. It refuses to run in production or against a
- * database whose name doesn't contain "test", the same rule as `npm run seed`.
+ * ratings they add up to), upcoming sessions, tutoring requests waiting for the coordinator (and one
+ * that was turned down) and study-partner profiles and requests. The demo tutors are approved by
+ * the Coordinator, mona.hassan. It writes
+ * nothing outside the five peer-tutoring collections, and only adds: data students made themselves
+ * is kept. Each demo item is skipped when it is already there (a tutor's course, a profile, a pair's
+ * request), so it is safe to run again, and an upcoming demo session leaves out anyone who already
+ * has a session at that time. `--reset` first deletes only this script's own demo items (its tutor
+ * courses and tutoring requests with their sessions and reviews, its profiles and its partner
+ * requests). It refuses to
+ * run in production or against a database whose name doesn't contain "test", the same rule as
+ * `npm run seed`.
  *
- * The main demo student is youssef.ali (CS, semester 3). He teaches CSEN 202 and wants help in
- * Mathematics, as do several of the students around him.
+ * The main demo student is youssef.ali (CS, semester 3). He teaches CSEN 202, waits for approval
+ * to teach CSEN 102, was turned down for PHYS 202, and wants help in Mathematics, as do several of
+ * the students around him.
  *
  * Needs the base data first: `npm run seed`.
  *
@@ -24,6 +32,8 @@ const { pairKey, rankScore } = require("../utils/peerTutoring");
 
 const REQUIRED_DB_NAME_PART = "test";
 const DOMAIN = "@student.guc.edu.eg";
+/** The coordinator who approved the demo tutors and turned down the demo rejections. */
+const REVIEWER = "mona.hassan@guc.edu.eg";
 const RESET = process.argv.includes("--reset");
 
 /** Students who join sessions and leave reviews. They have not passed the courses they attend. */
@@ -140,6 +150,47 @@ const OFFERS = Object.freeze([
   },
 ]);
 
+/** Tutoring requests the coordinator hasn't approved: waiting ones, and turned-down ones with a reason. */
+const APPLICATIONS = Object.freeze([
+  {
+    tutor: "youssef.ali", course: "CSEN 102", daysAgo: 1,
+    description: "Introduction to Computer Science: binary, logic gates and the first programming ideas, with lots of small exercises.",
+    qualifications: "I got an A in CSEN 102 and I still have all my solved tutorial sheets. My friends in the dorm already come to me with these topics before every quiz.",
+  },
+  {
+    tutor: "hoda.samy", course: "CSEN 202", daysAgo: 2,
+    description: "Java from scratch: loops, arrays and methods, writing small programs together in every session.",
+    qualifications: "I passed CSEN 202 with a good grade and I enjoy programming. I helped two classmates prepare for the final last year and both passed.",
+    experience: "Helped classmates before the final; volunteer at the CS club's coding nights.",
+  },
+  {
+    tutor: "laila.mahmoud", course: "CSEN 102", daysAgo: 3,
+    description: "The basics of computer science explained calmly, with past quiz questions at the end of each session.",
+    qualifications: "I'm strong in the fundamentals and like explaining them. I prepared summary sheets for my study group that the whole group used.",
+  },
+  {
+    tutor: "seif.hamdy", course: "CSEN 401", daysAgo: 4,
+    description: "Computer Programming Lab revision: the milestones, debugging, and how to structure a bigger Java project.",
+    qualifications: "Our team's CSEN 401 project got full marks and I was the one who did most of the design. I can explain how to plan the milestones so they don't pile up.",
+    experience: "Team lead for the CSEN 401 project.",
+  },
+  {
+    tutor: "lina.farouk", course: "DMET 502", daysAgo: 5,
+    description: "Computer Graphics: transformations, the rendering pipeline and the assignments step by step.",
+    qualifications: "Graphics is the area I'm specialising in and I'm doing my bachelor project in it. I passed DMET 502 with a high grade.",
+  },
+  {
+    tutor: "youssef.ali", course: "PHYS 202", daysAgo: 9, rejected: { daysAgo: 7, note: "Thanks for applying. Please tell us more about how you'd run a session and which topics you'd cover, then send it again." },
+    description: "Physics II problems.",
+    qualifications: "I passed Physics II and I think I can help with it if people need someone.",
+  },
+  {
+    tutor: "hassan.ibrahim", course: "ELCT 201", daysAgo: 12, rejected: { daysAgo: 10, note: "We already have enough tutors for ELCT 201 this term. Consider applying for a course that has fewer tutors." },
+    description: "Digital Logic Design: Karnaugh maps, combinational and sequential circuits.",
+    qualifications: "I got a B+ in ELCT 201 and like the subject. I can explain the circuits with diagrams.",
+  },
+]);
+
 /** Study-partner settings: what each student wants help in and whether others can find them. */
 const PROFILES = Object.freeze([
   { student: "youssef.ali", seeking: ["MATH 203", "MATH 301"], visible: true, bio: "Comfortable with Java and programming basics, still finding my way in maths." },
@@ -169,10 +220,20 @@ const atHour = (days, hour) => {
 const minutesAfter = (date, minutes) => new Date(date.getTime() + minutes * 60000);
 const PEER_MODELS = ["PeerTutorOffer", "PeerTutoringSession", "PeerTutoringReview", "PeerTutoringProfile", "StudyPartnerRequest"];
 
+/** Whether a student already tutors or attends a session overlapping this time. */
+const isBusy = (studentId, startsAt, endsAt) =>
+  M.PeerTutoringSession.exists({
+    status: E.PeerSessionStatus.SCHEDULED,
+    $or: [{ tutor: studentId }, { "attendees.student": studentId }],
+    startsAt: { $lt: endsAt },
+    endsAt: { $gt: startsAt },
+  });
+
 const loadStudents = async () => {
   const handles = new Set([
     ...LEARNERS,
     ...OFFERS.map((o) => o.tutor),
+    ...APPLICATIONS.map((a) => a.tutor),
     ...PROFILES.map((p) => p.student),
     ...REQUESTS.flatMap((r) => [r.from, r.to]),
   ]);
@@ -188,6 +249,7 @@ const loadStudents = async () => {
 const loadCourses = async () => {
   const codes = new Set([
     ...OFFERS.map((o) => o.course),
+    ...APPLICATIONS.map((a) => a.course),
     ...PROFILES.flatMap((p) => p.seeking),
     ...REQUESTS.flatMap((r) => [r.offered, r.wanted]),
   ]);
@@ -202,7 +264,18 @@ const hasPassed = (studentId, courseId) =>
 const attendeesFor = (students, indexes, count, joinedAt) =>
   (indexes ?? [...Array(count).keys()]).map((i) => ({ student: students.get(LEARNERS[i]), joinedAt }));
 
-const seedOffer = async (spec, students, courses) => {
+/** What a demo tutor told the coordinator, when no other text is given. */
+const approvedApplication = (spec, firstSession, reviewer) => ({
+  qualifications:
+    spec.qualifications ??
+    `I passed ${spec.course} and know the material well. I've been explaining it to classmates before every quiz and exam.`,
+  submittedAt: new Date(Date.now() - (firstSession + 2) * DAY),
+  reviewedBy: reviewer,
+  reviewedAt: new Date(Date.now() - (firstSession + 1) * DAY),
+  reviewNote: "",
+});
+
+const seedOffer = async (spec, students, courses, reviewer) => {
   const tutor = students.get(spec.tutor);
   const course = courses.get(spec.course);
   if (!course || !(await hasPassed(tutor, course))) {
@@ -210,13 +283,26 @@ const seedOffer = async (spec, students, courses) => {
     return;
   }
   const firstSession = Math.max(0, ...spec.past.map((p) => p.daysAgo)) + 3;
+  const existing = await M.PeerTutorOffer.findOne({ tutor, course }).select("status reviewedAt").lean();
+  if (existing) {
+    // Demo tutors added before approvals existed get the approval they would have had.
+    const approved = [E.PeerTutorOfferStatus.ACTIVE, E.PeerTutorOfferStatus.PAUSED].includes(existing.status);
+    if (approved && !existing.reviewedAt) {
+      await M.PeerTutorOffer.updateOne({ _id: existing._id }, { $set: approvedApplication(spec, firstSession, reviewer) });
+      console.log(`  kept ${spec.tutor} ${spec.course}: already tutors it (marked approved by the coordinator)`);
+    } else {
+      console.log(`  kept ${spec.tutor} ${spec.course}: already tutors it`);
+    }
+    return;
+  }
   const offer = await M.PeerTutorOffer.create({
     tutor,
     course,
     description: spec.description,
     showGrade: spec.showGrade,
     status: spec.status ?? E.PeerTutorOfferStatus.ACTIVE,
-    createdAt: new Date(Date.now() - firstSession * DAY),
+    ...approvedApplication(spec, firstSession, reviewer),
+    createdAt: new Date(Date.now() - (firstSession + 2) * DAY),
   });
 
   let count = 0;
@@ -254,15 +340,24 @@ const seedOffer = async (spec, students, courses) => {
 
   for (const next of spec.upcoming) {
     const startsAt = atHour(next.inDays, next.hour);
+    const endsAt = minutesAfter(startsAt, 90);
+    if (await isBusy(tutor, startsAt, endsAt)) {
+      console.log(`  skipped "${next.title}": ${spec.tutor} already has a session then`);
+      continue;
+    }
+    const attendees = [];
+    for (const attendee of attendeesFor(students, next.joined, 0, atHour(-1, 12))) {
+      if (!(await isBusy(attendee.student, startsAt, endsAt))) attendees.push(attendee);
+    }
     const online = next.mode === E.PeerSessionMode.ONLINE;
     await M.PeerTutoringSession.create({
       offer: offer._id, tutor, course,
       title: next.title,
-      startsAt, endsAt: minutesAfter(startsAt, 90),
+      startsAt, endsAt,
       mode: next.mode ?? E.PeerSessionMode.IN_PERSON,
       location: online ? "https://meet.example.org/peer-revision" : "Library, group room 2",
       capacity: next.capacity,
-      attendees: attendeesFor(students, next.joined, 0, atHour(-1, 12)),
+      attendees,
       status: E.PeerSessionStatus.SCHEDULED,
     });
   }
@@ -271,6 +366,10 @@ const seedOffer = async (spec, students, courses) => {
 
 const seedPartners = async (students, courses) => {
   for (const profile of PROFILES) {
+    if (await M.PeerTutoringProfile.exists({ student: students.get(profile.student) })) {
+      console.log(`  kept ${profile.student}'s own study profile`);
+      continue;
+    }
     await M.PeerTutoringProfile.create({
       student: students.get(profile.student),
       seekingCourses: profile.seeking.map((code) => courses.get(code)).filter(Boolean),
@@ -282,6 +381,10 @@ const seedPartners = async (students, courses) => {
     const requester = students.get(r.from);
     const recipient = students.get(r.to);
     const responded = r.status !== E.StudyPartnerStatus.PENDING;
+    if (await M.StudyPartnerRequest.exists({ pairKey: pairKey(requester, recipient) })) {
+      console.log(`  kept ${r.from} and ${r.to}: they already have a request`);
+      continue;
+    }
     await M.StudyPartnerRequest.create({
       requester, recipient,
       pairKey: pairKey(requester, recipient),
@@ -297,6 +400,62 @@ const seedPartners = async (students, courses) => {
   }
 };
 
+/** Tutoring requests: waiting for the coordinator, or turned down with a reason. */
+const seedApplications = async (students, courses, reviewer) => {
+  for (const spec of APPLICATIONS) {
+    const tutor = students.get(spec.tutor);
+    const course = courses.get(spec.course);
+    if (!course || !(await hasPassed(tutor, course))) {
+      console.log(`  skipped ${spec.tutor} ${spec.course}: not passed`);
+      continue;
+    }
+    if (await M.PeerTutorOffer.exists({ tutor, course })) {
+      console.log(`  kept ${spec.tutor} ${spec.course}: already tutors it or asked to`);
+      continue;
+    }
+    const submittedAt = new Date(Date.now() - spec.daysAgo * DAY);
+    await M.PeerTutorOffer.create({
+      tutor,
+      course,
+      description: spec.description,
+      qualifications: spec.qualifications,
+      experience: spec.experience ?? "",
+      showGrade: false,
+      submittedAt,
+      createdAt: submittedAt,
+      ...(spec.rejected
+        ? {
+            status: E.PeerTutorOfferStatus.REJECTED,
+            reviewedBy: reviewer,
+            reviewedAt: new Date(Date.now() - spec.rejected.daysAgo * DAY),
+            reviewNote: spec.rejected.note,
+          }
+        : { status: E.PeerTutorOfferStatus.PENDING }),
+    });
+    console.log(`  ${spec.tutor} ${spec.course}: ${spec.rejected ? "turned down" : "waiting"}`);
+  }
+};
+
+/** Deletes only what this script adds, so students' own peer-tutoring data stays. */
+const removeDemoData = async (students, courses) => {
+  const offers = await M.PeerTutorOffer.find({
+    $or: [...OFFERS, ...APPLICATIONS].map((o) => ({ tutor: students.get(o.tutor), course: courses.get(o.course) })),
+  }).distinct("_id");
+  const [sessions, reviews, removed, profiles, requests] = await Promise.all([
+    M.PeerTutoringSession.deleteMany({ offer: { $in: offers } }),
+    M.PeerTutoringReview.deleteMany({ offer: { $in: offers } }),
+    M.PeerTutorOffer.deleteMany({ _id: { $in: offers } }),
+    M.PeerTutoringProfile.deleteMany({ student: { $in: PROFILES.map((p) => students.get(p.student)) } }),
+    M.StudyPartnerRequest.deleteMany({
+      pairKey: { $in: REQUESTS.map((r) => pairKey(students.get(r.from), students.get(r.to))) },
+    }),
+  ]);
+  console.log(
+    `Removed the demo data: ${removed.deletedCount} tutor courses, ${sessions.deletedCount} sessions, ` +
+      `${reviews.deletedCount} reviews, ${profiles.deletedCount} profiles, ${requests.deletedCount} requests.`,
+  );
+};
+
 (async () => {
   try {
     if (env.nodeEnv === "production") throw new Error("Demo seeding is disabled in production.");
@@ -306,17 +465,18 @@ const seedPartners = async (students, courses) => {
       throw new Error(`Peer-tutoring demo seed requires a database name containing "${REQUIRED_DB_NAME_PART}" (this one is "${dbName}").`);
     }
     console.log(`Database: ${dbName}`);
-    if (RESET) {
-      for (const name of PEER_MODELS) await M[name].deleteMany({});
-      console.log("Cleared the peer-tutoring collections.");
-    } else if (await M.PeerTutorOffer.exists({})) {
-      console.log("Peer-tutoring data already exists. Run with --reset to replace it.");
-      return;
-    }
     for (const name of PEER_MODELS) await M[name].syncIndexes();
-    const [students, courses] = await Promise.all([loadStudents(), loadCourses()]);
+    const [students, courses, reviewer] = await Promise.all([
+      loadStudents(),
+      loadCourses(),
+      M.User.findOne({ email: REVIEWER, role: E.Role.COORDINATOR }).select("_id").lean(),
+    ]);
+    if (!reviewer) throw new Error(`Missing the coordinator ${REVIEWER} (run \`npm run seed\` first).`);
+    if (RESET) await removeDemoData(students, courses);
     console.log("Tutors:");
-    for (const offer of OFFERS) await seedOffer(offer, students, courses);
+    for (const offer of OFFERS) await seedOffer(offer, students, courses, reviewer._id);
+    console.log("Tutoring requests:");
+    await seedApplications(students, courses, reviewer._id);
     console.log("Study partners:");
     await seedPartners(students, courses);
   } catch (error) {

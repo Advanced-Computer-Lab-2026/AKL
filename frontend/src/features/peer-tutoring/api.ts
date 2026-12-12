@@ -1,10 +1,12 @@
-import { apiRequest, apiRequestPage } from "@/lib/api";
+import { apiRequest, apiRequestPage, type PageMeta } from "@/lib/api";
 
 import type {
+  ApplicationDecision,
   CourseOptions,
   ListQuery,
   MySessions,
   NewSessionInput,
+  OfferApplicationInput,
   OfferInput,
   OfferStatus,
   PartnersOverview,
@@ -13,6 +15,7 @@ import type {
   PeerSession,
   SessionDetail,
   SessionInput,
+  TutorApplicationRow,
   TutorDetail,
   TutorOffer,
 } from "./types";
@@ -47,7 +50,7 @@ export const fetchTutor = (token: string, offerId: string) =>
 export const fetchMyOffers = (token: string) =>
   apiRequest<TutorOffer[]>(`${BASE}/offers/mine`, { token });
 
-export const createOffer = (token: string, body: OfferInput & { courseId: string }) =>
+export const createOffer = (token: string, body: OfferApplicationInput) =>
   apiRequest<TutorOffer>(`${BASE}/offers`, { method: "POST", body, token });
 
 export const updateOffer = (
@@ -128,3 +131,12 @@ export const endPartnership = (token: string, requestId: string) =>
     method: "POST",
     token,
   });
+
+const APPLICATIONS = "/tutor-applications";
+
+/** Coordinator: requests to tutor a course. `query` is a URLSearchParams string. */
+export const fetchTutorApplications = (token: string, query: string) =>
+  apiRequestPage<TutorApplicationRow, PageMeta & { counts: { pending: number } }>(`${APPLICATIONS}?${query}`, { token });
+
+export const decideTutorApplication = (token: string, offerId: string, body: ApplicationDecision) =>
+  apiRequest<TutorApplicationRow>(`${APPLICATIONS}/${id(offerId)}/decision`, { method: "POST", body, token });
