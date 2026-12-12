@@ -171,6 +171,11 @@ const generateTemplatesSchema = z.object({
     .optional(),
 });
 
+/** POST /api/schedule-generator/demo body: the cohort plus the optional groups and tutorials per group. */
+const generateDemoSchema = generateGroupsSchema.extend({
+  templatesPerGroup: generateTemplatesSchema.shape.templatesPerGroup,
+});
+
 /** POST /api/students/:studentId/auto-draft body. */
 const autoDraftSchema = z.object({
   reserveHours: z
@@ -185,6 +190,7 @@ const autoDraftSchema = z.object({
 module.exports = {
   generateGroupsSchema,
   generateTemplatesSchema,
+  generateDemoSchema,
   autoDraftSchema,
   saveDraftSchema,
   createGroupSchema,

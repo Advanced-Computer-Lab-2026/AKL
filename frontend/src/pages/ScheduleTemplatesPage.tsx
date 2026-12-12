@@ -9,7 +9,10 @@ import { ResourceContent } from "@/components/ResourceContent";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
 import { Button } from "@/components/ui/button";
 import {
+  DemoModeButton,
+  DemoSchedulesView,
   GenerateSchedulesButton,
+  useDemoSchedules,
   countActiveTemplateFilters,
   DEFAULT_TEMPLATE_SORT,
   deleteTemplate,
@@ -32,6 +35,7 @@ import { revealStackedPreview } from "@/lib/utils";
 
 export function ScheduleTemplatesPage() {
   const { token } = useAuth();
+  const { isOn: isDemo } = useDemoSchedules();
   const { state, reload, sort, setSort, setPage, setPageSize } =
     useServerSortedPage(fetchTemplatesPage, DEFAULT_TEMPLATE_SORT);
   const { state: options } = useApiResource(fetchOfferingOptions);
@@ -61,9 +65,23 @@ export function ScheduleTemplatesPage() {
             : undefined;
       setFilters((current) => ({
         ...current,
-        ...(toArr(detail.filters?.major) ? { major: toArr(detail.filters?.major) as TemplateFilters["major"] } : {}),
-        ...(toArr(detail.filters?.semester) ? { semester: toArr(detail.filters?.semester) as TemplateFilters["semester"] } : {}),
-        ...(toArr(detail.filters?.status) ? { status: toArr(detail.filters?.status) as TemplateFilters["status"] } : {}),
+        ...(toArr(detail.filters?.major)
+          ? { major: toArr(detail.filters?.major) as TemplateFilters["major"] }
+          : {}),
+        ...(toArr(detail.filters?.semester)
+          ? {
+              semester: toArr(
+                detail.filters?.semester,
+              ) as TemplateFilters["semester"],
+            }
+          : {}),
+        ...(toArr(detail.filters?.status)
+          ? {
+              status: toArr(
+                detail.filters?.status,
+              ) as TemplateFilters["status"],
+            }
+          : {}),
       }));
     }
   });
@@ -105,102 +123,111 @@ export function ScheduleTemplatesPage() {
         description="Each template belongs to a group schedule and adds that group's tutorials and labs. Students are assigned to a template."
         action={
           <div className="flex flex-wrap gap-2">
+            <DemoModeButton />
             <GenerateSchedulesButton mode="templates" onGenerated={reload} />
-            <Button render={<Link to="/coordinator/schedule-templates/new" />}>
-              New template
-            </Button>
+            {!isDemo && (
+              <Button
+                render={<Link to="/coordinator/schedule-templates/new" />}
+              >
+                New template
+              </Button>
+            )}
           </div>
         }
       />
 
-      <ResourceContent
-        state={state}
-        onRetry={reload}
-        loadingLabel="Loading templates"
-      >
-        {({ items, meta }) => {
-          const filteredItems = filterTemplates(items, searchTerm, filters);
-          return (
-            <div className="flex min-h-0 flex-1 flex-col gap-4">
-              <SearchFilterBar
-                searchValue={searchTerm}
-                onSearch={setSearchTerm}
-                searchLabel="Search templates"
-                placeholder="Search by major, semester, group, or template name"
-                filters={{
-                  activeCount,
-                  onClear: () => {
-                    setSearchTerm("");
-                    setFilters(EMPTY_TEMPLATE_FILTERS);
-                  },
-                  panel: (
-                    <TemplateFilterFields
-                      templates={items}
-                      value={filters}
-                      onChange={(changes) =>
-                        setFilters((prev) => ({ ...prev, ...changes }))
-                      }
-                    />
-                  ),
-                }}
-              />
+      {isDemo && <DemoSchedulesView mode="templates" />}
 
-              {meta.total > 0 && filteredItems.length > 0 ? (
-                <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
-                  <div className="flex min-h-0 flex-col gap-3">
-                    <TemplateTable
-                      templates={filteredItems}
-                      search={searchTerm}
-                      sort={sort}
-                      onSortChange={setSort}
-                      selectedId={selectedId}
-                      onSelect={(id) => {
-                        setSelectedId(id);
-                        revealStackedPreview("template-schedule-preview");
-                      }}
-                      getEditHref={(id) =>
-                        `/coordinator/schedule-templates/${id}`
-                      }
-                      onDelete={(template) => {
-                        setDeleteError(null);
-                        setPendingDelete(template);
-                      }}
-                      footer={
-                        <Pagination
-                          meta={meta}
-                          onPageChange={setPage}
-                          onPageSizeChange={setPageSize}
-                        />
+      {!isDemo && (
+        <ResourceContent
+          state={state}
+          onRetry={reload}
+          loadingLabel="Loading templates"
+        >
+          {({ items, meta }) => {
+            const filteredItems = filterTemplates(items, searchTerm, filters);
+            return (
+              <div className="flex min-h-0 flex-1 flex-col gap-4">
+                <SearchFilterBar
+                  searchValue={searchTerm}
+                  onSearch={setSearchTerm}
+                  searchLabel="Search templates"
+                  placeholder="Search by major, semester, group, or template name"
+                  filters={{
+                    activeCount,
+                    onClear: () => {
+                      setSearchTerm("");
+                      setFilters(EMPTY_TEMPLATE_FILTERS);
+                    },
+                    panel: (
+                      <TemplateFilterFields
+                        templates={items}
+                        value={filters}
+                        onChange={(changes) =>
+                          setFilters((prev) => ({ ...prev, ...changes }))
+                        }
+                      />
+                    ),
+                  }}
+                />
+
+                {meta.total > 0 && filteredItems.length > 0 ? (
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+                    <div className="flex min-h-0 flex-col gap-3">
+                      <TemplateTable
+                        templates={filteredItems}
+                        search={searchTerm}
+                        sort={sort}
+                        onSortChange={setSort}
+                        selectedId={selectedId}
+                        onSelect={(id) => {
+                          setSelectedId(id);
+                          revealStackedPreview("template-schedule-preview");
+                        }}
+                        getEditHref={(id) =>
+                          `/coordinator/schedule-templates/${id}`
+                        }
+                        onDelete={(template) => {
+                          setDeleteError(null);
+                          setPendingDelete(template);
+                        }}
+                        footer={
+                          <Pagination
+                            meta={meta}
+                            onPageChange={setPage}
+                            onPageSizeChange={setPageSize}
+                          />
+                        }
+                      />
+                    </div>
+                    <SchedulePreview
+                      id="template-schedule-preview"
+                      untitled
+                      parts={parts}
+                      emptyText={
+                        selected
+                          ? "This template has no sessions yet."
+                          : "Select a template to see its schedule."
                       }
                     />
                   </div>
-                  <SchedulePreview
-                    id="template-schedule-preview"
-                    untitled
-                    parts={parts}
-                    emptyText={
-                      selected
-                        ? "This template has no sessions yet."
-                        : "Select a template to see its schedule."
+                ) : (
+                  <ListEmptyState
+                    size="page"
+                    icon={CalendarDays}
+                    message={
+                      meta.total > 0
+                        ? "No templates match your search or filters."
+                        : "No templates yet for the current term. Create a group schedule first, then add its templates."
                     }
+                    className="m-0 rounded-2xl border border-border bg-card"
                   />
-                </div>
-              ) : (
-                <ListEmptyState
-                  size="page"
-                  icon={CalendarDays}
-                  message={
-                    meta.total > 0
-                      ? "No templates match your search or filters."
-                      : "No templates yet for the current term. Create a group schedule first, then add its templates."
-                  }
-                  className="m-0 rounded-2xl border border-border bg-card"
-                />
-              )}
-            </div>
-          );
-        }}
-      </ResourceContent>
+                )}
+              </div>
+            );
+          }}
+        </ResourceContent>
+      )}
 
       <ConfirmDialog
         open={pendingDelete !== null}

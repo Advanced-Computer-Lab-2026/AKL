@@ -10,7 +10,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { IconLoader } from "@/components/IconLoader";
 import { Button } from "@/components/ui/button";
 import {
+  DemoModeButton,
+  DemoSchedulesView,
   GenerateSchedulesButton,
+  useDemoSchedules,
   DEFAULT_GROUP_SORT,
   deleteGroup,
   fetchGroupsPage,
@@ -26,6 +29,7 @@ import { revealStackedPreview } from "@/lib/utils";
 
 export function GroupSchedulesPage() {
   const { token } = useAuth();
+  const { isOn: isDemo } = useDemoSchedules();
   const { state, reload, sort, setSort, setPage, setPageSize } =
     useServerSortedPage(fetchGroupsPage, DEFAULT_GROUP_SORT);
   const { state: options } = useApiResource(fetchOfferingOptions);
@@ -76,19 +80,24 @@ export function GroupSchedulesPage() {
         description="The lecture slots and courses a study group of a major and semester covers. Add tutorials and labs in templates."
         action={
           <div className="flex flex-wrap gap-2">
+            <DemoModeButton />
             <GenerateSchedulesButton mode="groups" onGenerated={reload} />
-            <Button render={<Link to="/coordinator/group-schedules/new" />}>
-              New group schedule
-            </Button>
+            {!isDemo && (
+              <Button render={<Link to="/coordinator/group-schedules/new" />}>
+                New group schedule
+              </Button>
+            )}
           </div>
         }
       />
 
-      {state.status === "loading" && (
+      {isDemo && <DemoSchedulesView mode="groups" />}
+
+      {!isDemo && state.status === "loading" && (
         <IconLoader label="Loading group schedules" />
       )}
 
-      {state.status === "error" && (
+      {!isDemo && state.status === "error" && (
         <div className="flex flex-col items-start gap-3">
           <Alert>{state.message}</Alert>
           <Button variant="outline" onClick={reload}>
@@ -97,7 +106,8 @@ export function GroupSchedulesPage() {
         </div>
       )}
 
-      {state.status === "ready" &&
+      {!isDemo &&
+        state.status === "ready" &&
         (state.data.meta.total > 0 ? (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
             <div className="flex min-h-0 flex-col gap-3">

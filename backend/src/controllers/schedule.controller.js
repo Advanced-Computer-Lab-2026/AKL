@@ -168,6 +168,10 @@ const generateTemplates = async (req, res) => {
   res.status(201).json({ success: true, data: await generator.generateTemplates(req.user, req.body) });
 };
 
+const previewDemo = async (req, res) => {
+  res.json({ success: true, data: await generator.previewDemo(req.body) });
+};
+
 const autoDraft = async (req, res) => {
   res.json({ success: true, data: await advisingDrafts.autoDraft(req.user, req.params.studentId, req.body) });
 };
@@ -177,6 +181,7 @@ module.exports = {
   generateGroups,
   previewTemplates,
   generateTemplates,
+  previewDemo,
   autoDraft,
   getScheduleHistory,
   exportScheduleHistory,

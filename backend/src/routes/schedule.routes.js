@@ -20,6 +20,7 @@ const {
   saveDraftSchema,
   generateGroupsSchema,
   generateTemplatesSchema,
+  generateDemoSchema,
   autoDraftSchema,
   listQuerySchema,
   scheduleHistoryQuerySchema,
@@ -68,6 +69,9 @@ router.post(
   validate(generateTemplatesSchema),
   asyncHandler(controller.generateTemplates),
 );
+
+// Demo mode: groups and templates planned together, saved nowhere (the browser keeps them).
+router.post("/schedule-generator/demo", coordinator, validate(generateDemoSchema), asyncHandler(controller.previewDemo));
 
 router.get("/group-schedules", coordinator, validate(listQuerySchema, "query"), asyncHandler(controller.listGroups));
 router.post("/group-schedules", coordinator, validate(createGroupSchema), asyncHandler(controller.createGroup));

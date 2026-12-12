@@ -266,11 +266,7 @@ const loadGroups = async (term, courses, { major, semester }) => {
  * Plans templates for the saved groups with the fewest templates per group the slots allow (the minimum), or
  * with the requested number of templates per group, which can't be below that minimum.
  */
-const buildTemplatePlan = async ({ major, semester, cohortSize, templatesPerGroup }) => {
-  const { term, courses } = await loadCourses(major, semester);
-  const existingGroups = await loadGroups(term, courses, { major, semester });
-  const planWith = (split) => planCohort(courses, cohortSize, { existingGroups, templatesPerGroup: split });
-
+const fitTemplates = (planWith, templatesPerGroup) => {
   let minimum = planWith(Infinity).mostTemplatesInAGroup;
   // Splitting a group evenly can need a template more than the seats alone do, so check the minimum itself.
   let plan = planWith(minimum);
@@ -278,8 +274,7 @@ const buildTemplatePlan = async ({ major, semester, cohortSize, templatesPerGrou
     minimum += 1;
     plan = planWith(minimum);
   }
-  const built = (chosen) => ({ term, courses, existingGroups, plan: chosen, minimumTemplatesPerGroup: minimum });
-  if (templatesPerGroup === undefined || templatesPerGroup === minimum) return built(plan);
+  if (templatesPerGroup === undefined || templatesPerGroup === minimum) return { plan, minimum };
   if (templatesPerGroup < minimum) {
     throw capacityError(
       `With these slots every group needs at least ${minimum} templates; ${templatesPerGroup} is too few.`,
@@ -289,9 +284,19 @@ const buildTemplatePlan = async ({ major, semester, cohortSize, templatesPerGrou
   // An even split can fragment the seats into more templates than asked for; then the closest split that fits is used.
   for (let split = templatesPerGroup; split > minimum; split -= 1) {
     const candidate = planWith(split);
-    if (candidate.mostTemplatesInAGroup <= templatesPerGroup) return built(candidate);
+    if (candidate.mostTemplatesInAGroup <= templatesPerGroup) return { plan: candidate, minimum };
   }
-  return built(plan);
+  return { plan, minimum };
+};
+
+const buildTemplatePlan = async ({ major, semester, cohortSize, templatesPerGroup }) => {
+  const { term, courses } = await loadCourses(major, semester);
+  const existingGroups = await loadGroups(term, courses, { major, semester });
+  const { plan, minimum } = fitTemplates(
+    (split) => planCohort(courses, cohortSize, { existingGroups, templatesPerGroup: split }),
+    templatesPerGroup,
+  );
+  return { term, courses, existingGroups, plan, minimumTemplatesPerGroup: minimum };
 };
 
 const summarize = ({ term, plan, minimumTemplatesPerGroup, minimumGroups }, input) => ({
@@ -389,6 +394,20 @@ const generateGroups = async (user, input) => {
   return summarize(built, input);
 };
 
+/**
+ * Demo mode: plans the groups and their templates together for a cohort, from the real slots, without saving
+ * anything and without needing saved groups. The browser keeps the result; the database never sees it.
+ */
+const previewDemo = async (input) => {
+  const { term, courses, plan: groupPlan, minimumGroups } = await buildGroupPlan(input);
+  const groupCount = groupPlan.groups.length;
+  const { plan, minimum } = fitTemplates(
+    (split) => planCohort(courses, input.cohortSize, { groupCount, templatesPerGroup: split }),
+    input.templatesPerGroup,
+  );
+  return summarize({ term, plan, minimumGroups, minimumTemplatesPerGroup: minimum }, input);
+};
+
 /** The fewest templates per group (and the plan) for the saved groups, without saving anything. */
 const previewTemplates = async (input) => summarize(await buildTemplatePlan(input), input);
 
@@ -441,4 +460,12 @@ const generateTemplates = async (user, input) => {
   return summarize(built, input);
 };
 
-module.exports = { TYPES, planCohort, previewGroups, generateGroups, previewTemplates, generateTemplates };
+module.exports = {
+  TYPES,
+  planCohort,
+  previewGroups,
+  generateGroups,
+  previewTemplates,
+  generateTemplates,
+  previewDemo,
+};

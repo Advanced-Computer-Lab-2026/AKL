@@ -305,6 +305,15 @@ export function generateTemplates(token: string, body: GeneratorInput) {
   });
 }
 
+/** Coordinator, demo mode: plans groups and templates together for a cohort. Saves nothing. */
+export function previewDemo(token: string, body: GeneratorInput) {
+  return apiRequest<GeneratedPlan>("/schedule-generator/demo", {
+    method: "POST",
+    body,
+    token,
+  });
+}
+
 /** Builds an advising student's draft: mandatory and semester courses, fewest gaps, some hours kept free. */
 export function autoFillDraft(token: string, studentId: string) {
   return apiRequest<AutoDraftResult>(
