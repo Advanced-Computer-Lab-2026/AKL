@@ -1418,6 +1418,8 @@
   --map-building-edge: color-mix(in oklab, var(--brand-espresso) 55%, var(--brand-cream));
   --map-target: var(--brand-espresso);
   --map-target-floor: var(--brand-tan);
+  --map-people: var(--brand-cream-light);
+  --map-people-outline: var(--brand-espresso);
 }
 [data-palette="dark"] {
   --map-ground: var(--brand-card-brown);
@@ -1429,4 +1431,5 @@
   --map-building-edge: var(--brand-deep-brown);
   --map-target: var(--brand-sage);
   --map-target-floor: var(--brand-tan);
+  --map-people-outline: var(--brand-deep-brown);
 }

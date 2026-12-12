@@ -87,7 +87,7 @@ describe("lookUpRoom on the GUC campus", () => {
   });
 
   it("says when a building or hall is not on the map", () => {
-    expect(lookUpRoom(CAMPUS, "Z9.101").status).toBe("unknown");
+    expect(lookUpRoom(CAMPUS, "Z7.101").status).toBe("unknown");
     expect(lookUpRoom(CAMPUS, "H99").status).toBe("unknown");
     expect(lookUpRoom(CAMPUS, "Electronics Lab").status).toBe("unreadable");
     expect(lookUpRoom(CAMPUS, "  ").status).toBe("empty");
@@ -108,6 +108,42 @@ describe("room code length", () => {
   });
 });
 
+describe("room code limits", () => {
+  it("reads floors 0 to 3: two digits on the ground floor, three above it", () => {
+    expect(parseRoomCode("C7.02")).toMatchObject({ floor: 0, room: "02" });
+    expect(parseRoomCode("D7.09")).not.toBeNull();
+    expect(parseRoomCode("B7.105")).toMatchObject({ floor: 1 });
+    expect(parseRoomCode("C7.399")).toMatchObject({ floor: 3 });
+    expect(parseRoomCode("C7.45")).toBeNull();
+    expect(parseRoomCode("C7.26")).toBeNull();
+    expect(parseRoomCode("C7.012")).toBeNull();
+    expect(parseRoomCode("C7.401")).toBeNull();
+    expect(parseRoomCode("C7.2")).toBeNull();
+  });
+
+  it("reads buildings up to 7, and halls up to H20", () => {
+    expect(parseRoomCode("C8.101")).toBeNull();
+    expect(parseRoomCode("D9.02")).toBeNull();
+    expect(parseRoomCode("H20")).not.toBeNull();
+  });
+
+  it("ignores what a room code can't have as it's typed", () => {
+    expect(capRoomCode("C7.4")).toBe("C7.");
+    expect(capRoomCode("C7.401")).toBe("C7.");
+    expect(capRoomCode("c7 9")).toBe("c7 ");
+    expect(capRoomCode("C7.021")).toBe("C7.02");
+    expect(capRoomCode("C7.0")).toBe("C7.0");
+    expect(capRoomCode("C7.3")).toBe("C7.3");
+    expect(capRoomCode("C7.399")).toBe("C7.399");
+    expect(capRoomCode("C8")).toBe("C");
+    expect(capRoomCode("d9")).toBe("d");
+    expect(capRoomCode("B7")).toBe("B7");
+    expect(capRoomCode("H12")).toBe("H12");
+    expect(capRoomCode("H19")).toBe("H19");
+    expect(capRoomCode("Gym 2024")).toBe("Gym 2024");
+  });
+});
+
 describe("rooms past 25 on a floor", () => {
   const approximate = (room: string) => {
     const lookup = lookUpRoom(CAMPUS, room);
@@ -117,7 +153,6 @@ describe("rooms past 25 on a floor", () => {
 
   it("are likely around here, not exact", () => {
     expect(approximate("C7.326")).toBe(true);
-    expect(approximate("C7.26")).toBe(true);
   });
 
   it("are exact up to 25", () => {
