@@ -1818,9 +1818,22 @@ const runAssistantAgentTurn = async ({
   history = [],
   sessionContext = {},
   timeoutMs = AGENT_TIMEOUT_MS,
+  signal,
 }) => {
   const trimmedMessage = String(message || "").trim();
   const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) {
+      return {
+        implemented: true,
+        aborted: true,
+        toolCalls: [],
+        reply: { content: "Stopped generating.", mood: "plain" },
+      };
+    }
+    signal.addEventListener("abort", onExternalAbort, { once: true });
+  }
   const timerId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -1875,6 +1888,14 @@ const runAssistantAgentTurn = async ({
         });
 
         if (!geminiRes.ok) {
+          if (signal?.aborted) {
+            return {
+              implemented: true,
+              aborted: true,
+              toolCalls: [],
+              reply: { content: "Stopped generating.", mood: "plain" },
+            };
+          }
           // Try smart local fallback first (including conversational greetings & UI/DB commands)
           const fallback = await runLocalSmartFallback({
             user,
@@ -2069,6 +2090,9 @@ const runAssistantAgentTurn = async ({
     };
   } finally {
     clearTimeout(timerId);
+    if (signal) {
+      signal.removeEventListener("abort", onExternalAbort);
+    }
   }
 };
 
