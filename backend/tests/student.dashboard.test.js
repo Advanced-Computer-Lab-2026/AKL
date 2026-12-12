@@ -75,8 +75,10 @@ describe("GET /api/students/me/term", () => {
     expect(res.body).toEqual({ success: true, data: null });
   });
 
-  test("is for students only", async () => {
-    expect((await as(coordinator, "/api/students/me/term")).status).toBe(403);
+  test("staff can read the same dates", async () => {
+    const res = await as(coordinator, "/api/students/me/term");
+
+    expect(res.body).toEqual({ success: true, data: TERM });
   });
 });
 
