@@ -972,11 +972,14 @@
   --notta-bubble: var(--brand-cream-light);
   --notta-bubble-foreground: var(--brand-espresso);
 }
+.notta-launcher {
+  color: #000000;
+}
 [data-palette="dark"] {
   --notta-stage: var(--brand-deep-brown);
 }
-[data-palette="light"] .notta-launcher {
-  color: #000000;
+[data-palette="dark"] .notta-launcher {
+  color: var(--notta-stage-foreground);
 }
 
 /* Faint timetable rules behind No'ta: four day columns, 46px rows. */
