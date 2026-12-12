@@ -29,6 +29,7 @@ const ALLOWED_STUDENT_NOTIFICATION_TYPES = Object.freeze({
   [StudentType.NORMAL]: new Set([
     NotificationType.SWAP_REQUEST_OPEN,
     NotificationType.SWAP_COMPLETED,
+    NotificationType.ROOM_REQUEST_DECIDED,
   ]),
   [StudentType.ADVISING]: new Set([
     NotificationType.ADVISING_SCHEDULE_READY_FOR_REVIEW,
@@ -41,6 +42,7 @@ const ALLOWED_STUDENT_NOTIFICATION_TYPES = Object.freeze({
     NotificationType.REFUND_ISSUED,
     NotificationType.GRADUATION_PLAN_DECIDED,
     NotificationType.EXIT_EXAM_DECIDED,
+    NotificationType.ROOM_REQUEST_DECIDED,
   ]),
 });
 
@@ -584,8 +586,62 @@ const emitFinancialReversalActionRequiredNotification = async ({
   });
 };
 
+/**
+ * Room reservations (Coordinator): a student sent a room request that waits for a decision.
+ */
+const emitRoomRequestActionRequiredNotification = async ({
+  student,
+  requestId,
+  roomTypeLabel,
+  when,
+  session,
+}) => {
+  const studentLabel = student?.studentProfile?.studentId
+    ? `${student.fullName} (${student.studentProfile.studentId})`
+    : student?.fullName || "A student";
+  return notifyCoordinators({
+    type: NotificationType.ROOM_REQUEST_ACTION_REQUIRED,
+    title: "Room request requires action",
+    message: `${studentLabel} asked for a ${roomTypeLabel} on ${when}.`,
+    related: requestId
+      ? { model: RelatedModel.ROOM_REQUEST, id: requestId }
+      : undefined,
+    session,
+  });
+};
+
+/**
+ * Room reservations (Student): the coordinator accepted or rejected a room request. A rejection
+ * carries the reason, written by the coordinator or fixed for a full room type.
+ */
+const emitRoomRequestDecisionNotification = async ({
+  studentId,
+  decision,
+  requestId,
+  roomName,
+  when,
+  note,
+  session,
+}) => {
+  const accepted = decision === "APPROVED";
+  return notifyStudent({
+    studentId,
+    type: NotificationType.ROOM_REQUEST_DECIDED,
+    title: accepted ? "Room request accepted" : "Room request rejected",
+    message: accepted
+      ? `Your room request for ${when} is accepted. Your room is ${roomName}.${note ? ` Note: ${note}` : ""}`
+      : `Your room request for ${when} was rejected. ${note}`,
+    related: requestId
+      ? { model: RelatedModel.ROOM_REQUEST, id: requestId }
+      : undefined,
+    session,
+  });
+};
+
 module.exports = {
   ALLOWED_STUDENT_NOTIFICATION_TYPES,
+  emitRoomRequestActionRequiredNotification,
+  emitRoomRequestDecisionNotification,
   listNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,

@@ -17,6 +17,8 @@ export type NotificationType =
   | "REFUND_ISSUED"
   | "GRADUATION_PLAN_DECIDED"
   | "EXIT_EXAM_DECIDED"
+  // Room reservations (every student)
+  | "ROOM_REQUEST_DECIDED"
   // Advisor (Req 119)
   | "ADVISOR_STUDENT_ASSIGNED"
   | "SLOT_CHANGE_SUBMITTED"
@@ -27,6 +29,7 @@ export type NotificationType =
   | "MANDATORY_REMOVAL_ACTION_REQUIRED"
   | "EXTRA_HOURS_ACTION_REQUIRED"
   | "FINANCIAL_REVERSAL_ACTION_REQUIRED"
+  | "ROOM_REQUEST_ACTION_REQUIRED"
   // Advisor & Coordinator (Req 121)
   | "ADVISING_DEADLINE_REMINDER";
 
@@ -41,6 +44,7 @@ export type RelatedModel =
   | "GRADUATION_PLAN"
   | "EXIT_EXAM_REQUEST"
   | "FINANCIAL_REVERSAL_REQUEST"
+  | "ROOM_REQUEST"
   | "USER"
   | "TERM";
 

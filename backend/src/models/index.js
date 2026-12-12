@@ -41,4 +41,6 @@ module.exports = {
   PeerTutoringReview: require("./PeerTutoringReview.model"),
   PeerTutoringProfile: require("./PeerTutoringProfile.model"),
   StudyPartnerRequest: require("./StudyPartnerRequest.model"),
+  Room: require("./Room.model"),
+  RoomRequest: require("./RoomRequest.model"),
 };

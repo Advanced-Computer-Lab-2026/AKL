@@ -57,6 +57,11 @@ export function graduationPlanEditorPath(studentId: string) {
 export const COORDINATOR_GRADUATION_PLANS_PATH = `${ROLE_HOME.COORDINATOR}/graduation-plans`;
 /** The coordinator's exit-exam requests (Req 109). */
 export const COORDINATOR_EXIT_EXAMS_PATH = `${ROLE_HOME.COORDINATOR}/exit-exams`;
+/** A student's room reservations (a room type, a day and a period, decided by the coordinator). */
+export const MY_ROOM_RESERVATION_PATH = `${ROLE_HOME.STUDENT}/reserve-room`;
+/** The coordinator's room requests, and the board of what is left. */
+export const COORDINATOR_ROOM_REQUESTS_PATH = `${ROLE_HOME.COORDINATOR}/room-requests`;
+export const COORDINATOR_ROOM_BOARD_PATH = `${COORDINATOR_ROOM_REQUESTS_PATH}/board`;
 export const COORDINATOR_SCHEDULE_HISTORY_PATH = `${ROLE_HOME.COORDINATOR}/schedule-history`;
 export const COORDINATOR_FINANCE_PATH = `${ROLE_HOME.COORDINATOR}/finance`;
 export const COORDINATOR_EXTRA_HOURS_FINANCIAL_RECORDS_PATH = `${COORDINATOR_FINANCE_PATH}/extra-hours-financial-records`;

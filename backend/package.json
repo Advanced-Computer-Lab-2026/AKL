@@ -19,6 +19,8 @@
     "seed:extra-hours": "node src/scripts/seedExtraHours.js",
     "seed:slot-changes": "node src/scripts/seedSlotChanges.js",
     "seed:peer-tutoring": "node src/scripts/seedPeerTutoring.js",
+    "seed:rooms": "node src/scripts/seedRooms.js",
+    "test:room-reservations": "node --test tests/roomReservation.integration.cjs",
     "test:extra-hours": "node --test tests/extraHours.integration.cjs",
     "test:graduation-plans": "node --test tests/graduationPlan.integration.cjs",
     "test:slot-changes": "node --test tests/slotChange.integration.cjs",
