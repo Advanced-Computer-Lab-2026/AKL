@@ -9,15 +9,22 @@ const { AssistantSession } = require("../models");
 const { AssistantMessageRole } = require("../models/enums");
 const AppError = require("../utils/AppError");
 const {
-  GEMINI_FUNCTION_DECLARATIONS,
+  executeBackendToolCall,
+  getToolsForUser,
   runAssistantAgentTurn,
 } = require("./assistantAgent.service");
+const { describeWriteAction } = require("./assistantConfirmation");
 
+/** A change No'ta proposed must be confirmed within this long, or asked for again. */
+const PENDING_ACTION_TTL_MS = 10 * 60 * 1000;
+
+// Read from the model file itself: tests that mock "../models" would
+// otherwise leave these undefined and break every suite that loads the app.
 const {
   MAX_MESSAGES_PER_ROLE,
   MAX_CONTEXT_WINDOW,
   pruneSessionMessages,
-} = AssistantSession;
+} = require("../models/AssistantSession.model");
 
 const OFFLINE_MESSAGE =
   "I can't connect to my brain right now, please wait a moment";
@@ -146,7 +153,7 @@ const getSession = async ({ user, sessionId }) => {
   let session = await findOrCreateUserSession(user, sessionId);
   return {
     ...serializeSession(session),
-    availableTools: GEMINI_FUNCTION_DECLARATIONS,
+    availableTools: getToolsForUser(user),
   };
 };
 
@@ -162,7 +169,7 @@ const processAssistantRequest = async ({
   if (message === undefined || message === null || String(message).trim() === "") {
     return {
       ...serializeSession(session),
-      availableTools: GEMINI_FUNCTION_DECLARATIONS,
+      availableTools: getToolsForUser(user),
     };
   }
 
@@ -192,7 +199,7 @@ const processAssistantRequest = async ({
     return {
       ...serializeSession(session),
       aborted: true,
-      availableTools: GEMINI_FUNCTION_DECLARATIONS,
+      availableTools: getToolsForUser(user),
       pipelineImplemented: true,
       toolCalls: [],
       reply: { text: "Stopped generating.", mood: "plain" },
@@ -246,6 +253,8 @@ const processAssistantRequest = async ({
         palette: themeCall.args.theme,
       };
     }
+    // A new turn replaces any change still waiting for confirmation.
+    targetDoc.pendingToolCall = agentResult.pendingToolCall ?? null;
     targetDoc.messages.push(userMsg, assistantMsg);
     targetDoc.messages = pruneSessionMessages(targetDoc.messages);
     targetDoc.lastMessageAt = new Date();
@@ -266,7 +275,7 @@ const processAssistantRequest = async ({
 
   return {
     ...serializeSession(session),
-    availableTools: GEMINI_FUNCTION_DECLARATIONS,
+    availableTools: getToolsForUser(user),
     pipelineImplemented: Boolean(agentResult.implemented),
     timedOut: Boolean(agentResult.timedOut),
     brainUnavailable: Boolean(agentResult.brainUnavailable),
@@ -286,13 +295,77 @@ const processAssistantRequest = async ({
   };
 };
 
-// Backwards-compatible route handlers
-const confirmPendingToolCall = async ({ user, sessionId }) => {
-  let session = await findOrCreateUserSession(user, sessionId);
+/** Adds No'ta's reply to the session, retrying once if another save got there first. */
+const saveAssistantReply = async (user, sessionId, reply) => {
+  const message = {
+    role: AssistantMessageRole.ASSISTANT,
+    content: reply.text,
+    mood: reply.mood,
+    createdAt: new Date(),
+  };
+  for (let attempt = 0; ; attempt += 1) {
+    const session = await findOrCreateUserSession(user, sessionId);
+    session.messages.push(message);
+    session.lastMessageAt = new Date();
+    try {
+      return await session.save();
+    } catch (err) {
+      if (err?.name !== "VersionError" || attempt > 0) throw err;
+    }
+  }
+};
+
+/**
+ * Runs or drops the change No'ta asked the user to confirm. The pending call is
+ * claimed and cleared in one atomic update, so a double click can't run it
+ * twice, and the role check runs again inside executeBackendToolCall.
+ */
+const confirmPendingToolCall = async ({ user, sessionId, callId, confirmed }) => {
+  await findOrCreateUserSession(user, sessionId);
+  const claimed = await AssistantSession.findOneAndUpdate(
+    { sessionId: String(sessionId).trim(), user: user._id, "pendingToolCall.callId": callId },
+    { $set: { pendingToolCall: null } },
+  ).lean();
+  const pending = claimed?.pendingToolCall;
+  if (!pending) {
+    throw new AppError(
+      "That action isn't waiting for confirmation any more. Ask me again if you still want it.",
+      409,
+      "NO_PENDING_ACTION",
+    );
+  }
+
+  let reply;
+  let dataMutated = false;
+  if (!confirmed) {
+    reply = { text: "Okay, I won't do that.", mood: "plain" };
+  } else if (Date.now() - new Date(pending.createdAt).getTime() > PENDING_ACTION_TTL_MS) {
+    reply = {
+      text: "That was a while ago, so I didn't go ahead. Ask me again if you still want it.",
+      mood: "plain",
+    };
+  } else {
+    const { done } = await describeWriteAction(pending.toolName, pending.args);
+    const result = await executeBackendToolCall(pending.toolName, pending.args, user);
+    dataMutated = Boolean(result?.mutated);
+    if (result?.denied) {
+      reply = { text: "That isn't something your account can do.", mood: "bad" };
+    } else if (result?.error) {
+      reply = {
+        text: "I couldn't finish that. Check the details and ask me again.",
+        mood: "bad",
+      };
+    } else {
+      reply = { text: `Done! ${done}.`, mood: "ok" };
+    }
+  }
+
+  const session = await saveAssistantReply(user, sessionId, reply);
   return {
     ...serializeSession(session),
     pipelineImplemented: true,
-    reply: { text: "Action completed.", mood: "ok" },
+    dataMutated,
+    reply,
   };
 };
 

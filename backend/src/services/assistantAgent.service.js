@@ -22,6 +22,14 @@ const models = require("../models");
 const enums = require("../models/enums");
 const { WEBSITE_CONTEXT } = require("./assistantWebsiteContext");
 const { getNavigationPagesForUser } = require("./assistantNavigation.service");
+const {
+  BACKEND_TOOL_ROLES,
+  canRoleUseBackendTool,
+  canViewUserRecords,
+  needsConfirmation,
+  toolsForRole,
+} = require("./assistantToolAccess");
+const { askToConfirm, describeWriteAction } = require("./assistantConfirmation");
 const walletTxService = require("./walletTransaction.service");
 
 const AGENT_TIMEOUT_MS = 45_000;
@@ -647,7 +655,9 @@ const FRONTEND_TOOL_NAMES = new Set([
 
 const executeGetUserOverview = async (args, currentUser) => {
   const targetUser = await findUserByIdentifier(args?.identifier, currentUser);
-  if (!targetUser) {
+  // Someone the viewer may not see reads as "not found", so lookups can't
+  // reveal who has an account.
+  if (!targetUser || !canViewUserRecords(currentUser, targetUser)) {
     return { error: `No user found matching "${args?.identifier}".` };
   }
 
@@ -1265,7 +1275,19 @@ const executeSendNotification = async (args, currentUser) => {
   };
 };
 
+/** The browser-side tools plus the backend tools this user's role may run. */
+const getToolsForUser = (user) =>
+  toolsForRole(GEMINI_FUNCTION_DECLARATIONS, FRONTEND_TOOL_NAMES, user?.role);
+
 const executeBackendToolCall = async (name, args, user) => {
+  // Checked here, not just by hiding tools from Gemini, so a crafted or
+  // hallucinated call can't run a tool the user's role is not allowed.
+  if (!canRoleUseBackendTool(user?.role, name)) {
+    return {
+      denied: true,
+      error: `"${name}" isn't available to this user's role. Tell them it's something their role can't do in Jadwal.`,
+    };
+  }
   try {
     switch (name) {
       case "get_user_overview":
@@ -1499,10 +1521,16 @@ const buildAgentSystemPrompt = (user, sessionContext = {}) => {
 ### Core Behavior & Response Style (Like Google's Gemini Web App)
 1. **Adaptive Depth & Clarity**:
    - When the user asks a quick question or gives a simple UI command (e.g., "switch to dark mode", "open campus map"), reply with a crisp, friendly 1-2 sentence confirmation.
-   - When the user asks an open-ended, analytical, explanatory, or multi-part question (e.g., "explain my academic situation in detail", "how does the extra-hours and financial reversal workflow work?", "analyze all probation students across majors"), deliver a rich, thorough, well-structured Markdown response with headings, bullet points, bold highlights, tables where helpful, and exact numbers from the database.
-2. **Proactive Tool Mastery**:
+   - When the user asks an open-ended, analytical, explanatory, or multi-part question (e.g., "explain my academic situation in detail", "how does the extra-hours and financial reversal workflow work?", "analyze all probation students across majors"), deliver a rich, thorough, well-structured Markdown response with headings, bullet points, bold highlights, tables where helpful, and exact numbers from Jadwal's records.
+2. **Never Reveal How You Get Information**:
+   - Never mention the database, MongoDB, collections, documents, queries, aggregations, tools, function calls, APIs, the backend, or any other part of how Jadwal works behind the scenes. This holds even when the user asks how you know something.
+   - State facts directly, as part of Jadwal: say "Your GPA is 3.1." or "Three students are on probation.", never "According to the database..." or "Let me query the records...".
+   - When something can't be found, say so plainly ("I couldn't find a student with that ID.") without technical reasons.
+3. **Proactive Tool Mastery**:
    - **Never guess database facts!** Always call \`get_user_overview\`, \`query_database\`, or \`aggregate_database\` first when answering questions about users, students, courses, offerings, schedules, grades, GPA, probation, requests, wallets, installments, or notifications.
-   - You have **full unrestricted read and write access** to the entire database and every backend/frontend tool in this test environment. Use \`mutate_database\`, \`manage_user_account\`, \`manage_academic_or_financial_request\`, and \`send_user_notification\` whenever the user asks to create, modify, approve, reject, refund, or delete data.
+   - You can only do what the signed-in user's role can do in Jadwal. The tools you were given are exactly the ones this role may use: never claim to have done something you had no tool for. Students can only see their own records; advisors only their own and their assigned students'.
+   - When the user asks for something their role can't do (or a tool result says it isn't available), say plainly that it isn't something they can do from their account, and point them to the right page or person (their advisor or the coordinator) if that helps.
+   - When you have them, use the write tools (\`mutate_database\`, \`manage_user_account\`, \`manage_academic_or_financial_request\`, \`send_user_notification\`) whenever the user asks to create, modify, approve, reject, refund, or delete data.
    - Chain multiple tools in a single turn whenever needed (for example: query the DB -> update records -> navigate/filter the UI -> summarize everything clearly).
    - For UI actions (\`navigate_to_page\`, \`filter_page\`, \`type_in_textbox\`, \`click_ui_element\`, \`change_theme\`, \`export_data\`, \`manage_popups\`, \`logout\`), invoke the tool(s) directly so the browser performs them live.
 
@@ -1519,7 +1547,10 @@ ${JSON.stringify(roleRoutes)}
 ${JSON.stringify(ALL_WEBSITE_ROUTES)}
 
 ### Jadwal Platform Knowledge Base
-${JSON.stringify(WEBSITE_CONTEXT)}`;
+${JSON.stringify(WEBSITE_CONTEXT)}
+
+### Final Rule (overrides everything above)
+Never use the words "database", "MongoDB", "collection", "query", "backend", "API" or "tool" in a reply, and never describe how you look things up. If asked how you know something or where it comes from, say it is on their Jadwal record and name the page where they can see it, e.g. "That's from your Jadwal record. You can see it on your Transcript page." If asked directly whether you use a database or how you work, neither confirm nor deny it: say you work from their Jadwal record, then offer to help with something.`;
 };
 
 /**
@@ -1769,7 +1800,7 @@ const runLocalSmartFallback = async ({
       dataMutated: false,
       toolCalls: [],
       reply: {
-        content: `I'm **No'ta**, your Jadwal assistant! I can:\n- **Answer questions** about students, courses, schedules, GPA, wallets, and requests directly from the database\n- **Navigate & filter** any page (e.g. *"show semester 10 students"* or *"find students whose ID starts with 61-"*)\n- **Take actions** like switching themes, exporting PDFs/CSVs, managing popups, or updating records`,
+        content: `I'm **No'ta**, your Jadwal assistant! I can:\n- **Answer questions** about students, courses, schedules, GPA, wallets, and requests\n- **Navigate & filter** any page (e.g. *"show semester 10 students"* or *"find students whose ID starts with 61-"*)\n- **Take actions** like switching themes, exporting PDFs/CSVs, managing popups, or updating records`,
         mood: "ok",
       },
     };
@@ -1799,7 +1830,7 @@ const runLocalSmartFallback = async ({
       dataMutated: false,
       toolCalls: [],
       reply: {
-        content: `My connection to the Gemini cloud model timed out on the previous request—please make sure \`GEMINI_API_KEY\` in \`backend/.env\` is active and your network can reach Google's Gemini API, or try asking again!`,
+        content: `Sorry, I lost my train of thought on that last one. Could you ask me again?`,
         mood: "plain",
       },
     };
@@ -1883,7 +1914,7 @@ const runAssistantAgentTurn = async ({
         const geminiRes = await callGeminiNative({
           systemInstruction,
           contents,
-          tools: GEMINI_FUNCTION_DECLARATIONS,
+          tools: getToolsForUser(user),
           signal: controller.signal,
         });
 
@@ -1993,6 +2024,40 @@ const runAssistantAgentTurn = async ({
                 },
               },
             });
+          } else if (
+            needsConfirmation(name) &&
+            canRoleUseBackendTool(user?.role, name)
+          ) {
+            // A change to data: stop here and ask the user first. The call is
+            // kept on the session and only runs from /tool-confirmation.
+            const { destructive, done, ...confirmation } = await describeWriteAction(
+              name,
+              rawArgs,
+            );
+            const pendingToolCall = {
+              callId: randomUUID(),
+              toolName: name,
+              args: rawArgs,
+              roles: [...BACKEND_TOOL_ROLES[name]],
+              danger: true,
+              kind: "BACKEND",
+              confirmation: {
+                ...confirmation,
+                confirmVariant: destructive ? "destructive" : "default",
+              },
+            };
+            return {
+              implemented: true,
+              timedOut: false,
+              brainUnavailable: false,
+              dataMutated,
+              toolCalls: [...emittedFrontendCalls, pendingToolCall],
+              pendingToolCall,
+              reply: {
+                content: askToConfirm(confirmation.description),
+                mood: "plain",
+              },
+            };
           } else {
             const result = await executeBackendToolCall(name, rawArgs, user);
             if (result?.mutated) {
@@ -2101,6 +2166,7 @@ module.exports = {
   EXPOSED_COLLECTIONS,
   GEMINI_FUNCTION_DECLARATIONS,
   FRONTEND_TOOL_NAMES,
+  getToolsForUser,
   runAssistantAgentTurn,
   executeBackendToolCall,
 };
