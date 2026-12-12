@@ -33,6 +33,7 @@ import {
   COORDINATOR_ROOM_REQUESTS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
   COORDINATOR_FINANCE_PATH,
+  COORDINATOR_TUTOR_REQUESTS_PATH,
   ADMIN_FINANCE_PATH,
   ADMIN_SCHEDULES_PATH,
   GRADUATION_PLANS_PATH,
@@ -182,6 +183,11 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       label: "Slot Changes",
       to: slotChangesPath("COORDINATOR"),
       icon: Replace,
+    },
+    {
+      label: "Tutor Requests",
+      to: COORDINATOR_TUTOR_REQUESTS_PATH,
+      icon: HandHelping,
     },
     {
       label: "Graduation Plans",

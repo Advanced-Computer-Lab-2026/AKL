@@ -185,6 +185,8 @@ export const PEER_PARTNERS_PATH = `${PEER_TUTORING_PATH}/partners`;
 export const PEER_TUTOR_ROUTE = `${PEER_TUTORING_PATH}/tutors/:offerId`;
 /** One peer tutoring session. */
 export const PEER_SESSION_ROUTE = `${PEER_SESSIONS_PATH}/:sessionId`;
+/** The Coordinator's list of students' requests to tutor a course. */
+export const COORDINATOR_TUTOR_REQUESTS_PATH = `${ROLE_HOME.COORDINATOR}/tutor-requests`;
 
 /** Messages, for students and advisors: advisor chats and tutoring session chats. */
 export const MESSAGES_PATH = "/messages";

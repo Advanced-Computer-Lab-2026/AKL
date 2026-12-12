@@ -93,10 +93,17 @@ const assertOnlineLink = (mode, location) => {
   }
 };
 
-/** POST /sessions: the tutor schedules a session for one of their active offers. */
+/** POST /sessions: the tutor schedules a session for one of their approved, active offers. */
 const createSession = async (user, body) => {
   const offer = await models.PeerTutorOffer.findOne({ _id: body.offerId, tutor: user._id }).lean();
   if (!offer) throw new AppError("Tutor offer not found.", 404, "OFFER_NOT_FOUND");
+  if (offer.status === PeerTutorOfferStatus.PENDING || offer.status === PeerTutorOfferStatus.REJECTED) {
+    throw new AppError(
+      "A coordinator has to approve you for this course before you schedule sessions.",
+      409,
+      "OFFER_NOT_APPROVED",
+    );
+  }
   if (offer.status !== PeerTutorOfferStatus.ACTIVE) {
     throw new AppError("This course is paused. Resume it to schedule sessions.", 409, "OFFER_PAUSED");
   }

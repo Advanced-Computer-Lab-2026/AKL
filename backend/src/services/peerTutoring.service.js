@@ -1,7 +1,8 @@
 /**
  * @file peerTutoring.service.js
  * @description Peer tutoring, part 1: the courses a student can tutor or ask about, their peer
- * tutoring profile, their tutor offers, and the ranked list of tutors (SchemaPlan.md section 9).
+ * tutoring profile, their tutor offers (applications a coordinator approves, see
+ * peerTutorApplication.service.js), and the ranked list of tutors (SchemaPlan.md section 9).
  * Sessions and reviews are in peerTutoringSession.service.js, study partners in
  * studyPartner.service.js. Only reads the rest of the system (users, courses, enrollments).
  */
@@ -26,6 +27,9 @@ const {
 
 const MAX_OFFERS = 10;
 const RANK_SORT = { ratingScore: -1, ratingCount: -1, createdAt: 1, _id: 1 };
+/** Approved offers: the only ones students see and the only ones that get sessions. */
+const APPROVED = [PeerTutorOfferStatus.ACTIVE, PeerTutorOfferStatus.PAUSED];
+const isApproved = (offer) => APPROVED.includes(offer.status);
 const STUDENT_FIELDS = "fullName isActive studentProfile.major studentProfile.currentSemester";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -134,6 +138,8 @@ const courseRanks = async (offers) => {
   return ranks;
 };
 
+const isMine = (offer, me) => String(offer.tutor._id ?? offer.tutor) === String(me._id);
+
 /** Everything the lists show about offers: stats, shown grades and course ranks. */
 const describeOffers = async (offers, me) => {
   const ids = offers.map((offer) => offer._id);
@@ -149,7 +155,7 @@ const describeOffers = async (offers, me) => {
       id,
       course: toCourse(offer.course),
       tutor: toStudent(offer.tutor),
-      isMine: String(offer.tutor._id ?? offer.tutor) === String(me._id),
+      isMine: isMine(offer, me),
       description: offer.description,
       showGrade: offer.showGrade,
       grade: grades.get(id) ?? null,
@@ -165,6 +171,16 @@ const describeOffers = async (offers, me) => {
       canRemove: (stat?.total ?? 0) === 0,
       courseRank: offer.status === PeerTutorOfferStatus.ACTIVE ? (ranks.get(id) ?? null) : null,
       createdAt: offer.createdAt,
+      /** The application and the coordinator's answer: only the tutor sees them. */
+      application: isMine(offer, me)
+        ? {
+            qualifications: offer.qualifications ?? "",
+            experience: offer.experience ?? "",
+            submittedAt: offer.submittedAt ?? offer.createdAt,
+            reviewedAt: offer.reviewedAt ?? null,
+            reviewNote: offer.reviewNote ?? "",
+          }
+        : null,
     };
   });
 };
@@ -182,14 +198,14 @@ const listCourseOptions = async (user) => {
   const major = user.studentProfile?.major;
   const [passed, myOffers, majorCourses, inactive] = await Promise.all([
     passedCourses(user._id),
-    models.PeerTutorOffer.find({ tutor: user._id }).select("course").lean(),
+    models.PeerTutorOffer.find({ tutor: user._id }).select("course status").lean(),
     models.Course.find({ isAvailable: true, majors: major })
       .select("code name recommendedSemester")
       .sort({ recommendedSemester: 1, code: 1 })
       .lean(),
     inactiveStudentIds(),
   ]);
-  const offered = new Map(myOffers.map((offer) => [String(offer.course), String(offer._id)]));
+  const offered = new Map(myOffers.map((offer) => [String(offer.course), offer]));
   const tutored = await models.PeerTutorOffer.aggregate([
     { $match: { status: PeerTutorOfferStatus.ACTIVE, tutor: { $nin: [user._id, ...inactive] } } },
     { $group: { _id: "$course", tutors: { $sum: 1 } } },
@@ -204,7 +220,9 @@ const listCourseOptions = async (user) => {
       .map(({ course, grade }) => ({
         ...toCourse(course),
         grade,
-        offerId: offered.get(String(course._id)) ?? null,
+        offerId: offered.get(String(course._id))?._id.toString() ?? null,
+        /** A rejected course can be applied for again. */
+        offerStatus: offered.get(String(course._id))?.status ?? null,
       })),
     seekable: majorCourses
       .filter((course) => !passed.has(String(course._id)))
@@ -262,7 +280,7 @@ const updateProfile = async (user, body) => {
   return getProfile(user);
 };
 
-/** GET /offers/mine: every offer of the student, active and paused. */
+/** GET /offers/mine: every offer of the student, whatever its status. */
 const listMyOffers = async (user) => {
   const offers = await populateOffer(
     models.PeerTutorOffer.find({ tutor: user._id }).sort({ createdAt: 1 }),
@@ -282,7 +300,10 @@ const describeOne = async (offerId, user) => {
   return (await describeOffers([offer], user))[0];
 };
 
-/** POST /offers: tutor a course the student passed. One offer per course. */
+/**
+ * POST /offers: apply to tutor a course the student passed. It waits for a coordinator (PENDING).
+ * One offer per course; a rejected one is sent again with the new answers.
+ */
 const createOffer = async (user, body) => {
   const passed = await passedCourses(user._id);
   if (!passed.has(body.courseId)) {
@@ -292,35 +313,61 @@ const createOffer = async (user, body) => {
       "COURSE_NOT_PASSED",
     );
   }
-  if ((await models.PeerTutorOffer.countDocuments({ tutor: user._id })) >= MAX_OFFERS) {
+  const application = {
+    description: body.description,
+    showGrade: body.showGrade,
+    qualifications: body.qualifications,
+    experience: body.experience,
+    status: PeerTutorOfferStatus.PENDING,
+    submittedAt: new Date(),
+  };
+  const again = await models.PeerTutorOffer.findOneAndUpdate(
+    { tutor: user._id, course: body.courseId, status: PeerTutorOfferStatus.REJECTED },
+    { $set: { ...application, reviewNote: "" }, $unset: { reviewedBy: 1, reviewedAt: 1 } },
+    { runValidators: true },
+  );
+  if (again) return describeOne(again._id, user);
+
+  const count = await models.PeerTutorOffer.countDocuments({
+    tutor: user._id,
+    status: { $ne: PeerTutorOfferStatus.REJECTED },
+  });
+  if (count >= MAX_OFFERS) {
     throw new AppError(`You can tutor at most ${MAX_OFFERS} courses.`, 409, "TOO_MANY_OFFERS");
   }
   let offer;
   try {
-    offer = await models.PeerTutorOffer.create({
-      tutor: user._id,
-      course: body.courseId,
-      description: body.description,
-      showGrade: body.showGrade,
-    });
+    offer = await models.PeerTutorOffer.create({ tutor: user._id, course: body.courseId, ...application });
   } catch (error) {
     if (error.code === 11000) {
-      throw new AppError("You already tutor this course.", 409, "OFFER_EXISTS");
+      throw new AppError("You already tutor this course or asked to.", 409, "OFFER_EXISTS");
     }
     throw error;
   }
   return describeOne(offer._id, user);
 };
 
-/** PATCH /offers/:offerId: the description, showing the grade, or pausing. */
+/** PATCH /offers/:offerId: the description, showing the grade, or pausing. Approved offers only. */
 const updateOffer = async (user, offerId, body) => {
   const offer = await findMyOffer(user, offerId);
+  if (!isApproved(offer)) {
+    throw new AppError(
+      offer.status === PeerTutorOfferStatus.PENDING
+        ? "This course is waiting for a coordinator's approval. Withdraw it to change your answers."
+        : "This course wasn't approved. Apply again to change your answers.",
+      409,
+      "OFFER_NOT_APPROVED",
+    );
+  }
   offer.set(body);
   await offer.save();
   return describeOne(offer._id, user);
 };
 
-/** DELETE /offers/:offerId: only an offer that never had a session; others keep their history. */
+/**
+ * DELETE /offers/:offerId: withdraws an application, or removes an approved offer that never had
+ * a session; others keep their history.
+ */
 const deleteOffer = async (user, offerId) => {
   const offer = await findMyOffer(user, offerId);
   if (await models.PeerTutoringSession.exists({ offer: offer._id })) {
@@ -367,7 +414,8 @@ const listTutors = async (user, { course, q, page, limit }) => {
 const getTutor = async (user, offerId) => {
   requireObjectId(offerId, "Tutor offer", "INVALID_OFFER_ID");
   const offer = await populateOffer(models.PeerTutorOffer.findById(offerId)).lean();
-  if (!offer || (!offer.tutor?.isActive && String(offer.tutor?._id) !== String(user._id))) {
+  const mine = offer && String(offer.tutor?._id) === String(user._id);
+  if (!offer || (!mine && (!offer.tutor?.isActive || !isApproved(offer)))) {
     throw new AppError("Tutor not found.", 404, "OFFER_NOT_FOUND");
   }
   const [row] = await describeOffers([offer], user);
@@ -408,6 +456,7 @@ const getTutor = async (user, offerId) => {
 
 module.exports = {
   MAX_OFFERS,
+  passedCourses,
   STUDENT_FIELDS,
   inactiveStudentIds,
   listCourseOptions,

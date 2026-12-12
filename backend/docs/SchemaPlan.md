@@ -669,15 +669,17 @@ In the project's term every course on that term's schedule is extra hours and fo
 
 ## 9. Peer tutoring: students teaching each other
 
-A self-contained feature for students only. It reads `users`, `courses` and `courseEnrollments` and writes only the five collections below; nothing else in the system reads them. It sends no notifications.
+A self-contained feature for students, plus one Coordinator page: a student must be approved by a Coordinator before they tutor a course. It reads `users`, `courses` and `courseEnrollments` and writes only the five collections below; nothing else in the system reads them. It sends no notifications.
 
-- Enums: `PeerTutorOfferStatus` (`ACTIVE | PAUSED`), `PeerSessionStatus` (`SCHEDULED | CANCELLED`), `PeerSessionMode` (`IN_PERSON | ONLINE`), `StudyPartnerStatus` (`PENDING | ACCEPTED | DECLINED | CANCELLED | ENDED`).
+- Enums: `PeerTutorOfferStatus` (`PENDING | ACTIVE | PAUSED | REJECTED`), `PeerSessionStatus` (`SCHEDULED | CANCELLED`), `PeerSessionMode` (`IN_PERSON | ONLINE`), `StudyPartnerStatus` (`PENDING | ACCEPTED | DECLINED | CANCELLED | ENDED`).
 - `PeerSessionAttendee` embedded schema (`_id: false`): `{ student: ObjectId -> users (required), joinedAt: Date (required) }`.
-- `peerTutorOffers` / PeerTutorOffer: a student offering to tutor one course.
-  - `tutor`: `ObjectId -> users` (required), `course`: `ObjectId -> courses` (required), `description`: `String` (required, max 1000), `showGrade`: `Boolean` = false, `status`: `PeerTutorOfferStatus` = `ACTIVE`
+- `peerTutorOffers` / PeerTutorOffer: a student's request to tutor one course, and once approved, their offer.
+  - `tutor`: `ObjectId -> users` (required), `course`: `ObjectId -> courses` (required), `description`: `String` (required, max 1000; what students read), `showGrade`: `Boolean` = false, `status`: `PeerTutorOfferStatus` = `PENDING`
+  - The request, for the Coordinator: `qualifications`: `String` (30-1000 when sent; why they're a good fit), `experience`: `String` (max 500, optional), `submittedAt`: `Date`
+  - The decision: `reviewedBy`: `ObjectId -> users ?` (the Coordinator), `reviewedAt`: `Date?`, `reviewNote`: `String` (max 500; required to reject)
   - `ratingCount`, `ratingSum`: `Number` = 0; `ratingScore`: `Number` (the ranking key, see below); `timestamps`
-  - Indexes: unique `{ tutor, course }`, `{ status, ratingScore: -1, ratingCount: -1 }`, `{ course, status, ratingScore: -1 }`
-  - Rules: only a course the student PASSED (a `courseEnrollments` record) can be offered, at most 10 offers per student. The grade is shown only when `showGrade` is on. A paused offer is hidden from Find a tutor and can't get new sessions. An offer can be removed only if it never had a session; otherwise it can only be paused, so its reviews stay.
+  - Indexes: unique `{ tutor, course }`, `{ status, ratingScore: -1, ratingCount: -1 }`, `{ course, status, ratingScore: -1 }`, `{ status, submittedAt }`
+  - Rules: only a course the student PASSED (a `courseEnrollments` record) can be asked for, at most 10 offers per student (rejected ones don't count). A new request is PENDING until a Coordinator approves it (ACTIVE) or rejects it with a reason (REJECTED); the decision is one update that only matches a PENDING offer, so it is made once. Only ACTIVE and PAUSED offers are shown to other students, get sessions, count as partner strengths and can be changed by the tutor, who can only switch between those two. A rejected request is sent again on the same document (back to PENDING, the old decision cleared). The grade is shown to students only when `showGrade` is on; the Coordinator always sees it. A paused offer is hidden from Find a tutor and can't get new sessions. A request can be withdrawn while pending or after a rejection; an approved offer can be removed only if it never had a session, otherwise it can only be paused, so its reviews stay. Offers made before approvals existed keep their ACTIVE or PAUSED status.
 - `peerTutoringSessions` / PeerTutoringSession: one revision session a tutor runs for an offer.
   - `offer`: `ObjectId -> peerTutorOffers`, `tutor`: `ObjectId -> users`, `course`: `ObjectId -> courses` (all required; tutor and course copy the offer's so lists need no join)
   - `title`: `String` (required, max 120), `description`: `String` (max 1000), `startsAt`, `endsAt`: `Date` (required, end after start), `mode`: `PeerSessionMode`, `location`: `String` (required, max 300; a room, or an `https://` link when online), `capacity`: `Number` (1-50)

@@ -56,7 +56,7 @@ export function SessionDetailView({ session, onChange }: SessionDetailViewProps)
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
             <SessionAction session={session} onChange={onChange} isPrimary />
             {(session.isMine || session.isJoined) && (
-              <Button size="lg" variant="outline" render={<Link to={sessionChatPath(session.id)} />}>
+              <Button size="lg" variant="outline" nativeButton={false} render={<Link to={sessionChatPath(session.id)} />}>
                 Open chat
               </Button>
             )}

@@ -9,14 +9,16 @@ interface SessionPlaceProps {
   mode: SessionMode;
   /** Null when the student may not see it yet (an online link before joining). */
   location: string | null;
+  /** Leave out the room or camera icon, when the row around it already shows one. */
+  hideIcon?: boolean;
 }
 
 /** Where a session happens: a room (linked to the campus map) or a meeting link. */
-export function SessionPlace({ mode, location }: SessionPlaceProps) {
+export function SessionPlace({ mode, location, hideIcon = false }: SessionPlaceProps) {
   const Icon = mode === "ONLINE" ? Video : MapPin;
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      {!hideIcon && <Icon aria-hidden="true" className="size-3.5 shrink-0" />}
       {location === null ? (
         <span className="inline-flex items-center gap-1">
           {MODE_LABEL[mode]}

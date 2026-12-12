@@ -1,6 +1,7 @@
 const tutoring = require("../services/peerTutoring.service");
 const sessions = require("../services/peerTutoringSession.service");
 const partners = require("../services/studyPartner.service");
+const applications = require("../services/peerTutorApplication.service");
 
 const send = (fn, status = 200) => async (req, res) =>
   res.status(status).json({ success: true, data: await fn(req) });
@@ -33,4 +34,8 @@ module.exports = {
   respondPartner: send((req) => partners.respond(req.user, req.params.requestId, req.body)),
   cancelPartner: send((req) => partners.cancel(req.user, req.params.requestId)),
   endPartner: send((req) => partners.end(req.user, req.params.requestId)),
+
+  /** Coordinator: students' requests to tutor a course. */
+  applications: sendPage((req) => applications.listApplications(req.query)),
+  decideApplication: send((req) => applications.decide(req.user, req.params.offerId, req.body)),
 };
