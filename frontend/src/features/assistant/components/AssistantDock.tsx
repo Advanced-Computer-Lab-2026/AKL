@@ -411,7 +411,7 @@ export function AssistantDock({
             "pointer-events-auto relative flex flex-col items-end justify-end overflow-hidden border bg-(--notta-stage) shadow-xl",
             isOpen
               ? "rounded-2xl border-border"
-              : "rounded-[1.625rem] border-transparent transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
+              : "rounded-[1.625rem] border-border/70 transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
           )}
         >
           {hasOpened && (
