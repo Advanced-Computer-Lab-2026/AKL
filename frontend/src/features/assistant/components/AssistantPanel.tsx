@@ -4,15 +4,17 @@ import { SquarePen, X } from "lucide-react";
 import type { KhanaInstance } from "@/lib/khana";
 import { cn } from "@/lib/utils";
 
+import type { QuickAction } from "../activity";
 import type { Suggestion } from "../pages";
 import { BreathingStage } from "../breathing/BreathingStage";
 import type { Exercise } from "../breathing/exercises";
 import type { GameId } from "../games/catalogue";
 import { GameStage } from "../games/GameStage";
 import { revealDelay } from "../reveal";
-import type { AssistantRevertInfo, ChatEntry } from "../types";
+import type { AssistantRevertInfo, ChatEntry, PendingActionPrompt } from "../types";
 import { AskBar } from "./AskBar";
 import { NottaMascot } from "./NottaMascot";
+import { QuickActions } from "./QuickActions";
 import { SpeechBubble } from "./SpeechBubble";
 
 interface AssistantPanelProps {
@@ -26,11 +28,21 @@ interface AssistantPanelProps {
   revealed: number;
   isThinking: boolean;
   suggestions: readonly Suggestion[];
+  /** Suggestions above No'ta's head; left out when not given. */
+  quickActions?: readonly QuickAction[];
+  /** False while the quick actions are only starter pages, before any history. */
+  quickActionsFromActivity?: boolean;
   onAsk: (question: string) => void;
+  /** Opens a page from a quick action. */
+  onOpenPage?: (to: string) => void;
+  /** Yes or No to No'ta's "want me to check if anything needs you?". */
+  onCheckIn?: (yes: boolean) => void;
   onStop?: () => void;
   onNewChat?: () => void;
   onRevert?: (revert: AssistantRevertInfo) => void;
   revertingSnapshotId?: string | null;
+  /** A change No'ta is waiting on the user to confirm. */
+  pendingAction?: PendingActionPrompt | null;
   onClose: () => void;
   className?: string;
 }
@@ -49,11 +61,16 @@ export function AssistantPanel({
   revealed,
   isThinking,
   suggestions,
+  quickActions = [],
+  quickActionsFromActivity = false,
   onAsk,
+  onOpenPage,
+  onCheckIn,
   onStop,
   onNewChat,
   onRevert,
   revertingSnapshotId,
+  pendingAction,
   onClose,
   className,
 }: AssistantPanelProps) {
@@ -84,7 +101,7 @@ export function AssistantPanel({
       data-assistant-panel="true"
       onKeyDown={handleKeyDown}
       className={cn(
-        "notta-panel relative flex h-[min(40rem,calc(100svh-5rem))] w-[min(38rem,calc(100vw-1.5rem))] shrink-0 flex-col bg-background text-foreground transition-opacity duration-150 max-sm:h-[min(36rem,calc(100svh-4rem))] max-sm:w-[calc(100vw-1rem-2px)]",
+        "notta-panel relative flex h-[min(40rem,calc(100svh-5rem))] w-[min(48rem,calc(100vw-1.5rem))] shrink-0 flex-col bg-background text-foreground transition-opacity duration-150 max-sm:h-[min(36rem,calc(100svh-4rem))] max-sm:w-[calc(100vw-1rem-2px)]",
         isOpen ? "opacity-100" : "pointer-events-none opacity-0",
         // No'ta stands on the box while breathing, so the box leaves room for him.
         takeover &&
@@ -93,18 +110,12 @@ export function AssistantPanel({
       )}
     >
       <header className="flex h-13 shrink-0 items-center justify-between border-b border-border/70 bg-(--notta-stage) px-4 text-(--notta-stage-foreground)">
-        <div
+        <span
           style={revealDelay(140)}
-          className="notta-reveal flex items-center gap-2.5 text-sm font-semibold"
+          className="notta-reveal font-heading text-base font-semibold"
         >
-          <NottaMascot
-            instanceRef={mascotRef}
-            inputRef={inputRef}
-            boxRef={mascotBoxRef}
-            className="size-8 shrink-0"
-          />
-          <span>No&apos;ta</span>
-        </div>
+          No&apos;ta
+        </span>
         <div className="flex items-center gap-0.5">
           {onNewChat && (
             <button
@@ -131,8 +142,30 @@ export function AssistantPanel({
           </button>
         </div>
       </header>
-      <SpeechBubble
-        className="min-h-0 flex-1"
+      <div className="flex min-h-0 flex-1">
+        {/* No'ta stands on the left, on a timetable backdrop, facing his replies,
+            with quick actions above his head. His box keeps the 8:9 shape
+            (160x180) useHeroFlight measures him by. */}
+        <div className="notta-stage-grid flex w-44 shrink-0 flex-col items-center border-e border-border/70 max-sm:w-24">
+          {onOpenPage && (
+            <QuickActions
+              className="w-full max-sm:hidden"
+              actions={quickActions}
+              fromActivity={quickActionsFromActivity}
+              isThinking={isThinking}
+              onOpen={onOpenPage}
+              onAsk={onAsk}
+            />
+          )}
+          <NottaMascot
+            instanceRef={mascotRef}
+            inputRef={inputRef}
+            boxRef={mascotBoxRef}
+            className="mt-auto h-49.5 w-44 shrink-0 max-sm:h-27 max-sm:w-24"
+          />
+        </div>
+        <SpeechBubble
+          className="min-h-0 flex-1"
         entries={entries}
         revealed={revealed}
         isThinking={isThinking}
@@ -140,8 +173,11 @@ export function AssistantPanel({
         onStartBreathing={(exercise, rounds) => setBreathing({ exercise, rounds })}
         onStartGame={setGame}
         onRevert={onRevert}
-        revertingSnapshotId={revertingSnapshotId}
-      />
+          revertingSnapshotId={revertingSnapshotId}
+          pendingAction={pendingAction}
+          onCheckIn={onCheckIn}
+        />
+      </div>
       <AskBar
         inputRef={inputRef}
         suggestions={suggestions}

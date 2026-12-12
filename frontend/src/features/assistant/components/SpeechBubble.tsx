@@ -4,11 +4,13 @@ import { Link } from "react-router";
 
 import { cn } from "@/lib/utils";
 
-import type { AssistantRevertInfo, ChatEntry } from "../types";
+import type { AssistantRevertInfo, ChatEntry, PendingActionPrompt } from "../types";
 import { BreathingActivity } from "../breathing/BreathingActivity";
 import type { Exercise } from "../breathing/exercises";
 import type { GameId } from "../games/catalogue";
 import { AssistantMarkdown } from "./AssistantMarkdown";
+import { CheckInButtons } from "./CheckInButtons";
+import { PendingActionButtons } from "./PendingActionButtons";
 
 interface SpeechBubbleProps {
   entries: readonly ChatEntry[];
@@ -20,6 +22,10 @@ interface SpeechBubbleProps {
   onStartGame?: (game: GameId) => void;
   onRevert?: (revert: AssistantRevertInfo) => void;
   revertingSnapshotId?: string | null;
+  /** A change waiting for the user: Confirm and Cancel go under the latest reply. */
+  pendingAction?: PendingActionPrompt | null;
+  /** Yes or No to No'ta's check-in question. */
+  onCheckIn?: (yes: boolean) => void;
   className?: string;
 }
 
@@ -39,6 +45,8 @@ export function SpeechBubble({
   onStartGame,
   onRevert,
   revertingSnapshotId,
+  pendingAction,
+  onCheckIn,
   className,
 }: SpeechBubbleProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -69,9 +77,10 @@ export function SpeechBubble({
         role="region"
         aria-label="No'ta's replies"
         tabIndex={0}
-        className="notta-bubble-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 text-[0.9375rem] leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="notta-bubble-scroll flex flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4 text-[0.9375rem] leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <ol className="flex flex-col gap-4">
+        {/* mt-auto stacks a short chat at the bottom, next to No'ta's head; a long one still scrolls. */}
+        <ol className="mt-auto flex flex-col gap-4">
           {entries.map((entry, i) => {
             const isLatest = i === entries.length - 1;
             const shown = isLatest ? revealed : entry.reply.text.length;
@@ -90,7 +99,7 @@ export function SpeechBubble({
                   </div>
                 )}
                 {!entry.pending && (
-                  <div className="notta-msg-in flex max-w-[90%] flex-col gap-2 self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground shadow-xs">
+                  <div className="notta-msg-in notta-reply relative flex max-w-[90%] flex-col gap-2 self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground shadow-xs">
                     <AssistantMarkdown
                       text={entry.reply.text.slice(0, shown)}
                       onLinkClick={onLinkClick}
@@ -109,6 +118,12 @@ export function SpeechBubble({
                           </Link>
                         ))}
                       </div>
+                    )}
+                    {pendingAction && isLatest && isFullyShown && !isThinking && (
+                      <PendingActionButtons prompt={pendingAction} />
+                    )}
+                    {activity === "check-in" && onCheckIn && isLatest && isFullyShown && !isThinking && (
+                      <CheckInButtons onAnswer={onCheckIn} />
                     )}
                     {activity === "break" && onStartBreathing && onStartGame && isFullyShown && (
                       <BreathingActivity onStart={onStartBreathing} onPlay={onStartGame} />
@@ -141,7 +156,7 @@ export function SpeechBubble({
           })}
         </ol>
         {isThinking && (
-          <div className="notta-msg-in mt-3 w-fit self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-2.5 shadow-xs">
+          <div className="notta-msg-in notta-reply relative mt-3 w-fit self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-2.5 shadow-xs">
             <span className="flex items-center gap-1.5 py-1" aria-label="No'ta is thinking">
               <i className="notta-typing-dot" />
               <i className="notta-typing-dot" />

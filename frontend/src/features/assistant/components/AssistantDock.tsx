@@ -1,8 +1,8 @@
 import * as React from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/hooks/useAuth";
+import { ApiError } from "@/lib/api";
 import { usePalette } from "@/hooks/usePalette";
 import type { Role, StudentProfile } from "@/lib/auth-types";
 import { KHANA_HUM_MS, type KhanaInstance } from "@/lib/khana";
@@ -18,10 +18,17 @@ import {
   sendAssistantTurn,
 } from "../api";
 import { extractAssistantRouteContext } from "../context";
+import {
+  CHECK_IN_QUESTION,
+  checkInReply,
+  glanceReply,
+  loadGlance,
+} from "../glance";
 import { useAssistantChat } from "../hooks/useAssistantChat";
 import { useHasNews } from "../hooks/useHasNews";
 import { useHeroFlight } from "../hooks/useHeroFlight";
 import { useMorph } from "../hooks/useMorph";
+import { useQuickActions } from "../hooks/useQuickActions";
 import { assistantPages, suggestionsFor } from "../pages";
 import { greetingFor } from "../replies";
 import {
@@ -37,6 +44,11 @@ import { AssistantPanel } from "./AssistantPanel";
 /** Words that open No'ta's break menu instead of going to the AI. */
 const ACTIVITY_REQUEST =
   /\b(play(ing)?|games?|breath(e|ing)?|relax|calm( me)? down|stressed|anxious|overwhelmed)\b/i;
+/** "What needs me?", "anything need my attention?": answered with the check-in. */
+const NEEDS_ME_REQUEST =
+  /\b(what|anything|something)\b.*\bneeds? (me|my attention)\b/i;
+/** No'ta asks to check in once per sign-in, even when an old chat is restored. */
+const CHECK_IN_KEY = "jadwal.notta.checkedIn";
 import { NottaLauncher } from "./NottaLauncher";
 
 interface AssistantDockProps {
@@ -122,7 +134,15 @@ export function AssistantDock({
     hasOpened,
     entryCount: entries.length,
   });
-  const pages = assistantPages(role, studentType);
+  const pages = React.useMemo(
+    () => assistantPages(role, studentType),
+    [role, studentType],
+  );
+  const {
+    actions: quickActions,
+    fromActivity: quickActionsFromActivity,
+    recordQuestion,
+  } = useQuickActions(user?.id, pages, pathname);
 
   const toolContext = React.useMemo(
     () => ({
@@ -156,6 +176,51 @@ export function AssistantDock({
     if (isOpen && mascot && mascot.mode !== "think") mascot.hum();
   }, [isOpen]);
 
+  function hasCheckedIn() {
+    try {
+      return sessionStorage.getItem(CHECK_IN_KEY) === user?.id;
+    } catch {
+      return false;
+    }
+  }
+
+  function markCheckedIn() {
+    try {
+      if (user?.id) sessionStorage.setItem(CHECK_IN_KEY, user.id);
+    } catch {
+      // Private mode: No'ta may just ask again next time.
+    }
+  }
+
+  /** The greeting, ending with No'ta's offer to check what needs the user. */
+  function greeting() {
+    markCheckedIn();
+    const hello = greetingFor(firstName);
+    return { ...checkInReply(`${hello.text}\n\n${CHECK_IN_QUESTION}`), mood: hello.mood };
+  }
+
+  /** Looks up what's waiting for the user while No'ta thinks, then lists it. */
+  function checkWhatNeedsMe(question: string) {
+    void ask(question, async () => {
+      if (!token) {
+        return { text: "Sign in again and I'll check for you.", mood: "bad" };
+      }
+      return glanceReply(await loadGlance(token, role, studentType));
+    });
+  }
+
+  function handleCheckIn(yes: boolean) {
+    hasInteractedRef.current = true;
+    if (yes) {
+      checkWhatNeedsMe("Yes, check what needs me");
+      return;
+    }
+    say("No thanks", {
+      text: 'Okay! Ask me "what needs me?" whenever you want me to check.',
+      mood: "plain",
+    });
+  }
+
   function handleOpen() {
     captureMorph();
     setIsOpen(true);
@@ -179,13 +244,17 @@ export function AssistantDock({
           }
           if (storedEntries.length > 0) {
             hydrate(storedEntries);
+            if (!hasCheckedIn()) {
+              markCheckedIn();
+              say(null, checkInReply(), KHANA_HUM_MS);
+            }
             return;
           }
           const remainingHum = Math.max(
             0,
             KHANA_HUM_MS - (Date.now() - openedAt),
           );
-          say(null, greetingFor(firstName), remainingHum);
+          say(null, greeting(), remainingHum);
         })
         .catch(() => {
           if (hasInteractedRef.current) return;
@@ -193,7 +262,7 @@ export function AssistantDock({
             0,
             KHANA_HUM_MS - (Date.now() - openedAt),
           );
-          say(null, greetingFor(firstName), remainingHum);
+          say(null, greeting(), remainingHum);
         });
     }
   }
@@ -209,6 +278,15 @@ export function AssistantDock({
     const text = question.trim();
     if (!text) return;
     hasInteractedRef.current = true;
+    // Asking something new drops a change still waiting for confirmation;
+    // the server replaces it on this turn too.
+    setPendingConfirmation(null);
+    setToolConfirmError(null);
+    recordQuestion(text);
+    if (NEEDS_ME_REQUEST.test(text)) {
+      checkWhatNeedsMe(text);
+      return;
+    }
     if (ACTIVITY_REQUEST.test(text)) {
       void ask(text, async () => ({
         text: "Taking a break? What would you like to do?",
@@ -343,6 +421,13 @@ export function AssistantDock({
         await resumeQueuedCalls(remainingCalls);
       }
     } catch (err) {
+      // 409: the server no longer holds this action (a newer question
+      // replaced it, or it already ran), so the buttons go away.
+      if (err instanceof ApiError && err.status === 409) {
+        setPendingConfirmation(null);
+        appendReply({ text: err.message, mood: "plain" });
+        return;
+      }
       setToolConfirmError(
         err instanceof Error
           ? err.message
@@ -424,7 +509,7 @@ export function AssistantDock({
     const freshSessionId = resetAssistantSessionId(user?.id);
     setSessionId(freshSessionId);
     hydrate([]);
-    say(null, greetingFor(firstName), 0);
+    say(null, greeting(), 0);
     inputRef.current?.focus();
   }
 
@@ -455,11 +540,32 @@ export function AssistantDock({
               revealed={revealed}
               isThinking={isThinking}
               suggestions={suggestionsFor(pages)}
+              quickActions={quickActions}
+              quickActionsFromActivity={quickActionsFromActivity}
               onAsk={handleAsk}
+              onOpenPage={(to) => {
+                handleClose();
+                void navigate(to);
+              }}
               onStop={stop}
               onNewChat={handleNewChat}
               onRevert={(rev) => void handleRevertChanges(rev)}
               revertingSnapshotId={revertingSnapshotId}
+              pendingAction={
+                pendingConfirmation
+                  ? {
+                      confirmLabel: pendingConfirmation.confirmation.confirmLabel,
+                      confirmVariant:
+                        pendingConfirmation.confirmation.confirmVariant ??
+                        "destructive",
+                      isBusy: isConfirmingTool,
+                      error: toolConfirmError,
+                      onConfirm: () => void handleConfirmTool(),
+                      onCancel: () => void handleCancelTool(),
+                    }
+                  : null
+              }
+              onCheckIn={handleCheckIn}
               onClose={handleClose}
             />
           )}
@@ -480,23 +586,6 @@ export function AssistantDock({
         </div>
       </aside>
 
-      {pendingConfirmation && (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) void handleCancelTool();
-          }}
-          title={pendingConfirmation.confirmation.title}
-          description={pendingConfirmation.confirmation.description}
-          confirmLabel={pendingConfirmation.confirmation.confirmLabel}
-          confirmVariant={
-            pendingConfirmation.confirmation.confirmVariant ?? "destructive"
-          }
-          isBusy={isConfirmingTool}
-          error={toolConfirmError}
-          onConfirm={() => void handleConfirmTool()}
-        />
-      )}
     </>
   );
 }

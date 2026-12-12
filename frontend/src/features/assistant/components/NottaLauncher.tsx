@@ -15,8 +15,10 @@ interface NottaLauncherProps {
 }
 
 /**
- * The "Ask No'ta" label and small blinking face. It has no fill of its own: it
- * is the closed look of the dock's morphing box, which draws the pill.
+ * The small blinking face, with an "Ask No'ta" label that slides out on hover
+ * or keyboard focus (and while he has news), so at rest the button is a small
+ * circle that covers as little of the page as possible. It has no fill of its
+ * own: it is the closed look of the dock's morphing box, which draws the pill.
  */
 export function NottaLauncher({
   ref,
@@ -31,12 +33,15 @@ export function NottaLauncher({
     <button
       ref={ref}
       type="button"
+      // Named here: Chrome leaves the zero-width label out of the computed name.
+      aria-label={hasNews ? "Ask No'ta, new message" : "Ask No'ta"}
       aria-expanded={isOpen}
       aria-controls={panelId}
       inert={isOpen}
       onClick={onOpen}
+      data-expanded={hasNews}
       className={cn(
-        "notta-launcher flex min-h-13 shrink-0 cursor-pointer items-center gap-2 rounded-[inherit] py-1.5 ps-2 pe-4 font-semibold whitespace-nowrap text-(--notta-stage-foreground) outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset",
+        "notta-launcher group flex min-h-13 min-w-13 shrink-0 cursor-pointer items-center justify-center rounded-[inherit] px-1.5 py-1.5 font-semibold transition-[padding] duration-200 hover:pe-4 focus-visible:pe-4 data-[expanded=true]:pe-4 motion-reduce:transition-none whitespace-nowrap text-(--notta-stage-foreground) outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset",
         className,
       )}
     >
@@ -77,8 +82,10 @@ export function NottaLauncher({
           className="fill-(--khana-dot)"
         />
       </svg>
-      Ask No&apos;ta
-      {hasNews && <span className="sr-only">, new message</span>}
+      {/* 0fr to 1fr animates the label's width; the button's aria-label names it. */}
+      <span aria-hidden="true" className="grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity,padding] duration-200 group-hover:grid-cols-[1fr] group-hover:ps-2 group-hover:opacity-100 group-focus-visible:grid-cols-[1fr] group-focus-visible:ps-2 group-focus-visible:opacity-100 group-data-[expanded=true]:grid-cols-[1fr] group-data-[expanded=true]:ps-2 group-data-[expanded=true]:opacity-100 motion-reduce:transition-none">
+        <span className="min-w-0 overflow-hidden">Ask No&apos;ta</span>
+      </span>
     </button>
   );
 }

@@ -48,6 +48,7 @@ export interface AssistantToolCallDescriptor {
     title: string;
     description: string;
     confirmLabel?: string;
+    confirmVariant?: "default" | "destructive";
   };
 }
 
@@ -769,7 +770,7 @@ function resolveConfirmation(
         toolCall.confirmation.description ||
         "Please confirm before No'ta performs this action.",
       confirmLabel: toolCall.confirmation.confirmLabel || "Confirm",
-      confirmVariant: "destructive",
+      confirmVariant: toolCall.confirmation.confirmVariant ?? "destructive",
     };
   }
   return {

@@ -134,11 +134,15 @@ router.get(
   walletController.getMyWalletTransactions,
 );
 
-/** GET /api/students/me/term: the current term's teaching dates and deadlines, or null. */
+/**
+ * GET /api/students/me/term: the current term's teaching dates and deadlines, or null.
+ * The dates are the same for everyone, so staff can read them too (No'ta shows
+ * advisors and coordinators the advising deadline).
+ */
 router.get(
   "/me/term",
   authenticate,
-  requireRole(Role.STUDENT),
+  requireRole(Role.STUDENT, Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR),
   studentDashboardController.getMyTerm,
 );
 

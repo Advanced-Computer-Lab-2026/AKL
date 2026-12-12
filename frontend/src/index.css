@@ -1014,6 +1014,21 @@
     25% 100%;
 }
 
+/* No'ta's replies point back at him, standing to their left: a small tail in
+   the bubble's own fill and border, near its bottom corner. */
+.notta-reply::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -6px;
+  bottom: 10px;
+  width: 11px;
+  height: 11px;
+  background: var(--card);
+  border: solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-width: 0 0 1px 1px;
+  transform: rotate(45deg);
+}
+
 /* The speech bubble scrolls: a thin warm scrollbar so it is clear there is more. */
 .notta-bubble-scroll {
   scrollbar-width: thin;
