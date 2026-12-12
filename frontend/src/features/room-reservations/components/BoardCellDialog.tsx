@@ -31,7 +31,7 @@ export function BoardCellDialog({ roomType, open, onClose }: BoardCellDialogProp
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-sm font-semibold tabular-nums">
-              {cell.remaining} of {cell.total} places left in {cell.rooms.length}{" "}
+              {cell.remaining} spots left in {cell.rooms.length}{" "}
               {cell.rooms.length === 1 ? "room" : "rooms"}
             </p>
             <div className="overflow-hidden rounded-container border border-border">
@@ -48,7 +48,7 @@ export function BoardCellDialog({ roomType, open, onClose }: BoardCellDialogProp
                       Taken
                     </th>
                     <th scope="col" className="px-3 py-2 text-right font-semibold">
-                      Left
+                      Spots left
                     </th>
                   </tr>
                 </thead>
@@ -62,7 +62,9 @@ export function BoardCellDialog({ roomType, open, onClose }: BoardCellDialogProp
                         {room.used} of {room.capacity}
                       </td>
                       <td className="px-3 py-2 text-right font-semibold">
-                        {room.remaining === 0 ? "Full" : room.remaining}
+                        {room.remaining === 0
+                          ? "Full"
+                          : `${room.remaining} spots left`}
                       </td>
                     </tr>
                   ))}

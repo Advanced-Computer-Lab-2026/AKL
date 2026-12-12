@@ -16,7 +16,11 @@ const { MongoMemoryServer } = require("mongodb-memory-server");
 
 const M = require("../src/models");
 const app = require("../src/app");
-const { FULL_REASON } = require("../src/config/roomCatalogue");
+const {
+  FULL_REASON,
+  isLectureHallName,
+  roomTypeForName,
+} = require("../src/config/roomCatalogue");
 
 // Sunday 13 Dec 2026, 07:00 in Cairo (UTC+2). The week started on Saturday 12 Dec.
 const SUNDAY_MORNING = new Date("2026-12-13T05:00:00Z");
@@ -122,6 +126,32 @@ afterEach(() => {
 });
 
 describe("free rooms", () => {
+  it("only recognizes H-number rooms as lecture halls", () => {
+    expect(isLectureHallName("H1")).toBe(true);
+    expect(isLectureHallName("H15")).toBe(true);
+    expect(isLectureHallName("C3.105")).toBe(false);
+    expect(roomTypeForName("H12")).toBe("LECTURE_ROOM");
+    expect(roomTypeForName("C3.201")).toBeNull();
+    expect(roomTypeForName("C7.02")).toBeNull();
+  });
+
+  it("does not expose C rooms as lecture halls even when they have the old type", async () => {
+    await M.Room.create({ name: "C3.105", type: "LECTURE_ROOM" });
+    await M.Room.create({ name: "H15", type: "LECTURE_ROOM" });
+
+    const res = await request(app)
+      .get("/api/room-reservations/board?type=LECTURE_ROOM")
+      .set(tokenFor(f.coordinator));
+
+    expect(res.status).toBe(200);
+    const roomNames = res.body.data.days
+      .flatMap((day) => day.periods)
+      .flatMap((period) => period.rooms)
+      .map((room) => room.name);
+    expect(roomNames).toContain("H15");
+    expect(roomNames).not.toContain("C3.105");
+  });
+
   it("hides a period a class uses, and sends no capacity", async () => {
     const res = await request(app)
       .get("/api/room-reservations/availability?type=ELECTRONICS_LAB")
@@ -258,6 +288,8 @@ describe("the coordinator's decision", () => {
       .set(tokenFor(f.s1));
     expect(mine.body.data.requests[0].room.name).toBe("Electronics Lab");
     const n = await M.Notification.findOne({ recipient: f.s1._id });
+    expect(n.type).toBe("ROOM_REQUEST_DECIDED");
+    expect(n.title).toBe("Room request accepted");
     expect(n.message).toContain("Electronics Lab");
   });
 

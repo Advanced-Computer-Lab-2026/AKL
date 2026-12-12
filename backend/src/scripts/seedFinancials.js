@@ -3,7 +3,7 @@
  * @description Idempotently seeds extra-hours financial records and eligible
  * cancelled requests (paid -> refundable to wallet, deferred -> cancellable
  * installment) for Coordinator (`mona.hassan@guc.edu.eg`) and Administrator
- * (`karim.adel@guc.edu.eg`) testing.
+ * (`karim.adel@guc.edu.eg`) testing. Includes multiple refundable paid cases.
  *
  * Usage (from backend/): npm run seed:financials
  */
@@ -297,6 +297,35 @@ const seedFinancials = async () => {
       wallet: secondWallet,
       gatewayAttemptStatus: E.GatewayStatus.PAID,
     },
+    ...Array.from({ length: 30 }, (_, index) => {
+      const variant = index % 4;
+      const useYoussef = variant === 0 || variant === 3;
+      const student = useYoussef ? youssef : secondStudent;
+      const useWallet = variant < 2;
+
+      return {
+        reference: `FIN-REFUND-TEST-${String(index + 1).padStart(2, "0")}`,
+        student,
+        advisor: resolvedAdvisor,
+        coordinator:
+          index % 2 === 0 ? resolvedCoordinator : admin || resolvedCoordinator,
+        term,
+        schedule: useYoussef ? youssefSchedule : secondSchedule,
+        course: useYoussef ? course : secondCourse,
+        entry: useYoussef ? entry : secondEntry,
+        decision: E.ExtraHoursDecision.CANCELLED,
+        settlementOption: useWallet
+          ? E.SettlementOption.WALLET
+          : E.SettlementOption.GATEWAY,
+        settlementStatus: E.SettlementStatus.PAID,
+        amountCents: 50000 + index * 25000,
+        note: "Cancelled paid request seeded for refund testing.",
+        wallet: useYoussef ? youssefWallet : secondWallet,
+        ...(!useWallet
+          ? { gatewayAttemptStatus: E.GatewayStatus.PAID }
+          : {}),
+      };
+    }),
     // Eligible cancelled DEFERRED (Installment) -> Coordinator or Admin can cancel unpaid deferred charge
     {
       reference: "FIN-CANCELLED-DEFERRED-3",

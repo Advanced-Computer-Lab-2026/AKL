@@ -70,7 +70,7 @@ function RoomChoice({
         </option>
         {list.map((room) => (
           <option key={room.id} value={room.id} disabled={room.remaining < 1}>
-            {room.name} · {room.used} of {room.capacity} taken
+            {room.name} · {room.remaining} spots left
             {room.remaining < 1 ? " (full)" : ""}
           </option>
         ))}
@@ -172,7 +172,7 @@ export function RoomRequestDialog({
                 <dd className="text-muted-foreground tabular-nums">
                   {row.capacity.total === 0
                     ? "No room of this type is free"
-                    : `${row.capacity.remaining} of ${row.capacity.total} left`}
+                    : `${row.capacity.remaining} spots left`}
                 </dd>
               </div>
             )}

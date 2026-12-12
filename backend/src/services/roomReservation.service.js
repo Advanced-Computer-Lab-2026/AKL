@@ -122,7 +122,11 @@ const isOpen = (room, day, period) =>
  */
 const loadSnapshot = async (roomType, weekStart) => {
   const term = await getCurrentTerm();
-  const rooms = await Room.find({ type: roomType }).sort({ name: 1 }).lean();
+  const roomQuery = { type: roomType };
+  if (roomType === RoomType.LECTURE_ROOM) {
+    roomQuery.name = { $regex: /^H\d+$/ };
+  }
+  const rooms = await Room.find(roomQuery).sort({ name: 1 }).lean();
   const [slots, approved] = await Promise.all([
     SlotGroup.find({ term: term._id, room: { $in: rooms.map((r) => r.name) } })
       .select("room day startTime endTime")
@@ -526,7 +530,10 @@ const rejectOthersWhenFull = async (request, actor) => {
  * @throws {AppError} 404 REQUEST_NOT_FOUND; 409 NOT_PENDING, ROOM_NOT_AVAILABLE; 400 NOTE_REQUIRED, ROOM_REQUIRED.
  */
 const decideRequest = async (actor, id, { outcome, roomId, note = "" }) => {
-  const request = await RoomRequest.findById(id);
+  const request = await RoomRequest.findById(id).populate({
+    path: "student",
+    select: "studentProfile.studentType",
+  });
   if (!request) {
     throw new AppError("No room request found.", 404, "REQUEST_NOT_FOUND");
   }
@@ -599,16 +606,22 @@ const decideRequest = async (actor, id, { outcome, roomId, note = "" }) => {
   }
 
   try {
+    const studentId = request.student?._id ?? request.student;
+    const studentType = request.student?.studentProfile?.studentType;
     await emitRoomRequestDecisionNotification({
-      studentId: request.student,
+      studentId,
+      studentType,
       decision: outcome,
       requestId: request._id,
       roomName,
       when: whenLabel(request.day, request.period, request.roomType),
       note: trimmed,
     });
-  } catch {
-    // Notifications are best effort.
+  } catch (error) {
+    console.error(
+      `Failed to notify student about room request ${request._id}:`,
+      error,
+    );
   }
   const populated = await populateRow(RoomRequest.findById(id)).lean();
   return { request: toRow(populated), autoRejected };
