@@ -11,6 +11,9 @@ import type { ChatMessage, MessagePage } from "../types";
 const loadFirstPage = (token: string, conversationId: string) =>
   fetchMessages(token, conversationId);
 
+// ponytail: in-memory per tab, never evicted; fine for a handful of chats.
+const pageCache = new Map<string, MessagePage>();
+
 const withoutDuplicates = (messages: ChatMessage[]) => {
   const seen = new Set<string>();
   return messages.filter((m) => !seen.has(m.id) && seen.add(m.id));
@@ -27,7 +30,13 @@ export function useMessages(
   onRead: () => void,
 ) {
   const { token } = useAuth();
-  const { state, reload, update } = useApiResource(loadFirstPage, conversationId);
+  const resource = useApiResource(loadFirstPage, conversationId);
+  const { reload, update } = resource;
+  // Show the last-seen page at once when reopening a chat; the fresh page replaces it.
+  if (resource.state.status === "ready") pageCache.set(conversationId, resource.state.data);
+  const cached = pageCache.get(conversationId);
+  const state: typeof resource.state =
+    resource.state.status === "loading" && cached ? { status: "ready", data: cached } : resource.state;
   const [isSending, setIsSending] = React.useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = React.useState(false);
   const isReady = state.status === "ready";

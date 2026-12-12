@@ -25,7 +25,7 @@ export function PeerTutoringPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
-        title="Peer tutoring"
+        title="Peer Tutoring"
         description="Learn from students who aced a course, and teach the ones you did."
       />
       <RecordTabs label="Peer tutoring" tabs={TABS} />

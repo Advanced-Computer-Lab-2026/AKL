@@ -6,7 +6,7 @@ export function CampusMapPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       <PageHeader
-        title="Campus map"
+        title="Campus Map"
         description="Find any room on the GUC campus."
       />
       <CampusMapView />

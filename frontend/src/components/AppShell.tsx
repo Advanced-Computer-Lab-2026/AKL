@@ -11,6 +11,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { ROLE_LABEL } from "@/lib/auth-types";
 import { rememberLocation } from "@/lib/listMemory";
+import { MESSAGES_PATH } from "@/lib/routes";
 import { useSidebarMode } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { finishRouteTransition } from "@/lib/viewTransition";
@@ -86,7 +87,7 @@ export function AppShell() {
         />
         {/* Keyed by section (e.g. /advisor/students), so the entrance plays when the sidebar changes page, not within one. */}
         <main
-          key={pathname.split("/").slice(0, 3).join("/")}
+          key={pathname.startsWith(MESSAGES_PATH) ? MESSAGES_PATH : pathname.split("/").slice(0, 3).join("/")}
           className="flex min-w-0 flex-1 flex-col motion-safe:animate-page-in"
         >
           <React.Fragment key={outletRefreshKey}>
