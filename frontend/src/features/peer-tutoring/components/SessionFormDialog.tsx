@@ -117,37 +117,32 @@ export function SessionFormDialog({
           error={fieldError("title")}
         />
         {isNew && <SessionTimeFields draft={draft} errors={errors} onChange={change} />}
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="grid gap-4 sm:grid-cols-2">
           <SessionModeField value={draft.mode} onChange={(mode) => change({ mode, location: "" })} />
-          {draft.mode === "IN_PERSON" ? (
-            <TextField
-              id="session-location"
-              label="Room"
-              required
-              maxLength={300}
-              placeholder="e.g. C7.203 or H14"
-              value={draft.location}
-              onChange={(event) => change({ location: event.target.value })}
-              error={fieldError("location")}
-            />
-          ) : (
-            <p className="self-end pb-2 text-sm text-muted-foreground">
-              Online sessions run as a video call in the session's chat, so no link is needed.
-            </p>
-          )}
+          <TextField
+            id="session-capacity"
+            label="Seats"
+            required
+            type="number"
+            min={1}
+            max={50}
+            value={draft.capacity}
+            onChange={(event) => change({ capacity: event.target.value })}
+            error={fieldError("capacity")}
+          />
         </div>
-        <TextField
-          id="session-capacity"
-          label="Seats"
-          required
-          type="number"
-          min={1}
-          max={50}
-          className="w-32"
-          value={draft.capacity}
-          onChange={(event) => change({ capacity: event.target.value })}
-          error={fieldError("capacity")}
-        />
+        {draft.mode === "IN_PERSON" && (
+          <TextField
+            id="session-location"
+            label="Room"
+            required
+            maxLength={300}
+            placeholder="e.g. C7.203 or H14"
+            value={draft.location}
+            onChange={(event) => change({ location: event.target.value })}
+            error={fieldError("location")}
+          />
+        )}
         <TextAreaField
           id="session-description"
           label="What you'll cover (optional)"
