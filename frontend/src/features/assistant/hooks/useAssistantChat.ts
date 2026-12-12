@@ -32,6 +32,8 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   const timers = React.useRef<number[]>([]);
   const nextId = React.useRef(0);
   const activeRequestId = React.useRef(0);
+  const activeAbortRef = React.useRef<AbortController | null>(null);
+  const activePendingEntryIdRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     const pending = timers.current;
@@ -122,14 +124,19 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
    */
   async function ask(
     question: string,
-    requestReply: () => Promise<AssistantReply>,
+    requestReply: (signal: AbortSignal) => Promise<AssistantReply>,
   ) {
     clearPendingTimers();
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+
     const reqId = activeRequestId.current + 1;
     activeRequestId.current = reqId;
 
     const entryId = nextId.current;
     nextId.current += 1;
+    activePendingEntryIdRef.current = entryId;
 
     setEntries((prev) => [
       ...prev,
@@ -149,9 +156,11 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
           later(resolve, MIN_ASYNC_THINK_MS);
         });
 
-    const [reply] = await Promise.all([requestReply(), minWait]);
+    const [reply] = await Promise.all([requestReply(controller.signal), minWait]);
     if (activeRequestId.current !== reqId) return;
 
+    activeAbortRef.current = null;
+    activePendingEntryIdRef.current = null;
     setIsThinking(false);
     setEntries((prev) =>
       prev.map((entry) =>
@@ -160,6 +169,31 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     );
     setRevealed(prefersReducedMotion() ? reply.text.length : 0);
     react(reply.mood);
+  }
+
+  /** Stops an in-flight generation immediately and updates the pending bubble. */
+  function stop() {
+    clearPendingTimers();
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    activeRequestId.current += 1;
+    const pendingId = activePendingEntryIdRef.current;
+    activePendingEntryIdRef.current = null;
+    setIsThinking(false);
+    mascotRef.current?.reset();
+
+    if (pendingId !== null) {
+      const stoppedReply: AssistantReply = {
+        text: "Stopped generating.",
+        mood: "plain",
+      };
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.id === pendingId ? { ...entry, pending: false, reply: stoppedReply } : entry,
+        ),
+      );
+      setRevealed(stoppedReply.text.length);
+    }
   }
 
   /** Appends an immediate follow-up reply (e.g. after confirming/cancelling a `danger: true` tool popup). */
@@ -191,6 +225,7 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     revealed,
     say,
     ask,
+    stop,
     hydrate,
     appendReply,
     markSnapshotReverted,

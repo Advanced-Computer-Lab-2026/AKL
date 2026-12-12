@@ -106,6 +106,7 @@ export function AssistantDock({
     revealed,
     say,
     ask,
+    stop,
     hydrate,
     appendReply,
     markSnapshotReverted,
@@ -204,16 +205,27 @@ export function AssistantDock({
     const text = question.trim();
     if (!text) return;
     hasInteractedRef.current = true;
-    void ask(text, async () => {
-      const turn = await sendAssistantTurn(sessionId, text, token, {
-        pathname,
-        search,
-        ...routeContext,
-        role,
-        palette,
-        popupsDisabled: !getNotificationPopupsEnabled(),
-        ...(studentType ? { studentType } : {}),
-      });
+    void ask(text, async (signal) => {
+      const turn = await sendAssistantTurn(
+        sessionId,
+        text,
+        token,
+        {
+          pathname,
+          search,
+          ...routeContext,
+          role,
+          palette,
+          popupsDisabled: !getNotificationPopupsEnabled(),
+          ...(studentType ? { studentType } : {}),
+        },
+        undefined,
+        signal,
+      );
+
+      if (turn.aborted) {
+        return turn.reply;
+      }
 
       const calls =
         turn.toolCalls && turn.toolCalls.length > 0
@@ -255,6 +267,11 @@ export function AssistantDock({
           ...(turn.reply?.link || outcome.reply.link
             ? { link: turn.reply?.link ?? outcome.reply.link }
             : {}),
+          ...(turn.reply?.links
+            ? { links: turn.reply.links }
+            : outcome.reply.link
+              ? { links: [outcome.reply.link] }
+              : {}),
           ...(turn.reply?.revert || outcome.reply.revert
             ? { revert: turn.reply?.revert ?? outcome.reply.revert }
             : {}),
@@ -427,6 +444,7 @@ export function AssistantDock({
               isThinking={isThinking}
               suggestions={suggestionsFor(pages)}
               onAsk={handleAsk}
+              onStop={stop}
               onNewChat={handleNewChat}
               onRevert={(rev) => void handleRevertChanges(rev)}
               revertingSnapshotId={revertingSnapshotId}

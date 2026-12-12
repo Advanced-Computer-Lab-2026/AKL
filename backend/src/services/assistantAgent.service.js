@@ -1851,9 +1851,19 @@ const runAssistantAgentTurn = async ({
 
     const systemInstruction = buildAgentSystemPrompt(user, sessionContext);
     const emittedFrontendCalls = [];
+    const emittedLinksMap = new Map();
+    const addLink = (rawLabel, rawTo) => {
+      if (typeof rawTo !== "string" || !rawTo.startsWith("/")) return;
+      const to = rawTo.trim();
+      const routeMatch = ALL_WEBSITE_ROUTES.find((r) => r.to === to.split("?")[0]);
+      const label =
+        (typeof rawLabel === "string" && rawLabel.trim() && rawLabel !== to
+          ? rawLabel.trim()
+          : routeMatch?.label) || to;
+      emittedLinksMap.set(to, { label: label.slice(0, 120), to: to.slice(0, 300) });
+    };
     let dataMutated = false;
     let finalText = "";
-    let link;
 
     if (env.geminiApiKey) {
       for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
@@ -1940,18 +1950,15 @@ const runAssistantAgentTurn = async ({
             };
             emittedFrontendCalls.push(descriptor);
             if (name === "navigate_to_page" && normalizedArgs.to) {
-              link = {
-                label: normalizedArgs.label || normalizedArgs.to,
-                to: normalizedArgs.to,
-              };
+              addLink(normalizedArgs.label, normalizedArgs.to);
             } else if (
-              (name === "filter_page" || name === "type_in_textbox") &&
+              (name === "filter_page" ||
+                name === "type_in_textbox" ||
+                name === "export_data" ||
+                name === "click_ui_element") &&
               normalizedArgs.page
             ) {
-              link = {
-                label: normalizedArgs.page,
-                to: normalizedArgs.page,
-              };
+              addLink(normalizedArgs.page, normalizedArgs.page);
             }
             responseParts.push({
               functionResponse: {
@@ -1969,6 +1976,28 @@ const runAssistantAgentTurn = async ({
             const result = await executeBackendToolCall(name, rawArgs, user);
             if (result?.mutated) {
               dataMutated = true;
+            }
+            if (name === "get_user_overview" && result?.user?.id) {
+              const targetId = encodeURIComponent(String(result.user.id));
+              if (user?.role === enums.Role.STUDENT) {
+                addLink("My Schedule", "/student/schedule");
+                if (result.user.studentProfile?.studentType === enums.StudentType.ADVISING) {
+                  addLink("Financials & Wallet", "/student/financials");
+                  addLink("Graduation Plan", "/student/graduation-plan");
+                }
+              } else if (
+                result.user.role === enums.Role.STUDENT &&
+                [enums.Role.ADVISOR, enums.Role.COORDINATOR, enums.Role.ADMINISTRATOR].includes(user?.role)
+              ) {
+                const base =
+                  user.role === enums.Role.ADMINISTRATOR
+                    ? `/admin/students/${targetId}`
+                    : user.role === enums.Role.COORDINATOR
+                      ? `/coordinator/students/${targetId}`
+                      : `/advisor/students/${targetId}`;
+                addLink(`Open ${result.user.fullName}`, base);
+                addLink("View Schedule", `${base}/schedule`);
+              }
             }
             responseParts.push({
               functionResponse: {
@@ -1996,6 +2025,14 @@ const runAssistantAgentTurn = async ({
       }
 
       if (finalText) {
+        // Also collect any internal Markdown links `[Label](/route)` into action chips
+        const mdLinkRx = /\[([^\]]+)\]\((\/[a-zA-Z0-9/_?=&%-]+)\)/g;
+        let m;
+        while ((m = mdLinkRx.exec(finalText)) !== null) {
+          addLink(m[1], m[2]);
+        }
+        const links = [...emittedLinksMap.values()].slice(0, 4);
+        const primaryLink = links[links.length - 1];
         return {
           implemented: true,
           timedOut: false,
@@ -2005,7 +2042,8 @@ const runAssistantAgentTurn = async ({
           reply: {
             content: finalText,
             mood: "ok",
-            ...(link ? { link } : {}),
+            ...(primaryLink ? { link: primaryLink } : {}),
+            ...(links.length > 0 ? { links } : {}),
           },
         };
       }

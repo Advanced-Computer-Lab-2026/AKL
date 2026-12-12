@@ -45,6 +45,10 @@ const assistantMessageSchema = new Schema({
     type: assistantLinkSchema,
     default: undefined,
   },
+  links: {
+    type: [assistantLinkSchema],
+    default: undefined,
+  },
   metadata: {
     type: Schema.Types.Mixed,
     default: undefined,

@@ -23,6 +23,7 @@ interface AssistantPanelProps {
   isThinking: boolean;
   suggestions: readonly Suggestion[];
   onAsk: (question: string) => void;
+  onStop?: () => void;
   onNewChat?: () => void;
   onRevert?: (revert: AssistantRevertInfo) => void;
   revertingSnapshotId?: string | null;
@@ -45,6 +46,7 @@ export function AssistantPanel({
   isThinking,
   suggestions,
   onAsk,
+  onStop,
   onNewChat,
   onRevert,
   revertingSnapshotId,
@@ -120,7 +122,13 @@ export function AssistantPanel({
         onRevert={onRevert}
         revertingSnapshotId={revertingSnapshotId}
       />
-      <AskBar inputRef={inputRef} suggestions={suggestions} onAsk={onAsk} />
+      <AskBar
+        inputRef={inputRef}
+        suggestions={suggestions}
+        isThinking={isThinking}
+        onAsk={onAsk}
+        onStop={onStop}
+      />
       <p className="sr-only" aria-live="polite">
         {isThinking ? "" : entries.at(-1)?.reply.text}
       </p>

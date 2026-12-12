@@ -50,6 +50,13 @@ const buildChatEntries = (messages = []) => {
           ...(msg.link?.to
             ? { link: { label: msg.link.label, to: msg.link.to } }
             : {}),
+          ...(Array.isArray(msg.links) && msg.links.length > 0
+            ? {
+                links: msg.links
+                  .filter((l) => l?.to)
+                  .map((l) => ({ label: l.label, to: l.to })),
+              }
+            : {}),
         },
       });
       pendingQuestion = null;
@@ -85,6 +92,13 @@ const serializeSession = (session) => {
       mood: msg.mood || "plain",
       ...(msg.link?.to
         ? { link: { label: msg.link.label, to: msg.link.to } }
+        : {}),
+      ...(Array.isArray(msg.links) && msg.links.length > 0
+        ? {
+            links: msg.links
+              .filter((l) => l?.to)
+              .map((l) => ({ label: l.label, to: l.to })),
+          }
         : {}),
       ...(msg.metadata !== undefined ? { metadata: msg.metadata } : {}),
       createdAt: msg.createdAt,
@@ -208,6 +222,9 @@ const processAssistantRequest = async ({
     content: replyContent,
     mood: replyMood,
     ...(replyPayload.link?.to ? { link: replyPayload.link } : {}),
+    ...(Array.isArray(replyPayload.links) && replyPayload.links.length > 0
+      ? { links: replyPayload.links }
+      : {}),
     createdAt: new Date(),
   });
 
@@ -230,6 +247,9 @@ const processAssistantRequest = async ({
       text: replyContent,
       mood: replyMood,
       ...(replyPayload.link?.to ? { link: replyPayload.link } : {}),
+      ...(Array.isArray(replyPayload.links) && replyPayload.links.length > 0
+        ? { links: replyPayload.links }
+        : {}),
     },
   };
 };

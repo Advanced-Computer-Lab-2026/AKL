@@ -10,11 +10,18 @@ export interface AssistantRevertInfo {
   reverted?: boolean;
 }
 
+export interface AssistantLink {
+  label: string;
+  to: string;
+}
+
 export interface AssistantReply {
   text: string;
   mood: ReplyMood;
   /** A page the reply points to, shown as a link under the text. */
-  link?: { label: string; to: string };
+  link?: AssistantLink;
+  /** Multiple inline action chips shown under the reply. */
+  links?: AssistantLink[];
   /** Present when the reply applied a tool change that can be reverted. */
   revert?: AssistantRevertInfo;
 }
