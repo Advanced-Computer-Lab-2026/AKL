@@ -85,14 +85,14 @@ export function TutorRequestCard({ request, isBusy, onApprove, onReject }: Tutor
       )}
 
       {request.status === "PENDING" && (
-        <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-          <Button size="lg" disabled={isBusy} onClick={onApprove}>
-            <Check aria-hidden="true" />
-            Approve
-          </Button>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
           <Button size="lg" variant="outline" disabled={isBusy} onClick={onReject} className="text-destructive">
             <X aria-hidden="true" />
             Reject
+          </Button>
+          <Button size="lg" disabled={isBusy} onClick={onApprove}>
+            <Check aria-hidden="true" />
+            Approve
           </Button>
         </div>
       )}
