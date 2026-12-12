@@ -11,6 +11,7 @@ interface LabelProjectorProps {
 }
 
 const projected = new Vector3();
+const anchorPoint = new Vector3();
 
 /**
  * Moves the DOM labels over their anchors every frame. It writes styles
@@ -21,8 +22,13 @@ export function LabelProjector({ anchors, elements }: LabelProjectorProps) {
     for (const anchor of anchors) {
       const element = elements.current.get(anchor.id);
       if (!element) continue;
+      const isNearEnough =
+        anchor.maxDistance === undefined ||
+        camera.position.distanceTo(anchorPoint.set(...anchor.position)) <=
+          anchor.maxDistance;
       projected.set(...anchor.position).project(camera);
-      const isInView = projected.z < 1 && Math.abs(projected.x) <= 1.1;
+      const isInView =
+        isNearEnough && projected.z < 1 && Math.abs(projected.x) <= 1.1;
       element.style.visibility = isInView ? "visible" : "hidden";
       if (!isInView) continue;
       const x = ((projected.x + 1) / 2) * size.width;

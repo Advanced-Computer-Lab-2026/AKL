@@ -36,7 +36,7 @@ export function NottaLauncher({
       inert={isOpen}
       onClick={onOpen}
       className={cn(
-        "flex min-h-13 shrink-0 cursor-pointer items-center gap-2 rounded-[inherit] py-1.5 ps-2 pe-4 font-semibold whitespace-nowrap text-(--notta-stage-foreground) outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset",
+        "notta-launcher flex min-h-13 shrink-0 cursor-pointer items-center gap-2 rounded-[inherit] py-1.5 ps-2 pe-4 font-semibold whitespace-nowrap text-(--notta-stage-foreground) outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset",
         className,
       )}
     >

@@ -43,4 +43,6 @@ module.exports = {
   StudyPartnerRequest: require("./StudyPartnerRequest.model"),
   Conversation: require("./Conversation.model"),
   Message: require("./Message.model"),
+  Room: require("./Room.model"),
+  RoomRequest: require("./RoomRequest.model"),
 };

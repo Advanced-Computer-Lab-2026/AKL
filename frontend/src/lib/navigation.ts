@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarRange,
   ClockPlus,
+  DoorOpen,
   FileCheck,
   FileMinus,
   FileText,
@@ -29,6 +30,7 @@ import { CAMPUS_MAP_PATH } from "@/lib/campusRooms";
 import {
   COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
+  COORDINATOR_ROOM_REQUESTS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
   COORDINATOR_FINANCE_PATH,
   ADMIN_FINANCE_PATH,
@@ -36,6 +38,7 @@ import {
   GRADUATION_PLANS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_GRADUATION_PLAN_PATH,
+  MY_ROOM_RESERVATION_PATH,
   MY_TRANSCRIPT_PATH,
   MY_PREFERENCES_PATH,
   MY_SWITCH_GROUPS_PATH,
@@ -115,6 +118,7 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       advisingOnly: true,
     },
     { label: "My Schedule", to: "/student/schedule", icon: Calendar },
+    { label: "Reserve a Room", to: MY_ROOM_RESERVATION_PATH, icon: DoorOpen },
     { label: "Campus Map", to: CAMPUS_MAP_PATH, icon: MapPinned },
     { label: "Peer Tutoring", to: PEER_TUTORING_PATH, icon: HandHelping },
     { label: "Messages", to: MESSAGES_PATH, icon: MessageSquare },
@@ -168,6 +172,11 @@ const NAV_ITEMS: Record<Role, readonly NavItem[]> = {
       label: "Extra Hours",
       to: COORDINATOR_EXTRA_HOURS_ROUTE,
       icon: ClockPlus,
+    },
+    {
+      label: "Room Requests",
+      to: COORDINATOR_ROOM_REQUESTS_PATH,
+      icon: DoorOpen,
     },
     {
       label: "Slot Changes",

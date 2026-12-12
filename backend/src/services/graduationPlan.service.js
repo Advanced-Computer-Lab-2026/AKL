@@ -1165,13 +1165,15 @@ const decidePlan = async (actor, id, { outcome, note = "" }) => {
   };
   await submission.save();
   await plan.save();
-  await notifySafely(() =>
-    emitGraduationPlanDecisionNotification({
-      studentId: plan.student,
-      decision: outcome,
-      planId: plan._id,
-    }),
-  );
+  if (outcome === "ACCEPTED") {
+    await notifySafely(() =>
+      emitGraduationPlanDecisionNotification({
+        studentId: plan.student,
+        decision: outcome,
+        planId: plan._id,
+      }),
+    );
+  }
   return { plan: toPlan(plan), submissionId: String(submission._id) };
 };
 

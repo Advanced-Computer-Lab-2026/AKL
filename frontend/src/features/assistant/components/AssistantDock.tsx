@@ -33,8 +33,11 @@ import {
 } from "../tools";
 import type { AssistantRevertInfo } from "../types";
 import { AssistantPanel } from "./AssistantPanel";
+
+/** Words that open No'ta's break menu instead of going to the AI. */
+const ACTIVITY_REQUEST =
+  /\b(play(ing)?|games?|breath(e|ing)?|relax|calm( me)? down|stressed|anxious|overwhelmed)\b/i;
 import { NottaLauncher } from "./NottaLauncher";
-import { NottaPeek } from "./NottaPeek";
 
 interface AssistantDockProps {
   role: Role;
@@ -107,6 +110,7 @@ export function AssistantDock({
     revealed,
     say,
     ask,
+    stop,
     hydrate,
     appendReply,
     markSnapshotReverted,
@@ -205,16 +209,35 @@ export function AssistantDock({
     const text = question.trim();
     if (!text) return;
     hasInteractedRef.current = true;
-    void ask(text, async () => {
-      const turn = await sendAssistantTurn(sessionId, text, token, {
-        pathname,
-        search,
-        ...routeContext,
-        role,
-        palette,
-        popupsDisabled: !getNotificationPopupsEnabled(),
-        ...(studentType ? { studentType } : {}),
-      });
+    if (ACTIVITY_REQUEST.test(text)) {
+      void ask(text, async () => ({
+        text: "Taking a break? What would you like to do?",
+        mood: "ok",
+        activity: "break",
+      }));
+      return;
+    }
+    void ask(text, async (signal) => {
+      const turn = await sendAssistantTurn(
+        sessionId,
+        text,
+        token,
+        {
+          pathname,
+          search,
+          ...routeContext,
+          role,
+          palette,
+          popupsDisabled: !getNotificationPopupsEnabled(),
+          ...(studentType ? { studentType } : {}),
+        },
+        undefined,
+        signal,
+      );
+
+      if (turn.aborted) {
+        return turn.reply;
+      }
 
       const calls =
         turn.toolCalls && turn.toolCalls.length > 0
@@ -249,7 +272,25 @@ export function AssistantDock({
         return turn.reply;
       }
 
-      return outcome.reply ?? turn.reply;
+      if (outcome.reply) {
+        return {
+          text: turn.reply?.text || outcome.reply.text,
+          mood: turn.reply?.mood ?? outcome.reply.mood,
+          ...(turn.reply?.link || outcome.reply.link
+            ? { link: turn.reply?.link ?? outcome.reply.link }
+            : {}),
+          ...(turn.reply?.links
+            ? { links: turn.reply.links }
+            : outcome.reply.link
+              ? { links: [outcome.reply.link] }
+              : {}),
+          ...(turn.reply?.revert || outcome.reply.revert
+            ? { revert: turn.reply?.revert ?? outcome.reply.revert }
+            : {}),
+        };
+      }
+
+      return turn.reply;
     });
   }
 
@@ -393,14 +434,13 @@ export function AssistantDock({
         aria-label="Assistant"
         className="pointer-events-none fixed end-4 bottom-4 z-40 max-sm:end-2 max-sm:bottom-2 print:hidden"
       >
-        <NottaPeek isVisible={hasNews} />
         <div
           ref={boxRef}
           className={cn(
             "pointer-events-auto relative flex flex-col items-end justify-end overflow-hidden border bg-(--notta-stage) shadow-xl",
             isOpen
               ? "rounded-2xl border-border"
-              : "rounded-[1.625rem] border-transparent transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
+              : "rounded-[1.625rem] border-border/70 transition-transform duration-(--motion-fast) hover:-translate-y-0.5 motion-reduce:transition-none",
           )}
         >
           {hasOpened && (
@@ -416,6 +456,7 @@ export function AssistantDock({
               isThinking={isThinking}
               suggestions={suggestionsFor(pages)}
               onAsk={handleAsk}
+              onStop={stop}
               onNewChat={handleNewChat}
               onRevert={(rev) => void handleRevertChanges(rev)}
               revertingSnapshotId={revertingSnapshotId}
@@ -433,7 +474,7 @@ export function AssistantDock({
               "transition-opacity motion-reduce:transition-none",
               isOpen
                 ? "pointer-events-none absolute end-0 bottom-0 opacity-0 duration-100"
-                : "relative opacity-100 delay-300 duration-150",
+                : "relative z-10 opacity-100 delay-200 duration-150",
             )}
           />
         </div>

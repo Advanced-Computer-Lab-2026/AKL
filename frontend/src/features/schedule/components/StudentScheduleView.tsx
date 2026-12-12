@@ -4,6 +4,7 @@ import { SectionCard } from "@/components/SectionCard";
 
 import type { ScheduleView } from "../types";
 import { bachelorProjectLabel, DAY_LABEL, scheduleGroupLabel } from "../utils";
+import { WeekAgenda } from "./WeekAgenda";
 import { WeekGrid } from "./WeekGrid";
 
 interface StudentScheduleViewProps {
@@ -55,7 +56,13 @@ export function StudentScheduleView({
     >
       {/* Pulled up under the title, outside the heading so it isn't read as part of it. */}
       <p className="-mt-2 mb-4 text-sm text-muted-foreground">{summary}</p>
-      <WeekGrid schedule={schedule} locateRooms={locateRooms} />
+      {/* Phones get a list of days; the grid would need scrolling sideways there. */}
+      <div className="md:hidden print:hidden">
+        <WeekAgenda schedule={schedule} locateRooms={locateRooms} />
+      </div>
+      <div className="hidden min-h-0 flex-1 flex-col md:flex print:flex">
+        <WeekGrid schedule={schedule} locateRooms={locateRooms} />
+      </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <p>
           Days off:{" "}

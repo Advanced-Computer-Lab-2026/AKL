@@ -15,6 +15,7 @@ router.use("/advising-students", require("./advisingStudents.routes"));
 router.use("/advisors", require("./advisor.routes"));
 router.use("/graduation-plans", require("./graduationPlan.routes"));
 router.use("/exit-exams", require("./exitExam.routes"));
+router.use("/room-reservations", require("./roomReservation.routes"));
 router.use("/slot-change-requests", require("./slotChange.routes"));
 router.use("/notifications", require("./notification.routes"));
 router.use("/peer-tutoring", require("./peerTutoring.routes"));

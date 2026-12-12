@@ -1,11 +1,17 @@
 import type { Role } from "@/lib/auth-types";
 import { COORDINATOR_EXTRA_HOURS_ROUTE } from "@/lib/navigation";
 import {
+  ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   advisingStudentDetailsPath,
+  COORDINATOR_EXIT_EXAMS_PATH,
+  COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
+  COORDINATOR_ROOM_REQUESTS_PATH,
   MY_ACADEMIC_HISTORY_PATH,
   MY_EXTRA_HOURS_PATH,
   MY_FINANCIALS_PATH,
+  MY_GRADUATION_PLAN_PATH,
+  MY_ROOM_RESERVATION_PATH,
   MY_SWITCH_GROUPS_PATH,
   slotChangeRequestPath,
   studentPagePath,
@@ -84,8 +90,11 @@ export function getNotificationTargetHref(
       case "REFUND_ISSUED":
         return MY_FINANCIALS_PATH;
       case "GRADUATION_PLAN_DECIDED":
+        return MY_GRADUATION_PLAN_PATH;
       case "EXIT_EXAM_DECIDED":
         return MY_ACADEMIC_HISTORY_PATH;
+      case "ROOM_REQUEST_DECIDED":
+        return MY_ROOM_RESERVATION_PATH;
       default:
         break;
     }
@@ -123,13 +132,30 @@ export function getNotificationTargetHref(
       case "GRADUATION_PLAN_SUBMITTED":
         return COORDINATOR_GRADUATION_PLANS_PATH;
       case "EXIT_EXAM_ACTION_REQUIRED":
+        return COORDINATOR_EXIT_EXAMS_PATH;
+      case "ROOM_REQUEST_ACTION_REQUIRED":
+        return COORDINATOR_ROOM_REQUESTS_PATH;
       case "FINANCIAL_REVERSAL_ACTION_REQUIRED":
-        if (related?.model === "USER" && related.id) {
-          return studentPagePath("COORDINATOR", related.id);
+        return COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH;
+      case "SLOT_CHANGE_SUBMITTED":
+      case "SLOT_CHANGE_WITHDRAWN":
+        if (related?.model === "SLOT_CHANGE_REQUEST" && related.id) {
+          return slotChangeRequestPath("COORDINATOR", related.id);
         }
-        return "/coordinator/students";
+        return "/coordinator/slot-changes";
       case "ADVISING_DEADLINE_REMINDER":
         return "/coordinator/students";
+      default:
+        break;
+    }
+  }
+
+  if (role === "ADMINISTRATOR") {
+    switch (type) {
+      case "FINANCIAL_REVERSAL_ACTION_REQUIRED":
+        return ADMIN_EXTRA_HOURS_CHARGES_REQUESTS_PATH;
+      case "ADVISING_DEADLINE_REMINDER":
+        return "/admin/students";
       default:
         break;
     }

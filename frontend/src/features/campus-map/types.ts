@@ -38,6 +38,22 @@ export interface CampusGate {
   name: string;
   x: number;
   y: number;
+  /** Always locked (Gate 2): drawn on the map, never offered as the closest gate. */
+  closed: boolean;
+}
+
+/** A place students look for by name, such as the gym, inside a building. */
+export interface CampusPlace {
+  id: string;
+  kind: "gym" | "prayer" | "office";
+  name: string;
+  /** What the search matches, lower case ("gym", "fitness"). */
+  keywords: string[];
+  /** The floor it's on, when OSM says (0 is the ground floor). */
+  floor?: number;
+  x: number;
+  y: number;
+  building: string;
 }
 
 /** campus.json, built by scripts/build-campus-map.mjs. */
@@ -51,15 +67,21 @@ export interface CampusData {
   paths: CampusPath[];
   halls: CampusHall[];
   gates: CampusGate[];
+  places: CampusPlace[];
 }
 
-/** Where a room is: the building to light up, the floor and the spot for the pin. */
+/** Where something is: the building to light up, the floor and the spot for the pin. */
 export interface RoomLocation {
-  code: RoomCode;
+  /** A room code, a lecture hall, a whole building or a named place. */
+  kind: "room" | "hall" | "building" | "place";
+  /** What was found, as shown: "C7.301", "H12", "C7" or "Gym". */
+  title: string;
   building: CampusBuilding;
-  /** null for lecture halls, which are a whole room on the ground. */
+  /** The floor, for room codes only. */
   floor: number | null;
   point: Point;
+  /** True for rooms numbered past 25 on their floor: the pin is only a best guess. */
+  approximate: boolean;
   nearestGate: CampusGate | null;
 }
 

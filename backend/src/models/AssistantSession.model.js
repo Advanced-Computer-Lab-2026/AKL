@@ -10,8 +10,8 @@
 const { mongoose, Schema, values, ref, timestamps } = require("./modelUtils");
 const { AssistantMessageRole } = require("./enums");
 
-/** Maximum stored messages per role (5 USER + 5 ASSISTANT = 10 total window). */
-const MAX_MESSAGES_PER_ROLE = 5;
+/** Maximum stored messages per role (20 USER + 20 ASSISTANT = 40 total window). */
+const MAX_MESSAGES_PER_ROLE = 20;
 const MAX_CONTEXT_WINDOW = MAX_MESSAGES_PER_ROLE * 2;
 /** Cap stored action snapshots per session so the document stays bounded. */
 const MAX_ACTION_SNAPSHOTS = 20;
@@ -34,7 +34,7 @@ const assistantMessageSchema = new Schema({
     type: String,
     required: true,
     trim: true,
-    maxlength: 8000,
+    maxlength: 64000,
   },
   mood: {
     type: String,
@@ -43,6 +43,10 @@ const assistantMessageSchema = new Schema({
   },
   link: {
     type: assistantLinkSchema,
+    default: undefined,
+  },
+  links: {
+    type: [assistantLinkSchema],
     default: undefined,
   },
   metadata: {

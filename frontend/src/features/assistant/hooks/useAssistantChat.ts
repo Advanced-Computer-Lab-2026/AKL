@@ -32,6 +32,8 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   const timers = React.useRef<number[]>([]);
   const nextId = React.useRef(0);
   const activeRequestId = React.useRef(0);
+  const activeAbortRef = React.useRef<AbortController | null>(null);
+  const activePendingEntryIdRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     const pending = timers.current;
@@ -41,9 +43,11 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
   const total = entries.at(-1)?.reply.text.length ?? 0;
   React.useEffect(() => {
     if (revealed >= total) return undefined;
+    // Adaptive chunk size so both 1-sentence and multi-paragraph answers stream smoothly
+    const step = Math.max(6, Math.ceil(total / 36));
     const t = window.setTimeout(
-      () => setRevealed((r) => Math.min(total, r + 2)),
-      TYPE_STEP_MS,
+      () => setRevealed((r) => Math.min(total, r + step)),
+      16,
     );
     return () => window.clearTimeout(t);
   }, [revealed, total]);
@@ -120,12 +124,29 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
    */
   async function ask(
     question: string,
-    requestReply: () => Promise<AssistantReply>,
+    requestReply: (signal: AbortSignal) => Promise<AssistantReply>,
   ) {
     clearPendingTimers();
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+
     const reqId = activeRequestId.current + 1;
     activeRequestId.current = reqId;
 
+    const entryId = nextId.current;
+    nextId.current += 1;
+    activePendingEntryIdRef.current = entryId;
+
+    setEntries((prev) => [
+      ...prev,
+      {
+        id: entryId,
+        question,
+        reply: { text: "", mood: "plain" },
+        pending: true,
+      },
+    ]);
     setIsThinking(true);
     mascotRef.current?.setMode("think");
 
@@ -135,9 +156,44 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
           later(resolve, MIN_ASYNC_THINK_MS);
         });
 
-    const [reply] = await Promise.all([requestReply(), minWait]);
+    const [reply] = await Promise.all([requestReply(controller.signal), minWait]);
     if (activeRequestId.current !== reqId) return;
-    answer(question, reply);
+
+    activeAbortRef.current = null;
+    activePendingEntryIdRef.current = null;
+    setIsThinking(false);
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id === entryId ? { id: entryId, question, reply } : entry,
+      ),
+    );
+    setRevealed(prefersReducedMotion() ? reply.text.length : 0);
+    react(reply.mood);
+  }
+
+  /** Stops an in-flight generation immediately and updates the pending bubble. */
+  function stop() {
+    clearPendingTimers();
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    activeRequestId.current += 1;
+    const pendingId = activePendingEntryIdRef.current;
+    activePendingEntryIdRef.current = null;
+    setIsThinking(false);
+    mascotRef.current?.reset();
+
+    if (pendingId !== null) {
+      const stoppedReply: AssistantReply = {
+        text: "Stopped generating.",
+        mood: "plain",
+      };
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.id === pendingId ? { ...entry, pending: false, reply: stoppedReply } : entry,
+        ),
+      );
+      setRevealed(stoppedReply.text.length);
+    }
   }
 
   /** Appends an immediate follow-up reply (e.g. after confirming/cancelling a `danger: true` tool popup). */
@@ -169,6 +225,7 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     revealed,
     say,
     ask,
+    stop,
     hydrate,
     appendReply,
     markSnapshotReverted,

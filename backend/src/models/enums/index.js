@@ -118,6 +118,7 @@ module.exports = Object.freeze({
     "GRADUATION_PLAN",
     "EXIT_EXAM_REQUEST",
     "FINANCIAL_REVERSAL_REQUEST",
+    "ROOM_REQUEST",
     "USER",
     "TERM",
   ]),
@@ -136,6 +137,8 @@ module.exports = Object.freeze({
     "REFUND_ISSUED",
     "GRADUATION_PLAN_DECIDED",
     "EXIT_EXAM_DECIDED",
+    // Room reservations: every student, normal or advising
+    "ROOM_REQUEST_DECIDED",
     // Advisor — Req 119, Req 121
     "ADVISOR_STUDENT_ASSIGNED",
     "SLOT_CHANGE_SUBMITTED",
@@ -146,6 +149,7 @@ module.exports = Object.freeze({
     "MANDATORY_REMOVAL_ACTION_REQUIRED",
     "EXTRA_HOURS_ACTION_REQUIRED",
     "FINANCIAL_REVERSAL_ACTION_REQUIRED",
+    "ROOM_REQUEST_ACTION_REQUIRED",
     // Shared Advisor + Coordinator — Req 121
     "ADVISING_DEADLINE_REMINDER",
   ]),
@@ -166,6 +170,18 @@ module.exports = Object.freeze({
   ]),
   // Req 108: why an advising student's one failed course can't be repeated before graduation.
   ExitExamReason: values(["NOT_OFFERED", "NO_VALID_PLACEMENT", "OTHER"]),
+  // Room reservations: the kinds of room a student can ask for. Capacity is fixed per type (config/roomCatalogue.js).
+  RoomType: values([
+    "LECTURE_ROOM",
+    "COMPUTER_LAB",
+    "ELECTRONICS_LAB",
+    "CIRCUITS_LAB",
+    "CHEMISTRY_LAB",
+    "PHYSICS_LAB",
+  ]),
+  RoomRequestReason: values(["PROJECT", "STUDY", "OFFICE_HOURS", "OTHER"]),
+  // Cancelled: the student took back a request that was still pending.
+  RoomRequestStatus: values(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]),
   CalendarProvider: values(["GOOGLE"]),
   // A rejected plan goes back to DRAFT (Req 113), so there is no REJECTED status.
   GraduationPlanStatus: values(["DRAFT", "SUBMITTED", "ACCEPTED"]),

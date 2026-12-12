@@ -1,8 +1,9 @@
 import type * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { floorLabel } from "@/lib/campusRooms";
+import { floorLabel, LAST_MAPPED_ROOM } from "@/lib/campusRooms";
 
+import { buildingName } from "../campusData";
 import type { RoomLocation, RoomLookup } from "../types";
 
 interface RoomLookupDetailsProps {
@@ -27,12 +28,13 @@ export function RoomLookupDetails({
         {lookup.status === "empty" && (
           <>
             Type a room code such as <strong>C7.301</strong> (building C7, 3rd
-            floor) or a lecture hall such as <strong>H12</strong>. Rooms in your
-            schedule link here too.
+            floor), a lecture hall such as <strong>H12</strong>, a building, or
+            a place like the <strong>Gym</strong>. Rooms in your schedule link
+            here too.
           </>
         )}
         {lookup.status === "unreadable" &&
-          "The map finds rooms by their code, like C7.301 or H12. Rooms named in words, like labs, aren't on it yet."}
+          "The map finds room codes like C7.301, halls like H12, buildings like C7 and places like the Gym. Labs named in words aren't on it yet."}
         {lookup.status === "unknown" &&
           (lookup.code.kind === "hall"
             ? `Lecture hall ${lookup.code.hall} isn't on the map.`
@@ -72,13 +74,13 @@ interface FoundRoomProps {
 }
 
 function FoundRoom({ location, onShowCampus }: FoundRoomProps) {
-  const { code, building, floor, nearestGate } = location;
+  const { kind, title, building, floor, nearestGate } = location;
+  const name = buildingName(building);
   const beyondTop = floor !== null && floor >= Math.max(building.levels, 1);
   const rows = [
     {
       label: "Building",
-      value:
-        floor === null ? `Lecture hall in ${building.name}` : building.name,
+      value: kind === "hall" ? `Lecture hall in ${name}` : name,
     },
     ...(floor !== null ? [{ label: "Floor", value: floorLabel(floor) }] : []),
     ...(nearestGate
@@ -88,7 +90,7 @@ function FoundRoom({ location, onShowCampus }: FoundRoomProps) {
 
   return (
     <DetailsSection
-      title={code.code}
+      title={title}
       action={
         <Button variant="outline" size="sm" onClick={onShowCampus}>
           Whole campus
@@ -103,10 +105,20 @@ function FoundRoom({ location, onShowCampus }: FoundRoomProps) {
           </div>
         ))}
       </dl>
+      {location.approximate && (
+        <p className="text-sm text-muted-foreground">
+          <strong className="font-semibold text-foreground">
+            Likely around here.
+          </strong>{" "}
+          Rooms numbered past {LAST_MAPPED_ROOM} on a floor may not be where the
+          pin is. The building and floor are right, so look around once
+          you&apos;re there.
+        </p>
+      )}
       {beyondTop && (
         <p className="text-sm text-muted-foreground">
-          Our map data gives {building.name} {building.levels} floors, so the
-          highlight is on its top floor.
+          Our map data gives {name} {building.levels} floors, so the highlight
+          is on its top floor.
         </p>
       )}
     </DetailsSection>

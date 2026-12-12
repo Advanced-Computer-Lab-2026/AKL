@@ -5,9 +5,20 @@ import { describe, expect, it } from "vitest";
 
 import { RoomLink } from "@/components/RoomLink";
 import { CAMPUS, lookUpRoom } from "@/features/campus-map/campusData";
+import {
+  labelAnchors,
+  PRAYER_LABEL_DISTANCE,
+  TARGET_LABEL_ID,
+} from "@/features/campus-map/labels";
+import { suggest, suggestionIndex } from "@/features/campus-map/suggestions";
 import { WeekGrid } from "@/features/schedule/components/WeekGrid";
 import type { ScheduleSession, ScheduleView } from "@/features/schedule/types";
-import { campusMapPath, floorLabel, parseRoomCode } from "@/lib/campusRooms";
+import {
+  campusMapPath,
+  capRoomCode,
+  floorLabel,
+  parseRoomCode,
+} from "@/lib/campusRooms";
 
 describe("parseRoomCode", () => {
   it("reads building rooms, with the floor from the hundreds", () => {
@@ -80,6 +91,178 @@ describe("lookUpRoom on the GUC campus", () => {
     expect(lookUpRoom(CAMPUS, "H99").status).toBe("unknown");
     expect(lookUpRoom(CAMPUS, "Electronics Lab").status).toBe("unreadable");
     expect(lookUpRoom(CAMPUS, "  ").status).toBe("empty");
+  });
+});
+
+describe("room code length", () => {
+  it("reads at most three digits after the dot", () => {
+    expect(parseRoomCode("C7.3011")).toBeNull();
+    expect(parseRoomCode("C7.301")).not.toBeNull();
+  });
+
+  it("drops digits typed past the third, and leaves other text alone", () => {
+    expect(capRoomCode("C7.3011")).toBe("C7.301");
+    expect(capRoomCode("c7 30199")).toBe("c7 301");
+    expect(capRoomCode("C7.30")).toBe("C7.30");
+    expect(capRoomCode("Gym 2024")).toBe("Gym 2024");
+  });
+});
+
+describe("rooms past 25 on a floor", () => {
+  const approximate = (room: string) => {
+    const lookup = lookUpRoom(CAMPUS, room);
+    if (lookup.status !== "found") throw new Error(`${room} not found`);
+    return lookup.location.approximate;
+  };
+
+  it("are likely around here, not exact", () => {
+    expect(approximate("C7.326")).toBe(true);
+    expect(approximate("C7.26")).toBe(true);
+  });
+
+  it("are exact up to 25", () => {
+    expect(approximate("C7.325")).toBe(false);
+    expect(approximate("C7.301")).toBe(false);
+    expect(approximate("H12")).toBe(false);
+  });
+});
+
+describe("closest gate", () => {
+  it("never offers Gate 2, which is always locked", () => {
+    for (const building of CAMPUS.buildings) {
+      if (!building.name) continue;
+      const lookup = lookUpRoom(CAMPUS, building.name.replace("Building ", ""));
+      if (lookup.status !== "found") continue;
+      expect(lookup.location.nearestGate?.ref, building.name).not.toBe("2");
+    }
+    expect(CAMPUS.gates.find((g) => g.ref === "2")?.closed).toBe(true);
+  });
+});
+
+describe("finding buildings and places by name", () => {
+  it("finds a whole building", () => {
+    const lookup = lookUpRoom(CAMPUS, "c7");
+    expect(lookup.status).toBe("found");
+    if (lookup.status !== "found") return;
+    expect(lookup.location).toMatchObject({ kind: "building", title: "C7" });
+  });
+
+  it("finds the gym in building N", () => {
+    const lookup = lookUpRoom(CAMPUS, "Gym");
+    expect(lookup.status).toBe("found");
+    if (lookup.status !== "found") return;
+    expect(lookup.location).toMatchObject({ kind: "place", title: "Gym" });
+    expect(lookup.location.building.name).toBe("N");
+  });
+});
+
+describe("prayer rooms", () => {
+  it("finds the women's room in C4 and the men's in C1, on the ground floor", () => {
+    for (const [name, building] of [
+      ["Women's prayer room", "C4"],
+      ["Men's prayer room", "C1"],
+    ]) {
+      const lookup = lookUpRoom(CAMPUS, name);
+      if (lookup.status !== "found") throw new Error(`${name} not found`);
+      expect(lookup.location.building.name).toBe(building);
+      expect(lookup.location.floor).toBe(0);
+    }
+  });
+
+  it("are labelled only up close, unless searched for", () => {
+    const upClose = (anchors: { maxDistance?: number; id: string }[]) =>
+      anchors.filter((a) => a.maxDistance === PRAYER_LABEL_DISTANCE);
+    expect(upClose(labelAnchors(null))).toHaveLength(2);
+
+    const found = lookUpRoom(CAMPUS, "Men's prayer room");
+    if (found.status !== "found") throw new Error("not found");
+    const anchors = labelAnchors(found.location);
+    // The men's room shows as the found card; only the women's label waits.
+    expect(upClose(anchors)).toHaveLength(1);
+    expect(anchors.map((a) => a.id)).toContain(TARGET_LABEL_ID);
+  });
+
+  it("suggests both when typing prayer", () => {
+    const labels = suggest(CAMPUS, suggestionIndex(CAMPUS), "pray").map(
+      (s) => s.label,
+    );
+    expect(labels).toEqual(["Women's prayer room", "Men's prayer room"]);
+  });
+});
+
+describe("Student Affairs", () => {
+  it("is found in B4 and suggested as you type", () => {
+    const lookup = lookUpRoom(CAMPUS, "student affairs");
+    if (lookup.status !== "found") throw new Error("not found");
+    expect(lookup.location.building.name).toBe("B4");
+    const labels = suggest(CAMPUS, suggestionIndex(CAMPUS), "stud").map(
+      (s) => s.label,
+    );
+    expect(labels).toContain("Student Affairs");
+  });
+});
+
+describe("Financial Office", () => {
+  it("is in B4 on the first floor, next to Student Affairs", () => {
+    const office = lookUpRoom(CAMPUS, "financial office");
+    const affairs = lookUpRoom(CAMPUS, "student affairs");
+    if (office.status !== "found" || affairs.status !== "found")
+      throw new Error("not found");
+    expect(office.location.building.name).toBe("B4");
+    expect(office.location.floor).toBe(1);
+    expect(affairs.location.floor).toBe(1);
+    const [ox, oy] = office.location.point;
+    const [ax, ay] = affairs.location.point;
+    expect(Math.hypot(ox - ax, oy - ay)).toBeLessThan(20);
+  });
+
+  it("is suggested for fin and fees", () => {
+    const index = suggestionIndex(CAMPUS);
+    for (const typed of ["fin", "fees"]) {
+      expect(suggest(CAMPUS, index, typed).map((s) => s.label)).toContain(
+        "Financial Office",
+      );
+    }
+  });
+});
+
+describe("Admissions Office", () => {
+  it("is found and suggested as you type", () => {
+    const lookup = lookUpRoom(CAMPUS, "admissions office");
+    if (lookup.status !== "found") throw new Error("not found");
+    expect(lookup.location.building.name).toBe("Admissions Office");
+    expect(
+      suggest(CAMPUS, suggestionIndex(CAMPUS), "admi").map((s) => s.label),
+    ).toContain("Admissions Office");
+    const [first] = suggest(CAMPUS, suggestionIndex(CAMPUS), "admissions");
+    expect(first.detail).toBe("Building · 1 floor");
+  });
+});
+
+describe("search suggestions", () => {
+  const index = suggestionIndex(CAMPUS);
+  const labels = (typed: string) =>
+    suggest(CAMPUS, index, typed).map((s) => s.label);
+
+  it("suggests nothing for an empty box", () => {
+    expect(labels("  ")).toEqual([]);
+  });
+
+  it("suggests halls, buildings and places by what they start with", () => {
+    expect(labels("h1")[0]).toBe("H1");
+    expect(labels("h1")).toContain("H12");
+    expect(labels("c7")).toContain("C7");
+    expect(labels("gy")).toEqual(["Gym"]);
+    expect(labels("fitness")).toEqual(["Gym"]);
+  });
+
+  it("offers a typed room code first, with its floor", () => {
+    const [first] = suggest(CAMPUS, index, "C7.301");
+    expect(first).toMatchObject({ query: "C7.301", detail: "C7 · 3rd floor" });
+  });
+
+  it("keeps the list short", () => {
+    expect(labels("1").length).toBeLessThanOrEqual(8);
   });
 });
 

@@ -63,6 +63,10 @@ const NOTIFICATION_TYPE_BADGES: Record<
     label: "Exit Exam Decision",
     badgeClass: NEUTRAL_BADGE,
   },
+  ROOM_REQUEST_DECIDED: {
+    label: "Room Request",
+    badgeClass: NEUTRAL_BADGE,
+  },
   // Advisor (Req 119)
   ADVISOR_STUDENT_ASSIGNED: {
     label: "Student Assigned",
@@ -95,6 +99,10 @@ const NOTIFICATION_TYPE_BADGES: Record<
   },
   FINANCIAL_REVERSAL_ACTION_REQUIRED: {
     label: "Financial Reversal Action",
+    badgeClass: URGENT_BADGE,
+  },
+  ROOM_REQUEST_ACTION_REQUIRED: {
+    label: "Room Request Action",
     badgeClass: URGENT_BADGE,
   },
   // Advisor & Coordinator (Req 121)
@@ -130,6 +138,7 @@ const HIGH_IMPORTANCE_TYPES = new Set<string>([
   "EXTRA_HOURS_ACTION_REQUIRED",
   "MANDATORY_REMOVAL_ACTION_REQUIRED",
   "EXIT_EXAM_ACTION_REQUIRED",
+  "ROOM_REQUEST_ACTION_REQUIRED",
   "FINANCIAL_REVERSAL_ACTION_REQUIRED",
   "GRADUATION_PLAN_SUBMITTED",
   "SLOT_CHANGE_SUBMITTED",
@@ -142,6 +151,7 @@ const MEDIUM_IMPORTANCE_TYPES = new Set<string>([
   "EXTRA_HOURS_DECIDED",
   "GRADUATION_PLAN_DECIDED",
   "EXIT_EXAM_DECIDED",
+  "ROOM_REQUEST_DECIDED",
   "REFUND_ISSUED",
   "PAYMENT_COMPLETED",
   "CHARGE_DEFERRED",

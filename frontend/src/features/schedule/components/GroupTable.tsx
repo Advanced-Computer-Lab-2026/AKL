@@ -19,11 +19,18 @@ import { groupLabel } from "../utils";
 
 export type GroupSortKey = "major" | "semester" | "groupNumber" | "courses";
 
-const COLUMNS: { key: GroupSortKey; header: string }[] = [
+const COLUMNS: {
+  key: GroupSortKey;
+  header: string;
+  /** Shorter header for phones. */
+  short?: string;
+  /** Left out on phones so the row's buttons fit. */
+  isWideOnly?: boolean;
+}[] = [
   { key: "major", header: "Major" },
-  { key: "semester", header: "Semester" },
+  { key: "semester", header: "Semester", short: "Sem" },
   { key: "groupNumber", header: "Group" },
-  { key: "courses", header: "Courses" },
+  { key: "courses", header: "Courses", isWideOnly: true },
 ];
 
 export const DEFAULT_GROUP_SORT: ListSort<GroupSortKey> = {
@@ -70,7 +77,7 @@ export function GroupTable({
           </caption>
           <thead className="sticky top-0 z-10">
             <tr className="border-y border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {COLUMNS.map(({ key, header }, index) => {
+              {COLUMNS.map(({ key, header, short, isWideOnly }, index) => {
                 const isActive = sort.key === key;
                 const Icon = !isActive
                   ? ChevronsUpDown
@@ -88,14 +95,29 @@ export function GroupTable({
                           : "ascending"
                         : "none"
                     }
-                    className={cn("px-2 py-2", index === 0 && "pl-5 sm:pl-6")}
+                    className={cn(
+                      "px-2 py-2",
+                      index === 0 && "pl-5 sm:pl-6",
+                      isWideOnly && "hidden sm:table-cell",
+                    )}
                   >
                     <button
                       type="button"
                       onClick={() => toggleSort(key)}
                       className="flex items-center gap-1 uppercase outline-none hover:text-foreground focus-visible:text-foreground"
                     >
-                      {header}
+                      {short ? (
+                        <>
+                          <span className="sm:hidden" aria-hidden="true">
+                            {short}
+                          </span>
+                          <span className="sr-only sm:not-sr-only">
+                            {header}
+                          </span>
+                        </>
+                      ) : (
+                        header
+                      )}
                       <Icon className="size-3.5" aria-hidden="true" />
                     </button>
                   </th>
@@ -149,7 +171,9 @@ export function GroupTable({
                   </th>
                   <td className="px-2 py-3">{group.semester}</td>
                   <td className="px-2 py-3">{group.groupNumber}</td>
-                  <td className="px-2 py-3">{group.entries.length}</td>
+                  <td className="hidden px-2 py-3 sm:table-cell">
+                    {group.entries.length}
+                  </td>
                   <td className="px-2 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       <Button

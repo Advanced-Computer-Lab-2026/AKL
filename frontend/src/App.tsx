@@ -13,6 +13,7 @@ import {
   SessionsView,
   TeachingView,
 } from "@/features/peer-tutoring";
+import { RoomBoardView, RoomRequestsView } from "@/features/room-reservations";
 import { WalletView } from "@/features/wallet";
 import { useDismissLoadingScreen } from "@/hooks/useDismissLoadingScreen";
 import { ROLE_HOME, type Role } from "@/lib/auth-types";
@@ -35,6 +36,7 @@ import {
   COORDINATOR_EXTRA_HOURS_CHARGES_REQUESTS_PATH,
   COORDINATOR_FINANCE_PATH,
   COORDINATOR_EXIT_EXAMS_PATH,
+  COORDINATOR_ROOM_REQUESTS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
   EXTRA_HOURS_REQUEST_ROUTE,
@@ -44,6 +46,7 @@ import {
   MY_ACADEMIC_HISTORY_PATH,
   MY_TRANSCRIPT_PATH,
   MY_GRADUATION_PLAN_PATH,
+  MY_ROOM_RESERVATION_PATH,
   MY_PREFERENCES_PATH,
   MY_FINANCIALS_PATH,
   OLD_WALLET_PATH,
@@ -112,6 +115,8 @@ import { NotificationsPage } from "@/pages/NotificationsPage";
 import { PeerSessionPage } from "@/pages/PeerSessionPage";
 import { PeerTutoringPage } from "@/pages/PeerTutoringPage";
 import { PeerTutorPage } from "@/pages/PeerTutorPage";
+import { ReserveRoomPage } from "@/pages/ReserveRoomPage";
+import { RoomRequestsPage } from "@/pages/RoomRequestsPage";
 
 // The 3D campus map brings three.js, so it loads only when someone opens it.
 const CampusMapPage = React.lazy(() =>
@@ -167,6 +172,7 @@ export function App() {
             element={<Navigate to={MY_FINANCIALS_PATH} replace />}
           />
           <Route path={MY_SWITCH_GROUPS_PATH} element={<SwitchGroupsPage />} />
+          <Route path={MY_ROOM_RESERVATION_PATH} element={<ReserveRoomPage />} />
           <Route path="/student/advisor" element={<StudentAdvisorPage />} />
           <Route path={PEER_TUTORING_PATH} element={<PeerTutoringPage />}>
             <Route index element={<FindTutorsView />} />
@@ -502,6 +508,13 @@ export function App() {
                   path={COORDINATOR_EXIT_EXAMS_PATH}
                   element={<ExitExamRequestsPage />}
                 />
+                <Route
+                  path={COORDINATOR_ROOM_REQUESTS_PATH}
+                  element={<RoomRequestsPage />}
+                >
+                  <Route index element={<RoomRequestsView />} />
+                  <Route path="board" element={<RoomBoardView />} />
+                </Route>
                 <Route
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}

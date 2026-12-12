@@ -25,7 +25,7 @@ export const ASSISTANT_PROCESSING_ERROR_REPLY: AssistantReply = {
   mood: "bad",
 };
 
-export const ASSISTANT_TIMEOUT_MS = 30_000;
+export const ASSISTANT_TIMEOUT_MS = 45_000;
 
 export const ASSISTANT_TIMEOUT_MESSAGE =
   "I can't seem to be able to do it, sorry";
@@ -41,6 +41,7 @@ export interface AssistantSessionMessage {
   content: string;
   mood?: ReplyMood;
   link?: { label: string; to: string };
+  links?: { label: string; to: string }[];
   metadata?: {
     revert?: AssistantRevertInfo;
     [key: string]: unknown;
@@ -83,6 +84,7 @@ export interface AssistantSessionResponse {
 
 export interface AssistantTurnResult {
   reply: AssistantReply;
+  aborted?: boolean;
   toolCall?: AssistantToolCallDescriptor;
   toolCalls?: AssistantToolCallDescriptor[];
   blocked?: boolean;
@@ -207,10 +209,26 @@ export async function sendAssistantTurn(
   token?: string | null,
   context?: Record<string, unknown>,
   timeoutMs = ASSISTANT_TIMEOUT_MS,
+  externalSignal?: AbortSignal,
 ): Promise<AssistantTurnResult> {
   const controller = new AbortController();
   let didTimeout = false;
+  let didUserAbort = Boolean(externalSignal?.aborted);
   let timerId: ReturnType<typeof setTimeout> | undefined;
+
+  const onExternalAbort = () => {
+    didUserAbort = true;
+    controller.abort();
+  };
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      return {
+        reply: { text: "Stopped generating.", mood: "plain" },
+        aborted: true,
+      };
+    }
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
 
   const timeoutPromise = new Promise<never>((_, reject) => {
     timerId = setTimeout(() => {
@@ -234,9 +252,6 @@ export async function sendAssistantTurn(
       }),
       timeoutPromise,
     ]);
-
-    // TEMPORARY DEBUG LOGGING
-    console.log("[Assistant API response]", response);
 
     if (response.timedOut) {
       return { reply: response.reply ?? ASSISTANT_TIMEOUT_REPLY };
@@ -264,6 +279,12 @@ export async function sendAssistantTurn(
 
     return { reply: ASSISTANT_PROCESSING_ERROR_REPLY };
   } catch (err) {
+    if (didUserAbort) {
+      return {
+        reply: { text: "Stopped generating.", mood: "plain" },
+        aborted: true,
+      };
+    }
     if (didTimeout || (err instanceof Error && err.name === "AbortError")) {
       return { reply: ASSISTANT_TIMEOUT_REPLY };
     }
@@ -276,6 +297,9 @@ export async function sendAssistantTurn(
   } finally {
     if (timerId !== undefined) {
       clearTimeout(timerId);
+    }
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
     }
   }
 }

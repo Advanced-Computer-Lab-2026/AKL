@@ -27,7 +27,7 @@ const assistantRequestSchema = z.preprocess(
       .string()
       .trim()
       .min(1, "Message cannot be empty")
-      .max(4000, "Message must be at most 4000 characters")
+      .max(16000, "Message must be at most 16000 characters")
       .optional(),
     context: z.record(z.string(), z.unknown()).optional(),
   }),
