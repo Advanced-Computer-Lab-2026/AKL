@@ -1,4 +1,12 @@
-import { Maximize, Mic, MicOff, Minimize, PhoneOff, Video, VideoOff } from "lucide-react";
+import {
+  Maximize,
+  Mic,
+  MicOff,
+  Minimize,
+  PhoneOff,
+  Video,
+  VideoOff,
+} from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,31 +24,59 @@ export function VideoCallPanel({ call }: VideoCallPanelProps) {
   const panelRef = React.useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
 
+  // Native full screen where the browser allows it; otherwise the call fills the window.
   React.useEffect(() => {
-    const sync = () => setIsFullscreen(document.fullscreenElement === panelRef.current);
-    document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
+    const collapse = () => setIsFullscreen(false);
+    const handleKey = (event: KeyboardEvent) =>
+      event.key === "Escape" && collapse();
+    const handleChange = () => document.fullscreenElement || collapse();
+    document.addEventListener("fullscreenchange", handleChange);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleChange);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void panelRef.current?.requestFullscreen();
+    if (isFullscreen) {
+      setIsFullscreen(false);
+      if (document.fullscreenElement) void document.exitFullscreen();
+    } else {
+      setIsFullscreen(true);
+      panelRef.current?.requestFullscreen?.().catch(() => undefined);
+    }
   };
 
   return (
     <div
       ref={panelRef}
-      className={cn("flex flex-col gap-3 border-b border-border bg-card p-3", isFullscreen && "justify-between")}
+      className={cn(
+        "flex flex-col gap-3 border-b border-border bg-card p-3",
+        isFullscreen && "fixed inset-0 z-50 justify-between border-0 p-4",
+      )}
     >
       <div
         className={cn(
-          "grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 overflow-y-auto",
-          isFullscreen ? "min-h-0 flex-1 content-center" : "max-h-[45vh]",
+          "grid gap-2 overflow-y-auto",
+          isFullscreen
+            ? "min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] content-center"
+            : "max-h-[40vh] grid-cols-[repeat(auto-fit,minmax(11rem,16rem))] justify-center",
         )}
       >
-        <VideoTile stream={call.localStream} name="You" isLocal />
+        <VideoTile
+          stream={call.localStream}
+          name="You"
+          isLocal
+          isFullscreen={isFullscreen}
+        />
         {call.peers.map((peer) => (
-          <VideoTile key={peer.id} stream={peer.stream} name={peer.name} />
+          <VideoTile
+            key={peer.id}
+            stream={peer.stream}
+            name={peer.name}
+            isFullscreen={isFullscreen}
+          />
         ))}
       </div>
       <div className="flex justify-center gap-2">
@@ -50,7 +86,11 @@ export function VideoCallPanel({ call }: VideoCallPanelProps) {
           aria-label={call.isMicOn ? "Mute microphone" : "Unmute microphone"}
           onClick={call.toggleMic}
         >
-          {call.isMicOn ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
+          {call.isMicOn ? (
+            <Mic aria-hidden="true" />
+          ) : (
+            <MicOff aria-hidden="true" />
+          )}
         </Button>
         <Button
           variant="outline"
@@ -58,7 +98,11 @@ export function VideoCallPanel({ call }: VideoCallPanelProps) {
           aria-label={call.isCameraOn ? "Turn camera off" : "Turn camera on"}
           onClick={call.toggleCamera}
         >
-          {call.isCameraOn ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
+          {call.isCameraOn ? (
+            <Video aria-hidden="true" />
+          ) : (
+            <VideoOff aria-hidden="true" />
+          )}
         </Button>
         <Button
           variant="outline"
@@ -66,9 +110,18 @@ export function VideoCallPanel({ call }: VideoCallPanelProps) {
           aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
           onClick={toggleFullscreen}
         >
-          {isFullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
+          {isFullscreen ? (
+            <Minimize aria-hidden="true" />
+          ) : (
+            <Maximize aria-hidden="true" />
+          )}
         </Button>
-        <Button variant="destructive" size="icon-lg" aria-label="Leave call" onClick={call.leave}>
+        <Button
+          variant="destructive"
+          size="icon-lg"
+          aria-label="Leave call"
+          onClick={call.leave}
+        >
           <PhoneOff aria-hidden="true" />
         </Button>
       </div>

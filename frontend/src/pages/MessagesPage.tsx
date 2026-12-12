@@ -1,7 +1,7 @@
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { PageHeader } from "@/components/PageHeader";
-import { MessagesView } from "@/features/messaging";
+import { MessagesView, MessagingRulesDialog } from "@/features/messaging";
 import { MESSAGES_PATH, messagePath } from "@/lib/routes";
 
 /** Advisor chats and tutoring session chats, with video calls. */
@@ -11,10 +11,17 @@ export function MessagesPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
-      {/* An open chat on a phone gets the whole screen; its own header says who it's with. */}
+    <div
+      // Fills the screen below the phone header, above the room kept for the Ask No'ta button.
+      className="flex h-[calc(100svh-9.75rem)] min-h-[28rem] flex-none flex-col gap-6 lg:h-[calc(100svh-6.75rem)]"
+    >
+      {/* An open chat on a phone hides the page title, so the chat gets the room. */}
       <div className={conversationId ? "max-lg:hidden" : undefined}>
-        <PageHeader title="Messages" description="Chat with your advisor and your tutoring sessions." />
+        <PageHeader
+          title="Messages"
+          description="Chat with your advisor and your tutoring sessions."
+          action={<MessagingRulesDialog />}
+        />
       </div>
       <MessagesView
         activeId={conversationId}
@@ -23,7 +30,9 @@ export function MessagesPage() {
           studentId: params.get("student") ?? undefined,
           advisor: params.has("advisor"),
         }}
-        onSelect={(id, replace) => navigate(id ? messagePath(id) : MESSAGES_PATH, { replace })}
+        onSelect={(id, replace) =>
+          navigate(id ? messagePath(id) : MESSAGES_PATH, { replace })
+        }
       />
     </div>
   );

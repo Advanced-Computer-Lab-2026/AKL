@@ -42,7 +42,9 @@ export function ChatMenu({ conversation, onLeft, onDeleted }: ChatMenuProps) {
       }
       setPending(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Something went wrong.");
+      toast.error(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     } finally {
       setIsBusy(false);
     }
@@ -51,11 +53,21 @@ export function ChatMenu({ conversation, onLeft, onDeleted }: ChatMenuProps) {
   return (
     <>
       {conversation.state === "ACTIVE" && (
-        <Button variant="outline" size="icon-lg" aria-label="Leave chat" onClick={() => setPending("leave")}>
+        <Button
+          variant="outline"
+          size="icon-lg"
+          aria-label="Leave chat"
+          onClick={() => setPending("leave")}
+        >
           <LogOut aria-hidden="true" />
         </Button>
       )}
-      <Button variant="outline" size="icon-lg" aria-label="Delete chat" onClick={() => setPending("delete")}>
+      <Button
+        variant="outline"
+        size="icon-lg"
+        aria-label="Delete chat"
+        onClick={() => setPending("delete")}
+      >
         <Trash2 aria-hidden="true" />
       </Button>
       <ConfirmDialog
