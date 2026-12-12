@@ -128,6 +128,18 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
     const reqId = activeRequestId.current + 1;
     activeRequestId.current = reqId;
 
+    const entryId = nextId.current;
+    nextId.current += 1;
+
+    setEntries((prev) => [
+      ...prev,
+      {
+        id: entryId,
+        question,
+        reply: { text: "", mood: "plain" },
+        pending: true,
+      },
+    ]);
     setIsThinking(true);
     mascotRef.current?.setMode("think");
 
@@ -139,7 +151,15 @@ export function useAssistantChat({ mascotRef }: UseAssistantChatOptions) {
 
     const [reply] = await Promise.all([requestReply(), minWait]);
     if (activeRequestId.current !== reqId) return;
-    answer(question, reply);
+
+    setIsThinking(false);
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id === entryId ? { id: entryId, question, reply } : entry,
+      ),
+    );
+    setRevealed(prefersReducedMotion() ? reply.text.length : 0);
+    react(reply.mood);
   }
 
   /** Appends an immediate follow-up reply (e.g. after confirming/cancelling a `danger: true` tool popup). */

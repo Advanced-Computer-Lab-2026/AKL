@@ -24,6 +24,7 @@ export interface ChatEntry {
   id: number;
   question: string | null;
   reply: AssistantReply;
+  pending?: boolean;
 }
 
 /** A page No'ta can point to, taken from the user's own navigation. */

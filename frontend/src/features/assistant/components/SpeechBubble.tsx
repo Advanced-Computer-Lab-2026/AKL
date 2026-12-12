@@ -76,53 +76,55 @@ export function SpeechBubble({
             return (
               <li key={entry.id} className="flex flex-col gap-2.5">
                 {entry.question && (
-                  <div className="max-w-[82%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-snug text-primary-foreground shadow-xs">
+                  <div className="notta-msg-in max-w-[82%] self-end rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-snug text-primary-foreground shadow-xs">
                     <p className="whitespace-pre-line">{entry.question}</p>
                   </div>
                 )}
-                <div className="flex max-w-[90%] flex-col gap-2 self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground shadow-xs">
-                  <AssistantMarkdown
-                    text={entry.reply.text.slice(0, shown)}
-                    onLinkClick={onLinkClick}
-                  />
-                  {link && isFullyShown && (
-                    <Link
-                      to={link.to}
-                      onClick={onLinkClick}
-                      className="w-fit font-semibold text-primary underline underline-offset-3"
-                    >
-                      {link.label}
-                    </Link>
-                  )}
-                  {revert && isFullyShown && (
-                    <div className="pt-0.5">
-                      {revert.reverted ? (
-                        <span className="text-xs font-medium opacity-65">
-                          Changes reverted
-                        </span>
-                      ) : (
-                        onRevert && (
-                          <button
-                            type="button"
-                            disabled={isReverting}
-                            onClick={() => onRevert(revert)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <RotateCcw className="size-3" aria-hidden="true" />
-                            {isReverting ? "Reverting…" : "Revert changes"}
-                          </button>
-                        )
-                      )}
-                    </div>
-                  )}
-                </div>
+                {!entry.pending && (
+                  <div className="notta-msg-in flex max-w-[90%] flex-col gap-2 self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground shadow-xs">
+                    <AssistantMarkdown
+                      text={entry.reply.text.slice(0, shown)}
+                      onLinkClick={onLinkClick}
+                    />
+                    {link && isFullyShown && (
+                      <Link
+                        to={link.to}
+                        onClick={onLinkClick}
+                        className="w-fit font-semibold text-primary underline underline-offset-3"
+                      >
+                        {link.label}
+                      </Link>
+                    )}
+                    {revert && isFullyShown && (
+                      <div className="pt-0.5">
+                        {revert.reverted ? (
+                          <span className="text-xs font-medium opacity-65">
+                            Changes reverted
+                          </span>
+                        ) : (
+                          onRevert && (
+                            <button
+                              type="button"
+                              disabled={isReverting}
+                              onClick={() => onRevert(revert)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs font-semibold transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <RotateCcw className="size-3" aria-hidden="true" />
+                              {isReverting ? "Reverting…" : "Revert changes"}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}
         </ol>
         {isThinking && (
-          <div className="mt-3 w-fit self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-2.5 shadow-xs">
-            <span className="flex gap-1 py-1" aria-label="No'ta is thinking">
+          <div className="notta-msg-in mt-3 w-fit self-start rounded-2xl rounded-bl-sm border border-border/70 bg-card px-4 py-2.5 shadow-xs">
+            <span className="flex items-center gap-1.5 py-1" aria-label="No'ta is thinking">
               <i className="notta-typing-dot" />
               <i className="notta-typing-dot" />
               <i className="notta-typing-dot" />
