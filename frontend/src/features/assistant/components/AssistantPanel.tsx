@@ -67,7 +67,8 @@ export function AssistantPanel({
       data-assistant-panel="true"
       onKeyDown={handleKeyDown}
       className={cn(
-        "notta-panel flex h-[min(40rem,calc(100svh-5rem))] w-[min(38rem,calc(100vw-1.5rem))] shrink-0 flex-col bg-background text-foreground max-sm:h-[min(36rem,calc(100svh-4rem))] max-sm:w-[calc(100vw-1rem-2px)]",
+        "notta-panel flex h-[min(40rem,calc(100svh-5rem))] w-[min(38rem,calc(100vw-1.5rem))] shrink-0 flex-col bg-background text-foreground transition-opacity duration-150 max-sm:h-[min(36rem,calc(100svh-4rem))] max-sm:w-[calc(100vw-1rem-2px)]",
+        isOpen ? "opacity-100" : "pointer-events-none opacity-0",
         className,
       )}
     >

@@ -444,7 +444,7 @@ export function AssistantDock({
               "transition-opacity motion-reduce:transition-none",
               isOpen
                 ? "pointer-events-none absolute end-0 bottom-0 opacity-0 duration-100"
-                : "relative opacity-100 delay-300 duration-150",
+                : "relative z-10 opacity-100 delay-200 duration-150",
             )}
           />
         </div>
