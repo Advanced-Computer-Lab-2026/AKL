@@ -37,6 +37,7 @@ import {
   COORDINATOR_FINANCE_PATH,
   COORDINATOR_EXIT_EXAMS_PATH,
   COORDINATOR_ROOM_REQUESTS_PATH,
+  COORDINATOR_TUTOR_REQUESTS_PATH,
   COORDINATOR_GRADUATION_PLANS_PATH,
   COORDINATOR_SCHEDULE_HISTORY_PATH,
   EXTRA_HOURS_REQUEST_ROUTE,
@@ -117,6 +118,7 @@ import { PeerTutoringPage } from "@/pages/PeerTutoringPage";
 import { PeerTutorPage } from "@/pages/PeerTutorPage";
 import { ReserveRoomPage } from "@/pages/ReserveRoomPage";
 import { RoomRequestsPage } from "@/pages/RoomRequestsPage";
+import { TutorRequestsPage } from "@/pages/TutorRequestsPage";
 
 // The 3D campus map brings three.js, so it loads only when someone opens it.
 const CampusMapPage = React.lazy(() =>
@@ -515,6 +517,10 @@ export function App() {
                   <Route index element={<RoomRequestsView />} />
                   <Route path="board" element={<RoomBoardView />} />
                 </Route>
+                <Route
+                  path={COORDINATOR_TUTOR_REQUESTS_PATH}
+                  element={<TutorRequestsPage />}
+                />
                 <Route
                   path="/coordinator/advisors"
                   element={<AdvisorManagementPage />}

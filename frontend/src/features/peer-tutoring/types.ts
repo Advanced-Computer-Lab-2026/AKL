@@ -14,8 +14,10 @@ export interface PeerStudent {
 export interface TeachableCourse extends PeerCourse {
   /** The student's final grade, e.g. "A+". */
   grade: string | null;
-  /** Their offer for this course, if they already tutor it. */
+  /** Their offer for this course, if they already tutor it or asked to. */
   offerId: string | null;
+  /** That offer's status; a REJECTED course can be applied for again. */
+  offerStatus: OfferStatus | null;
 }
 
 export interface SeekableCourse extends PeerCourse {
@@ -32,7 +34,17 @@ export interface CourseOptions {
   withTutors: CourseWithTutors[];
 }
 
-export type OfferStatus = "ACTIVE" | "PAUSED";
+/** PENDING waits for a coordinator; ACTIVE and PAUSED are approved; REJECTED was turned down. */
+export type OfferStatus = "PENDING" | "ACTIVE" | "PAUSED" | "REJECTED";
+
+/** What the student told the coordinator, and the answer. Only sent to the tutor. */
+export interface TutorApplication {
+  qualifications: string;
+  experience: string;
+  submittedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string;
+}
 
 export interface TutorOffer {
   id: string;
@@ -51,6 +63,8 @@ export interface TutorOffer {
   /** Place among the course's active tutors; null while paused. */
   courseRank: { rank: number; of: number } | null;
   createdAt: string;
+  /** Only on the student's own offers. */
+  application: TutorApplication | null;
 }
 
 export interface TutorReview {
@@ -183,6 +197,49 @@ export interface ListQuery {
 export interface OfferInput {
   description: string;
   showGrade: boolean;
+}
+
+/** POST /offers: an application to tutor a course. */
+export interface OfferApplicationInput extends OfferInput {
+  courseId: string;
+  qualifications: string;
+  experience: string;
+}
+
+/** The coordinator's view of a request to tutor a course. */
+export type ApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type ApplicationFilter = ApplicationStatus | "ALL";
+
+export interface TutorApplicationRow {
+  id: string;
+  status: ApplicationStatus;
+  /** Approved, then paused by the tutor. */
+  isPaused: boolean;
+  student: {
+    id: string;
+    fullName: string;
+    email: string;
+    studentId: string | null;
+    major: string | null;
+    semester: number | null;
+    gpa: number | null;
+    isActive: boolean;
+  };
+  course: PeerCourse;
+  /** Their final grade in the course (the coordinator always sees it). */
+  grade: string | null;
+  qualifications: string;
+  experience: string;
+  /** What students will read on the tutor card. */
+  description: string;
+  submittedAt: string;
+  review: { by: string | null; at: string; note: string } | null;
+  rating: { average: number | null; count: number };
+}
+
+export interface ApplicationDecision {
+  decision: Exclude<ApplicationStatus, "PENDING">;
+  note: string;
 }
 
 export interface SessionInput {

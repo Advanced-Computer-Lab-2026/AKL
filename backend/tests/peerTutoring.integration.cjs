@@ -141,14 +141,32 @@ beforeEach(async () => {
   f = await fixture();
 });
 
-const offer = async (who, course, body = {}) => {
+const QUALIFIED = "I got an A, I helped my section with the assignments all term.";
+const coordinatorApi = (user) => ({
+  get: (path) => request(app).get(`/api/tutor-applications${path}`).set("Authorization", token(user)),
+  post: (path, body) =>
+    request(app).post(`/api/tutor-applications${path}`).set("Authorization", token(user)).send(body),
+});
+
+/** Applies to tutor a course; it waits for a coordinator. */
+const apply = async (who, course, body = {}) => {
   const res = await api(who).post("/offers", {
     courseId: String(course._id),
     description: "Past papers, recursion and everything in between.",
+    qualifications: QUALIFIED,
     ...body,
   });
   expect(res.status).toBe(201);
+  expect(res.body.data.status).toBe("PENDING");
   return res.body.data;
+};
+
+/** Applies, then the coordinator approves: the offer is live. */
+const offer = async (who, course, body = {}) => {
+  const applied = await apply(who, course, body);
+  const res = await coordinatorApi(f.coordinator).post(`/${applied.id}/decision`, { decision: "APPROVED" });
+  expect(res.status).toBe(200);
+  return { ...applied, status: "ACTIVE" };
 };
 
 const sessionBody = (offerId, extra = {}) => ({
@@ -195,26 +213,87 @@ test("courses: tutor only what you passed, ask about what you haven't", async ()
   const refused = await api(f.amr).post("/offers", {
     courseId: String(f.math._id),
     description: "I never took this but I am confident anyway.",
+    qualifications: QUALIFIED,
   });
   expect(refused.status).toBe(409);
   expect(refused.body.error.code).toBe("COURSE_NOT_PASSED");
 
   const short = await api(f.amr).post("/offers", { courseId: String(f.cs._id), description: "hi" });
   expect(short.status).toBe(400);
+  expect(Object.keys(short.body.error.details.fieldErrors)).toEqual(["description", "qualifications"]);
 
   await offer(f.amr, f.cs);
   const again = await api(f.amr).post("/offers", {
     courseId: String(f.cs._id).toUpperCase(),
     description: "Second offer for the very same course here.",
+    qualifications: QUALIFIED,
   });
   expect(again.body.error.code).toBe("OFFER_EXISTS");
   const withTutors = (await api(f.dalia).get("/courses")).body.data.withTutors;
   expect(withTutors).toEqual([expect.objectContaining({ code: "TST 101", tutors: 1 })]);
 });
 
+test("tutoring requests: a coordinator approves or rejects with a reason before anyone tutors", async () => {
+  const pending = await apply(f.amr, f.cs, { experience: "TA for the lab sessions" });
+  expect(pending.application).toMatchObject({ qualifications: QUALIFIED, experience: "TA for the lab sessions", reviewNote: "" });
+
+  // Waiting: hidden from other students, no sessions, no changes, not a partner strength.
+  expect((await api(f.dalia).get("/tutors")).body.data).toHaveLength(0);
+  expect((await api(f.dalia).get(`/tutors/${pending.id}`)).status).toBe(404);
+  expect((await api(f.amr).get(`/tutors/${pending.id}`)).status).toBe(200);
+  const early = await api(f.amr).post("/sessions", sessionBody(pending.id));
+  expect(early.body.error.code).toBe("OFFER_NOT_APPROVED");
+  expect((await api(f.amr).patch(`/offers/${pending.id}`, { status: "ACTIVE" })).body.error.code).toBe("OFFER_NOT_APPROVED");
+  expect((await api(f.amr).get("/courses")).body.data.teachable[0]).toMatchObject({ offerStatus: "PENDING" });
+
+  // Coordinators only; the list shows the student, their grade and their answers.
+  expect((await coordinatorApi(f.amr).get("/")).status).toBe(403);
+  const list = await coordinatorApi(f.coordinator).get("/?q=amr");
+  expect(list.status).toBe(200);
+  expect(list.body.meta).toMatchObject({ total: 1, counts: { pending: 1 } });
+  expect(list.body.data[0]).toMatchObject({
+    status: "PENDING",
+    grade: "A+",
+    qualifications: QUALIFIED,
+    course: expect.objectContaining({ code: "TST 101" }),
+    student: expect.objectContaining({ fullName: "Amr Tutor", studentId: expect.any(String) }),
+  });
+
+  // A rejection needs a reason; the student reads it and can apply again.
+  const noReason = await coordinatorApi(f.coordinator).post(`/${pending.id}/decision`, { decision: "REJECTED" });
+  expect(noReason.status).toBe(400);
+  const rejected = await coordinatorApi(f.coordinator).post(`/${pending.id}/decision`, {
+    decision: "REJECTED",
+    note: "Please describe how you would run a session.",
+  });
+  expect(rejected.body.data).toMatchObject({ status: "REJECTED", review: expect.objectContaining({ by: "Pt Coordinator" }) });
+  const twice = await coordinatorApi(f.coordinator).post(`/${pending.id}/decision`, { decision: "APPROVED" });
+  expect(twice.status).toBe(409);
+  expect(twice.body.error.code).toBe("APPLICATION_ALREADY_DECIDED");
+  const mine = (await api(f.amr).get("/offers/mine")).body.data[0];
+  expect(mine).toMatchObject({ status: "REJECTED", application: expect.objectContaining({ reviewNote: "Please describe how you would run a session." }) });
+
+  const again = await apply(f.amr, f.cs, { qualifications: `${QUALIFIED} I'd go through past finals.` });
+  expect(again.id).toBe(pending.id);
+  expect(again.application.reviewNote).toBe("");
+  expect((await coordinatorApi(f.coordinator).get("/?status=REJECTED")).body.data).toHaveLength(0);
+
+  // Approved: live for students, and sessions can be scheduled.
+  const approved = await coordinatorApi(f.coordinator).post(`/${pending.id}/decision`, { decision: "APPROVED" });
+  expect(approved.body.data.status).toBe("APPROVED");
+  expect((await api(f.dalia).get("/tutors")).body.data).toHaveLength(1);
+  expect((await api(f.amr).post("/sessions", sessionBody(pending.id))).status).toBe(201);
+  expect((await coordinatorApi(f.coordinator).get("/?status=APPROVED")).body.data).toHaveLength(1);
+
+  // A pending request can be withdrawn.
+  const withdrawn = await apply(f.bassel, f.cs);
+  expect((await api(f.bassel).del(`/offers/${withdrawn.id}`)).status).toBe(200);
+  expect((await coordinatorApi(f.coordinator).get("/")).body.meta.counts.pending).toBe(0);
+});
+
 test("tutors are ranked by a Bayesian average; paused, inactive and own offers are left out", async () => {
   const [a, b, c] = [await offer(f.amr, f.cs), await offer(f.bassel, f.cs), await offer(f.carma, f.cs, { showGrade: true })];
-  await M.PeerTutorOffer.create({ tutor: f.ghost._id, course: f.cs._id, description: "Inactive but still listed?" });
+  await M.PeerTutorOffer.create({ tutor: f.ghost._id, course: f.cs._id, description: "Inactive but still listed?", status: "ACTIVE" });
   // Amr: one 5-star review. Bassel: six 4.8-ish reviews. Carma: none.
   await M.PeerTutorOffer.updateOne({ _id: a.id }, { ratingCount: 1, ratingSum: 5, ratingScore: rankScore(1, 5) });
   await M.PeerTutorOffer.updateOne({ _id: b.id }, { ratingCount: 6, ratingSum: 29, ratingScore: rankScore(6, 29) });

@@ -72,6 +72,14 @@ const SVG_MARKUP = `
 <svg class="khana" viewBox="30 6 300 296" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
   <g class="k-lean"><g class="k-pose"><g class="k-fx"><g class="k-breathe">
     <rect class="k-body" x="105" y="96" width="150" height="370" rx="36" shape-rendering="geometricPrecision"/>
+    <g class="k-suit">
+      <path class="k-shirt" d="M146 226 L180 276 L214 226 Z"/>
+      <path class="k-jacket" d="M105 236 Q105 226 115 226 H146 L180 276 L214 226 H245 Q255 226 255 236 V470 H105 Z"/>
+      <path class="k-lapel" d="M146 226 L168 262 L180 276 M214 226 L192 262 L180 276"/>
+      <path class="k-tie-knot" d="M173 234 H187 L184 244 H176 Z"/>
+      <path class="k-tie" d="M176 244 H184 L189 288 L180 297 L171 288 Z"/>
+      <path class="k-pocket-square" d="M126 276 H144 V268 H126 Z"/>
+    </g>
     <g class="k-face">
       <g class="k-eyeL">
         <g class="k-ball"><circle class="k-eye" cx="155" cy="160" r="15"/><circle class="k-ink k-pupil" cx="155" cy="160" r="7"/></g>

@@ -197,7 +197,8 @@ module.exports = Object.freeze({
     "FINANCIAL_REVERSAL",
   ]),
   // Peer tutoring (SchemaPlan.md section 9): students teaching each other.
-  PeerTutorOfferStatus: values(["ACTIVE", "PAUSED"]),
+  // A new offer waits for a coordinator (PENDING); approved ones are ACTIVE or PAUSED.
+  PeerTutorOfferStatus: values(["PENDING", "ACTIVE", "PAUSED", "REJECTED"]),
   PeerSessionStatus: values(["SCHEDULED", "CANCELLED"]),
   PeerSessionMode: values(["IN_PERSON", "ONLINE"]),
   StudyPartnerStatus: values([

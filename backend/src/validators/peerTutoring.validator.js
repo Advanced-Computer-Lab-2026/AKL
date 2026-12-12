@@ -37,11 +37,17 @@ const profileSchema = z.strictObject({
   bio: z.string().trim().max(500, "Keep your introduction under 500 characters").default(""),
 });
 
-/** POST /offers. */
+/** POST /offers: an application to tutor a course, for a coordinator to approve. */
 const createOfferSchema = z.strictObject({
   courseId: objectId("Course"),
   description,
   showGrade: z.boolean().default(false),
+  qualifications: z
+    .string({ error: "Tell the coordinator why you're a good fit" })
+    .trim()
+    .min(30, "Write at least 30 characters about why you're a good fit")
+    .max(1000, "Keep it under 1000 characters"),
+  experience: z.string().trim().max(500, "Keep it under 500 characters").default(""),
 });
 
 /** PATCH /offers/:offerId. */
@@ -49,7 +55,8 @@ const updateOfferSchema = z
   .strictObject({
     description: description.optional(),
     showGrade: z.boolean().optional(),
-    status: z.enum(Object.values(PeerTutorOfferStatus)).optional(),
+    /** Only pausing and resuming: approval is the coordinator's. */
+    status: z.enum([PeerTutorOfferStatus.ACTIVE, PeerTutorOfferStatus.PAUSED]).optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: "Nothing to change" });
 
@@ -159,6 +166,33 @@ const partnerResponseSchema = z.strictObject({
   }),
 });
 
+/** GET /tutor-applications (Coordinator). APPROVED covers active and paused offers. */
+const APPLICATION_FILTERS = ["PENDING", "APPROVED", "REJECTED", "ALL"];
+const applicationListQuerySchema = z.object({
+  status: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.enum(APPLICATION_FILTERS).default("PENDING"),
+  ),
+  q: optional(z.string().trim().max(100, "Search must be at most 100 characters")),
+  ...paginationQuery,
+});
+
+/** POST /tutor-applications/:offerId/decision: a reason is required to reject. */
+const applicationDecisionSchema = z
+  .strictObject({
+    decision: z.enum(["APPROVED", "REJECTED"], { error: "Approve or reject the request" }),
+    note: z.string().trim().max(500, "Keep the note under 500 characters").default(""),
+  })
+  .superRefine((body, ctx) => {
+    if (body.decision === "REJECTED" && body.note.length < 5) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "Give the student a reason, so they know what to improve",
+      });
+    }
+  });
+
 module.exports = {
   listQuerySchema,
   profileSchema,
@@ -170,4 +204,6 @@ module.exports = {
   reviewSchema,
   partnerRequestSchema,
   partnerResponseSchema,
+  applicationListQuerySchema,
+  applicationDecisionSchema,
 };

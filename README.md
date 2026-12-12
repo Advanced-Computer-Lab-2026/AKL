@@ -362,11 +362,12 @@ Needs `npm run seed` and `npm run seed:records`. Ahmed Tawfik, Tarek El-Sayed an
 
 ## Peer tutoring
 
-Students teach each other the courses they did well in. A student offers to tutor a course they passed, runs revision sessions others join, and is rated by the students who came, so better tutors rise to the top. Students can also find a one-to-one study partner: each explains a course they are strong in and gets help with one they aren't. It is a students-only feature with its own five collections (see `backend/docs/SchemaPlan.md`, section 9); it reads users, courses and passed enrollments and changes nothing else.
+Students teach each other the courses they did well in. A student asks to tutor a course they passed and, once a Coordinator approves, runs revision sessions others join, and is rated by the students who came, so better tutors rise to the top. Students can also find a one-to-one study partner: each explains a course they are strong in and gets help with one they aren't. It is a students' feature, plus a Tutor Requests page for Coordinators, with its own five collections (see `backend/docs/SchemaPlan.md`, section 9); it reads users, courses and passed enrollments and changes nothing else.
 
 ### Rules
 
-- Any student can tutor a course they passed (up to 10 courses). Their grade is shown only if they choose to. Pausing hides the course from Find a tutor; a course can be removed only while it has never had a session.
+- A student can ask to tutor a course they passed (up to 10 courses): they say why they're a good fit, any experience helping others, and what students will read. A Coordinator approves the request or rejects it with a reason; until it is approved the course is hidden from other students and can't get sessions. A rejected request can be changed and sent again, and a waiting one withdrawn.
+- The tutor's grade is shown to students only if they choose to; the Coordinator always sees it. Pausing hides the course from Find a tutor; a course can be removed only while it has never had a session.
 - Tutors are ranked by a Bayesian average: everyone starts at 3.5 stars as if they had three average reviews, so one five-star review doesn't outrank many good ones. Ties go to more reviews.
 - A session is in the future (up to 90 days ahead), 30 minutes to 4 hours long, on campus or online (an `https://` link, shown only to the tutor and to students who joined). Neither the tutor nor a student can be in two sessions at once. Seats are taken atomically, so two students can't both get the last one. Joining and leaving close when the session starts.
 - Only students who attended can rate a session, once it has ended. They can change their rating later. Reviews are shown without the reviewer's name.
@@ -388,7 +389,14 @@ Everything is under `/api/peer-tutoring`.
 | `PUT /sessions/:sessionId/review` | `{ rating: 1-5, comment? }` |
 | `GET /partners`, `POST /partners/requests`, `POST /partners/requests/:requestId/respond`, `.../cancel`, `.../end` | Study partners |
 
-Errors use the usual envelope; the codes include `COURSE_NOT_PASSED`, `OFFER_EXISTS`, `OFFER_HAS_SESSIONS`, `OFFER_PAUSED`, `SESSION_CLASH`, `SESSION_FULL`, `SESSION_STARTED`, `CAPACITY_TOO_LOW`, `NOT_AN_ATTENDEE`, `SESSION_NOT_OVER`, `PARTNER_NOT_AVAILABLE`, `PARTNER_REQUEST_EXISTS` and `REQUEST_ALREADY_CLOSED`.
+Coordinators review requests under `/api/tutor-applications`:
+
+| Endpoint | Description |
+|---|---|
+| `GET /tutor-applications` | Requests with the student, their grade and answers (`status` = `PENDING` (default), `APPROVED`, `REJECTED` or `ALL`; `q`, `page`, `limit`); `meta.counts.pending` |
+| `POST /tutor-applications/:offerId/decision` | `{ decision: APPROVED \| REJECTED, note }`; a note is required to reject |
+
+Errors use the usual envelope; the codes include `COURSE_NOT_PASSED`, `OFFER_EXISTS`, `OFFER_NOT_APPROVED`, `APPLICATION_ALREADY_DECIDED`, `OFFER_HAS_SESSIONS`, `OFFER_PAUSED`, `SESSION_CLASH`, `SESSION_FULL`, `SESSION_STARTED`, `CAPACITY_TOO_LOW`, `NOT_AN_ATTENDEE`, `SESSION_NOT_OVER`, `PARTNER_NOT_AVAILABLE`, `PARTNER_REQUEST_EXISTS` and `REQUEST_ALREADY_CLOSED`.
 
 ### Frontend routes
 
@@ -397,19 +405,21 @@ Errors use the usual envelope; the codes include `COURSE_NOT_PASSED`, `OFFER_EXI
 | `/student/peer-tutoring` | "Peer Tutoring" in the sidebar. Tabs: Find a tutor, Sessions, Teaching, Study partners |
 | `/student/peer-tutoring/tutors/:offerId` | A tutor: their course, upcoming sessions and ratings |
 | `/student/peer-tutoring/sessions/:sessionId` | A session: details, and for its tutor the students who joined, changes and cancelling |
+| `/coordinator/tutor-requests` | "Tutor Requests" in the Coordinator's sidebar: approve or reject students' requests to tutor |
 
 ### Try it
 
-Needs `npm run seed` and `npm run seed:records`. `npm run seed:peer-tutoring` (from `backend/`) adds ten tutor courses with past sessions, reviews and upcoming sessions, and study-partner requests. It runs once per database (`-- --reset` replaces its data) and refuses a database whose name doesn't contain `test`.
+Needs `npm run seed` and `npm run seed:records`. `npm run seed:peer-tutoring` (from `backend/`) adds ten approved tutor courses with past sessions, reviews and upcoming sessions, five tutoring requests waiting for the Coordinator and two rejected ones, and study-partner requests. It only adds: what students made themselves is kept, and running it again skips what is there (`-- --reset` first removes only its own demo data). It refuses a database whose name doesn't contain `test`.
 
 1. Sign in as `youssef.ali@student.guc.edu.eg`. Find a tutor ranks three CSEN 301 tutors; filter by MATH 301.
-2. Sessions: join one, rate the integrals session you attended. Teaching: schedule a session for CSEN 202.
-3. Study partners: accept Laila's request (her email appears), or ask Hassan.
-4. Sign in as `sara.ahmed@student.guc.edu.eg`, who has passed nothing yet, to see the empty states.
+2. Sessions: join one, rate the integrals session you attended. Teaching: schedule a session for CSEN 202; CSEN 102 is waiting for approval and PHYS 202 was rejected, so ask again.
+3. Sign in as `mona.hassan@guc.edu.eg` (Coordinator) and open Tutor Requests: approve one and reject one with a reason.
+4. Study partners: accept Laila's request (her email appears), or ask Hassan.
+5. Sign in as `sara.ahmed@student.guc.edu.eg`, who has passed nothing yet, to see the empty states.
 
 ### Tests
 
-`npm test` covers the ranking and helpers, the validators and route access. `npm run test:peer-tutoring` runs the integration suite (who can tutor what, the ranking, seats and the last-seat race, clashes, cancelling, reviews and study partners) on mongodb-memory-server, or on `INTEGRATION_MONGODB_URI` (a database whose name contains `integration-test`).
+`npm test` covers the ranking and helpers, the validators and route access. `npm run test:peer-tutoring` runs the integration suite (who can tutor what, approving and rejecting requests, the ranking, seats and the last-seat race, clashes, cancelling, reviews and study partners) on mongodb-memory-server, or on `INTEGRATION_MONGODB_URI` (a database whose name contains `integration-test`).
 
 ## Messaging
 

@@ -115,9 +115,26 @@ describe("validators", () => {
     expect(schemas.reviewSchema.parse({ rating: 5 })).toEqual({ rating: 5, comment: "" });
   });
 
-  test("an offer change must change something", () => {
+  test("an offer change must change something, and can only pause or resume", () => {
     expect(schemas.updateOfferSchema.safeParse({}).success).toBe(false);
     expect(schemas.updateOfferSchema.parse({ status: "PAUSED" })).toEqual({ status: "PAUSED" });
+    expect(schemas.updateOfferSchema.safeParse({ status: "PENDING" }).success).toBe(false);
+  });
+
+  test("an application says why the student is a good fit", () => {
+    const base = { courseId: "65c000000000000000000001", description: "Past papers and recursion." };
+    const short = schemas.createOfferSchema.safeParse({ ...base, qualifications: "I passed it." });
+    expect(short.error.issues[0].message).toContain("at least 30 characters");
+    const parsed = schemas.createOfferSchema.parse({ ...base, qualifications: "  I got an A and explained it to my friends weekly.  " });
+    expect(parsed).toMatchObject({ qualifications: "I got an A and explained it to my friends weekly.", experience: "", showGrade: false });
+  });
+
+  test("rejecting a tutoring request needs a reason; approving doesn't", () => {
+    const reject = schemas.applicationDecisionSchema.safeParse({ decision: "REJECTED", note: " " });
+    expect(reject.error.issues[0].path).toEqual(["note"]);
+    expect(schemas.applicationDecisionSchema.parse({ decision: "APPROVED" })).toEqual({ decision: "APPROVED", note: "" });
+    expect(schemas.applicationDecisionSchema.safeParse({ decision: "MAYBE" }).success).toBe(false);
+    expect(schemas.applicationListQuerySchema.parse({ status: "" }).status).toBe("PENDING");
   });
 });
 
@@ -157,4 +174,14 @@ describe("/api/peer-tutoring access", () => {
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe("FORBIDDEN");
   });
+
+  test.each(["64b0000000000000000000a1", "64b0000000000000000000d1"])(
+    "tutoring requests are for coordinators only (%s gets 403)",
+    async (id) => {
+      const res = await request(app)
+        .get("/api/tutor-applications")
+        .set("Authorization", `Bearer ${jwt.sign({ sub: id }, process.env.JWT_SECRET)}`);
+      expect(res.status).toBe(403);
+    },
+  );
 });

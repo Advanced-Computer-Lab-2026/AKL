@@ -1,6 +1,7 @@
 /**
  * @file PeerTutorOffer.model.js
- * @description A student's offer to tutor other students in one course they passed.
+ * @description A student's offer to tutor other students in one course they passed. It starts as an
+ * application a coordinator approves or rejects; only approved offers are shown and get sessions.
  */
 
 const { mongoose, ref, values } = require("./modelUtils");
@@ -17,13 +18,26 @@ const peerTutorOfferSchema = new mongoose.Schema(
     description: { type: String, required: true, trim: true, maxlength: 1000 },
     /** Whether students see the tutor's final grade in the course. */
     showGrade: { type: Boolean, default: false },
-    /** Paused offers are hidden from students looking for a tutor. */
+    /**
+     * PENDING until a coordinator decides; then ACTIVE (approved) or REJECTED. The tutor can pause
+     * an approved offer (PAUSED), which hides it from students looking for a tutor.
+     */
     status: {
       type: String,
       enum: values("PeerTutorOfferStatus"),
       required: true,
-      default: "ACTIVE",
+      default: "PENDING",
     },
+    /** For the coordinator: why the student is a good fit to tutor the course. */
+    qualifications: { type: String, trim: true, maxlength: 1000, default: "" },
+    /** For the coordinator: any experience helping others with it (optional). */
+    experience: { type: String, trim: true, maxlength: 500, default: "" },
+    /** When the application was last sent (again after a rejection). */
+    submittedAt: { type: Date },
+    /** The coordinator who decided, when, and their note (required to reject). */
+    reviewedBy: ref("User"),
+    reviewedAt: { type: Date },
+    reviewNote: { type: String, trim: true, maxlength: 500, default: "" },
     /** Number of session reviews; kept in step with peerTutoringReviews. */
     ratingCount: { type: Number, min: 0, default: 0 },
     /** Sum of their stars. */
@@ -37,6 +51,7 @@ const peerTutorOfferSchema = new mongoose.Schema(
 peerTutorOfferSchema.index({ tutor: 1, course: 1 }, { unique: true });
 peerTutorOfferSchema.index({ status: 1, ratingScore: -1, ratingCount: -1 });
 peerTutorOfferSchema.index({ course: 1, status: 1, ratingScore: -1 });
+peerTutorOfferSchema.index({ status: 1, submittedAt: 1 });
 
 module.exports = mongoose.model(
   "PeerTutorOffer",
