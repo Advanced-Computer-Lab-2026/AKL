@@ -67,7 +67,8 @@ export function AppShell() {
       */}
       <div
         className={cn(
-          "flex min-h-svh min-w-0 flex-col gap-6 p-4 sm:px-8 sm:py-7 transition-[margin] duration-200 ease-in-out",
+          // pb-20 leaves room under the last thing on a page for the Ask No'ta button.
+          "flex min-h-svh min-w-0 flex-col gap-6 p-4 pb-20 sm:px-8 sm:pt-7 sm:pb-20 transition-[margin] duration-200 ease-in-out",
           mode === "extended" ? "md:ml-64" : "md:ml-16",
           "print:min-h-0 print:p-0 print:m-0 print:ml-0 print:gap-4",
         )}
