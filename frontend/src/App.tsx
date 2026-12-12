@@ -201,7 +201,7 @@ export function App() {
         </Route>
       </Route>
 
-      <Route element={<ProtectedRoute roles={["STUDENT", "ADVISOR"]} />}>
+      <Route element={<ProtectedRoute roles={["STUDENT", ...STAFF_ROLES]} />}>
         <Route element={<AppShell />}>
           <Route path={MESSAGES_ROUTE} element={<MessagesPage />} />
         </Route>

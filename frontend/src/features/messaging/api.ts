@@ -23,33 +23,53 @@ export const openSessionChat = (token: string, sessionId: string) =>
   });
 
 /** One page of messages, oldest first; `before` is the oldest message already loaded. */
-export const fetchMessages = (token: string, conversationId: string, before?: string) =>
+export const fetchMessages = (
+  token: string,
+  conversationId: string,
+  before?: string,
+) =>
   apiRequest<MessagePage>(
     `/messages/conversations/${conversationId}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     { token },
   );
 
-export const sendMessage = (token: string, conversationId: string, body: string) =>
-  apiRequest<ChatMessage>(`/messages/conversations/${conversationId}/messages`, {
-    method: "POST",
-    body: { body },
-    token,
-  });
+export const sendMessage = (
+  token: string,
+  conversationId: string,
+  body: string,
+) =>
+  apiRequest<ChatMessage>(
+    `/messages/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      body: { body },
+      token,
+    },
+  );
 
 export const markRead = (token: string, conversationId: string) =>
-  apiRequest<{ read: boolean }>(`/messages/conversations/${conversationId}/read`, {
-    method: "POST",
-    token,
-  });
+  apiRequest<{ read: boolean }>(
+    `/messages/conversations/${conversationId}/read`,
+    {
+      method: "POST",
+      token,
+    },
+  );
 
 export const leaveChat = (token: string, conversationId: string) =>
-  apiRequest<{ left: boolean }>(`/messages/conversations/${conversationId}/leave`, {
-    method: "POST",
-    token,
-  });
+  apiRequest<{ left: boolean }>(
+    `/messages/conversations/${conversationId}/leave`,
+    {
+      method: "POST",
+      token,
+    },
+  );
 
 export const deleteChat = (token: string, conversationId: string) =>
-  apiRequest<{ deleted: boolean }>(`/messages/conversations/${conversationId}`, {
-    method: "DELETE",
-    token,
-  });
+  apiRequest<{ deleted: boolean }>(
+    `/messages/conversations/${conversationId}`,
+    {
+      method: "DELETE",
+      token,
+    },
+  );

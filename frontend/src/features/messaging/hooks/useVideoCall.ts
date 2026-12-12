@@ -29,7 +29,9 @@ interface JoinReply {
 export function useVideoCall(socket: Socket | null, conversationId: string) {
   const [status, setStatus] = React.useState<CallStatus>("idle");
   const [isCallRunning, setIsCallRunning] = React.useState(false);
-  const [localStream, setLocalStream] = React.useState<MediaStream | null>(null);
+  const [localStream, setLocalStream] = React.useState<MediaStream | null>(
+    null,
+  );
   const [peers, setPeers] = React.useState<CallPeer[]>([]);
   const [isMicOn, setIsMicOn] = React.useState(true);
   const [isCameraOn, setIsCameraOn] = React.useState(true);
@@ -67,14 +69,19 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
       const connection = new RTCPeerConnection({ iceServers: [] });
       connections.current.set(peerId, connection);
       setPeers((current) => [...current, { id: peerId, name, stream: null }]);
-      localRef.current?.getTracks().forEach((track) => connection.addTrack(track, localRef.current!));
+      localRef.current
+        ?.getTracks()
+        .forEach((track) => connection.addTrack(track, localRef.current!));
 
       connection.onicecandidate = ({ candidate }) => {
-        if (candidate) socket?.emit("call:signal", { to: peerId, data: { candidate } });
+        if (candidate)
+          socket?.emit("call:signal", { to: peerId, data: { candidate } });
       };
       connection.ontrack = ({ streams }) => {
         setPeers((current) =>
-          current.map((peer) => (peer.id === peerId ? { ...peer, stream: streams[0] } : peer)),
+          current.map((peer) =>
+            peer.id === peerId ? { ...peer, stream: streams[0] } : peer,
+          ),
         );
       };
       return connection;
@@ -89,7 +96,10 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
         await connection.setRemoteDescription(data.sdp);
         if (data.sdp.type === "offer") {
           await connection.setLocalDescription(await connection.createAnswer());
-          socket?.emit("call:signal", { to: from, data: { sdp: connection.localDescription } });
+          socket?.emit("call:signal", {
+            to: from,
+            data: { sdp: connection.localDescription },
+          });
         }
       } else if (data.candidate) {
         await connection.addIceCandidate(data.candidate);
@@ -111,14 +121,17 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
         .then(() => handleSignal(message))
         .catch(() => undefined);
     };
-    const handlePeerLeft = ({ peerId }: { peerId: string }) => removePeer(peerId);
+    const handlePeerLeft = ({ peerId }: { peerId: string }) =>
+      removePeer(peerId);
 
     socket.on("call:started", handleStarted);
     socket.on("call:ended", handleEnded);
     socket.on("call:signal", handleSignalEvent);
     socket.on("call:peer-left", handlePeerLeft);
-    socket.emit("call:status", { conversationId }, (reply: { active?: boolean }) =>
-      setIsCallRunning(Boolean(reply.active)),
+    socket.emit(
+      "call:status",
+      { conversationId },
+      (reply: { active?: boolean }) => setIsCallRunning(Boolean(reply.active)),
     );
     return () => {
       socket.off("call:started", handleStarted);
@@ -135,9 +148,14 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
     setStatus("joining");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: true,
+      });
     } catch {
-      toast.error("Couldn't use your camera and microphone. Allow access in the browser and try again.");
+      toast.error(
+        "Couldn't use your camera and microphone. Allow access in the browser and try again.",
+      );
       setStatus("idle");
       return;
     }
@@ -146,7 +164,11 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
 
     socket.emit("call:join", { conversationId }, async (reply: JoinReply) => {
       if (reply.error || !reply.peers) {
-        toast.error(reply.error === "CALL_FULL" ? "This call is full right now." : "Couldn't join the call.");
+        toast.error(
+          reply.error === "CALL_FULL"
+            ? "This call is full right now."
+            : "Couldn't join the call.",
+        );
         leave();
         return;
       }
@@ -154,13 +176,19 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
       for (const { peerId, name } of reply.peers) {
         const connection = connect(peerId, name);
         await connection.setLocalDescription(await connection.createOffer());
-        socket.emit("call:signal", { to: peerId, data: { sdp: connection.localDescription } });
+        socket.emit("call:signal", {
+          to: peerId,
+          data: { sdp: connection.localDescription },
+        });
       }
     });
   };
 
   const toggle = (kind: "audio" | "video") => {
-    const tracks = kind === "audio" ? localRef.current?.getAudioTracks() : localRef.current?.getVideoTracks();
+    const tracks =
+      kind === "audio"
+        ? localRef.current?.getAudioTracks()
+        : localRef.current?.getVideoTracks();
     const next = !tracks?.[0]?.enabled;
     tracks?.forEach((track) => {
       track.enabled = next;

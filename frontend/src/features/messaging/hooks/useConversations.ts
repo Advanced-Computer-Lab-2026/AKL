@@ -11,7 +11,10 @@ import type { ChatMessage, Conversation } from "../types";
  * counts as unread unless that chat is the one open. A message for a chat not in the list yet
  * reloads the list.
  */
-export function useConversations(socket: Socket | null, activeId: string | undefined) {
+export function useConversations(
+  socket: Socket | null,
+  activeId: string | undefined,
+) {
   const resource = useApiResource(fetchConversations);
   const { state, update, refresh } = resource;
   const rows = state.status === "ready" ? state.data : null;

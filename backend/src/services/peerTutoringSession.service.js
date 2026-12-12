@@ -323,6 +323,11 @@ const joinSession = async (user, sessionId) => {
     }
     throw new AppError("This session is full.", 409, "SESSION_FULL");
   }
+  // Joining again brings back a session chat they left or deleted earlier.
+  await models.Conversation.updateOne(
+    { type: "PEER_SESSION", session: session._id, "members.user": user._id },
+    { $set: { "members.$.state": "ACTIVE", "members.$.stateChangedAt": new Date() } },
+  );
   return getSession(user, sessionId);
 };
 

@@ -33,10 +33,13 @@ export function useMessages(
   const resource = useApiResource(loadFirstPage, conversationId);
   const { reload, update } = resource;
   // Show the last-seen page at once when reopening a chat; the fresh page replaces it.
-  if (resource.state.status === "ready") pageCache.set(conversationId, resource.state.data);
+  if (resource.state.status === "ready")
+    pageCache.set(conversationId, resource.state.data);
   const cached = pageCache.get(conversationId);
   const state: typeof resource.state =
-    resource.state.status === "loading" && cached ? { status: "ready", data: cached } : resource.state;
+    resource.state.status === "loading" && cached
+      ? { status: "ready", data: cached }
+      : resource.state;
   const [isSending, setIsSending] = React.useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = React.useState(false);
   const isReady = state.status === "ready";
@@ -56,7 +59,10 @@ export function useMessages(
 
   React.useEffect(() => {
     if (!token || !isReady) return;
-    markRead(token, conversationId).then(() => onReadRef.current(), () => undefined);
+    markRead(token, conversationId).then(
+      () => onReadRef.current(),
+      () => undefined,
+    );
   }, [token, isReady, conversationId]);
 
   React.useEffect(() => {
@@ -64,7 +70,10 @@ export function useMessages(
     const handleMessage = ({ message }: { message: ChatMessage }) => {
       if (message.conversationId !== conversationId) return;
       append(message);
-      markRead(token, conversationId).then(() => onReadRef.current(), () => undefined);
+      markRead(token, conversationId).then(
+        () => onReadRef.current(),
+        () => undefined,
+      );
     };
     socket.on("message:new", handleMessage);
     return () => {
@@ -79,7 +88,9 @@ export function useMessages(
       append(await sendMessage(token, conversationId, body));
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't send the message.");
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't send the message.",
+      );
       return false;
     } finally {
       setIsSending(false);
@@ -87,16 +98,25 @@ export function useMessages(
   };
 
   const loadOlder = async () => {
-    if (!token || state.status !== "ready" || !state.data.messages.length) return;
+    if (!token || state.status !== "ready" || !state.data.messages.length)
+      return;
     setIsLoadingOlder(true);
     try {
-      const older = await fetchMessages(token, conversationId, state.data.messages[0].createdAt);
+      const older = await fetchMessages(
+        token,
+        conversationId,
+        state.data.messages[0].createdAt,
+      );
       update((page) => ({
         hasMore: older.hasMore,
         messages: withoutDuplicates([...older.messages, ...page.messages]),
       }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't load older messages.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't load older messages.",
+      );
     } finally {
       setIsLoadingOlder(false);
     }

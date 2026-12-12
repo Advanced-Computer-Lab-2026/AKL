@@ -14,7 +14,7 @@ const schemas = require("../validators/messaging.validator");
 const controller = require("../controllers/messaging.controller");
 
 router.use(asyncHandler(authenticate));
-router.use(requireRole(Role.STUDENT, Role.ADVISOR));
+router.use(requireRole(Role.STUDENT, Role.ADVISOR, Role.COORDINATOR, Role.ADMINISTRATOR));
 
 /** GET /conversations: the signed-in user's chats, most recent first. */
 router.get("/conversations", asyncHandler(controller.conversations));

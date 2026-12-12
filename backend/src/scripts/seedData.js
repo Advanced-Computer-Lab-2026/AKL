@@ -82,6 +82,7 @@ const STUDENTS = [
   {
     fullName: "Laila Mahmoud",
     email: "laila.mahmoud@student.guc.edu.eg",
+    advisorEmail: "nada.fawzy@guc.edu.eg",
     streak: { days: 9, daysAgo: 0 },
     studentProfile: {
       studentId: "61-23456",

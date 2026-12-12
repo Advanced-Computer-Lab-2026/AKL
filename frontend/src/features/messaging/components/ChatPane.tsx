@@ -1,4 +1,4 @@
-import { Video } from "lucide-react";
+import { ArrowLeft, Video } from "lucide-react";
 import * as React from "react";
 import type { Socket } from "socket.io-client";
 
@@ -6,6 +6,7 @@ import { ListEmptyState } from "@/components/ListEmptyState";
 import { ResourceContent } from "@/components/ResourceContent";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
 
 import { useMessages } from "../hooks/useMessages";
 import { useVideoCall } from "../hooks/useVideoCall";
@@ -23,31 +24,80 @@ interface ChatPaneProps {
   /** The chat's state changed (the student left it). */
   onChanged: () => void;
   onDeleted: () => void;
+  /** Back to the chat list (small screens only). */
+  onBack: () => void;
 }
 
 /** One open chat: its messages, the box to write in, and the video call. Mount with `key={id}`. */
-export function ChatPane({ conversation, socket, onRead, onChanged, onDeleted }: ChatPaneProps) {
+export function ChatPane({
+  conversation,
+  socket,
+  onRead,
+  onChanged,
+  onDeleted,
+  onBack,
+}: ChatPaneProps) {
   const { user } = useAuth();
   const messages = useMessages(conversation.id, socket, onRead);
   const call = useVideoCall(socket, conversation.id);
   const listRef = React.useRef<HTMLUListElement>(null);
 
-  const last = messages.state.status === "ready" ? messages.state.data.messages.at(-1)?.id : undefined;
-  React.useEffect(() => {
+  const page = messages.state.status === "ready" ? messages.state.data : null;
+  const first = page?.messages[0]?.id;
+  const last = page?.messages.at(-1);
+  const isNearBottom = React.useRef(true);
+  const heightBeforeOlder = React.useRef<number | null>(null);
+
+  // A new message scrolls to the bottom, unless you scrolled up to read (your own always does).
+  React.useLayoutEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [last]);
+    if (list && (isNearBottom.current || last?.senderId === user?.id))
+      list.scrollTop = list.scrollHeight;
+  }, [last?.id, last?.senderId, user?.id]);
+
+  // Earlier messages load above what you were reading, so keep that in view.
+  React.useLayoutEffect(() => {
+    const list = listRef.current;
+    if (list && heightBeforeOlder.current !== null) {
+      list.scrollTop += list.scrollHeight - heightBeforeOlder.current;
+    }
+    heightBeforeOlder.current = null;
+  }, [first]);
+
+  const showEarlier = async () => {
+    heightBeforeOlder.current = listRef.current?.scrollHeight ?? null;
+    await messages.loadOlder();
+  };
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="truncate font-heading text-lg font-semibold">{conversation.title}</h2>
-          <p className="text-sm text-muted-foreground">{conversation.subtitle}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="lg:hidden"
+            aria-label="Back to chats"
+            onClick={onBack}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+          <div className="min-w-0">
+            <h2 className="truncate font-heading text-lg font-semibold">
+              {conversation.title}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {conversation.subtitle}
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {call.status === "idle" && (
-            <Button variant={call.isCallRunning ? "default" : "outline"} size="lg" onClick={call.join}>
+            <Button
+              variant={call.isCallRunning ? "default" : "outline"}
+              size="lg"
+              onClick={call.join}
+            >
               <Video aria-hidden="true" data-icon="inline-start" />
               {call.isCallRunning ? "Join call" : "Video call"}
             </Button>
@@ -57,38 +107,75 @@ export function ChatPane({ conversation, socket, onRead, onChanged, onDeleted }:
               Joining…
             </Button>
           )}
-          <ChatMenu conversation={conversation} onLeft={onChanged} onDeleted={onDeleted} />
+          <ChatMenu
+            conversation={conversation}
+            onLeft={onChanged}
+            onDeleted={onDeleted}
+          />
         </div>
       </header>
 
       {call.status !== "idle" && <VideoCallPanel call={call} />}
 
-      <ResourceContent state={messages.state} onRetry={messages.reload} loadingLabel="Loading messages">
-        {(page) => (
-          <ul ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-            {page.hasMore && (
-              <li className="flex justify-center">
-                <Button variant="outline" size="sm" disabled={messages.isLoadingOlder} onClick={messages.loadOlder}>
-                  {messages.isLoadingOlder ? "Loading…" : "Show earlier messages"}
-                </Button>
-              </li>
-            )}
-            {page.messages.length === 0 && (
-              <li>
-                <ListEmptyState size="compact" message="No messages yet. Say hello." />
-              </li>
-            )}
-            {page.messages.map((message) => (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                isMine={message.senderId === user?.id}
-                showSender={conversation.type === "PEER_SESSION"}
-              />
-            ))}
-          </ul>
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col justify-center",
+          messages.state.status === "error" && "items-start p-4",
         )}
-      </ResourceContent>
+      >
+        <ResourceContent
+          state={messages.state}
+          onRetry={messages.reload}
+          loadingLabel="Loading messages"
+        >
+          {(page) => (
+            <ul
+              ref={listRef}
+              onScroll={(event) => {
+                const list = event.currentTarget;
+                isNearBottom.current =
+                  list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+              }}
+              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 [&>li:first-child]:mt-auto"
+            >
+              {page.hasMore && (
+                <li className="flex justify-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={messages.isLoadingOlder}
+                    onClick={showEarlier}
+                  >
+                    {messages.isLoadingOlder
+                      ? "Loading…"
+                      : "Show earlier messages"}
+                  </Button>
+                </li>
+              )}
+              {page.messages.length === 0 && (
+                <li className="my-auto">
+                  <ListEmptyState
+                    size="compact"
+                    message={
+                      conversation.canPost
+                        ? "No messages yet. Say hello."
+                        : "No messages in this chat."
+                    }
+                  />
+                </li>
+              )}
+              {page.messages.map((message) => (
+                <MessageBubble
+                  key={message.id}
+                  message={message}
+                  isMine={message.senderId === user?.id}
+                  showSender={conversation.type === "PEER_SESSION"}
+                />
+              ))}
+            </ul>
+          )}
+        </ResourceContent>
+      </div>
 
       <MessageComposer
         canPost={conversation.canPost}

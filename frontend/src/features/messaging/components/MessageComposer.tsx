@@ -13,12 +13,17 @@ interface MessageComposerProps {
 }
 
 /** The box at the foot of a chat. Enter sends, Shift+Enter starts a new line. */
-export function MessageComposer({ canPost, closedMessage, isSending, onSend }: MessageComposerProps) {
+export function MessageComposer({
+  canPost,
+  closedMessage,
+  isSending,
+  onSend,
+}: MessageComposerProps) {
   const [text, setText] = React.useState("");
 
   if (!canPost) {
     return (
-      <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
+      <p className="shrink-0 border-t border-border px-4 py-3 text-sm text-muted-foreground">
         {closedMessage ?? "You can't send messages in this chat."}
       </p>
     );
@@ -32,7 +37,7 @@ export function MessageComposer({ canPost, closedMessage, isSending, onSend }: M
 
   return (
     <form
-      className="flex items-end gap-2 border-t border-border p-3"
+      className="flex shrink-0 items-end gap-2 border-t border-border p-3"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -44,7 +49,7 @@ export function MessageComposer({ canPost, closedMessage, isSending, onSend }: M
         maxLength={2000}
         value={text}
         placeholder="Write a message"
-        className="max-h-32 min-h-10 flex-1 resize-none rounded-container border border-input bg-background px-3 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="max-h-32 min-h-10 flex-1 resize-none field-sizing-content rounded-container border border-input bg-background px-3 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey) {
@@ -53,7 +58,12 @@ export function MessageComposer({ canPost, closedMessage, isSending, onSend }: M
           }
         }}
       />
-      <Button type="submit" size="icon-lg" aria-label="Send message" disabled={isSending || !text.trim()}>
+      <Button
+        type="submit"
+        size="icon-lg"
+        aria-label="Send message"
+        disabled={isSending || !text.trim()}
+      >
         <SendHorizontal aria-hidden="true" />
       </Button>
     </form>

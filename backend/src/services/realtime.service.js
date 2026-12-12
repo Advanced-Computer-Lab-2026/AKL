@@ -9,7 +9,6 @@
 const { Server } = require("socket.io");
 const env = require("../config/env");
 const { userFromToken } = require("../middleware/auth.middleware");
-const { Role } = require("../models/enums");
 const { setIo, emitToUsers } = require("../utils/socketHub");
 const { getChatForCall } = require("./messaging.service");
 
@@ -44,9 +43,6 @@ const attachRealtime = (httpServer) => {
   io.use(async (socket, next) => {
     try {
       const user = await userFromToken(socket.handshake.auth?.token);
-      if (user.role !== Role.STUDENT && user.role !== Role.ADVISOR) {
-        return next(new Error("FORBIDDEN"));
-      }
       socket.data.user = user;
       return next();
     } catch (error) {
