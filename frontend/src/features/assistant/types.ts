@@ -24,8 +24,22 @@ export interface AssistantReply {
   links?: AssistantLink[];
   /** Present when the reply applied a tool change that can be reverted. */
   revert?: AssistantRevertInfo;
-  /** Buttons drawn under the text: No'ta's break menu: breathing exercises and games. */
-  activity?: "break";
+  /**
+   * Buttons drawn under the text: "break" is No'ta's menu of breathing
+   * exercises and games; "check-in" is Yes / No thanks to "want me to check
+   * if anything needs you?".
+   */
+  activity?: "break" | "check-in";
+}
+
+/** A change No'ta is waiting on: Confirm and Cancel under his latest reply. */
+export interface PendingActionPrompt {
+  confirmLabel: string;
+  confirmVariant: "default" | "destructive";
+  isBusy: boolean;
+  error: string | null;
+  onConfirm: () => void;
+  onCancel: () => void;
 }
 
 /** One exchange in the bubble: what was asked (none for the greeting) and the answer. */
