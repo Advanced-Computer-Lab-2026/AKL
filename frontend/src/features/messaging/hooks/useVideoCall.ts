@@ -8,7 +8,25 @@ export interface CallPeer {
   stream: MediaStream | null;
 }
 
-type CallStatus = "idle" | "joining" | "active";
+/**
+ * STUN finds each side's public address, which is enough for most home networks. Strict NATs
+ * and campus/mobile networks need a TURN relay: set VITE_TURN_URL, VITE_TURN_USERNAME and
+ * VITE_TURN_CREDENTIAL (e.g. a free Metered or Open Relay account).
+ */
+const ICE_SERVERS: RTCIceServer[] = [
+  { urls: "stun:stun.l.google.com:19302" },
+  ...(import.meta.env.VITE_TURN_URL
+    ? [
+        {
+          urls: String(import.meta.env.VITE_TURN_URL).split(","),
+          username: import.meta.env.VITE_TURN_USERNAME,
+          credential: import.meta.env.VITE_TURN_CREDENTIAL,
+        },
+      ]
+    : []),
+];
+
+type CallStatus ="idle" | "joining" | "active";
 
 interface SignalMessage {
   from: string;
@@ -65,8 +83,7 @@ export function useVideoCall(socket: Socket | null, conversationId: string) {
       const existing = connections.current.get(peerId);
       if (existing) return existing;
 
-      // No STUN or TURN server: enough for browsers on the same machine or network.
-      const connection = new RTCPeerConnection({ iceServers: [] });
+      const connection = new RTCPeerConnection({ iceServers: ICE_SERVERS });
       connections.current.set(peerId, connection);
       setPeers((current) => [...current, { id: peerId, name, stream: null }]);
       localRef.current

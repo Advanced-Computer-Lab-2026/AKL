@@ -12,6 +12,7 @@ export default defineConfig({
     },
   },
   server: {
+    allowedHosts: [".trycloudflare.com"], // lets friends open the dev server through a tunnel
     proxy: {
       "/api": "http://localhost:5050",
       "/socket.io": { target: "http://localhost:5050", ws: true },
